@@ -3,6 +3,9 @@ package com.rbac.rbac1unified.mapper;
 import com.rbac.rbac1unified.entity.PermissionRequest;
 import java.util.Collection;
 import java.util.List;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Page;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
@@ -30,4 +33,33 @@ public interface PermissionRequestMapper
    */
   List<PermissionRequest> findByStatusAndApplicantUserIdIn(
       String status, Collection<Long> userIds);
+
+  /** 分页查询本人的申请；status 为 null 时不按状态筛选，排序由分页参数决定。 */
+  @Query(
+      """
+      select request from PermissionRequest request
+      where request.applicantUserId = :applicantUserId
+        and (:status is null or request.status = :status)
+      """)
+  Page<PermissionRequest> searchByApplicant(
+      long applicantUserId, String status, Pageable pageable);
+
+  /** 分页查询全部申请；status 为 null 时不按状态筛选。 */
+  @Query(
+      """
+      select request from PermissionRequest request
+      where (:status is null or request.status = :status)
+      """)
+  Page<PermissionRequest> searchAll(String status, Pageable pageable);
+
+  /** 分页查询申请人当前属于指定部门的申请；status 为 null 时不按状态筛选。 */
+  @Query(
+      """
+      select request from PermissionRequest request
+      where request.applicantUserId in
+            (select account.id from UserAccount account where account.departmentId in :departmentIds)
+        and (:status is null or request.status = :status)
+      """)
+  Page<PermissionRequest> searchInDepartments(
+      Collection<Long> departmentIds, String status, Pageable pageable);
 }

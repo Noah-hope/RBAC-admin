@@ -1,6 +1,6 @@
 # RBAC1 共用后端
 
-本模块用于在同一个后端中对比结构化和 DDD 的业务实现。现已接入完整的结构化 Service，默认使用 `structured` Profile；DDD 实现尚未接入。原有两个后端保持不变。
+本模块在同一个后端中对比结构化和 DDD 的业务实现。默认使用 `structured` Profile，指定 `ddd` 可切换到 DDD；两种 Profile 不同时启用。原有两个后端保持不变。
 
 | 共用部分 | 位置 | 职责 |
 | --- | --- | --- |
@@ -15,7 +15,14 @@
 ## Service 实现
 
 - `service.structured` 移植原结构化版的业务代码。业务规则和事务仍由 Service 执行，共用 Repository 只负责读写。Controller 不感知实现类型。
-- 后续 DDD 实现可从旧版移植 `Role`、`RoleHierarchy` 等纯业务对象，不移植独立的持久化实体和 Repository 实现。待接入后，再用另一 Profile 运行相同的 HTTP 验收用例。
+- `service.ddd` 实现同一组接口。应用服务负责用例编排和事务，`Role`、`RoleHierarchy`、`PermissionCatalog` 等领域对象负责业务规则。`service.ddd.data` 负责在共用持久化实体和领域对象之间转换，并通过同一组 Mapper 存取数据，没有新增 Repository 或持久化实体。
+- 例如修改角色配置，结构化版由 Service 按步骤检查环路和菜单依赖；DDD 版在应用服务中调用 `Role.reconfigure(...)`，让领域对象检查拟保存的配置，再写回同一套表。
+
+启动前按原后端的方式配置数据库和 JWT 密钥。默认结构化版；在相同配置下使用 DDD 时只需增加启动参数：
+
+```bash
+java -jar rbac1-unified/target/rbac1-unified-0.1.0-SNAPSHOT.jar --spring.profiles.active=ddd
+```
 
 ## 构建与验证
 
@@ -25,4 +32,4 @@
 mvn -f rbac1-unified/pom.xml clean verify
 ```
 
-`RbacApiTest` 使用 MockMvc 和真实 Service，经共享 Controller 验证 OpenAPI 路由和业务行为。结构化业务测试还覆盖角色继承、申请流转和权限计算。测试使用 H2，不替代真实 MySQL 上的 Flyway 迁移验证。
+同一组 `RbacApiTest` 用例分别在两个 Profile 下运行，使用 MockMvc、共享 Controller 和真实 Service 验证 OpenAPI 路由及业务行为。另有 DDD 领域单测和两版的业务回归。集成测试使用 H2，不替代真实 MySQL 上的 Flyway 迁移验证。

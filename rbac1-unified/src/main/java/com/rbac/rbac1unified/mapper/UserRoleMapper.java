@@ -81,4 +81,11 @@ public interface UserRoleMapper extends JpaRepository<UserRole, UserRole.Key> {
       order by link.userId, link.roleId
       """)
   List<UserRole> findBusinessAssignments(List<Long> userIds);
+
+  /** 查询指定用户的全部角色分配。 */
+  List<UserRole> findByUserId(long userId);
+
+  /** 查询直接持有任一指定角色的用户 ID，结果去重。 */
+  @Query("select distinct link.userId from UserRole link where link.roleId in :roleIds")
+  List<Long> findUserIdsByRoleIdIn(Collection<Long> roleIds);
 }

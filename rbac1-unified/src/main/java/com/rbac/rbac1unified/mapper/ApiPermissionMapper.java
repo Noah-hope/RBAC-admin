@@ -2,6 +2,7 @@ package com.rbac.rbac1unified.mapper;
 
 import com.rbac.rbac1unified.entity.ApiPermission;
 import java.util.List;
+import java.util.Collection;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 /** sys_api_permission 表的数据访问接口：维护权限与接口的多对多关联。 */
@@ -29,4 +30,10 @@ public interface ApiPermissionMapper extends JpaRepository<ApiPermission, ApiPer
    * @param apiId 接口 ID
    */
   void deleteByApiId(long apiId);
+
+  /** 查询一组接口的全部权限关联。 */
+  List<ApiPermission> findByApiIdIn(Collection<Long> apiIds);
+
+  /** 查询一组权限关联的全部接口。 */
+  List<ApiPermission> findByPermissionIdIn(Collection<Long> permissionIds);
 }

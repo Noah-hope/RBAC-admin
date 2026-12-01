@@ -30,6 +30,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.jdbc.Sql;
@@ -47,6 +48,7 @@ import org.yaml.snakeyaml.Yaml;
  * <p>启动完整的 Spring 应用，用 MockMvc 经过真实的过滤器、拦截器和异常处理发送请求。测试数据来自
  * test-bootstrap.sql，启动时创建测试管理员。用例不依赖具体 Service 实现，可随 Profile 切换复用。
  */
+@ActiveProfiles("structured")
 @SpringBootTest(
     properties = {
       "spring.datasource.url=jdbc:h2:mem:http;MODE=MySQL;DB_CLOSE_DELAY=-1",
