@@ -38,10 +38,13 @@ test('department administrator edits identity fields without sending global mana
     await route.fulfill({ json: data })
   })
   await page.goto('/organization')
-  await page.getByRole('button', { name: '编辑用户', exact: true }).click()
+  await page.getByRole('button', { name: '编辑', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('姓名', { exact: true }).fill('林晓老师')
+  await dialog.getByLabel('手机号', { exact: true }).fill('13800138000')
   await dialog.getByRole('button', { name: '保存用户', exact: true }).click()
   await expect(dialog).not.toBeVisible()
-  expect(writes).toEqual([{ username: 'lin.xiao', name: '林晓老师', status: 'ACTIVE' }])
+  expect(writes).toEqual([
+    { username: 'lin.xiao', name: '林晓老师', status: 'ACTIVE', phone: '13800138000' },
+  ])
 })

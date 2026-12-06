@@ -2,7 +2,14 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { Plus, ArrowRight } from '@element-plus/icons-vue'
 import { api } from '../api'
-import type { Application, ApiRecord, PermissionTree } from '../api/types'
+import type {
+  Application,
+  ApiInput,
+  ApiRecord,
+  PermissionDetails,
+  PermissionTree,
+  Status,
+} from '../api/types'
 import { useTask, confirmAction } from '../composables/useTask'
 import { useSession } from '../stores/session'
 import { useUi } from '../stores/ui'
@@ -16,15 +23,15 @@ const apps = ref<Application[]>([]),
   appId = ref<number>(),
   tab = ref('permissions')
 const tree = ref<PermissionTree>(),
-  registry = ref<ApiRecord[]>([]),
-  keyword = ref('')
+  registry = ref<ApiRecord[]>([])
 const activeApp = computed(() => apps.value.find((a) => a.id === appId.value))
-const permissions = computed(() =>
-  (tree.value?.menus ?? []).flatMap((menu) => [
+const permissions = computed(() => [
+  ...(tree.value?.loginPermission ? [{ ...tree.value.loginPermission, type: 'LOGIN' }] : []),
+  ...(tree.value?.menus ?? []).flatMap((menu) => [
     { ...menu, type: 'MENU', parentId: null },
     ...menu.buttons.map((p) => ({ ...p, type: 'BUTTON', parentId: menu.id })),
   ]),
-)
+])
 const collapsedMenus = ref(new Set<number>())
 const visiblePermissions = computed(() =>
   permissions.value.filter((p) => p.parentId === null || !collapsedMenus.value.has(p.parentId)),
@@ -39,13 +46,6 @@ function hasButtons(id: number) {
 function permissionRowClass({ row }: { row: { type: string } }) {
   return row.type === 'MENU' ? 'catalog-menu' : 'catalog-button'
 }
-const filteredApis = computed(() =>
-  registry.value.filter((a) =>
-    `${a.operationId} ${a.httpMethod} ${a.path}`
-      .toLowerCase()
-      .includes(keyword.value.toLowerCase()),
-  ),
-)
 const dialog = ref<'app' | 'permission' | 'api' | ''>(''),
   editingId = ref<number>()
 const appForm = reactive({ name: '', code: '' })
@@ -58,6 +58,50 @@ const permissionForm = reactive<{
 }>({ name: '', code: '', type: 'MENU', parentId: null, apiIds: [] })
 const apiForm = reactive({ operationId: '', httpMethod: 'GET', path: '' })
 const apiOptions = ref<ApiRecord[]>([])
+const linkedApiId = ref<number>()
+const inlineApis = ref<(ApiInput & { key: number })[]>([])
+let draftKey = 0
+const linkedPermission = ref<PermissionDetails>()
+const remainingApis = computed(() =>
+  apiOptions.value.filter((record) => !permissionForm.apiIds.includes(record.id)),
+)
+function addInlineApi() {
+  inlineApis.value.push({ key: draftKey++, operationId: '', httpMethod: 'GET', path: '' })
+}
+function linkExisting() {
+  if (linkedApiId.value === undefined) return
+  permissionForm.apiIds.push(linkedApiId.value)
+  linkedApiId.value = undefined
+}
+async function showLinks(id: number) {
+  await run(async () => {
+    linkedPermission.value = await api.permission(appId.value!, id)
+  })
+}
+async function changeResource(
+  kind: '应用' | '权限',
+  id: number,
+  status: Status | undefined,
+  name: string,
+  remove = false,
+) {
+  const next = status === 'DISABLED' ? 'ACTIVE' : 'DISABLED'
+  const verb = remove ? '删除' : next === 'ACTIVE' ? '启用' : '停用'
+  const title = verb + kind
+  const message = remove ? `确定删除「${name}」？` : `系统将进行检查，检查通过后允许${verb}。`
+  if (!(await confirmAction(message, title, title))) return
+  await run(async () => {
+    if (kind === '应用') {
+      if (remove) await api.deleteApplication(id)
+      else await api.setApplicationStatus(id, next)
+    } else if (remove) await api.deletePermission(appId.value!, id)
+    else await api.setPermissionStatus(appId.value!, id, next)
+  })
+  if (!error.value) {
+    await load()
+    await run(() => session.refresh())
+  }
+}
 async function selectedData() {
   tree.value = undefined
   registry.value = []
@@ -97,6 +141,12 @@ async function openPermission(id?: number) {
   await run(async () => {
     editingId.value = id
     const details = id ? await api.permission(appId.value!, id) : undefined
+    if (details?.type === 'LOGIN') {
+      linkedPermission.value = details
+      return
+    }
+    linkedApiId.value = undefined
+    inlineApis.value = []
     Object.assign(
       permissionForm,
       details
@@ -136,12 +186,19 @@ async function save() {
         appForm.code || undefined,
       )
       appId.value = saved.id
-    } else if (dialog.value === 'permission')
+    } else if (dialog.value === 'permission') {
+      while (inlineApis.value.length) {
+        const { operationId, httpMethod, path } = inlineApis.value[0]!
+        const record = await api.saveApi(appId.value!, undefined, { operationId, httpMethod, path })
+        apiOptions.value.push(record)
+        permissionForm.apiIds.push(record.id)
+        inlineApis.value.shift()
+      }
       await api.savePermission(appId.value!, editingId.value, {
         ...permissionForm,
         parentId: permissionForm.type === 'MENU' ? null : permissionForm.parentId,
       })
-    else await api.saveApi(appId.value!, editingId.value, { ...apiForm })
+    } else await api.saveApi(appId.value!, editingId.value, { ...apiForm })
     dialog.value = ''
     return true
   }, '保存成功')
@@ -206,7 +263,6 @@ onMounted(load)
     <section class="panel app-list">
       <div class="panel-heading">
         <h2>应用列表</h2>
-        <span class="muted">{{ apps.length }}</span>
       </div>
       <button
         v-for="app in apps"
@@ -232,12 +288,35 @@ onMounted(load)
       <div class="panel-heading">
         <div>
           <h2>{{ activeApp.name }}</h2>
-          <p class="muted">接入标识 {{ activeApp.code }}</p>
+          <div class="attribute-line">
+            <code>{{ activeApp.code }}</code>
+            <span
+              class="status-pill"
+              :class="activeApp.status === 'DISABLED' ? 'inactive' : 'positive'"
+            >
+              {{ activeApp.status === 'DISABLED' ? '已停用' : '已启用' }}
+            </span>
+          </div>
         </div>
         <div class="catalog-actions">
           <ActionButton permission="application:update" @click="openApp(true)">
             编辑应用
           </ActionButton>
+          <template v-if="activeApp.code !== 'permission-center'">
+            <ActionButton
+              permission="application:update"
+              @click="changeResource('应用', activeApp.id, activeApp.status, activeApp.name)"
+            >
+              {{ activeApp.status === 'DISABLED' ? '启用应用' : '停用应用' }}
+            </ActionButton>
+            <ActionButton
+              permission="application:update"
+              type="danger"
+              @click="changeResource('应用', activeApp.id, activeApp.status, activeApp.name, true)"
+            >
+              删除应用
+            </ActionButton>
+          </template>
           <ActionButton
             v-if="tab === 'permissions'"
             permission="permission:create"
@@ -273,13 +352,16 @@ onMounted(load)
                 <span v-else class="menu-toggle-spacer" />
                 <span>{{ row.name }}</span>
               </div>
+              <span v-else-if="row.type === 'LOGIN'" class="login-permission-name">
+                {{ row.name }}
+              </span>
               <span v-else class="child-name">{{ row.name }}</span>
             </template>
           </el-table-column>
           <el-table-column label="类型" width="85">
             <template #default="{ row }">
               <el-tag type="info">
-                {{ row.type === 'MENU' ? '菜单' : '按钮' }}
+                {{ row.type === 'LOGIN' ? '登录权' : row.type === 'MENU' ? '菜单' : '按钮' }}
               </el-tag>
             </template>
           </el-table-column>
@@ -290,49 +372,83 @@ onMounted(load)
           </el-table-column>
           <el-table-column label="关联接口" width="110">
             <template #default="{ row }">
-              <el-button text type="primary" @click="openPermission(row.id)">
+              <el-button text type="primary" @click="showLinks(row.id)">
                 {{
-                  session.has('api:manage')
-                    ? registry.filter((a) => a.permissionIds.includes(row.id)).length + ' 个接口'
-                    : '查看关联'
+                  row.type === 'LOGIN'
+                    ? '统一登录'
+                    : session.has('api:manage')
+                      ? registry.filter((a) => a.permissionIds.includes(row.id)).length + ' 个接口'
+                      : '查看关联'
                 }}
               </el-button>
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="95">
+          <el-table-column label="状态" width="86">
             <template #default="{ row }">
-              <ActionButton
-                permission="permission:update"
-                type="primary"
-                text
-                @click="openPermission(row.id)"
+              <span
+                class="status-pill"
+                :class="
+                  row.status === 'DISABLED' || row.available === false ? 'inactive' : 'positive'
+                "
               >
-                编辑
-              </ActionButton>
+                {{
+                  row.status === 'DISABLED'
+                    ? '已停用'
+                    : row.available === false
+                      ? '未生效'
+                      : '已启用'
+                }}
+              </span>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="170" align="right">
+            <template #default="{ row }">
+              <template v-if="row.type !== 'LOGIN'">
+                <ActionButton
+                  permission="permission:update"
+                  type="primary"
+                  text
+                  @click="openPermission(row.id)"
+                >
+                  编辑
+                </ActionButton>
+                <ActionButton
+                  permission="permission:update"
+                  text
+                  type="primary"
+                  @click="changeResource('权限', row.id, row.status, row.name)"
+                >
+                  {{ row.status === 'DISABLED' ? '启用' : '停用' }}
+                </ActionButton>
+                <ActionButton
+                  permission="permission:update"
+                  text
+                  type="danger"
+                  @click="changeResource('权限', row.id, row.status, row.name, true)"
+                >
+                  删除
+                </ActionButton>
+              </template>
             </template>
           </el-table-column>
         </el-table>
-        <div class="panel-foot muted">
-          {{ tree?.menus.length ?? 0 }} 个菜单，{{ permissions.length - (tree?.menus.length ?? 0) }}
-          个按钮
-          <span v-if="session.has('api:manage')">，{{ registry.length }} 个已登记接口</span>
-        </div>
+        <div class="panel-foot muted">共 {{ permissions.length }} 项权限</div>
       </template>
       <template v-else>
-        <div class="toolbar">
-          <el-input
-            v-model="keyword"
-            placeholder="搜索接口标识、方法或路径"
-            aria-label="搜索接口"
-            clearable
-            maxlength="100"
-          />
-          <ActionButton permission="api:manage" @click="openApi()">登记接口</ActionButton>
+        <div class="panel-heading section-divider">
+          <h3>已登记接口</h3>
+          <ActionButton type="primary" permission="api:manage" @click="openApi()">
+            登记接口
+          </ActionButton>
         </div>
-        <el-table :data="filteredApis" empty-text="没有匹配的接口登记。">
+        <el-table :data="registry" empty-text="没有匹配的接口登记。">
           <el-table-column prop="operationId" label="接口标识" min-width="160" />
-          <el-table-column prop="httpMethod" label="方法" width="90" />
-          <el-table-column prop="path" label="请求路径" min-width="180" />
+          <el-table-column label="方法与路径" min-width="230">
+            <template #default="{ row }">
+              <span class="status-pill http-method">{{ row.httpMethod }}</span>
+              <code class="permission-code">{{ row.path }}</code>
+            </template>
+          </el-table-column>
           <el-table-column label="关联权限" width="100">
             <template #default="{ row }">{{ row.permissionIds.length }}</template>
           </el-table-column>
@@ -351,6 +467,32 @@ onMounted(load)
     </section>
   </div>
   <el-dialog
+    :model-value="!!linkedPermission"
+    title="关联接口"
+    width="620px"
+    @close="linkedPermission = undefined"
+  >
+    <template v-if="linkedPermission">
+      <h3>{{ linkedPermission.name }}</h3>
+      <div v-if="linkedPermission.loginEndpoint" class="authorization-endpoint">
+        <span class="status-pill http-method">{{ linkedPermission.loginEndpoint.httpMethod }}</span>
+        <code>{{ linkedPermission.loginEndpoint.path }}</code>
+      </div>
+      <div
+        v-for="endpoint in linkedPermission.apis"
+        :key="endpoint.id"
+        class="authorization-endpoint"
+      >
+        <span class="status-pill http-method">{{ endpoint.httpMethod }}</span>
+        <code>{{ endpoint.path }}</code>
+      </div>
+      <p v-if="!linkedPermission.loginEndpoint && !linkedPermission.apis.length" class="empty-note">
+        暂未关联接口
+      </p>
+    </template>
+    <template #footer><el-button @click="linkedPermission = undefined">关闭</el-button></template>
+  </el-dialog>
+  <el-dialog
     :model-value="!!dialog"
     :title="
       dialog === 'app'
@@ -365,7 +507,7 @@ onMounted(load)
             ? '编辑接口'
             : '登记接口'
     "
-    width="600px"
+    :width="dialog === 'permission' ? '820px' : '490px'"
     :close-on-click-modal="false"
     :close-on-press-escape="!formBusy"
     :before-close="
@@ -377,7 +519,7 @@ onMounted(load)
       }
     "
   >
-    <form @submit.prevent="save">
+    <form id="application-edit-form" @submit.prevent="save">
       <TaskError :message="formError" />
       <fieldset :disabled="formBusy" class="plain-fieldset form-stack">
         <template v-if="dialog === 'app'">
@@ -389,60 +531,141 @@ onMounted(load)
             v-model="appForm.code"
             :disabled="!!editingId"
             maxlength="64"
-            pattern="[a-z][a-z0-9_-]*"
+            pattern="[a-z][a-z0-9_\-]*"
             placeholder="省略时由系统生成"
           />
-          <p class="muted">接入标识创建后不能修改。</p>
         </template>
         <template v-else-if="dialog === 'permission'">
-          <label for="permission-name">权限名称</label>
-          <input id="permission-name" v-model="permissionForm.name" required maxlength="24" />
-          <label for="permission-code">权限标识</label>
-          <input
-            id="permission-code"
-            v-model="permissionForm.code"
-            required
-            maxlength="64"
-            pattern="(?:[^:\s]+:[^:\s]+|[A-Z][A-Z0-9]*)"
-            placeholder="例如 course:create 或 CV"
-          />
           <div class="form-grid">
-            <div>
-              <label for="permission-type">权限类型</label>
-              <select id="permission-type" v-model="permissionForm.type" :disabled="!!editingId">
+            <label v-if="!editingId">
+              权限类型
+              <select v-model="permissionForm.type">
                 <option value="MENU">菜单</option>
-                <option value="BUTTON">按钮</option>
+                <option value="BUTTON" :disabled="!tree?.menus.length">按钮</option>
               </select>
-            </div>
-            <div v-if="permissionForm.type === 'BUTTON'">
-              <label for="permission-parent">所属菜单</label>
-              <select
-                id="permission-parent"
-                v-model="permissionForm.parentId"
-                :disabled="!!editingId"
+            </label>
+            <label>
+              权限名称
+              <input
+                v-model="permissionForm.name"
                 required
-              >
+                maxlength="24"
+                placeholder="例如 课程管理"
+              />
+            </label>
+            <label v-if="permissionForm.type === 'BUTTON' && !editingId">
+              所属菜单
+              <select v-model="permissionForm.parentId" required>
+                <option :value="null">请选择菜单</option>
                 <option v-for="menu in tree?.menus" :key="menu.id" :value="menu.id">
                   {{ menu.name }}
                 </option>
               </select>
-            </div>
-          </div>
-          <h3>关联接口</h3>
-          <p class="muted">移除关联保留 API 登记。新接口请先在「API 登记」中创建。</p>
-          <div class="checkbox-list">
-            <label v-for="record in apiOptions" :key="record.id">
-              <input v-model="permissionForm.apiIds" type="checkbox" :value="record.id" />
-              <span>
-                {{ record.operationId }}
-                <small>{{ record.httpMethod }} {{ record.path }}</small>
-              </span>
             </label>
-            <p v-if="!apiOptions.length" class="muted">没有可选择的接口。</p>
+            <label>
+              权限标识
+              <input
+                v-model="permissionForm.code"
+                required
+                maxlength="64"
+                pattern="(?:[^:\s]+:[^:\s]+|[A-Z][A-Z0-9]*)"
+                placeholder="例如 course:delete"
+              />
+              <small class="muted">
+                格式为
+                <code>资源:操作</code>
+                。
+              </small>
+            </label>
           </div>
+
+          <section class="detail-section">
+            <div class="section-heading">
+              <h3>关联接口</h3>
+              <ActionButton
+                v-if="session.has('api:manage')"
+                permission="api:manage"
+                @click="addInlineApi"
+              >
+                添加接口
+              </ActionButton>
+            </div>
+            <div v-if="session.has('api:manage')" class="api-link-picker">
+              <select v-model="linkedApiId" aria-label="选择已登记的接口">
+                <option :value="undefined">选择本应用已登记的接口</option>
+                <option v-for="record in remainingApis" :key="record.id" :value="record.id">
+                  {{ record.operationId }} · {{ record.httpMethod }} {{ record.path }}
+                </option>
+              </select>
+              <el-button :disabled="linkedApiId === undefined" @click="linkExisting">
+                关联已有接口
+              </el-button>
+            </div>
+            <div
+              v-for="record in apiOptions.filter((option) =>
+                permissionForm.apiIds.includes(option.id),
+              )"
+              :key="record.id"
+              class="authorization-line authorization-role"
+            >
+              <div>
+                <strong>{{ record.operationId }}</strong>
+                <div class="authorization-endpoint">
+                  <span class="status-pill http-method">{{ record.httpMethod }}</span>
+                  <code>{{ record.path }}</code>
+                </div>
+              </div>
+              <el-button
+                text
+                type="primary"
+                @click="
+                  permissionForm.apiIds = permissionForm.apiIds.filter((id) => id !== record.id)
+                "
+              >
+                移除
+              </el-button>
+            </div>
+            <div v-for="record in inlineApis" :key="record.key" class="inline-api-editor">
+              <label>
+                接口标识（operationId）
+                <input v-model="record.operationId" required maxlength="128" pattern="\S+" />
+              </label>
+              <label>
+                请求方法
+                <select v-model="record.httpMethod">
+                  <option
+                    v-for="method in ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']"
+                    :key="method"
+                  >
+                    {{ method }}
+                  </option>
+                </select>
+              </label>
+              <label>
+                请求路径
+                <input
+                  v-model="record.path"
+                  required
+                  maxlength="255"
+                  pattern="/[^?#\s]*"
+                  placeholder="例如 /courses/{courseId}"
+                />
+              </label>
+              <el-button
+                text
+                type="primary"
+                @click="inlineApis = inlineApis.filter((item) => item.key !== record.key)"
+              >
+                移除
+              </el-button>
+            </div>
+            <p v-if="!permissionForm.apiIds.length && !inlineApis.length" class="empty-note">
+              暂未关联接口
+            </p>
+          </section>
         </template>
         <template v-else-if="dialog === 'api'">
-          <label for="api-operation">接口标识</label>
+          <label for="api-operation">接口标识（operationId）</label>
           <input
             id="api-operation"
             v-model="apiForm.operationId"
@@ -471,12 +694,19 @@ onMounted(load)
           />
         </template>
       </fieldset>
+    </form>
+    <template #footer>
       <div class="dialog-actions">
         <el-button :disabled="formBusy" @click="dialog = ''">取消</el-button>
-        <el-button type="primary" native-type="submit" :loading="formBusy">
+        <el-button
+          type="primary"
+          native-type="submit"
+          form="application-edit-form"
+          :loading="formBusy"
+        >
           {{ dialog === 'app' ? '保存应用' : dialog === 'permission' ? '保存权限' : '保存接口' }}
         </el-button>
       </div>
-    </form>
+    </template>
   </el-dialog>
 </template>

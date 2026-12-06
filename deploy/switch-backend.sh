@@ -83,10 +83,10 @@ print_log_hints() {
   echo "实时查看分层 Logback 日志："
   if [[ "$mode" == "structured" ]]; then
     echo "  方法一（管理节点）：docker service logs -f --since 2m rbac_structured"
-    echo "  方法二（Course-Node2）：tail -f /root/rbac/logs/structured/rbac1-structured.log"
+    echo "  方法二（Course-Node2）：tail -f /root/rbac/logs/structured/rbac1-unified.log"
   else
     echo "  方法一（管理节点）：docker service logs -f --since 2m rbac_ddd"
-    echo "  方法二（Course-Node3）：tail -f /root/rbac/logs/ddd/rbac1-ddd.log"
+    echo "  方法二（Course-Node3）：tail -f /root/rbac/logs/ddd/rbac1-unified.log"
   fi
 }
 

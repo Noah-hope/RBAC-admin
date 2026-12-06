@@ -85,16 +85,6 @@
     </dependencies>
 
     <build>
-        <resources>
-            <resource>
-                <directory>src/main/resources</directory>
-            </resource>
-            <!-- 复用原有迁移脚本，不维护第三份版本。 -->
-            <resource>
-                <directory>../rbac1-structured/src/main/resources/db/migration</directory>
-                <targetPath>db/migration</targetPath>
-            </resource>
-        </resources>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

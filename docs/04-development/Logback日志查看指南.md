@@ -24,12 +24,9 @@ docker service logs -f --since 2m rbac_ddd
 
 | 当前启用后端 | 所在节点 | 宿主机实时查看命令 |
 | --- | --- | --- |
-| 结构化后端（`rbac_structured`） | `Course-Node2` | `tail -f /root/rbac/logs/structured/rbac1-structured.log` |
-| 面向对象后端（`rbac_ddd`） | `Course-Node3` | `tail -f /root/rbac/logs/ddd/rbac1-ddd.log` |
+| 结构化后端（`rbac_structured`） | `Course-Node2` | `tail -f /root/rbac/logs/structured/rbac1-unified.log` |
+| 面向对象后端（`rbac_ddd`） | `Course-Node3` | `tail -f /root/rbac/logs/ddd/rbac1-unified.log` |
 
 ## 日志输出对照说明
 
-| 后端实现 | 切面位置 | 日志分层标识 | 类名包路径前缀 |
-| --- | --- | --- | --- |
-| 结构化（`rbac1-structured`） | `config/LayerLoggingAspect` | `[接口层]`、`[业务层]`、`[数据访问层]` | `com.rbac.rbac1` |
-| 面向对象（`rbac1-ddd`） | `infrastructure/logging/LayerLoggingAspect` | `[接口层]`、`[应用层]`、`[基础设施层]` | `com.rbac.rbac1ddd` |
+两个 Profile 共用 `config/LayerLoggingAspect`。日志按 `[接口层]`、`[业务层]` 和 `[数据访问层]` 标记。业务日志的完整类名分别位于 `com.rbac.rbac1unified.service.structured` 和 `com.rbac.rbac1unified.service.ddd`，实际生效的 Profile 也会出现在启动日志中。

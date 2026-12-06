@@ -1,20 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import {
-  Lock,
-  Grid,
-  Collection,
-  OfficeBuilding,
-  User,
-  Key,
-  Tickets,
-  Checked,
-  DocumentAdd,
-  Clock,
-  Menu,
-  ArrowRight,
-} from '@element-plus/icons-vue'
+import { Lock, Menu, ArrowRight } from '@element-plus/icons-vue'
 import { navigation } from '../router'
 import { useSession } from '../stores/session'
 import { useUi } from '../stores/ui'
@@ -25,20 +12,7 @@ const route = useRoute(),
   router = useRouter(),
   session = useSession(),
   ui = useUi()
-const icons = {
-  Lock,
-  Grid,
-  Collection,
-  OfficeBuilding,
-  User,
-  Key,
-  Tickets,
-  Checked,
-  DocumentAdd,
-  Clock,
-  Menu,
-  ArrowRight,
-}
+const icons = { Lock, Menu, ArrowRight }
 const mobileNav = ref(false)
 const { busy, error, run } = useTask()
 const current = computed(() => navigation.find((n) => n.path === route.path))
@@ -66,6 +40,29 @@ async function logout() {
 </script>
 <template>
   <div class="admin-shell">
+    <svg class="nav-symbols" aria-hidden="true">
+      <symbol id="rbac-nav-shield" viewBox="0 0 24 24">
+        <path d="M12 3 21 7v5c0 4.8-4.4 8.2-9 9.5C7.4 20.2 3 16.8 3 12V7l9-4Z" />
+        <path d="m8 12 2.5 2.5L16 9" />
+      </symbol>
+      <symbol id="rbac-nav-layers" viewBox="0 0 24 24">
+        <path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5" />
+      </symbol>
+      <symbol id="rbac-nav-grid" viewBox="0 0 24 24">
+        <rect x="4" y="4" width="6" height="6" rx="1" />
+        <rect x="14" y="4" width="6" height="6" rx="1" />
+        <rect x="4" y="14" width="6" height="6" rx="1" />
+        <rect x="14" y="14" width="6" height="6" rx="1" />
+      </symbol>
+      <symbol id="rbac-nav-users" viewBox="0 0 24 24">
+        <circle cx="9" cy="8" r="3" />
+        <path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 5a3 3 0 0 1 0 6m2 3a4 4 0 0 1 3 4v2" />
+      </symbol>
+      <symbol id="rbac-nav-key" viewBox="0 0 24 24">
+        <circle cx="8" cy="10" r="4" />
+        <path d="m11 13 7 7 3-3-2-2-2 2-2-2 2-2" />
+      </symbol>
+    </svg>
     <aside class="sidebar" :class="{ 'is-open': mobileNav }">
       <RouterLink to="/me" class="brand">
         <BrandMark />
@@ -83,14 +80,14 @@ async function logout() {
           :class="{ locked: !accessible(item) }"
           @click="mobileNav = false"
         >
-          <el-icon><component :is="icons[item.icon]" /></el-icon>
+          <svg class="nav-icon" aria-hidden="true"><use :href="'#rbac-nav-' + item.icon" /></svg>
           <span>{{ item.title }}</span>
           <el-icon v-if="!accessible(item)" class="nav-lock" aria-hidden="true">
             <icons.Lock />
           </el-icon>
         </RouterLink>
       </nav>
-      <div class="sidebar-foot">RBAC1 权限管理系统</div>
+      <div class="sidebar-foot">RBAC2 权限管理系统</div>
     </aside>
     <button v-if="mobileNav" class="nav-scrim" aria-label="关闭导航" @click="mobileNav = false" />
     <div class="workspace">

@@ -1,0 +1,658 @@
+<mxfile host="Electron" compressed="false" pages="2">
+  <diagram id="rbac1-swarm-deployment" name="RBAC1-部署图-DockerSwarm集群">
+    <mxGraphModel grid="0" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2680" pageHeight="1620" background="#FFFFFF" math="0" shadow="0" adaptiveColors="none">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="rbac1-swarm-deployment-c2" value="RBAC1 部署架构图 · Docker Swarm 双系统统一身份集群拓扑" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=SimHei, Heiti SC, sans-serif;fontSize=40;fontColor=#14283D;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40.0" y="30.0" width="2600.0" height="60.0" as="geometry" />
+        </mxCell>
+        <mxCell id="rbac1-swarm-deployment-c3" value="范围：deploy/stack.yml 与课程项目管理系统联调。Swarm 按节点标签隔离部署，经加密 Overlay 网络 rbac-net 与 Secrets 通信。" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=21;fontColor=#3A5570;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40.0" y="92.0" width="2600.0" height="34.0" as="geometry" />
+        </mxCell>
+        <mxCell id="rbac1-swarm-deployment-c4" value="" style="line;strokeWidth=1.5;strokeColor=#B3C5D4;fillColor=none;html=1;" vertex="1" parent="1">
+          <mxGeometry x="40.0" y="132.0" width="2600.0" height="4.0" as="geometry" />
+        </mxCell>
+        <mxCell id="rbac1-swarm-deployment-c5" value="客户端浏览器层（外部访问）　（管理员 / 普通员工 / 课程师生）" style="rounded=0;html=1;verticalAlign=top;align=left;spacingLeft=18;spacingTop=8;fillColor=#F7FAFC;strokeColor=#8CA4B9;strokeWidth=2.2;dashed=1;dashPattern=10 6;fontFamily=SimHei, Heiti SC, sans-serif;fontSize=22;fontStyle=1;fontColor=#14283D;" vertex="1" parent="1">
+          <mxGeometry x="80.0" y="185.0" width="2520.0" height="225.0" as="geometry" />
+        </mxCell>
+        <mxCell id="rbac1-swarm-deployment-c6" value="Docker Swarm 集群（Manager 编排调度 · Overlay 网络 rbac-net · Swarm Secrets 凭据注入）　（docker stack deploy -c deploy/stack.yml rbac）" style="rounded=0;html=1;verticalAlign=top;align=left;spacingLeft=18;spacingTop=8;fillColor=#F4F8FB;strokeColor=#17365D;strokeWidth=2.2;dashed=1;dashPattern=10 6;fontFamily=SimHei, Heiti SC, sans-serif;fontSize=22;fontStyle=1;fontColor=#14283D;" vertex="1" parent="1">
+          <mxGeometry x="80.0" y="475.0" width="2520.0" height="975.0" as="geometry" />
+        </mxCell>
+        <mxCell id="rbac1-swarm-deployment-c7" value="&lt;div style=&quot;font-size:15px&quot;&gt;«device»&lt;/div&gt;&lt;b&gt;权限中心浏览器端&lt;/b&gt;&lt;hr style=&quot;border-color:#17365D&quot;&gt;入口：http://&amp;lt;前端节点IP&amp;gt;:8088&lt;br&gt;SPA：Vue 3 + Element Plus 管理台&lt;br&gt;携带：Bearer JWT + X-Application-Code" style="rounded=0;html=1;verticalAlign=top;align=center;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=2.0;fontFamily=FangSong, STFangsong, serif;fontSize=18;fontColor=#14283D;" vertex="1" parent="1">
+          <mxGeometry x="220.0" y="232.0" width="580.0" height="158.0" as="geometry" />
+        </mxCell>
+        <mxCell id="rbac1-swarm-deployment-c8" value="&lt;div style=&quot;font-size:15px&quot;&gt;«device»&lt;/div&gt;&lt;b&gt;课程管理系统浏览器端&lt;/b&gt;&lt;hr style=&quot;border-color:#17365D&quot;&gt;入口：http://&amp;lt;课程节点IP&amp;gt;:8089&lt;br&gt;师生工作台与课程管理菜单&lt;br&gt;跨域直连权限中心查菜单许可与选人目录" style="rounded=0;html=1;verticalAlign=top;align=center;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=2.0;fontFamily=FangSong, STFangsong, serif;fontSize=18;fontColor=#14283D;" vertex="1" parent="1">
+          <mxGeometry x="1860.0" y="232.0" width="620.0" height="158.0" as="geometry" />
+        </mxCell>
+        <mxCell id="rbac1-swarm-deployment-c9" value="&lt;div style=&quot;font-size:15px&quot;&gt;«node» worker (rbac.role=frontend)&lt;/div&gt;&lt;b&gt;rbac_frontend · Nginx 网关容器&lt;/b&gt;&lt;hr style=&quot;border-color:#17365D&quot;&gt;公网发布：8088 -&amp;gt; 容器 80&lt;br&gt;静态托管：权限管理前端 dist / 设计图册&lt;br&gt;反向代理：/api/v1/* 与 /auth/* -&amp;gt; RBAC_API_UPSTREAM" style="rounded=0;html=1;verticalAlign=top;align=center;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=2.0;fontFamily=FangSong, STFangsong, serif;fontSize=18;fontColor=#14283D;" vertex="1" parent="1">
+          <mxGeometry x="150.0" y="560.0" width="680.0" height="185.0" as="geometry" />
+        </mxCell>
+        <mxCell id="rbac1-swarm-deployment-c10" value="&lt;div style=&quot;font-size:15px&quot;&gt;«node» worker (课程系统节点)&lt;/div&gt;&lt;b&gt;course-project-management 前后端&lt;/b&gt;&lt;hr style=&quot;border-color:#17365D&quot;&gt;课程前端 Nginx (:8089) + 课程后端 (:8080)&lt;br&gt;登录委托：POST /auth/login 签发多受众 JWT&lt;br&gt;验签与鉴权：/.well-known/jwks.json · /auth/api-permissions/*" style="rounded=0;html=1;verticalAlign=top;align=center;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=2.0;fontFamily=FangSong, STFangsong, serif;fontSize=18;fontColor=#14283D;" vertex="1" parent="1">
+          <mxGeometry x="1790.0" y="560.0" width="730.0" height="185.0" as="geometry" />
+        </mxCell>
+        <mxCell id="rbac1-swarm-deployment-c11" value="&lt;div style=&quot;font-size:15px&quot;&gt;«node» worker (rbac.role=structured)&lt;/div&gt;&lt;b&gt;rbac_structured · 结构化后端 (:8080)&lt;/b&gt;&lt;hr style=&quot;border-color:#17365D&quot;&gt;镜像：rbac1-structured:1.0.0（Java 21 / Spring Boot）&lt;br&gt;日志挂载：/root/rbac/logs/structured -&amp;gt; /app/logs&lt;br&gt;职责：47 项统一接口 · Flyway V1–V2 建表迁移" style="rounded=0;html=1;verticalAlign=top;align=center;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=2.0;fontFamily=FangSong, STFangsong, serif;fontSize=18;fontColor=#14283D;" vertex="1" parent="1">
+          <mxGeometry x="150.0" y="880.0" width="680.0" height="185.0" as="geometry" />
+        </mxCell>
+        <mxCell id="rbac1-swarm-deployment-c12" value="&lt;div style=&quot;font-size:15px&quot;&gt;«node» worker (rbac.role=ddd)&lt;/div&gt;&lt;b&gt;rbac_ddd · 面向对象 DDD 后端 (:8080)&lt;/b&gt;&lt;hr style=&quot;border-color:#17365D&quot;&gt;镜像：rbac1-ddd:1.0.0（纯 JDK 领域层 + JPA 适配器）&lt;br&gt;日志挂载：/root/rbac/logs/ddd -&amp;gt; /app/logs&lt;br&gt;职责：与结构化版等价的 47 项契约 · 按需热切换" style="rounded=0;html=1;verticalAlign=top;align=center;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=2.0;fontFamily=FangSong, STFangsong, serif;fontSize=18;fontColor=#14283D;" vertex="1" parent="1">
+          <mxGeometry x="980.0" y="880.0" width="680.0" height="185.0" as="geometry" />
+        </mxCell>
+        <mxCell id="rbac1-swarm-deployment-c13" value="&lt;div style=&quot;font-size:15px&quot;&gt;«executionEnvironment» Swarm 控制面&lt;/div&gt;&lt;b&gt;Course-Manager &amp;amp; Swarm Secrets&lt;/b&gt;&lt;hr style=&quot;border-color:#17365D&quot;&gt;密钥挂载：/run/secrets/jwt_private.pem &amp;amp; jwt_public.pem&lt;br&gt;口令挂载：db_password · mysql_root_password · admin_password&lt;br&gt;滚动策略：stop-first · failure_action=rollback" style="rounded=0;html=1;verticalAlign=top;align=center;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=2.0;fontFamily=FangSong, STFangsong, serif;fontSize=18;fontColor=#14283D;" vertex="1" parent="1">
+          <mxGeometry x="1790.0" y="880.0" width="730.0" height="185.0" as="geometry" />
+        </mxCell>
+        <mxCell id="rbac1-swarm-deployment-c14" value="&lt;div style=&quot;font-size:15px&quot;&gt;«node» worker (rbac.role=database)&lt;/div&gt;&lt;b&gt;rbac_mysql · MySQL 8.4.8 数据库容器 (:3306)&lt;/b&gt;&lt;hr style=&quot;border-color:#17365D&quot;&gt;仅内网 rbac-net 可达（不映射公网 3306 端口）　数据卷：/root/rbac/mysql/data -&amp;gt; /var/lib/mysql&lt;br&gt;共享库 rbac1（18 张业务与会话表）：两套 RBAC1 后端共用同一套表结构、RSA 公私钥与 Argon2 密码摘要" style="rounded=0;html=1;verticalAlign=top;align=center;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=2.0;fontFamily=FangSong, STFangsong, serif;fontSize=18;fontColor=#14283D;" vertex="1" parent="1">
+          <mxGeometry x="420.0" y="1195.0" width="1240.0" height="175.0" as="geometry" />
+        </mxCell>
+        <mxCell id="rbac1-swarm-deployment-e15" value="" style="html=1;rounded=0;edgeStyle=none;strokeWidth=2.4;strokeColor=#17365D;endArrow=block;endFill=1;endSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="510.0" y="390.0" as="sourcePoint" />
+            <mxPoint x="510.0" y="560.0" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rbac1-swarm-deployment-c16" value="HTTP :8088" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=18;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+          <mxGeometry x="375.2" y="425.0" width="119.6" height="26.0" as="geometry" />
+        </mxCell>
+        <mxCell id="rbac1-swarm-deployment-e17" value="" style="html=1;rounded=0;edgeStyle=none;strokeWidth=2.4;strokeColor=#17365D;endArrow=block;endFill=1;endSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="2170.0" y="390.0" as="sourcePoint" />
+            <mxPoint x="2170.0" y="560.0" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rbac1-swarm-deployment-c18" value="HTTP :8089" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=18;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+          <mxGeometry x="2185.2" y="425.0" width="119.6" height="26.0" as="geometry" />
+        </mxCell>
+        <mxCell id="rbac1-swarm-deployment-e19" value="" style="html=1;rounded=0;edgeStyle=none;strokeWidth=2.4;strokeColor=#17365D;endArrow=block;endFill=1;endSize=11;dashed=1;dashPattern=8 6;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1860.0" y="310.0" as="sourcePoint" />
+            <mxPoint x="830.0" y="620.0" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="1240.0" y="310.0" />
+              <mxPoint x="1240.0" y="620.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rbac1-swarm-deployment-c20" value="CORS 跨域：/auth/me · /auth/departments*" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=18;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+          <mxGeometry x="1324.8" y="274.0" width="430.4" height="26.0" as="geometry" />
+        </mxCell>
+        <mxCell id="rbac1-swarm-deployment-e21" value="" style="html=1;rounded=0;edgeStyle=none;strokeWidth=2.4;strokeColor=#17365D;endArrow=block;endFill=1;endSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1790.0" y="675.0" as="sourcePoint" />
+            <mxPoint x="830.0" y="675.0" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rbac1-swarm-deployment-c22" value="统一身份：/auth/login · /auth/api-permissions/* · JWKS" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=18;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+          <mxGeometry x="1049.6" y="640.0" width="560.8" height="26.0" as="geometry" />
+        </mxCell>
+        <mxCell id="rbac1-swarm-deployment-e23" value="" style="html=1;rounded=0;edgeStyle=none;strokeWidth=2.4;strokeColor=#17365D;endArrow=block;endFill=1;endSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="420.0" y="745.0" as="sourcePoint" />
+            <mxPoint x="420.0" y="880.0" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rbac1-swarm-deployment-c24" value="RBAC_API_UPSTREAM (默认)" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=18;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+          <mxGeometry x="139.9" y="800.0" width="280.2" height="26.0" as="geometry" />
+        </mxCell>
+        <mxCell id="rbac1-swarm-deployment-e25" value="" style="html=1;rounded=0;edgeStyle=none;strokeWidth=2.4;strokeColor=#17365D;endArrow=block;endFill=1;endSize=11;dashed=1;dashPattern=8 6;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="680.0" y="745.0" as="sourcePoint" />
+            <mxPoint x="1260.0" y="880.0" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="680.0" y="815.0" />
+              <mxPoint x="1260.0" y="815.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rbac1-swarm-deployment-c26" value="RBAC_API_UPSTREAM (切换 DDD)" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=18;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+          <mxGeometry x="828.3" y="780.0" width="323.5" height="26.0" as="geometry" />
+        </mxCell>
+        <mxCell id="rbac1-swarm-deployment-e27" value="" style="html=1;rounded=0;edgeStyle=none;strokeWidth=2.4;strokeColor=#17365D;endArrow=block;endFill=1;endSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="560.0" y="1065.0" as="sourcePoint" />
+            <mxPoint x="560.0" y="1195.0" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rbac1-swarm-deployment-c28" value="JDBC :3306 (rbac-net)" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=18;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+          <mxGeometry x="323.8" y="1118.0" width="222.5" height="26.0" as="geometry" />
+        </mxCell>
+        <mxCell id="rbac1-swarm-deployment-e29" value="" style="html=1;rounded=0;edgeStyle=none;strokeWidth=2.4;strokeColor=#17365D;endArrow=block;endFill=1;endSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1320.0" y="1065.0" as="sourcePoint" />
+            <mxPoint x="1320.0" y="1195.0" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rbac1-swarm-deployment-c30" value="JDBC :3306 (rbac-net)" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=18;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+          <mxGeometry x="1338.8" y="1118.0" width="222.5" height="26.0" as="geometry" />
+        </mxCell>
+        <mxCell id="rbac1-swarm-deployment-e31" value="" style="html=1;rounded=0;edgeStyle=none;strokeWidth=2.4;strokeColor=#17365D;endArrow=block;endFill=1;endSize=11;dashed=1;dashPattern=8 6;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1790.0" y="972.0" as="sourcePoint" />
+            <mxPoint x="1660.0" y="972.0" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rbac1-swarm-deployment-c32" value="Secrets" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=18;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+          <mxGeometry x="1679.8" y="936.0" width="90.4" height="26.0" as="geometry" />
+        </mxCell>
+        <mxCell id="rbac1-swarm-deployment-c33" value="实线箭头：默认运行期 HTTP / JDBC 调用流　虚线箭头：CORS 浏览器直连、后端策略切换与 Swarm Secrets 挂载" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=20;fontColor=#3A5570;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40.0" y="1485.0" width="2600.0" height="30.0" as="geometry" />
+        </mxCell>
+        <mxCell id="rbac1-swarm-deployment-c34" value="验证命令：docker node ls · docker stack services rbac · docker service logs -f rbac_structured（切换前端菜单实时输出三层 Logback 日志）" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=nowrap;align=left;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=20;fontColor=#3A5570;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40.0" y="1519.0" width="2600.0" height="30.0" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="cross-system-seq-login-role-code" name="跨系统-顺序图-课程学生登录与角色码校验">
+    <mxGraphModel grid="0" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="4560" pageHeight="2450" background="#FFFFFF" math="0" shadow="0" adaptiveColors="none">
+    <root>
+      <mxCell id="0" />
+      <mxCell id="1" parent="0" />
+      <mxCell id="cross-system-seq-login-role-code-g1" value="" style="rounded=1;html=1;fillColor=#F4F8FB;strokeColor=#B3C5D4;strokeWidth=1.4;dashed=1;arcSize=2;" vertex="1" parent="1">
+        <mxGeometry x="40" y="170" width="2570" height="1905" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-g2" value="" style="rounded=1;html=1;fillColor=#F6F9F2;strokeColor=#B3C5D4;strokeWidth=1.4;dashed=1;arcSize=2;" vertex="1" parent="1">
+        <mxGeometry x="2625" y="170" width="1900" height="1440" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t3" value="课程管理系统（120.46.76.13:8089）" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=SimHei, Heiti SC, sans-serif;fontSize=22;fontColor=#3A5570;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="60" y="176" width="900" height="30" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t4" value="权限中心 · 统一身份（113.44.137.160:8088）" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=SimHei, Heiti SC, sans-serif;fontSize=22;fontColor=#3A5570;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="2645" y="176" width="1000" height="30" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t5" value="跨系统顺序图 · 课程学生登录与角色码校验" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=SimHei, Heiti SC, sans-serif;fontSize=40;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="40" y="30" width="4480" height="60" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t6" value='范围：课程系统 POST /api/login（学生入口）→ 权限中心 POST /auth/login、GET /auth/me → StructuredLoginService.requireRole 校验 "student"。异常按代码直接返回调用方，不逐段转发。' style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=21;fontColor=#3A5570;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="40" y="92" width="4480" height="34" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-l7" value="" style="line;strokeWidth=1.5;strokeColor=#B3C5D4;fillColor=none;html=1;" vertex="1" parent="1">
+        <mxGeometry x="40" y="132" width="4480" height="4" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-c8" value="opt" style="shape=umlFrame;whiteSpace=nowrap;html=1;width=74;height=32;boundedLbl=1;verticalAlign=middle;align=left;spacingLeft=10;fillColor=none;swimlaneFillColor=none;strokeColor=#54718C;strokeWidth=1.8;fontFamily=SimHei, Heiti SC, sans-serif;fontStyle=1;fontSize=20;fontColor=#14283D;" vertex="1" parent="1">
+        <mxGeometry x="140" y="595" width="1000" height="90" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t9" value="[studentEntity 为空]" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=19;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="225" y="597" width="420" height="28" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-c10" value="alt" style="shape=umlFrame;whiteSpace=nowrap;html=1;width=74;height=32;boundedLbl=1;verticalAlign=middle;align=left;spacingLeft=10;fillColor=none;swimlaneFillColor=none;strokeColor=#54718C;strokeWidth=1.8;fontFamily=SimHei, Heiti SC, sans-serif;fontStyle=1;fontSize=20;fontColor=#14283D;" vertex="1" parent="1">
+        <mxGeometry x="140" y="1775" width="4380" height="295" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t11" value='[else：identity.roles() 不含 "student"]' style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=19;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="225" y="1777" width="700" height="28" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e12" value="" style="html=1;endArrow=none;strokeColor=#54718C;strokeWidth=1.5;dashed=1;dashPattern=8 6;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="140" y="1850" as="sourcePoint" />
+          <mxPoint x="4520" y="1850" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t13" value='[identity.roles() 含 "student"]' style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=19;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="225" y="1852" width="520" height="26" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-l14" value="entry: EntryView" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#EAF2F8;strokeColor=#17365D;strokeWidth=1.8;fontFamily=FangSong, STFangsong, serif;fontSize=19;fontStyle=1;fontColor=#14283D;verticalAlign=middle;align=center;" vertex="1" parent="1">
+        <mxGeometry x="60.0" y="220" width="300" height="70" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e15" value="" style="html=1;endArrow=none;strokeColor=#8CA4B9;strokeWidth=1.5;dashed=1;dashPattern=6 5;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="210" y="290" as="sourcePoint" />
+          <mxPoint x="210" y="2085" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-l16" value="login: LoginController" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#EAF2F8;strokeColor=#17365D;strokeWidth=1.8;fontFamily=FangSong, STFangsong, serif;fontSize=19;fontStyle=1;fontColor=#14283D;verticalAlign=middle;align=center;" vertex="1" parent="1">
+        <mxGeometry x="420.0" y="220" width="340" height="70" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e17" value="" style="html=1;endArrow=none;strokeColor=#8CA4B9;strokeWidth=1.5;dashed=1;dashPattern=6 5;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="590" y="290" as="sourcePoint" />
+          <mxPoint x="590" y="2085" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-l18" value="service: StructuredLoginService" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#EAF2F8;strokeColor=#17365D;strokeWidth=1.8;fontFamily=FangSong, STFangsong, serif;fontSize=19;fontStyle=1;fontColor=#14283D;verticalAlign=middle;align=center;" vertex="1" parent="1">
+        <mxGeometry x="805.0" y="220" width="430" height="70" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e19" value="" style="html=1;endArrow=none;strokeColor=#8CA4B9;strokeWidth=1.5;dashed=1;dashPattern=6 5;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="1020" y="290" as="sourcePoint" />
+          <mxPoint x="1020" y="2085" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-l20" value="«MetaClass»&lt;br&gt;: Student" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#EAF2F8;strokeColor=#17365D;strokeWidth=1.8;fontFamily=FangSong, STFangsong, serif;fontSize=19;fontStyle=1;fontColor=#14283D;verticalAlign=middle;align=center;" vertex="1" parent="1">
+        <mxGeometry x="1290.0" y="220" width="300" height="70" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e21" value="" style="html=1;endArrow=none;strokeColor=#8CA4B9;strokeWidth=1.5;dashed=1;dashPattern=6 5;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="1440" y="290" as="sourcePoint" />
+          <mxPoint x="1440" y="2085" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-l22" value="students: StudentJpaRepository" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#EAF2F8;strokeColor=#17365D;strokeWidth=1.8;fontFamily=FangSong, STFangsong, serif;fontSize=19;fontStyle=1;fontColor=#14283D;verticalAlign=middle;align=center;" vertex="1" parent="1">
+        <mxGeometry x="1650.0" y="220" width="410" height="70" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e23" value="" style="html=1;endArrow=none;strokeColor=#8CA4B9;strokeWidth=1.5;dashed=1;dashPattern=6 5;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="1855" y="290" as="sourcePoint" />
+          <mxPoint x="1855" y="2085" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-l24" value="gateway: HttpExchangeUnifiedIdentityGateway" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#EAF2F8;strokeColor=#17365D;strokeWidth=1.8;fontFamily=FangSong, STFangsong, serif;fontSize=18;fontStyle=1;fontColor=#14283D;verticalAlign=middle;align=center;" vertex="1" parent="1">
+        <mxGeometry x="2120.0" y="220" width="480" height="70" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e25" value="" style="html=1;endArrow=none;strokeColor=#8CA4B9;strokeWidth=1.5;dashed=1;dashPattern=6 5;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="2360" y="290" as="sourcePoint" />
+          <mxPoint x="2360" y="2085" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-l26" value="session: SessionController" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#EAF2F8;strokeColor=#17365D;strokeWidth=1.8;fontFamily=FangSong, STFangsong, serif;fontSize=19;fontStyle=1;fontColor=#14283D;verticalAlign=middle;align=center;" vertex="1" parent="1">
+        <mxGeometry x="2655.0" y="220" width="330" height="70" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e27" value="" style="html=1;endArrow=none;strokeColor=#8CA4B9;strokeWidth=1.5;dashed=1;dashPattern=6 5;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="2820" y="290" as="sourcePoint" />
+          <mxPoint x="2820" y="2085" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-l28" value="auth: StructuredSessionService" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#EAF2F8;strokeColor=#17365D;strokeWidth=1.8;fontFamily=FangSong, STFangsong, serif;fontSize=18;fontStyle=1;fontColor=#14283D;verticalAlign=middle;align=center;" vertex="1" parent="1">
+        <mxGeometry x="3045.0" y="220" width="450" height="70" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e29" value="" style="html=1;endArrow=none;strokeColor=#8CA4B9;strokeWidth=1.5;dashed=1;dashPattern=6 5;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="3270" y="290" as="sourcePoint" />
+          <mxPoint x="3270" y="2085" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-l30" value="me: StructuredPermissionCheckService" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#EAF2F8;strokeColor=#17365D;strokeWidth=1.8;fontFamily=FangSong, STFangsong, serif;fontSize=18;fontStyle=1;fontColor=#14283D;verticalAlign=middle;align=center;" vertex="1" parent="1">
+        <mxGeometry x="3545.0" y="220" width="470" height="70" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e31" value="" style="html=1;endArrow=none;strokeColor=#8CA4B9;strokeWidth=1.5;dashed=1;dashPattern=6 5;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="3780" y="290" as="sourcePoint" />
+          <mxPoint x="3780" y="2085" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-l32" value="app: ApplicationMapper" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#EAF2F8;strokeColor=#17365D;strokeWidth=1.8;fontFamily=FangSong, STFangsong, serif;fontSize=19;fontStyle=1;fontColor=#14283D;verticalAlign=middle;align=center;" vertex="1" parent="1">
+        <mxGeometry x="4070.0" y="220" width="400" height="70" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e33" value="" style="html=1;endArrow=none;strokeColor=#8CA4B9;strokeWidth=1.5;dashed=1;dashPattern=6 5;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="4270" y="290" as="sourcePoint" />
+          <mxPoint x="4270" y="2085" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-n34" value="① &lt;b&gt;web/src/types/auth.ts:3&lt;/b&gt;&lt;br&gt;export type LoginRole = 'student' | 'teacher'&lt;br&gt;EntryView.vue:11  shallowRef&amp;lt;LoginRole&amp;gt;('student')" style="rounded=1;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FBEFEF;strokeColor=#A61B29;strokeWidth=1.2;fontFamily=FangSong, STFangsong, serif;fontSize=14;fontColor=#14283D;" vertex="1" parent="1">
+        <mxGeometry x="60" y="292" width="400" height="46" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-n35" value='&lt;b&gt;② service/ddd/domain/model/Student.java:22&lt;/b&gt;&lt;br&gt;public static final String LOGIN_ROLE = "student";' style="rounded=1;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FBEFEF;strokeColor=#A61B29;strokeWidth=1.2;fontFamily=FangSong, STFangsong, serif;fontSize=14;fontColor=#14283D;" vertex="1" parent="1">
+        <mxGeometry x="1230" y="292" width="430" height="46" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-n36" value='③ &lt;b&gt;ApplicationMapper.java:29-38&lt;/b&gt; 读取 sys_application_role_code&lt;br&gt;（角色码由部署配置，代码无 "student" 字面量）' style="rounded=1;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#F2F7FB;strokeColor=#54718C;strokeWidth=1.2;fontFamily=FangSong, STFangsong, serif;fontSize=14;fontColor=#14283D;" vertex="1" parent="1">
+        <mxGeometry x="4050" y="292" width="470" height="46" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-b37" value="" style="rounded=0;html=1;fillColor=#D9E6F2;strokeColor=#17365D;strokeWidth=1.6;" vertex="1" parent="1">
+        <mxGeometry x="201" y="380" width="18" height="1680" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-b38" value="" style="rounded=0;html=1;fillColor=#D9E6F2;strokeColor=#17365D;strokeWidth=1.6;" vertex="1" parent="1">
+        <mxGeometry x="581" y="380" width="18" height="1670" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-b39" value="" style="rounded=0;html=1;fillColor=#D9E6F2;strokeColor=#17365D;strokeWidth=1.6;" vertex="1" parent="1">
+        <mxGeometry x="1011" y="450" width="18" height="1565" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-b40" value="" style="rounded=0;html=1;fillColor=#D9E6F2;strokeColor=#17365D;strokeWidth=1.6;" vertex="1" parent="1">
+        <mxGeometry x="1431" y="1610" width="18" height="70" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-b41" value="" style="rounded=0;html=1;fillColor=#D9E6F2;strokeColor=#17365D;strokeWidth=1.6;" vertex="1" parent="1">
+        <mxGeometry x="1846" y="520" width="18" height="65" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-b42" value="" style="rounded=0;html=1;fillColor=#D9E6F2;strokeColor=#17365D;strokeWidth=1.6;" vertex="1" parent="1">
+        <mxGeometry x="1846" y="1910" width="18" height="70" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-b43" value="" style="rounded=0;html=1;fillColor=#D9E6F2;strokeColor=#17365D;strokeWidth=1.6;" vertex="1" parent="1">
+        <mxGeometry x="2351" y="710" width="18" height="320" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-b44" value="" style="rounded=0;html=1;fillColor=#D9E6F2;strokeColor=#17365D;strokeWidth=1.6;" vertex="1" parent="1">
+        <mxGeometry x="2351" y="1080" width="18" height="490" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-b45" value="" style="rounded=0;html=1;fillColor=#D9E6F2;strokeColor=#17365D;strokeWidth=1.6;" vertex="1" parent="1">
+        <mxGeometry x="2811" y="780" width="18" height="190" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-b46" value="" style="rounded=0;html=1;fillColor=#D9E6F2;strokeColor=#17365D;strokeWidth=1.6;" vertex="1" parent="1">
+        <mxGeometry x="2811" y="1140" width="18" height="370" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-b47" value="" style="rounded=0;html=1;fillColor=#D9E6F2;strokeColor=#17365D;strokeWidth=1.6;" vertex="1" parent="1">
+        <mxGeometry x="3261" y="840" width="18" height="80" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-b48" value="" style="rounded=0;html=1;fillColor=#D9E6F2;strokeColor=#17365D;strokeWidth=1.6;" vertex="1" parent="1">
+        <mxGeometry x="3771" y="1200" width="18" height="260" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-b49" value="" style="rounded=0;html=1;fillColor=#D9E6F2;strokeColor=#17365D;strokeWidth=1.6;" vertex="1" parent="1">
+        <mxGeometry x="4261" y="1320" width="18" height="70" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e50" value="" style="html=1;endArrow=block;endFill=1;endSize=11;strokeWidth=2;strokeColor=#17365D;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="219" y="380" as="sourcePoint" />
+          <mxPoint x="581" y="380" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t51" value='1. POST /api/login { role: "student", account, password }' style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=19;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="140" y="349" width="524" height="26" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e52" value="" style="html=1;endArrow=block;endFill=1;endSize=11;strokeWidth=2;strokeColor=#17365D;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="599" y="450" as="sourcePoint" />
+          <mxPoint x="1011" y="450" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t53" value="2. login(loginVoMapper.toCommand(request))" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=19;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="605" y="419" width="400" height="26" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e54" value="" style="html=1;endArrow=block;endFill=1;endSize=11;strokeWidth=2;strokeColor=#17365D;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="1029" y="520" as="sourcePoint" />
+          <mxPoint x="1846" y="520" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t55" value="3. studentRepository.findByStudentNo(command.account())" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=18;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="1025" y="489" width="395" height="26" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e56" value="" style="html=1;endArrow=open;endFill=0;endSize=12;strokeWidth=1.8;strokeColor=#17365D;dashed=1;dashPattern=8 6;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="1846" y="575" as="sourcePoint" />
+          <mxPoint x="1029" y="575" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t57" value="Optional&lt;StudentEntity&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=19;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="1040" y="544" width="210" height="26" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e58" value="" style="html=1;endArrow=open;endFill=0;endSize=12;strokeWidth=1.8;strokeColor=#A61B29;dashed=1;dashPattern=8 6;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="1011" y="630" as="sourcePoint" />
+          <mxPoint x="219" y="630" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t59" value='NotFoundException("该学号不在本系统学生名单中。")' style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=17;fontColor=#A61B29;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="240" y="599" width="480" height="26" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e60" value="" style="html=1;endArrow=block;endFill=1;endSize=11;strokeWidth=2;strokeColor=#17365D;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="1029" y="710" as="sourcePoint" />
+          <mxPoint x="2351" y="710" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t61" value="4. identityGateway.login(account, password, List.of(SYSTEM_ID))" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=17;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="1900" y="679" width="420" height="26" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e62" value="" style="html=1;endArrow=block;endFill=1;endSize=11;strokeWidth=2;strokeColor=#17365D;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="2369" y="780" as="sourcePoint" />
+          <mxPoint x="2811" y="780" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t63" value="5. POST /auth/login（IdentityLoginRequest）" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=18;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="2385" y="749" width="430" height="26" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e64" value="" style="html=1;endArrow=block;endFill=1;endSize=11;strokeWidth=2;strokeColor=#17365D;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="2829" y="840" as="sourcePoint" />
+          <mxPoint x="3261" y="840" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t65" value="6. login(request, remoteAddr)" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=19;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="2910" y="809" width="270" height="26" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e66" value="" style="html=1;endArrow=open;endFill=0;endSize=12;strokeWidth=1.8;strokeColor=#17365D;dashed=1;dashPattern=8 6;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="3261" y="900" as="sourcePoint" />
+          <mxPoint x="2829" y="900" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t67" value='LoginVO(accessToken, "Bearer", 7200)' style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=19;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="2880" y="869" width="324" height="26" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e68" value="" style="html=1;endArrow=open;endFill=0;endSize=12;strokeWidth=1.8;strokeColor=#17365D;dashed=1;dashPattern=8 6;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="2811" y="960" as="sourcePoint" />
+          <mxPoint x="2369" y="960" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t69" value="200 LoginVO" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=19;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="2405" y="929" width="200" height="26" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e70" value="" style="html=1;endArrow=open;endFill=0;endSize=12;strokeWidth=1.8;strokeColor=#17365D;dashed=1;dashPattern=8 6;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="2351" y="1020" as="sourcePoint" />
+          <mxPoint x="1029" y="1020" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t71" value="IdentityLoginToken" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=19;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="1040" y="989" width="190" height="26" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e72" value="" style="html=1;endArrow=block;endFill=1;endSize=11;strokeWidth=2;strokeColor=#17365D;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="1029" y="1080" as="sourcePoint" />
+          <mxPoint x="2351" y="1080" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t73" value='7. currentIdentity("Bearer " + token)' style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=19;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="1930" y="1049" width="340" height="26" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e74" value="" style="html=1;endArrow=block;endFill=1;endSize=11;strokeWidth=2;strokeColor=#17365D;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="2369" y="1140" as="sourcePoint" />
+          <mxPoint x="2811" y="1140" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t75" value="8. GET /auth/me（UnifiedIdentityClient.currentUser）" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=18;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="2390" y="1109" width="400" height="26" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e76" value="" style="html=1;endArrow=block;endFill=1;endSize=11;strokeWidth=2;strokeColor=#17365D;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="2829" y="1200" as="sourcePoint" />
+          <mxPoint x="3771" y="1200" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t77" value="9. current(actor, appCode)" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=19;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="2850" y="1169" width="240" height="26" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e78" value="" style="html=1;endArrow=block;endFill=1;endSize=11;strokeWidth=2;strokeColor=#17365D;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <Array as="points">
+            <mxPoint x="3845" y="1260" />
+            <mxPoint x="3845" y="1305" />
+          </Array>
+          <mxPoint x="3789" y="1260" as="sourcePoint" />
+          <mxPoint x="3789" y="1305" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t79" value="10. currentRoles(app, user)" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=19;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="3849" y="1229" width="260" height="26" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e80" value="" style="html=1;endArrow=block;endFill=1;endSize=11;strokeWidth=2;strokeColor=#17365D;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="3789" y="1320" as="sourcePoint" />
+          <mxPoint x="4261" y="1320" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t81" value="11. findRoleCodes(app.getId(), roles)" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=19;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="3830" y="1289" width="340" height="26" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e82" value="" style="html=1;endArrow=open;endFill=0;endSize=12;strokeWidth=1.8;strokeColor=#17365D;dashed=1;dashPattern=8 6;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="4261" y="1380" as="sourcePoint" />
+          <mxPoint x="3789" y="1380" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t83" value='List&lt;String&gt; = ["student"]' style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=19;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="3900" y="1349" width="230" height="26" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e84" value="" style="html=1;endArrow=open;endFill=0;endSize=12;strokeWidth=1.8;strokeColor=#17365D;dashed=1;dashPattern=8 6;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="3771" y="1440" as="sourcePoint" />
+          <mxPoint x="2829" y="1440" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t85" value="CurrentUserVO(roles, permissions)" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=19;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="2855" y="1409" width="306" height="26" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e86" value="" style="html=1;endArrow=open;endFill=0;endSize=12;strokeWidth=1.8;strokeColor=#17365D;dashed=1;dashPattern=8 6;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="2811" y="1500" as="sourcePoint" />
+          <mxPoint x="2369" y="1500" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t87" value="200 CurrentUserVO(roles=[...])" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=19;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="2450" y="1469" width="230" height="26" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e88" value="" style="html=1;endArrow=open;endFill=0;endSize=12;strokeWidth=1.8;strokeColor=#17365D;dashed=1;dashPattern=8 6;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="2351" y="1560" as="sourcePoint" />
+          <mxPoint x="1029" y="1560" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t89" value="CurrentIdentity(subject, roles, permissions)" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=18;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="1940" y="1529" width="405" height="26" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e90" value="" style="html=1;endArrow=block;endFill=1;endSize=11;strokeWidth=2;strokeColor=#17365D;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="1029" y="1610" as="sourcePoint" />
+          <mxPoint x="1431" y="1610" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t91" value="12. Student.LOGIN_ROLE" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=19;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="1100" y="1579" width="215" height="26" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e92" value="" style="html=1;endArrow=open;endFill=0;endSize=12;strokeWidth=1.8;strokeColor=#17365D;dashed=1;dashPattern=8 6;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="1431" y="1670" as="sourcePoint" />
+          <mxPoint x="1029" y="1670" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t93" value='"student"' style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=19;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="1180" y="1639" width="110" height="26" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e94" value="" style="html=1;endArrow=block;endFill=1;endSize=11;strokeWidth=2;strokeColor=#17365D;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <Array as="points">
+            <mxPoint x="1085" y="1715" />
+            <mxPoint x="1085" y="1755" />
+          </Array>
+          <mxPoint x="1029" y="1715" as="sourcePoint" />
+          <mxPoint x="1029" y="1755" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t95" value="13. requireRole(identity, Student.LOGIN_ROLE)" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=18;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="1089" y="1684" width="335" height="26" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e96" value="" style="html=1;endArrow=open;endFill=0;endSize=12;strokeWidth=1.8;strokeColor=#A61B29;dashed=1;dashPattern=8 6;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="1011" y="1820" as="sourcePoint" />
+          <mxPoint x="219" y="1820" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t97" value='UnauthorizedException("统一身份角色与登录入口不匹配。")' style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=17;fontColor=#A61B29;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="240" y="1789" width="400" height="26" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e98" value="" style="html=1;endArrow=block;endFill=1;endSize=11;strokeWidth=2;strokeColor=#17365D;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="1029" y="1910" as="sourcePoint" />
+          <mxPoint x="1846" y="1910" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t99" value="14. requireOrBindStudent → save(student)" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=18;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="1025" y="1879" width="395" height="26" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e100" value="" style="html=1;endArrow=open;endFill=0;endSize=12;strokeWidth=1.8;strokeColor=#17365D;dashed=1;dashPattern=8 6;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="1846" y="1970" as="sourcePoint" />
+          <mxPoint x="1029" y="1970" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t101" value="studentRepository.save(student)" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=18;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="1040" y="1939" width="267" height="26" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e102" value="" style="html=1;endArrow=open;endFill=0;endSize=12;strokeWidth=1.8;strokeColor=#17365D;dashed=1;dashPattern=8 6;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="1011" y="2000" as="sourcePoint" />
+          <mxPoint x="599" y="2000" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t103" value="LoginResult(token, CurrentUserResult)" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=19;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="635" y="1969" width="333" height="26" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-e104" value="" style="html=1;endArrow=open;endFill=0;endSize=12;strokeWidth=1.8;strokeColor=#17365D;dashed=1;dashPattern=8 6;" edge="1" parent="1">
+        <mxGeometry relative="1" as="geometry">
+
+          <mxPoint x="581" y="2035" as="sourcePoint" />
+          <mxPoint x="219" y="2035" as="targetPoint" />
+        </mxGeometry>
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t105" value="LoginVO" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=19;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="300" y="2004" width="120" height="26" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-n106" value="StructuredSessionService.login：&lt;br&gt;users.findByUsername → passwords.matches&lt;br&gt;→ applications.findByCode(systems)&lt;br&gt;→ tokens.issue(..., systems) → sessions.save" style="rounded=1;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#F2F7FB;strokeColor=#54718C;strokeWidth=1.2;fontFamily=FangSong, STFangsong, serif;fontSize=15;fontColor=#14283D;" vertex="1" parent="1">
+        <mxGeometry x="3300" y="790" width="440" height="96" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-n107" value="currentRoles：&lt;br&gt;app.isRoleCodesEnabled() ? 用 findRoleCodes 取角色码&lt;br&gt;: 直接返回业务角色 ID 字符串" style="rounded=1;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#F2F7FB;strokeColor=#54718C;strokeWidth=1.2;fontFamily=FangSong, STFangsong, serif;fontSize=15;fontColor=#14283D;" vertex="1" parent="1">
+        <mxGeometry x="3560" y="1463" width="455" height="80" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-g108" value="" style="rounded=1;html=1;fillColor=#FBFCFD;strokeColor=#B3C5D4;strokeWidth=1.4;arcSize=2;" vertex="1" parent="1">
+        <mxGeometry x="40" y="2110" width="4480" height="225" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t109" value="硬编码位置与配置来源（按真实源码标注）" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=SimHei, Heiti SC, sans-serif;fontSize=22;fontColor=#14283D;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="60" y="2116" width="900" height="30" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-n110" value="① 课程前端&lt;br&gt;web/src/types/auth.ts:3&lt;br&gt;export type LoginRole = 'student' | 'teacher'&lt;br&gt;web/src/views/EntryView.vue:11&lt;br&gt;const role = shallowRef&amp;lt;LoginRole&amp;gt;('student')" style="rounded=1;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FBEFEF;strokeColor=#A61B29;strokeWidth=1.2;fontFamily=FangSong, STFangsong, serif;fontSize=16;fontColor=#14283D;" vertex="1" parent="1">
+        <mxGeometry x="70" y="2155" width="1400" height="165" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-n111" value='② 课程后端（图中为结构化实现，DDD 在 DddLoginService.java:68,134）&lt;br&gt;service/ddd/domain/model/Student.java:22&lt;br&gt;public static final String LOGIN_ROLE = "student";&lt;br&gt;StructuredLoginService.java:41  SYSTEM_ID = "course-project-management"&lt;br&gt;StructuredLoginService.java:74  requireRole(identity, Student.LOGIN_ROLE);&lt;br&gt;StructuredLoginService.java:141-142&lt;br&gt;if (!identity.roles().contains(expectedRole))&lt;br&gt;    throw new UnauthorizedException("统一身份角色与登录入口不匹配。");' style="rounded=1;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FBEFEF;strokeColor=#A61B29;strokeWidth=1.2;fontFamily=FangSong, STFangsong, serif;fontSize=14;fontColor=#14283D;" vertex="1" parent="1">
+        <mxGeometry x="1500" y="2155" width="1430" height="165" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-n112" value="权限中心：角色码不是代码常量&lt;br&gt;StructuredPermissionCheckService.java:151 → applications.findRoleCodes(...)&lt;br&gt;ApplicationMapper.java:29-38&lt;br&gt;SELECT DISTINCT role_code FROM sys_application_role_code&lt;br&gt;WHERE application_id = ? AND role_id IN (...)&lt;br&gt;映射表由部署方按「应用 + 角色」配置（V2 迁移，见 rbac1-structured/README.md）" style="rounded=1;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#F2F7FB;strokeColor=#54718C;strokeWidth=1.2;fontFamily=FangSong, STFangsong, serif;fontSize=14;fontColor=#14283D;" vertex="1" parent="1">
+        <mxGeometry x="2960" y="2155" width="1550" height="165" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t113" value="结论：「保存分配」是整体替换。只勾选「测试角色」(MCO、role:view) 后，/auth/me 的 roles 不再包含 student，课程系统在 requireRole 处抛 UnauthorizedException，课程 API 返回 401。" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=20;fontColor=#3A5570;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="40" y="2352" width="4480" height="30" as="geometry" />
+      </mxCell>
+      <mxCell id="cross-system-seq-login-role-code-t114" value="实线实心箭头：同步调用（按序编号）　虚线空心箭头：返回　红色虚线：未捕获异常，直接返回调用方 execution specification。" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=FangSong, STFangsong, serif;fontSize=18;fontColor=#3A5570;fontStyle=1;whiteSpace=nowrap;" vertex="1" parent="1">
+        <mxGeometry x="40" y="2390" width="4480" height="30" as="geometry" />
+      </mxCell>
+    </root>
+  </mxGraphModel>
+</diagram>
+</mxfile>

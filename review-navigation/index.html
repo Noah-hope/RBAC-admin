@@ -142,8 +142,8 @@
             <p>核对角色继承、统一身份、授权范围和审批规则，再看同一接口的两套测试。</p>
             <ul class="link-list">
               <li><a href="https://github.com/Noah-hope/RBAC-admin/blob/main/docs/01-requirements/%E9%9C%80%E6%B1%82%E8%A7%84%E6%A0%BC%E8%AF%B4%E6%98%8E%E4%B9%A6.md">需求规格说明书</a></li>
-              <li><a href="https://github.com/Noah-hope/RBAC-admin/blob/main/rbac1-structured/src/test/java/com/rbac/rbac1/RbacApiTest.java#L600">结构化接口测试</a> <span>角色码映射</span></li>
-              <li><a href="https://github.com/Noah-hope/RBAC-admin/blob/main/rbac1-ddd/src/test/java/com/rbac/rbac1ddd/interfaces/SessionApiTest.java">DDD 会话接口测试</a></li>
+              <li><a href="https://github.com/Noah-hope/RBAC-admin/blob/main/rbac1-unified/src/test/java/com/rbac/rbac1unified/RbacApiTest.java#L600">两种 Profile 共用的接口测试</a> <span>角色码映射</span></li>
+              <li><a href="https://github.com/Noah-hope/RBAC-admin/blob/main/rbac1-unified/src/test/java/com/rbac/rbac1unified/service/ddd/acceptance/SessionApiTest.java">DDD 会话接口测试</a></li>
               <li><a href="https://github.com/Noah-hope/RBAC-admin/blob/main/docs/04-development/JaCoCo%E8%A6%86%E7%9B%96%E7%8E%87%E6%B5%8B%E8%AF%95%E6%8C%87%E5%8D%97.md">JaCoCo 覆盖率查看指南</a></li>
             </ul>
           </article>
@@ -167,7 +167,7 @@
             <details>
               <summary>GRASP 中的信息专家</summary>
               <p>用户持有已分配的角色 ID，关系图持有继承边和权限。沿这两个对象的职责说明有效权限如何得出。</p>
-              <a href="https://github.com/Noah-hope/RBAC-admin/blob/main/rbac1-ddd/src/main/java/com/rbac/rbac1ddd/domain/user/User.java#L183">看有效权限计算源码</a>
+              <a href="https://github.com/Noah-hope/RBAC-admin/blob/main/rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/domain/user/User.java#L183">看有效权限计算源码</a>
             </details>
             <details>
               <summary>JavaEE 技术与运行证据</summary>

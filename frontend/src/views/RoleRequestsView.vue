@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { api } from '../api'
-import type { Page, RoleInput, RoleRequest } from '../api/types'
+import type { Catalog, Page, RoleInput, RoleRequest } from '../api/types'
 import { useSession } from '../stores/session'
-import { confirmAction, formatTime, statusLabels, useTask } from '../composables/useTask'
+import { confirmAction, statusLabels, useTask } from '../composables/useTask'
 import ActionButton from '../components/ActionButton.vue'
 import TaskError from '../components/TaskError.vue'
 import RoleEditor from '../components/RoleEditor.vue'
@@ -12,6 +12,10 @@ const session = useSession(),
 const rows = ref<Page<RoleRequest>>({ items: [], page: 1, pageSize: 20, total: 0 }),
   page = ref(1),
   status = ref('')
+const catalog = ref<Catalog>({ applications: [] })
+const permissionName = (id: number) =>
+  catalog.value.applications.flatMap((app) => app.permissions).find((item) => item.id === id)
+    ?.name ?? '已删除权限'
 const editor = ref(false),
   seed = ref<RoleRequest>(),
   readonly = ref(false)
@@ -39,19 +43,18 @@ async function reject(row: RoleRequest) {
   }, '申请已拒绝')
   if (done) await load()
 }
-onMounted(load)
+onMounted(async () => {
+  await load()
+  await run(async () => {
+    catalog.value = await api.catalog()
+  })
+})
 </script>
 <template>
   <div class="page-head">
     <div>
       <h1>角色创建申请</h1>
-      <p>
-        {{
-          session.totalAdmin
-            ? '受理后可调整配置，角色创建成功时申请才会通过。'
-            : '现有角色无法满足需求时，向总管理员申请创建业务角色。'
-        }}
-      </p>
+      <p>现有角色不能满足需求时，申请创建合适的业务角色。</p>
     </div>
     <ActionButton
       v-if="!session.totalAdmin"
@@ -59,10 +62,17 @@ onMounted(load)
       permission="roleRequest:create"
       @click="open()"
     >
-      申请创建角色
+      提交角色创建申请
     </ActionButton>
   </div>
   <TaskError :message="error" />
+  <div class="scope">
+    {{
+      session.totalAdmin
+        ? '总管理员审核全部申请。受理后进入角色编辑界面，保存成功才通过申请。'
+        : '你可以提交申请并查看自己的记录。角色创建后，仍需另外分配给员工。'
+    }}
+  </div>
   <section class="panel" v-loading="busy">
     <div class="toolbar">
       <div class="toolbar-main">
@@ -83,26 +93,23 @@ onMounted(load)
           </option>
         </select>
       </div>
-      <el-button @click="load">刷新</el-button>
+      <span class="muted">共 {{ rows.total }} 条申请</span>
     </div>
     <el-table :data="rows.items" empty-text="暂无匹配的角色创建申请。">
-      <el-table-column label="申请角色" min-width="180">
+      <el-table-column label="拟建角色" min-width="180">
         <template #default="{ row }">
           <strong class="cell-title">{{ row.name }}</strong>
           <span class="cell-subtitle">{{ row.description || '未填写说明' }}</span>
         </template>
       </el-table-column>
       <el-table-column prop="applicantName" label="申请人" min-width="100" />
-      <el-table-column label="继承角色" min-width="150">
+      <el-table-column label="申请权限" min-width="150">
         <template #default="{ row }">
-          {{
-            row.inheritedRoles
-              .map(
-                (r: { name: string; exists: boolean }) =>
-                  `${r.name}${r.exists ? '' : '（已删除）'}`,
-              )
-              .join('、') || '无'
-          }}
+          <div class="tag-list">
+            <span v-for="id in row.permissionIds" :key="id" class="status-pill">
+              {{ permissionName(id) }}
+            </span>
+          </div>
         </template>
       </el-table-column>
       <el-table-column label="状态" width="100">
@@ -116,9 +123,6 @@ onMounted(load)
             {{ statusLabels[row.status] }}
           </el-tag>
         </template>
-      </el-table-column>
-      <el-table-column label="申请时间" min-width="160">
-        <template #default="{ row }">{{ formatTime(row.createdAt) }}</template>
       </el-table-column>
       <el-table-column label="操作" width="210" fixed="right">
         <template #default="{ row }">
@@ -137,8 +141,9 @@ onMounted(load)
     <div class="pagination">
       <span class="muted">共 {{ rows.total }} 条申请</span>
       <el-pagination
+        v-if="rows.total > rows.pageSize"
         v-model:current-page="page"
-        :page-size="20"
+        :page-size="rows.pageSize"
         :total="rows.total"
         layout="prev, pager, next"
         @current-change="load"

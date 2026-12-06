@@ -7,22 +7,23 @@ import { useSession } from '../stores/session'
 import { confirmAction, useTask } from '../composables/useTask'
 import ActionButton from '../components/ActionButton.vue'
 import TaskError from '../components/TaskError.vue'
+import AuthorizationPermissions from '../components/AuthorizationPermissions.vue'
 import RoleEditor from '../components/RoleEditor.vue'
 const session = useSession(),
   { busy, error, run } = useTask()
 const rows = ref<Page<RoleSummary>>({ items: [], page: 1, pageSize: 20, total: 0 }),
   page = ref(1),
   keyword = ref(''),
-  roleType = ref(session.totalAdmin ? '' : 'BUSINESS')
+  roleType = session.totalAdmin ? undefined : 'BUSINESS'
 const editor = ref(false),
   seed = ref<RoleDetails>(),
-  readonly = ref(false)
+  detail = ref<RoleDetails>()
 async function load() {
   await run(async () => {
     rows.value = await api.roles({
       page: page.value,
       keyword: keyword.value,
-      roleType: roleType.value,
+      roleType,
     })
   })
 }
@@ -32,16 +33,32 @@ function search() {
 }
 function resetSearch() {
   keyword.value = ''
-  roleType.value = session.totalAdmin ? '' : 'BUSINESS'
   search()
 }
 async function open(role?: RoleSummary) {
   await run(async () => {
     seed.value = role ? await api.role(role.id) : undefined
-    readonly.value =
-      !!role && (!session.totalAdmin || role.roleType !== 'BUSINESS' || !session.has('role:update'))
     editor.value = true
   })
+}
+async function showDetails(id: number) {
+  await run(async () => {
+    detail.value = await api.role(id)
+  })
+}
+async function changeStatus(role: RoleSummary) {
+  const status = role.status === 'DISABLED' ? 'ACTIVE' : 'DISABLED'
+  const title = status === 'ACTIVE' ? '启用角色' : '停用角色'
+  if (
+    !(await confirmAction(
+      '系统将进行检查，检查通过后允许' + title.slice(0, 2) + '。',
+      title,
+      title,
+    ))
+  )
+    return
+  await run(() => api.setRoleStatus(role.id, status))
+  if (!error.value) await saved()
 }
 async function save(input: RoleInput) {
   await api.saveRole(seed.value?.id, input)
@@ -52,19 +69,13 @@ async function saved() {
 }
 async function remove(role: RoleSummary) {
   await run(async () => {
-    const details = await api.role(role.id)
-    if (
-      await confirmAction(
-        `「${role.name}」关联 ${details.assignedUserCount} 名用户、${details.inheritedRoles.length} 个父角色、${details.inheritedByRoles.length} 个子角色。存在关联时须先解除，是否继续删除？`,
-        '删除角色',
-      )
-    ) {
+    if (await confirmAction(`确定删除「${role.name}」？`, '删除角色')) {
       await api.deleteRole(role.id)
       if (rows.value.items.length === 1 && page.value > 1) page.value--
       rows.value = await api.roles({
         page: page.value,
         keyword: keyword.value,
-        roleType: roleType.value,
+        roleType,
       })
     }
   })
@@ -95,15 +106,6 @@ onMounted(load)
           clearable
         />
       </label>
-      <label v-if="session.totalAdmin" for="role-search-type">
-        角色类型
-        <select id="role-search-type" v-model="roleType" @change="search">
-          <option value="">全部角色</option>
-          <option value="BUSINESS">业务角色</option>
-          <option value="TOTAL_ADMIN">总管理员</option>
-          <option value="DEPARTMENT_ADMIN">部门管理员</option>
-        </select>
-      </label>
     </div>
     <div class="filter-actions">
       <el-button @click="resetSearch">重置</el-button>
@@ -122,91 +124,78 @@ onMounted(load)
             <span class="avatar square" aria-hidden="true">{{ row.name.slice(0, 1) }}</span>
             <div>
               <strong class="cell-title">{{ row.name }}</strong>
-              <span class="cell-subtitle">
-                {{ row.description ? row.description + ' · ' : ''
-                }}{{ row.directPermissionCount }} 项直接 /
-                {{ row.effectivePermissionCount - row.directPermissionCount }} 项仅继承
-              </span>
+              <span v-if="row.description" class="cell-subtitle">{{ row.description }}</span>
             </div>
           </div>
         </template>
       </el-table-column>
-      <el-table-column label="继承关系" min-width="200">
+      <el-table-column label="状态" min-width="130">
         <template #default="{ row }">
-          <span v-if="row.roleType !== 'BUSINESS'" class="muted">预置管理角色，不参与业务继承</span>
-          <div v-else class="role-relations">
-            <div>
-              <span class="muted">父角色</span>
-              <div class="tag-list">
-                <el-tag v-for="parent in row.inheritedRoles" :key="parent.id" type="info">
-                  {{ parent.name }}
-                </el-tag>
-                <span v-if="!row.inheritedRoles.length" class="muted">无</span>
-              </div>
-            </div>
-            <div>
-              <span class="muted">子角色</span>
-              <div class="tag-list">
-                <el-tag v-for="child in row.inheritedByRoles" :key="child.id" type="info">
-                  {{ child.name }}
-                </el-tag>
-                <span v-if="!row.inheritedByRoles.length" class="muted">无</span>
-              </div>
-            </div>
-          </div>
+          <span class="status-pill" :class="row.status === 'DISABLED' ? 'inactive' : 'positive'">
+            {{ row.status === 'DISABLED' ? '已停用' : '已启用' }}
+          </span>
         </template>
       </el-table-column>
-      <el-table-column label="有效权限应用" min-width="170">
+      <el-table-column label="操作" width="255" align="right">
         <template #default="{ row }">
-          <div class="tag-list">
-            <el-tag v-for="a in row.applications" :key="a.applicationId" type="info">
-              {{ a.applicationName }}
-            </el-tag>
-            <span v-if="!row.applications.length" class="muted">尚未授权</span>
-          </div>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" width="170" align="right" fixed="right">
-        <template #default="{ row }">
-          <ActionButton
-            text
-            type="primary"
-            :permission="
-              session.totalAdmin && row.roleType === 'BUSINESS' ? 'role:update' : undefined
-            "
-            @click="open(row)"
-          >
-            {{ session.totalAdmin && row.roleType === 'BUSINESS' ? '配置权限' : '查看权限' }}
-          </ActionButton>
-          <ActionButton
-            v-if="session.totalAdmin && row.roleType === 'BUSINESS'"
-            text
-            type="danger"
-            permission="role:delete"
-            @click="remove(row)"
-          >
-            删除
-          </ActionButton>
+          <el-button text type="primary" @click="showDetails(row.id)">详情</el-button>
+          <template v-if="session.totalAdmin && row.roleType === 'BUSINESS'">
+            <ActionButton permission="role:update" text type="primary" @click="open(row)">
+              编辑
+            </ActionButton>
+            <ActionButton permission="role:update" text type="primary" @click="changeStatus(row)">
+              {{ row.status === 'DISABLED' ? '启用' : '停用' }}
+            </ActionButton>
+            <ActionButton permission="role:delete" text type="danger" @click="remove(row)">
+              删除
+            </ActionButton>
+          </template>
         </template>
       </el-table-column>
     </el-table>
     <div class="pagination">
       <span class="muted">共 {{ rows.total }} 个角色</span>
       <el-pagination
+        v-if="rows.total > rows.pageSize"
         v-model:current-page="page"
-        :page-size="20"
+        :page-size="rows.pageSize"
         :total="rows.total"
         layout="prev, pager, next"
         @current-change="load"
       />
     </div>
   </section>
+  <el-dialog :model-value="!!detail" title="角色详情" width="800px" @close="detail = undefined">
+    <template v-if="detail">
+      <div class="detail-heading">
+        <h3>{{ detail.name }}</h3>
+        <span class="status-pill" :class="detail.status === 'DISABLED' ? 'inactive' : 'positive'">
+          {{ detail.status === 'DISABLED' ? '已停用' : '已启用' }}
+        </span>
+        <span v-if="detail.roleType !== 'BUSINESS'" class="status-pill">预置管理角色</span>
+      </div>
+      <p v-if="detail.description" class="muted">{{ detail.description }}</p>
+      <div class="detail-parents">
+        <p class="muted">父角色</p>
+        <div class="tag-list">
+          <span v-for="parent in detail.inheritedRoles" :key="parent.id" class="status-pill">
+            {{ parent.name }}
+          </span>
+          <span v-if="!detail.inheritedRoles.length" class="muted">无</span>
+        </div>
+      </div>
+      <section class="detail-section">
+        <h3>关联权限</h3>
+        <AuthorizationPermissions role :applications="detail.authorizedApplications ?? []" />
+      </section>
+    </template>
+    <template #footer><el-button @click="detail = undefined">关闭</el-button></template>
+  </el-dialog>
   <RoleEditor
     v-if="editor"
-    :title="readonly ? '查看角色权限' : seed ? '配置角色权限' : '新增角色'"
+    :title="seed ? '配置角色与继承' : '新增角色'"
     :seed="seed"
     :editing-id="seed?.id"
-    :readonly="readonly"
     :save="save"
     @close="editor = false"
     @saved="saved"

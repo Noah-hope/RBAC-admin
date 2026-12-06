@@ -65,6 +65,29 @@ describe('HTTP boundary', () => {
     expect(expired).toBe(false)
     expect(sessionStorage.getItem(TOKEN_KEY)).toBe('valid')
   })
+  it('preserves constraint names, quota and affected users in feedback', async () => {
+    vi.stubGlobal('fetch', async () =>
+      Response.json(
+        {
+          code: 'CONSTRAINT_VIOLATION',
+          detail: '操作违反已启用的约束。',
+          violations: [
+            {
+              constraintName: '课程管理员人数上限',
+              actual: 2,
+              limit: 1,
+              subjects: [{ id: 4, name: '林晓' }],
+            },
+          ],
+        },
+        { status: 409 },
+      ),
+    )
+    await expect(http.request('/api/v1/user-role-assignments')).rejects.toMatchObject({
+      status: 409,
+      message: '操作违反已启用的约束。 「课程管理员人数上限」（2 / 1） 涉及 林晓',
+    })
+  })
   it('reports a useful error when a proxy returns non-JSON failure', async () => {
     vi.stubGlobal('fetch', async () => new Response('Bad Gateway', { status: 502 }))
     await expect(http.request('/api/v1/roles')).rejects.toBeInstanceOf(ApiError)

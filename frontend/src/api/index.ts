@@ -1,6 +1,13 @@
 import { allPages, http } from './http'
 import type {
   Application,
+  ApplicationAccess,
+  ApiOption,
+  ConstraintDetail,
+  ConstraintInput,
+  ConstraintSummary,
+  Status,
+  UserAuthorization,
   ApiInput,
   ApiRecord,
   Catalog,
@@ -41,6 +48,13 @@ export const api = {
       `${base}/applications${id ? `/${id}` : ''}`,
       id ? { name } : { name, ...(code ? { code } : {}) },
     ),
+  setApplicationStatus: (id: number, status: Status) =>
+    send<Application>('PATCH', `${base}/applications/${id}`, { status }),
+  deleteApplication: (id: number) => send<void>('DELETE', `${base}/applications/${id}`),
+  setPermissionStatus: (app: number, id: number, status: Status) =>
+    send<PermissionDetails>('PATCH', `${base}/applications/${app}/permissions/${id}`, { status }),
+  deletePermission: (app: number, id: number) =>
+    send<void>('DELETE', `${base}/applications/${app}/permissions/${id}`),
   permissionTree: (app: number) => get<PermissionTree>(`${base}/applications/${app}/permissions`),
   permission: (app: number, id: number) =>
     get<PermissionDetails>(`${base}/applications/${app}/permissions/${id}`),
@@ -77,6 +91,8 @@ export const api = {
   role: (id: number) => get<RoleDetails>(`${base}/roles/${id}`),
   saveRole: (id: number | undefined, input: RoleInput) =>
     send<RoleDetails>(id ? 'PUT' : 'POST', `${base}/roles${id ? `/${id}` : ''}`, input),
+  setRoleStatus: (id: number, status: Status) =>
+    send<RoleDetails>('PATCH', `${base}/roles/${id}`, { status }),
   deleteRole: (id: number) => send<void>('DELETE', `${base}/roles/${id}`),
   departments: () => get<{ departments: Department[] }>(`${base}/departments`),
   saveDepartment: (id: number | undefined, name: string, parentId: number | null) =>
@@ -90,6 +106,10 @@ export const api = {
     id
       ? send<User>('PATCH', `${base}/users/${id}`, input)
       : send<{ user: User }>('POST', `${base}/users`, input),
+  setUserStatus: (id: number, status: Status) =>
+    send<User>('PATCH', `${base}/users/${id}`, { status }),
+  deleteUser: (id: number) => send<void>('DELETE', `${base}/users/${id}`),
+  userAuthorization: (id: number) => get<UserAuthorization>(`${base}/users/${id}/authorization`),
   replaceRoles: (id: number, roleIds: number[]) =>
     send('PUT', `${base}/users/${id}/roles`, { roleIds }),
   batchRoles: (action: 'GRANT' | 'REVOKE', userIds: number[], roleIds: number[]) =>
@@ -99,6 +119,25 @@ export const api = {
       roleIds,
     }),
   mine: () => get<MyPermissions>(`${base}/me/permissions`),
+  applicationAccess: (applicationCode: string, operationId?: string, page = 1) =>
+    get<ApplicationAccess>(`${base}/me/application-access`, {
+      applicationCode,
+      operationId,
+      page,
+      pageSize: 100,
+    }),
+  allApplicationApiOptions: (applicationCode: string) =>
+    allPages<ApiOption>(
+      async (page) => (await api.applicationAccess(applicationCode, undefined, page)).apiOptions!,
+    ),
+  constraints: (params?: Params) => get<Page<ConstraintSummary>>(`${base}/constraints`, params),
+  constraint: (id: number, page = 1) =>
+    get<ConstraintDetail>(`${base}/constraints/${id}`, { page }),
+  saveConstraint: (id: number | undefined, input: ConstraintInput) =>
+    send<ConstraintDetail>(id ? 'PUT' : 'POST', `${base}/constraints${id ? `/${id}` : ''}`, input),
+  setConstraintStatus: (id: number, status: Status) =>
+    send<ConstraintDetail>('PATCH', `${base}/constraints/${id}`, { status }),
+  deleteConstraint: (id: number) => send<void>('DELETE', `${base}/constraints/${id}`),
   requestable: () => get<RequestablePermissions>(`${base}/me/requestable-permissions`),
   requests: (params?: Params) =>
     get<Page<PermissionRequest>>(`${base}/permission-requests`, params),

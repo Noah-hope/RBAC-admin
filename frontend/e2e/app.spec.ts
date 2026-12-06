@@ -16,11 +16,51 @@ const button = {
   type: 'BUTTON',
   parentId: 10,
 }
+const authorizedApplications = [
+  {
+    applicationId: 2,
+    applicationCode: 'courses',
+    applicationName: '课程系统',
+    permissions: [
+      {
+        ...menu,
+        effective: true,
+        directSourceRoles: [],
+        inheritedSourceRoles: [{ id: 6, name: '课程教师' }],
+        accountDefault: false,
+        apis: [
+          {
+            kind: 'BUSINESS',
+            apiId: 20,
+            operationId: 'listCourses',
+            httpMethod: 'GET',
+            path: '/courses',
+          },
+        ],
+      },
+    ],
+  },
+]
+const authorization = {
+  applications: authorizedApplications,
+  roles: [
+    {
+      id: 4,
+      name: '基础查看',
+      effective: true,
+      directAssigned: true,
+      inherited: false,
+      inheritanceEffective: false,
+    },
+  ],
+}
 const role = {
   id: 4,
   name: '基础查看',
   description: '可查看课程',
   roleType: 'BUSINESS',
+  status: 'ACTIVE',
+  authorizedApplications,
   applications: [{ applicationId: 2, applicationName: '课程系统', permissionCount: 1 }],
   inheritedRoles: [],
   inheritedByRoles: [],
@@ -39,6 +79,7 @@ const user = {
   department: { id: 2, name: '教学部' },
   status: 'ACTIVE',
   departmentAdministrator: false,
+  phone: '13800138000',
   businessRoles: [{ id: 4, name: '基础查看' }],
 }
 const permissions = [
@@ -60,6 +101,7 @@ const permissions = [
   'assignment:view',
   'assignment:manage',
   'assignment:batch',
+  'constraint:manage',
   'audit:view',
   'request:view',
   'request:review',
@@ -99,6 +141,15 @@ const roleRequest = {
   ],
 }
 const list = (items: unknown[]) => ({ items, page: 1, pageSize: 20, total: items.length })
+const quota = {
+  id: 6,
+  name: '课程管理员人数上限',
+  type: 'CARDINALITY',
+  relation: 'USER_ROLE',
+  status: 'ACTIVE',
+  members: [{ id: 4, name: '基础查看' }],
+  usage: { limit: 1, used: 1, holders: list([{ id: 9, name: '林晓' }]) },
+}
 
 async function backend(page: Page, managementRole = 'TOTAL_ADMIN', granted = permissions) {
   const writes: { path: string; method: string; body: Record<string, unknown> }[] = []
@@ -149,6 +200,23 @@ async function backend(page: Page, managementRole = 'TOTAL_ADMIN', granted = per
     else if (path === '/api/v1/users')
       data = method === 'GET' ? list([user]) : { user: { ...user, ...body } }
     else if (path === '/api/v1/users/9') data = { ...user, ...body }
+    else if (path === '/api/v1/users/9/authorization') data = { user, authorization }
+    else if (path === '/api/v1/constraints')
+      data =
+        method === 'POST'
+          ? { ...quota, ...body }
+          : list(new URL(req.url()).searchParams.get('type') === 'CARDINALITY' ? [quota] : [])
+    else if (path === '/api/v1/constraints/6') data = { ...quota, ...body }
+    else if (path === '/api/v1/me/application-access')
+      data = {
+        applicationCode: 'courses',
+        loginAllowed: true,
+        ...(new URL(req.url()).searchParams.has('operationId')
+          ? { operationId: 'listCourses', apiAllowed: true }
+          : {
+              apiOptions: list([{ operationId: 'listCourses', httpMethod: 'GET' }]),
+            }),
+      }
     else if (path === '/api/v1/users/9/roles') data = { userId: 9, roleIds: body?.roleIds }
     else if (path === '/api/v1/user-role-assignments')
       data = { action: body?.action, affectedUsers: 1 }
@@ -171,6 +239,8 @@ async function backend(page: Page, managementRole = 'TOTAL_ADMIN', granted = per
               ],
             }
           : { id: 12, ...body }
+    else if (path === '/api/v1/applications/2')
+      data = { id: 2, name: '课程系统', code: 'courses', ...body }
     else if (path === '/api/v1/applications/2/permissions/10') data = { ...menu, apis: [] }
     else if (path === '/api/v1/applications/2/permissions/11') data = { ...button, apis: [] }
     else if (path === '/api/v1/applications/2/apis')
@@ -190,6 +260,7 @@ async function backend(page: Page, managementRole = 'TOTAL_ADMIN', granted = per
     else if (path === '/api/v1/me/permissions')
       data = {
         businessRoles: [{ id: 4, name: '基础查看' }],
+        authorization,
         applications: [
           {
             applicationId: 2,
@@ -286,7 +357,7 @@ test('editing users omits creation passwords and preserves typed department IDs'
   const writes = await backend(page)
   await login(page)
   await page.getByRole('link', { name: '用户与部门' }).click()
-  await page.getByRole('button', { name: '编辑用户', exact: true }).click()
+  await page.getByRole('button', { name: '编辑', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('姓名', { exact: true }).fill('林晓老师')
   await dialog.getByRole('button', { name: '保存用户', exact: true }).click()
@@ -307,7 +378,7 @@ test('applications and APIs use independent registry operations', async ({ page 
   await page.getByRole('tab', { name: 'API 接口清单' }).click()
   await page.getByRole('button', { name: '登记接口', exact: true }).click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByLabel('接口标识', { exact: true }).fill('createCourse')
+  await dialog.getByLabel('接口标识（operationId）', { exact: true }).fill('createCourse')
   await dialog.getByLabel('请求路径', { exact: true }).fill('/courses')
   await dialog.getByLabel('请求方法', { exact: true }).selectOption('POST')
   await dialog.getByRole('button', { name: '保存接口', exact: true }).click()
@@ -462,7 +533,7 @@ test('withdrawals and logs use the server state', async ({ page }) => {
   await page.getByRole('button', { name: '确认', exact: true }).click()
   await expect.poll(() => writes.some((w) => w.path.endsWith('/7/withdrawals'))).toBe(true)
   await page.getByRole('link', { name: '操作记录' }).click()
-  await expect(page.getByRole('cell', { name: '保存角色配置', exact: true })).toBeVisible()
+  await expect(page.getByText('保存角色配置', { exact: true })).toBeVisible()
 })
 
 test('mobile navigation remains operable without horizontal page overflow', async ({ page }) => {
@@ -487,15 +558,16 @@ test('representative desktop pages have no runtime errors', async ({ page }) => 
   await login(page)
   await page.getByRole('link', { name: '角色管理' }).click()
   await expect(page.getByRole('cell', { name: '基础查看', exact: false })).toBeVisible()
-  await expect(page.getByRole('cell', { name: '课程系统', exact: true })).toBeVisible()
   await page.screenshot({
     path: 'test-results/desktop-roles.png',
     fullPage: true,
     animations: 'disabled',
   })
-  await page.getByRole('button', { name: '配置权限' }).click()
+  await page.getByRole('button', { name: '编辑', exact: true }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
-  await expect(page.getByRole('dialog').getByText('course:view', { exact: true })).toBeVisible()
+  const editor = page.getByRole('dialog')
+  await editor.getByRole('searchbox', { name: '搜索当前应用的权限' }).fill('course:view')
+  await expect(editor.getByText('course:view', { exact: true })).toBeVisible()
   await page.screenshot({
     path: 'test-results/desktop-role-editor.png',
     fullPage: true,
@@ -540,23 +612,26 @@ test('prototype login uses a single account form with an accessible password tog
   await expect(page.getByLabel('密码', { exact: true })).toHaveAttribute('type', 'password')
 })
 
-test('role list shows both inheritance directions and can reset its search', async ({ page }) => {
+test('role details show parents and APIs while the list stays compact', async ({ page }) => {
   await backend(page)
-  await page.route(/\/api\/v1\/roles(\?.*)?$/, (route) =>
+  await page.route('**/api/v1/roles/4', (route) =>
     route.fulfill({
-      json: list([
-        {
-          ...role,
-          inheritedRoles: [{ id: 2, name: '课程教师' }],
-          inheritedByRoles: [{ id: 6, name: '课程助理' }],
-        },
-      ]),
+      json: {
+        ...role,
+        inheritedRoles: [{ id: 6, name: '课程教师' }],
+        inheritedByRoles: [{ id: 7, name: '课程助理' }],
+      },
     }),
   )
   await login(page)
   await page.goto('/roles')
-  await expect(page.locator('th').filter({ hasText: '继承关系' })).toBeVisible()
-  await expect(page.getByRole('cell', { name: /父角色.*课程教师.*子角色.*课程助理/ })).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: '继承关系' })).toHaveCount(0)
+  await page.getByRole('button', { name: '详情', exact: true }).click()
+  const detail = page.getByRole('dialog', { name: '角色详情' })
+  await expect(detail.getByText('课程教师', { exact: true })).toBeVisible()
+  await expect(detail.getByText('课程助理', { exact: true })).toHaveCount(0)
+  await expect(detail.getByText('/courses', { exact: true })).toBeVisible()
+  await detail.getByRole('button', { name: '关闭', exact: true }).last().click()
   await page.getByLabel('角色名称', { exact: true }).fill('教师')
   await page.getByRole('button', { name: '重置', exact: true }).click()
   await expect(page.getByLabel('角色名称', { exact: true })).toHaveValue('')
@@ -574,4 +649,72 @@ test('permission directory collapses menu buttons and keeps API totals visible',
   await expect(page.getByRole('button', { name: '1 个接口', exact: true })).toBeVisible()
   await page.getByRole('button', { name: '展开课程管理', exact: true }).click()
   await expect(page.getByRole('cell', { name: /新增课程/ })).toBeVisible()
+})
+
+test('constraint tabs isolate rules and cardinality details show actual usage', async ({
+  page,
+}) => {
+  const writes = await backend(page)
+  await login(page)
+  await page.getByRole('link', { name: '约束管理' }).click()
+  await expect(page.getByRole('columnheader', { name: '约束对象与名额' })).toHaveCount(0)
+  await page.getByRole('button', { name: '详情', exact: true }).click()
+  const detail = page.getByRole('dialog', { name: '约束详情' })
+  await expect(detail.getByText('已占 1 / 1 名用户')).toBeVisible()
+  await expect(detail.getByText('林晓', { exact: true })).toBeVisible()
+  await detail.getByRole('button', { name: '关闭', exact: true }).last().click()
+  await page.getByRole('button', { name: '互斥约束', exact: true }).click()
+  await expect(page.getByText('暂无互斥约束。')).toBeVisible()
+  await page.getByRole('button', { name: '共现约束', exact: true }).click()
+  await page.getByRole('button', { name: '新增共现约束', exact: true }).click()
+  const editor = page.getByRole('dialog', { name: '新增共现约束' })
+  await editor.getByLabel('约束名称').fill('课程权限共现')
+  await editor.getByLabel('约束关系').selectOption('ROLE_PERMISSION')
+  await editor.getByRole('checkbox', { name: /课程管理/ }).check()
+  await expect(editor.getByRole('button', { name: '保存约束' })).toBeDisabled()
+  await editor.getByRole('checkbox', { name: /新增课程/ }).check()
+  await editor.getByRole('button', { name: '保存约束' }).click()
+  await expect(editor).not.toBeVisible()
+  expect(writes.find((item) => item.path === '/api/v1/constraints')?.body).toEqual({
+    name: '课程权限共现',
+    type: 'CO_OCCURRENCE',
+    relation: 'ROLE_PERMISSION',
+    status: 'ACTIVE',
+    memberIds: [10, 11],
+  })
+})
+
+test('assignment details and my permissions show actual endpoints and sources', async ({
+  page,
+}) => {
+  await backend(page)
+  await login(page)
+  await expect(page.getByText('/courses', { exact: true })).toBeVisible()
+  await page.getByText('检查应用登录与接口权限', { exact: true }).click()
+  await page.getByRole('button', { name: '检查接口权限' }).click()
+  await expect(page.getByRole('status')).toContainText('可以调用该接口。')
+  await page.getByRole('link', { name: '用户授权' }).click()
+  await expect(page.getByRole('columnheader', { name: /业务角色|直接分配的角色/ })).toHaveCount(0)
+  await page.getByRole('button', { name: '详情', exact: true }).click()
+  const detail = page.getByRole('dialog', { name: '用户授权详情' })
+  await expect(detail.getByText('直接分配', { exact: true })).toBeVisible()
+  await expect(detail.getByText('继承自课程教师', { exact: true })).toBeVisible()
+  await expect(detail.getByText('/courses', { exact: true })).toBeVisible()
+})
+
+test('application stop confirmation uses the prototype prompt and updates status with PATCH', async ({
+  page,
+}) => {
+  const writes = await backend(page)
+  await login(page)
+  await page.getByRole('link', { name: '应用与权限', exact: true }).click()
+  await page.getByRole('button', { name: '停用应用', exact: true }).click()
+  const confirmation = page.getByRole('dialog', { name: '停用应用' })
+  await expect(confirmation.getByText('系统将进行检查，检查通过后允许停用。')).toBeVisible()
+  await expect(confirmation.getByText('课程系统', { exact: true })).toHaveCount(0)
+  await confirmation.getByRole('button', { name: '停用应用', exact: true }).click()
+  await expect(confirmation).not.toBeVisible()
+  expect(writes.find((item) => item.path === '/api/v1/applications/2')?.body).toEqual({
+    status: 'DISABLED',
+  })
 })

@@ -188,11 +188,10 @@ input[type="search"]:focus, select:focus { outline: none; border-color: var(--na
 .op-detail { padding: 12px 18px 16px; border-top: 1px solid var(--line); font-size: 13px; background: #fcfdfe; }
 .op-evidence { margin-bottom: 10px; }
 .op-detail h4 { font-size: 12px; margin: 12px 0 6px; color: var(--muted); }
-.op-impls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.op-impls { margin-top: 12px; }
 .op-impl-card { padding: 9px 12px; border-radius: 8px; background: var(--surface-2); font-size: 12px; }
 .op-impl-card b { display: block; margin-bottom: 3px; }
-.op-impl-card:first-child b { color: var(--str); }
-.op-impl-card:last-child b { color: var(--navy); }
+.op-impl-card b { color: var(--navy); }
 .empty { padding: 32px 16px; text-align: center; color: var(--muted); margin: 0; }
 
 /* Toast */
@@ -203,7 +202,6 @@ input[type="search"]:focus, select:focus { outline: none; border-color: var(--na
   .compare-grid { grid-template-columns: 1fr; }
   .compare.is-full .compare-grid[data-layout="both"] { overflow: auto; align-items: start; }
   .compare.is-full .compare-grid[data-layout="both"] .viewer-stage { flex: initial; max-height: 68vh; }
-  .op-impls { grid-template-columns: 1fr; }
 }
 @media (max-width: 820px) {
   .sidebar { position: static; width: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 14px 16px; gap: 12px; }

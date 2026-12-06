@@ -4,27 +4,13 @@
 
 ## 现场执行命令
 
-### 1. 运行 RBAC1 结构化后端并打开报告
+一条命令运行两个 Profile 的共享验收用例及各自的业务回归测试。
 
 ```bash
-mvn -f rbac1-structured/pom.xml clean test && open rbac1-structured/target/site/jacoco/index.html
+mvn -f rbac1-unified/pom.xml clean test && open rbac1-unified/target/site/jacoco/index.html
 ```
 
-### 2. 运行 RBAC1 DDD 后端并打开报告
-
-```bash
-mvn -f rbac1-ddd/pom.xml clean test && open rbac1-ddd/target/site/jacoco/index.html
-```
-
-### 3. 一次运行两套后端并同时打开两份报告
-
-```bash
-mvn -f rbac1-structured/pom.xml clean test && mvn -f rbac1-ddd/pom.xml clean test && open rbac1-structured/target/site/jacoco/index.html rbac1-ddd/target/site/jacoco/index.html
-```
-
-> 提示：
-> - 执行期间等待出现 `BUILD SUCCESS` 即可，浏览器会自动打开对应 HTML 报告（如教室网络较慢或断网，在 `mvn` 后加 `-o` 离线运行，例如 `mvn -o -f rbac1-ddd/pom.xml clean test`）。
-> - 报告文件位置：`rbac1-structured/target/site/jacoco/index.html`、`rbac1-ddd/target/site/jacoco/index.html`。
+执行成功后打开一份合并报告。已缓存 Maven 依赖时可使用 `mvn -o -f rbac1-unified/pom.xml clean test` 离线运行。
 
 ## 报告查看说明
 
