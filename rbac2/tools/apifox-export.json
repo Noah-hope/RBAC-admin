@@ -1,0 +1,1804 @@
+{
+  "openapi": "3.0.1",
+  "info": {
+    "title": "RBAC2 权限管理系统 API",
+    "description": "统一身份认证、用户管理、角色管理、权限管理、申请审核等接口文档\n\n**基础信息**\n- 服务器地址：http://113.44.137.160:8088\n- 认证方式：Bearer Token (JWT RS256)\n- 请求头：`Authorization: Bearer <token>`\n\n**应用编码**\n- 权限中心：`permission-center`\n- 课程系统：`course-project-management`",
+    "version": "2.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://113.44.137.160:8088",
+      "description": "生产环境"
+    },
+    {
+      "url": "http://localhost:8088",
+      "description": "本地开发"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "parameters": {
+      "page": {
+        "name": "page",
+        "in": "query",
+        "description": "页码，从 1 开始",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "default": 1,
+          "minimum": 1
+        }
+      },
+      "pageSize": {
+        "name": "pageSize",
+        "in": "query",
+        "description": "每页条数，最大 100",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "default": 20,
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "applicationCode": {
+        "name": "X-Application-Code",
+        "in": "header",
+        "description": "目标应用编码（仅 /auth 接口需要）",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "pattern": "[a-z][a-z0-9_-]*"
+        }
+      }
+    },
+    "schemas": {
+      "LoginRequest": {
+        "type": "object",
+        "required": ["username", "password", "systems"],
+        "properties": {
+          "username": {
+            "type": "string",
+            "description": "登录账号（学号/工号），不超过 32 字符",
+            "example": "SG000191"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "description": "明文密码",
+            "example": "your_password"
+          },
+          "systems": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "[a-z][a-z0-9_-]*"
+            },
+            "minItems": 1,
+            "description": "本次登录要访问的应用编码列表",
+            "example": ["course-project-management"]
+          }
+        }
+      },
+      "LoginResponse": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "访问令牌",
+            "example": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9..."
+          },
+          "tokenType": {
+            "type": "string",
+            "example": "Bearer"
+          },
+          "expiresIn": {
+            "type": "integer",
+            "description": "有效期（秒）",
+            "example": 7200
+          }
+        }
+      },
+      "CurrentUserResponse": {
+        "type": "object",
+        "properties": {
+          "subject": {
+            "type": "string",
+            "description": "用户 ID 字符串",
+            "example": "123"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "目标应用的角色码（未启用映射时为角色 ID 字符串）",
+            "example": ["student"]
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "目标应用的权限标识",
+            "example": ["MCO", "role:view"]
+          },
+          "name": {
+            "type": "string",
+            "description": "姓名",
+            "example": "曾禄"
+          },
+          "no": {
+            "type": "string",
+            "description": "登录账号",
+            "example": "SG000191"
+          },
+          "id": {
+            "type": "integer",
+            "description": "用户 ID",
+            "example": 123
+          },
+          "departmentId": {
+            "type": "integer",
+            "description": "所属部门 ID",
+            "example": 5
+          },
+          "managementRole": {
+            "type": "string",
+            "enum": ["TOTAL_ADMIN", "DEPARTMENT_ADMIN", "NONE"],
+            "example": "NONE"
+          }
+        }
+      },
+      "PageResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "example": 20
+          },
+          "total": {
+            "type": "integer",
+            "example": 100
+          }
+        }
+      },
+      "ApplicationCreateRequest": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 24,
+            "description": "应用名称",
+            "example": "课程项目管理系统"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "[a-z][a-z0-9_-]*",
+            "maxLength": 64,
+            "description": "应用标识（不提交时自动生成）",
+            "example": "course-project-management"
+          }
+        }
+      },
+      "ApplicationResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "name": {
+            "type": "string",
+            "example": "课程项目管理系统"
+          },
+          "code": {
+            "type": "string",
+            "example": "course-project-management"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["ACTIVE", "DISABLED"],
+            "example": "ACTIVE"
+          }
+        }
+      },
+      "RoleDTO": {
+        "type": "object",
+        "required": ["name", "permissionIds", "inheritedRoleIds"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 24,
+            "description": "角色名称",
+            "example": "课程学生"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 48,
+            "description": "角色说明",
+            "example": "课程系统的学生角色"
+          },
+          "permissionIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "直接权限 ID 列表",
+            "example": [101, 102]
+          },
+          "inheritedRoleIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "父角色 ID 列表",
+            "example": []
+          }
+        }
+      },
+      "UserCreateRequest": {
+        "type": "object",
+        "required": ["username", "initialPassword", "name", "departmentId"],
+        "properties": {
+          "username": {
+            "type": "string",
+            "maxLength": 32,
+            "description": "登录账号",
+            "example": "SG000191"
+          },
+          "initialPassword": {
+            "type": "string",
+            "format": "password",
+            "description": "初始密码",
+            "example": "password123"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 24,
+            "description": "姓名",
+            "example": "曾禄"
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 32,
+            "pattern": "^\\+?[0-9][0-9 ()-]{0,31}$",
+            "description": "手机号（选填）"
+          },
+          "departmentId": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "所属部门 ID",
+            "example": 5
+          },
+          "status": {
+            "type": "string",
+            "enum": ["ACTIVE", "DISABLED"],
+            "default": "ACTIVE",
+            "description": "账号状态"
+          },
+          "departmentAdministrator": {
+            "type": "boolean",
+            "description": "是否任命为部门管理员（仅总管理员）"
+          }
+        }
+      },
+      "PermissionCreateRequest": {
+        "type": "object",
+        "required": ["name", "code", "type"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 24,
+            "description": "权限名称",
+            "example": "课程管理"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "(?U)(?:[^:\\s]+:[^:\\s]+|[A-Z][A-Z0-9]*)",
+            "maxLength": 64,
+            "description": "权限标识（资源:动作 或 大写字母短码）",
+            "example": "MCO"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["MENU", "BUTTON"],
+            "description": "权限类型"
+          },
+          "parentId": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "按钮所属菜单 ID（菜单类型时不需要）"
+          },
+          "apiIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "关联的接口 ID 列表"
+          }
+        }
+      },
+      "ConstraintDTO": {
+        "type": "object",
+        "required": ["name", "type", "relation", "status", "memberIds"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 24,
+            "description": "规则名称"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["MUTUAL_EXCLUSION", "MUTUAL_INCLUSION", "AT_LEAST_ONE", "EXACTLY_ONE", "COUNT_LIMIT"],
+            "description": "规则类型"
+          },
+          "relation": {
+            "type": "string",
+            "enum": ["WITH_ROLES", "WITH_PERMISSIONS"],
+            "description": "约束对象关系"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["ACTIVE", "DISABLED"]
+          },
+          "memberIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "约束对象 ID 列表"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "数量限制（仅 COUNT_LIMIT 规则需要）"
+          }
+        }
+      },
+      "PermissionRequestDTO": {
+        "type": "object",
+        "required": ["permissionId", "reason"],
+        "properties": {
+          "permissionId": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "申请的权限 ID"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "申请理由"
+          }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/auth/login": {
+      "post": {
+        "summary": "账号密码登录",
+        "description": "校验账号密码后签发 JWT 令牌，返回访问令牌。按客户端地址限制失败次数。",
+        "tags": ["统一身份认证"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "登录成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "账号不存在或密码错误"
+          },
+          "429": {
+            "description": "尝试过于频繁"
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "summary": "退出登录",
+        "description": "注销当前令牌对应的会话，使令牌立即失效。",
+        "tags": ["统一身份认证"],
+        "headers": {
+          "Authorization": {
+            "description": "Bearer 令牌",
+            "required": true
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "退出成功"
+          },
+          "401": {
+            "description": "令牌无效或会话已失效"
+          }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "summary": "获取当前用户信息",
+        "description": "返回当前用户在目标应用中的身份、角色和权限。目标应用取自 X-Application-Code 请求头或令牌的 audience。",
+        "tags": ["统一身份认证"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/applicationCode"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUserResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "令牌无效"
+          },
+          "400": {
+            "description": "无法确定目标应用"
+          }
+        }
+      }
+    },
+    "/auth/permissions/{permission}": {
+      "get": {
+        "summary": "检查前端权限",
+        "description": "判断当前用户在目标应用中是否拥有指定的前端权限编码。",
+        "tags": ["权限检查"],
+        "parameters": [
+          {
+            "name": "permission",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          {
+            "$ref": "#/components/parameters/applicationCode"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "allowed": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/api-permissions/{operationId}": {
+      "get": {
+        "summary": "检查接口权限",
+        "description": "判断当前用户在目标应用中是否可以调用已登记的接口。",
+        "tags": ["权限检查"],
+        "parameters": [
+          {
+            "name": "operationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "$ref": "#/components/parameters/applicationCode"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "operationId": {"type": "string"},
+                    "allowed": {"type": "boolean"}
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "API 未登记"
+          }
+        }
+      }
+    },
+    "/auth/departments": {
+      "get": {
+        "summary": "查询部门（目录接口）",
+        "description": "查询根部门或指定部门的直接下级部门，供业务系统逐层选择。",
+        "tags": ["身份目录"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/applicationCode"
+          },
+          {
+            "name": "parentId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/pageSize"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/departments/{departmentId}/users": {
+      "get": {
+        "summary": "查询部门用户（目录接口）",
+        "description": "分页查询指定部门下的启用账号，不递归下级部门。",
+        "tags": ["身份目录"],
+        "parameters": [
+          {
+            "name": "departmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "$ref": "#/components/parameters/applicationCode"
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/pageSize"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    },
+    "/auth/users/{userId}": {
+      "get": {
+        "summary": "查询统一身份用户（目录接口）",
+        "description": "按统一身份 ID 查询单个组织用户。",
+        "tags": ["身份目录"],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "$ref": "#/components/parameters/applicationCode"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    },
+    "/.well-known/jwks.json": {
+      "get": {
+        "summary": "获取公钥（JWKS）",
+        "description": "以 JWKS 格式公开 JWT 验签公钥，业务应用可据此本地验证令牌。无需认证。",
+        "tags": ["系统管理"],
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    },
+    "/api/v1/users": {
+      "get": {
+        "summary": "分页查询用户",
+        "description": "在管理范围内查询用户，可按部门和关键字筛选。",
+        "tags": ["用户管理"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/pageSize"
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "includeDepartmentName",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "departmentId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      },
+      "post": {
+        "summary": "新建用户",
+        "description": "创建新用户账号，返回 201。",
+        "tags": ["用户管理"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "创建成功"
+          }
+        }
+      }
+    },
+    "/api/v1/users/{userId}": {
+      "get": {
+        "summary": "查询单个用户",
+        "description": "查询指定用户的详细信息。",
+        "tags": ["用户管理"],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      },
+      "patch": {
+        "summary": "修改用户",
+        "description": "只修改请求中出现的字段。",
+        "tags": ["用户管理"],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "username": {"type": "string", "minLength": 1, "maxLength": 32},
+                  "name": {"type": "string", "minLength": 1, "maxLength": 24},
+                  "phone": {"type": "string", "maxLength": 32},
+                  "departmentId": {"type": "integer", "minimum": 1},
+                  "status": {"type": "string", "enum": ["ACTIVE", "DISABLED"]},
+                  "departmentAdministrator": {"type": "boolean"}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    },
+    "/api/v1/roles": {
+      "get": {
+        "summary": "分页查询角色",
+        "description": "可按关键字和角色类型筛选。",
+        "tags": ["角色管理"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/pageSize"
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "roleType",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["BUSINESS", "TOTAL_ADMIN", "DEPARTMENT_ADMIN"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      },
+      "post": {
+        "summary": "新增角色",
+        "description": "创建新角色，成功返回 201。",
+        "tags": ["角色管理"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "创建成功"
+          }
+        }
+      }
+    },
+    "/api/v1/roles/{roleId}": {
+      "get": {
+        "summary": "查询角色详情",
+        "description": "查询角色的完整信息，包括权限和继承关系。",
+        "tags": ["角色管理"],
+        "parameters": [
+          {
+            "name": "roleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      },
+      "put": {
+        "summary": "整体修改角色",
+        "description": "用请求内容整体替换角色的名称、描述、继承的角色和权限。",
+        "tags": ["角色管理"],
+        "parameters": [
+          {
+            "name": "roleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      },
+      "delete": {
+        "summary": "删除角色",
+        "description": "删除角色，成功返回 204。",
+        "tags": ["角色管理"],
+        "parameters": [
+          {
+            "name": "roleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "删除成功"
+          }
+        }
+      }
+    },
+    "/api/v1/applications": {
+      "get": {
+        "summary": "分页查询应用",
+        "description": "查询所有已接入的业务应用。",
+        "tags": ["应用与权限"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/pageSize"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      },
+      "post": {
+        "summary": "接入新应用",
+        "description": "登记新的业务应用，成功返回 201。",
+        "tags": ["应用与权限"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "创建成功"
+          }
+        }
+      }
+    },
+    "/api/v1/applications/{applicationId}": {
+      "patch": {
+        "summary": "修改应用名称",
+        "description": "修改应用名称；应用编码创建后不可修改。",
+        "tags": ["应用与权限"],
+        "parameters": [
+          {
+            "name": "applicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {"type": "string", "minLength": 1, "maxLength": 24}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    },
+    "/api/v1/applications/{applicationId}/permissions": {
+      "get": {
+        "summary": "查询应用权限树",
+        "description": "返回应用下完整的菜单—按钮权限树。",
+        "tags": ["应用与权限"],
+        "parameters": [
+          {
+            "name": "applicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      },
+      "post": {
+        "summary": "新增权限点",
+        "description": "在应用下新增权限点，成功返回 201。",
+        "tags": ["应用与权限"],
+        "parameters": [
+          {
+            "name": "applicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PermissionCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "创建成功"
+          }
+        }
+      }
+    },
+    "/api/v1/applications/{applicationId}/permissions/{permissionId}": {
+      "get": {
+        "summary": "查询权限点",
+        "description": "查询单个权限点详情，包括关联的接口。",
+        "tags": ["应用与权限"],
+        "parameters": [
+          {
+            "name": "applicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "permissionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      },
+      "patch": {
+        "summary": "修改权限点",
+        "description": "只修改请求中出现的字段。",
+        "tags": ["应用与权限"],
+        "parameters": [
+          {
+            "name": "applicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "permissionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {"type": "string", "minLength": 1, "maxLength": 24},
+                  "code": {"type": "string", "maxLength": 64},
+                  "type": {"type": "string", "enum": ["MENU", "BUTTON"]},
+                  "parentId": {"type": "integer", "minimum": 1},
+                  "apiIds": {
+                    "type": "array",
+                    "items": {"type": "integer", "minimum": 1}
+                  },
+                  "status": {"type": "string", "enum": ["ACTIVE", "DISABLED"]}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    },
+    "/api/v1/constraints": {
+      "get": {
+        "summary": "分页查询约束规则",
+        "description": "返回约束规则列表。",
+        "tags": ["授权约束"],
+        "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["MUTUAL_EXCLUSION", "MUTUAL_INCLUSION", "AT_LEAST_ONE", "EXACTLY_ONE", "COUNT_LIMIT"]
+            }
+          },
+          {
+            "name": "relation",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["WITH_ROLES", "WITH_PERMISSIONS"]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["ACTIVE", "DISABLED"]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/pageSize"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      },
+      "post": {
+        "summary": "新建约束规则",
+        "description": "创建新的授权约束规则。",
+        "tags": ["授权约束"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConstraintDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "创建成功"
+          }
+        }
+      }
+    },
+    "/api/v1/constraints/{constraintId}": {
+      "get": {
+        "summary": "查询约束规则详情",
+        "description": "查询规则详情及占用对象。",
+        "tags": ["授权约束"],
+        "parameters": [
+          {
+            "name": "constraintId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/pageSize"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      },
+      "put": {
+        "summary": "替换规则配置",
+        "description": "完整替换规则配置。",
+        "tags": ["授权约束"],
+        "parameters": [
+          {
+            "name": "constraintId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConstraintDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      },
+      "patch": {
+        "summary": "启用/停用规则",
+        "description": "修改规则状态。",
+        "tags": ["授权约束"],
+        "parameters": [
+          {
+            "name": "constraintId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["status"],
+                "properties": {
+                  "status": {"type": "string", "enum": ["ACTIVE", "DISABLED"]}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      },
+      "delete": {
+        "summary": "删除规则",
+        "description": "删除约束规则。",
+        "tags": ["授权约束"],
+        "parameters": [
+          {
+            "name": "constraintId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "删除成功"
+          }
+        }
+      }
+    },
+    "/api/v1/users/{userId}/roles": {
+      "put": {
+        "summary": "整体替换用户角色",
+        "description": "用请求中的角色列表整体替换用户的业务角色。",
+        "tags": ["用户授权"],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["roleIds"],
+                "properties": {
+                  "roleIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "description": "最终的业务角色 ID 列表，[] 表示清空"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    },
+    "/api/v1/user-role-assignments": {
+      "patch": {
+        "summary": "批量分配或撤销角色",
+        "description": "给多个用户批量添加或移除角色。",
+        "tags": ["用户授权"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["action", "userIds", "roleIds"],
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": ["GRANT", "REVOKE"]
+                  },
+                  "userIds": {
+                    "type": "array",
+                    "items": {"type": "integer", "minimum": 1},
+                    "minItems": 1
+                  },
+                  "roleIds": {
+                    "type": "array",
+                    "items": {"type": "integer", "minimum": 1},
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    },
+    "/api/v1/me/permissions": {
+      "get": {
+        "summary": "查询我的权限",
+        "description": "返回当前用户的角色和权限，包括通过角色继承获得的权限。",
+        "tags": ["用户授权"],
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    },
+    "/api/v1/permission-requests": {
+      "get": {
+        "summary": "分页查询权限申请",
+        "description": "MINE 为自己提交的申请，REVIEW 为待自己审核的申请。",
+        "tags": ["权限申请"],
+        "parameters": [
+          {
+            "name": "view",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["MINE", "REVIEW"],
+              "default": "MINE"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["PENDING", "APPROVED", "REJECTED", "SATISFIED", "WITHDRAWN"]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/pageSize"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      },
+      "post": {
+        "summary": "提交权限申请",
+        "description": "提交新的权限申请，成功返回 201。",
+        "tags": ["权限申请"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["permissionId", "reason"],
+                "properties": {
+                  "permissionId": {"type": "integer", "minimum": 1},
+                  "reason": {"type": "string", "maxLength": 500}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "提交成功"
+          }
+        }
+      }
+    },
+    "/api/v1/me/requestable-permissions": {
+      "get": {
+        "summary": "获取可申请权限目录",
+        "description": "返回当前用户可以申请的权限列表。",
+        "tags": ["权限申请"],
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    },
+    "/api/v1/permission-requests/{requestId}": {
+      "get": {
+        "summary": "查询权限申请详情",
+        "description": "查询单个权限申请的完整信息。",
+        "tags": ["权限申请"],
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      },
+      "post": {
+        "summary": "撤回权限申请",
+        "description": "撤回自己提交的申请。",
+        "tags": ["权限申请"],
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "撤回成功"
+          }
+        }
+      }
+    },
+    "/api/v1/permission-requests/{requestId}/reviews": {
+      "post": {
+        "summary": "审核权限申请",
+        "description": "批准或拒绝权限申请。",
+        "tags": ["权限申请"],
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["decision"],
+                "properties": {
+                  "decision": {"type": "string", "enum": ["APPROVE", "REJECT"]},
+                  "roleId": {"type": "integer", "minimum": 1, "description": "通过时必须选择业务角色"}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "审核成功"
+          }
+        }
+      }
+    },
+    "/api/v1/role-creation-requests": {
+      "get": {
+        "summary": "分页查询角色创建申请",
+        "description": "可按状态筛选。",
+        "tags": ["角色创建申请"],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["PENDING", "APPROVED", "REJECTED"]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/pageSize"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      },
+      "post": {
+        "summary": "提交角色创建申请",
+        "description": "提交新角色的创建申请，请求体与新增角色相同，成功返回 201。",
+        "tags": ["角色创建申请"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleDTO"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "提交成功"
+          }
+        }
+      }
+    },
+    "/api/v1/role-creation-requests/{requestId}": {
+      "get": {
+        "summary": "查询角色创建申请详情",
+        "description": "查询角色创建申请的完整信息。",
+        "tags": ["角色创建申请"],
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      },
+      "post": {
+        "summary": "审核角色创建申请",
+        "description": "批准后创建角色，拒绝则只记录结果。",
+        "tags": ["角色创建申请"],
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["decision"],
+                "properties": {
+                  "decision": {"type": "string", "enum": ["APPROVE", "REJECT"]},
+                  "role": {"$ref": "#/components/schemas/RoleDTO"}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "审核成功"
+          }
+        }
+      }
+    },
+    "/api/v1/departments": {
+      "get": {
+        "summary": "查询部门树",
+        "description": "按操作者的管理范围返回部门树。",
+        "tags": ["部门管理"],
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      },
+      "post": {
+        "summary": "新增部门",
+        "description": "创建新部门，成功返回 201。",
+        "tags": ["部门管理"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "parentId"],
+                "properties": {
+                  "name": {"type": "string", "maxLength": 24},
+                  "parentId": {"type": "integer", "minimum": 1, "description": "顶层部门为 null"}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "创建成功"
+          }
+        }
+      }
+    },
+    "/api/v1/departments/{departmentId}": {
+      "patch": {
+        "summary": "修改部门",
+        "description": "修改部门名称或上级部门。",
+        "tags": ["部门管理"],
+        "parameters": [
+          {
+            "name": "departmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {"type": "string", "minLength": 1, "maxLength": 24},
+                  "parentId": {"type": "integer", "minimum": 1, "description": "null 表示改为顶级部门"}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    },
+    "/api/v1/operation-logs": {
+      "get": {
+        "summary": "查询操作日志",
+        "description": "按操作者可见范围分页查询操作日志。",
+        "tags": ["操作日志"],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/pageSize"
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功"
+          }
+        }
+      }
+    }
+  }
+}

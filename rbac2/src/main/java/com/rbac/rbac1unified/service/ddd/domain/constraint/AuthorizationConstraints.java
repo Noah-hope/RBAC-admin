@@ -1,0 +1,82 @@
+package com.rbac.rbac1unified.service.ddd.domain.constraint;
+
+import com.rbac.rbac1unified.service.ddd.domain.constraint.AuthorizationRule.Relation;
+import com.rbac.rbac1unified.service.ddd.domain.permission.PermissionCatalog;
+import com.rbac.rbac1unified.service.ddd.domain.role.Role;
+import com.rbac.rbac1unified.service.ddd.domain.role.RoleHierarchy;
+import com.rbac.rbac1unified.service.ddd.domain.user.User;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** 根据同一授权快照判断跨聚合规则，避免分配、审批和状态更新各自解释约束。 */
+public final class AuthorizationConstraints {
+  /** 跨聚合计算所需的角色、用户和权限快照。 */
+  public record Snapshot(List<Role> roles, RoleHierarchy hierarchy, List<User> users, PermissionCatalog catalog) {}
+
+  /** 违反约束的主体。部门信息用于按管理范围过滤。 */
+  public record Subject(long id, String name, Long departmentId) {}
+
+  /** 某条规则未满足时的事实和参与主体。 */
+  public record Violation(AuthorizationRule rule, List<Subject> subjects, boolean userSubjects,
+                          List<Long> present, List<Long> missing, Integer actual) {}
+
+  /** 返回当前规则的所有冲突，单纯授权变更时无需再次检查角色继承组合。 */
+  public List<Violation> evaluate(AuthorizationRule rule, Snapshot snapshot, boolean assignmentsOnly) {
+    boolean userRule = rule.relation() == Relation.USER_ROLE;
+    if (rule.type().countsHolders()) {
+      List<Subject> holders = holders(rule, snapshot);
+      return rule.type().violated(holders.size(), 1, rule.limit())
+          ? List.of(new Violation(rule, holders, userRule, null, null, holders.size())) : List.of();
+    }
+    List<Violation> conflicts = new ArrayList<>();
+    if (userRule) {
+      snapshot.users().forEach(user -> checkGroup(rule, user.effectiveBusinessRoleIds(snapshot.hierarchy()),
+          userSubject(user), true, conflicts));
+      if (assignmentsOnly || !rule.type().checksRoleHierarchy()) {
+        return conflicts;
+      }
+    }
+    for (Role role : snapshot.roles()) {
+      if (!role.isBusiness()) {
+        continue;
+      }
+      Set<Long> effective = userRule ? snapshot.hierarchy().ancestorsIncluding(List.of(role.getId()))
+          : snapshot.catalog().activeIds(snapshot.hierarchy().effectivePermissionIds(role.getId()));
+      checkGroup(rule, effective, roleSubject(role), false, conflicts);
+    }
+    return conflicts;
+  }
+
+  /** 用户按有效角色去重，权限配置名额只按直接关联统计。 */
+  public List<Subject> holders(AuthorizationRule rule, Snapshot snapshot) {
+    long member = rule.memberIds().getFirst();
+    if (rule.relation() == Relation.USER_ROLE) {
+      return snapshot.users().stream().filter(user -> user.effectiveBusinessRoleIds(snapshot.hierarchy()).contains(member))
+          .map(AuthorizationConstraints::userSubject).sorted(Comparator.comparingLong(Subject::id)).toList();
+    }
+    return snapshot.roles().stream().filter(role -> role.getDirectPermissionIds().contains(member))
+        .map(AuthorizationConstraints::roleSubject).sorted(Comparator.comparingLong(Subject::id)).toList();
+  }
+
+  private void checkGroup(AuthorizationRule rule, Collection<Long> effective, Subject subject,
+      boolean userSubject, List<Violation> conflicts) {
+    List<Long> present = rule.memberIds().stream().filter(effective::contains).toList();
+    if (rule.type().violated(present.size(), rule.memberIds().size(), rule.limit())) {
+      List<Long> missing = rule.type().showsMissingMembers()
+          ? rule.memberIds().stream().filter(id -> !effective.contains(id)).toList() : null;
+      conflicts.add(new Violation(rule, List.of(subject), userSubject, present, missing, null));
+    }
+  }
+
+  private static Subject userSubject(User user) {
+    return new Subject(user.getId(), user.getName(), user.getDepartmentId());
+  }
+
+  private static Subject roleSubject(Role role) {
+    return new Subject(role.getId(), role.getName(), null);
+  }
+}

@@ -27,8 +27,26 @@ export const http = {
       let message =
         response.status >= 500 ? '服务暂时不可用，请稍后重试。' : `请求失败（${response.status}）`
       if (response.headers.get('Content-Type')?.includes('json')) {
-        const problem = (await response.json()) as { detail?: string; title?: string }
+        const problem = (await response.json()) as {
+          detail?: string
+          title?: string
+          violations?: {
+            constraintName: string
+            subjects?: { name: string }[]
+            limit?: number
+            actual?: number
+          }[]
+        }
         message = problem.detail || problem.title || message
+        if (problem.violations?.length) {
+          const conflicts = problem.violations.map((violation) => {
+            const usage =
+              violation.actual == null ? '' : `（${violation.actual} / ${violation.limit}）`
+            const names = violation.subjects?.map((subject) => subject.name).join('、')
+            return '「' + violation.constraintName + '」' + usage + (names ? ' 涉及 ' + names : '')
+          })
+          message += ' ' + conflicts.join('；')
+        }
       }
       if (response.status === 401 && token) http.onUnauthorized()
       throw new ApiError(response.status, message)

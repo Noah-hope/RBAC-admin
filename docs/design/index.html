@@ -29,7 +29,8 @@
       <a href="#api">OpenAPI 查询</a>
     </nav>
     <div class="side-foot">
-      项目设计图.drawio · 36 页<br>
+      <a href="结构化设计图.drawio" download>结构化设计原图</a> · <a href="DDD设计图.drawio" download>DDD 设计原图</a><br>
+      <a href="数据库设计图.drawio" download>数据库设计原图</a> · <a href="其他设计图.drawio" download>其他原图</a><br>
       RBAC1-api.yaml · 47 接口<br>
       Flyway V1–V2 · 18 张表
     </div>
@@ -40,9 +41,10 @@
     <section id="overview" class="panel">
       <p class="kicker"><span>00</span>口试检查</p>
       <h1>RBAC1 口试检查</h1>
+      <p class="lead">图示记录合并前的设计。当前工程的 HTTP 入口共用 Controller，结构化与 DDD 的业务实现由 Spring Profile 选择。源码路径指向合并后的工程。</p>
 
       <div class="review-actions">
-        <a class="btn primary" href="#packages">查看两套后端包图</a>
+        <a class="btn primary" href="#packages">查看原版后端包图</a>
         <a class="btn" href="#api">按 API 搜索</a>
         <a class="btn" href="#data">查看 ER 与物理表</a>
       </div>
@@ -234,13 +236,13 @@
     <summary>源码位置</summary>
     <div class="case-evidence">
       <div><b>结构化</b>
-        <a href="../../rbac1-structured/src/main/java/com/rbac/rbac1/service/RoleService.java" target="_blank" rel="noopener">源码 <code>RoleService.update</code></a>
+        <a href="../../rbac1-unified/src/main/java/com/rbac/rbac1unified/service/structured/StructuredRoleService.java" target="_blank" rel="noopener">源码 <code>StructuredRoleService.update</code></a>
       </div>
       <div><b>DDD</b>
-        <a href="../../rbac1-ddd/src/main/java/com/rbac/rbac1ddd/application/role/RoleApplicationService.java" target="_blank" rel="noopener">源码 <code>RoleApplicationService.update</code></a>
+        <a href="../../rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/application/role/RoleApplicationService.java" target="_blank" rel="noopener">源码 <code>RoleApplicationService.update</code></a>
       </div>
     </div>
-    <ul class="src-list"><li><span>DDD Controller</span><code class="copyable" title="点击复制路径" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/RoleController.java">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/RoleController.java</code></li><li><span>DDD 应用服务</span><code class="copyable" title="点击复制路径" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/application/role/RoleApplicationService.java">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/application/role/RoleApplicationService.java</code></li><li><span>DDD 聚合根</span><code class="copyable" title="点击复制路径" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/domain/role/Role.java">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/domain/role/Role.java</code></li><li><span>DDD 继承快照</span><code class="copyable" title="点击复制路径" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/domain/role/RoleHierarchy.java">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/domain/role/RoleHierarchy.java</code></li><li><span>DDD 仓储实现</span><code class="copyable" title="点击复制路径" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/infrastructure/persistence/JpaRoleRepository.java">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/infrastructure/persistence/JpaRoleRepository.java</code></li><li><span>结构化 Service</span><code class="copyable" title="点击复制路径" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/service/RoleService.java">rbac1-structured/src/main/java/com/rbac/rbac1/service/RoleService.java</code></li></ul>
+    <ul class="src-list"><li><span>共用 Controller</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/RoleController.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/RoleController.java</code></li><li><span>DDD 应用服务</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/application/role/RoleApplicationService.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/application/role/RoleApplicationService.java</code></li><li><span>DDD 聚合根</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/domain/role/Role.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/domain/role/Role.java</code></li><li><span>DDD 继承快照</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/domain/role/RoleHierarchy.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/domain/role/RoleHierarchy.java</code></li><li><span>DDD 数据适配器</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/data/RoleData.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/data/RoleData.java</code></li><li><span>结构化 Service</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/service/structured/StructuredRoleService.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/service/structured/StructuredRoleService.java</code></li></ul>
   </details>
 </article>
       <article class="scenario" id="sc-review">
@@ -308,13 +310,13 @@
     <summary>源码位置</summary>
     <div class="case-evidence">
       <div><b>结构化</b>
-        <a href="../../rbac1-structured/src/main/java/com/rbac/rbac1/service/PermissionRequestService.java" target="_blank" rel="noopener">源码 <code>PermissionRequestService.review</code></a>
+        <a href="../../rbac1-unified/src/main/java/com/rbac/rbac1unified/service/structured/StructuredPermissionRequestService.java" target="_blank" rel="noopener">源码 <code>StructuredPermissionRequestService.review</code></a>
       </div>
       <div><b>DDD</b>
-        <a href="../../rbac1-ddd/src/main/java/com/rbac/rbac1ddd/application/request/PermissionRequestApplicationService.java" target="_blank" rel="noopener">源码 <code>PermissionRequestApplicationService.review</code></a>
+        <a href="../../rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/application/request/PermissionRequestApplicationService.java" target="_blank" rel="noopener">源码 <code>PermissionRequestApplicationService.review</code></a>
       </div>
     </div>
-    <ul class="src-list"><li><span>DDD Controller</span><code class="copyable" title="点击复制路径" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/PermissionRequestController.java">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/PermissionRequestController.java</code></li><li><span>DDD 应用服务</span><code class="copyable" title="点击复制路径" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/application/request/PermissionRequestApplicationService.java">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/application/request/PermissionRequestApplicationService.java</code></li><li><span>DDD 聚合根</span><code class="copyable" title="点击复制路径" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/domain/request/PermissionRequest.java">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/domain/request/PermissionRequest.java</code></li><li><span>DDD 领域服务</span><code class="copyable" title="点击复制路径" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/domain/request/ApprovalCandidates.java">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/domain/request/ApprovalCandidates.java</code></li><li><span>结构化 Service</span><code class="copyable" title="点击复制路径" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/service/PermissionRequestService.java">rbac1-structured/src/main/java/com/rbac/rbac1/service/PermissionRequestService.java</code></li><li><span>结构化工具</span><code class="copyable" title="点击复制路径" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/service/ApprovalRules.java">rbac1-structured/src/main/java/com/rbac/rbac1/service/ApprovalRules.java</code></li></ul>
+    <ul class="src-list"><li><span>共用 Controller</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/PermissionRequestController.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/PermissionRequestController.java</code></li><li><span>DDD 应用服务</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/application/request/PermissionRequestApplicationService.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/application/request/PermissionRequestApplicationService.java</code></li><li><span>DDD 聚合根</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/domain/request/PermissionRequest.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/domain/request/PermissionRequest.java</code></li><li><span>DDD 领域服务</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/domain/request/ApprovalCandidates.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/domain/request/ApprovalCandidates.java</code></li><li><span>结构化 Service</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/service/structured/StructuredPermissionRequestService.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/service/structured/StructuredPermissionRequestService.java</code></li><li><span>结构化工具</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/service/structured/ApprovalRules.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/service/structured/ApprovalRules.java</code></li></ul>
   </details>
 </article>
       <article class="scenario" id="sc-creation">
@@ -382,13 +384,13 @@
     <summary>源码位置</summary>
     <div class="case-evidence">
       <div><b>结构化</b>
-        <a href="../../rbac1-structured/src/main/java/com/rbac/rbac1/service/RoleCreationRequestService.java" target="_blank" rel="noopener">源码 <code>RoleCreationRequestService.review</code></a>
+        <a href="../../rbac1-unified/src/main/java/com/rbac/rbac1unified/service/structured/StructuredRoleCreationRequestService.java" target="_blank" rel="noopener">源码 <code>StructuredRoleCreationRequestService.review</code></a>
       </div>
       <div><b>DDD</b>
-        <a href="../../rbac1-ddd/src/main/java/com/rbac/rbac1ddd/application/request/RoleCreationRequestApplicationService.java" target="_blank" rel="noopener">源码 <code>RoleCreationRequestApplicationService.review</code></a>
+        <a href="../../rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/application/request/RoleCreationRequestApplicationService.java" target="_blank" rel="noopener">源码 <code>RoleCreationRequestApplicationService.review</code></a>
       </div>
     </div>
-    <ul class="src-list"><li><span>DDD Controller</span><code class="copyable" title="点击复制路径" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/RoleCreationRequestController.java">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/RoleCreationRequestController.java</code></li><li><span>DDD 应用服务</span><code class="copyable" title="点击复制路径" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/application/request/RoleCreationRequestApplicationService.java">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/application/request/RoleCreationRequestApplicationService.java</code></li><li><span>DDD 聚合根</span><code class="copyable" title="点击复制路径" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/domain/request/RoleCreationRequest.java">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/domain/request/RoleCreationRequest.java</code></li><li><span>结构化 Service</span><code class="copyable" title="点击复制路径" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/service/RoleCreationRequestService.java">rbac1-structured/src/main/java/com/rbac/rbac1/service/RoleCreationRequestService.java</code></li></ul>
+    <ul class="src-list"><li><span>共用 Controller</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/RoleCreationRequestController.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/RoleCreationRequestController.java</code></li><li><span>DDD 应用服务</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/application/request/RoleCreationRequestApplicationService.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/application/request/RoleCreationRequestApplicationService.java</code></li><li><span>DDD 聚合根</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/domain/request/RoleCreationRequest.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/domain/request/RoleCreationRequest.java</code></li><li><span>结构化 Service</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/service/structured/StructuredRoleCreationRequestService.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/service/structured/StructuredRoleCreationRequestService.java</code></li></ul>
   </details>
 </article>
       <article class="scenario" id="sc-user">
@@ -456,13 +458,13 @@
     <summary>源码位置</summary>
     <div class="case-evidence">
       <div><b>结构化</b>
-        <a href="../../rbac1-structured/src/main/java/com/rbac/rbac1/service/UserService.java" target="_blank" rel="noopener">源码 <code>UserService.update</code></a>
+        <a href="../../rbac1-unified/src/main/java/com/rbac/rbac1unified/service/structured/StructuredUserService.java" target="_blank" rel="noopener">源码 <code>StructuredUserService.update</code></a>
       </div>
       <div><b>DDD</b>
-        <a href="../../rbac1-ddd/src/main/java/com/rbac/rbac1ddd/application/user/UserApplicationService.java" target="_blank" rel="noopener">源码 <code>UserApplicationService.update</code></a>
+        <a href="../../rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/application/user/UserApplicationService.java" target="_blank" rel="noopener">源码 <code>UserApplicationService.update</code></a>
       </div>
     </div>
-    <ul class="src-list"><li><span>DDD Controller</span><code class="copyable" title="点击复制路径" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/UserController.java">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/UserController.java</code></li><li><span>DDD 应用服务</span><code class="copyable" title="点击复制路径" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/application/user/UserApplicationService.java">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/application/user/UserApplicationService.java</code></li><li><span>DDD 聚合根</span><code class="copyable" title="点击复制路径" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/domain/user/User.java">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/domain/user/User.java</code></li><li><span>DDD 权限守卫</span><code class="copyable" title="点击复制路径" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/application/auth/Operator.java">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/application/auth/Operator.java</code></li><li><span>结构化 Service</span><code class="copyable" title="点击复制路径" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/service/UserService.java">rbac1-structured/src/main/java/com/rbac/rbac1/service/UserService.java</code></li></ul>
+    <ul class="src-list"><li><span>共用 Controller</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/UserController.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/UserController.java</code></li><li><span>DDD 应用服务</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/application/user/UserApplicationService.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/application/user/UserApplicationService.java</code></li><li><span>DDD 聚合根</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/domain/user/User.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/domain/user/User.java</code></li><li><span>DDD 权限守卫</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/application/auth/Operator.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/application/auth/Operator.java</code></li><li><span>结构化 Service</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/service/structured/StructuredUserService.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/service/structured/StructuredUserService.java</code></li></ul>
   </details>
 </article>
       <article class="scenario" id="sc-permission">
@@ -530,13 +532,13 @@
     <summary>源码位置</summary>
     <div class="case-evidence">
       <div><b>结构化</b>
-        <a href="../../rbac1-structured/src/main/java/com/rbac/rbac1/service/ApplicationService.java" target="_blank" rel="noopener">源码 <code>ApplicationService.createPermission</code></a>
+        <a href="../../rbac1-unified/src/main/java/com/rbac/rbac1unified/service/structured/StructuredApplicationService.java" target="_blank" rel="noopener">源码 <code>StructuredApplicationService.createPermission</code></a>
       </div>
       <div><b>DDD</b>
-        <a href="../../rbac1-ddd/src/main/java/com/rbac/rbac1ddd/application/app/PermissionApplicationService.java" target="_blank" rel="noopener">源码 <code>PermissionApplicationService.create</code></a>
+        <a href="../../rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/application/app/PermissionApplicationService.java" target="_blank" rel="noopener">源码 <code>PermissionApplicationService.create</code></a>
       </div>
     </div>
-    <ul class="src-list"><li><span>DDD Controller</span><code class="copyable" title="点击复制路径" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/ApplicationController.java">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/ApplicationController.java</code></li><li><span>DDD 应用服务</span><code class="copyable" title="点击复制路径" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/application/app/PermissionApplicationService.java">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/application/app/PermissionApplicationService.java</code></li><li><span>DDD 聚合根</span><code class="copyable" title="点击复制路径" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/domain/permission/PermissionDefinition.java">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/domain/permission/PermissionDefinition.java</code></li><li><span>结构化应用服务</span><code class="copyable" title="点击复制路径" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/service/ApplicationService.java">rbac1-structured/src/main/java/com/rbac/rbac1/service/ApplicationService.java</code></li><li><span>结构化接口服务</span><code class="copyable" title="点击复制路径" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/service/ApiService.java">rbac1-structured/src/main/java/com/rbac/rbac1/service/ApiService.java</code></li></ul>
+    <ul class="src-list"><li><span>共用 Controller</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/ApplicationController.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/ApplicationController.java</code></li><li><span>DDD 应用服务</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/application/app/PermissionApplicationService.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/application/app/PermissionApplicationService.java</code></li><li><span>DDD 聚合根</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/domain/permission/PermissionDefinition.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/domain/permission/PermissionDefinition.java</code></li><li><span>结构化应用服务</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/service/structured/StructuredApplicationService.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/service/structured/StructuredApplicationService.java</code></li><li><span>结构化接口服务</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/service/structured/StructuredApiService.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/service/structured/StructuredApiService.java</code></li></ul>
   </details>
 </article>
       <article class="scenario" id="sc-department">
@@ -604,13 +606,13 @@
     <summary>源码位置</summary>
     <div class="case-evidence">
       <div><b>结构化</b>
-        <a href="../../rbac1-structured/src/main/java/com/rbac/rbac1/service/DepartmentService.java" target="_blank" rel="noopener">源码 <code>DepartmentService.update</code></a>
+        <a href="../../rbac1-unified/src/main/java/com/rbac/rbac1unified/service/structured/StructuredDepartmentService.java" target="_blank" rel="noopener">源码 <code>StructuredDepartmentService.update</code></a>
       </div>
       <div><b>DDD</b>
-        <a href="../../rbac1-ddd/src/main/java/com/rbac/rbac1ddd/application/department/DepartmentApplicationService.java" target="_blank" rel="noopener">源码 <code>DepartmentApplicationService.update</code></a>
+        <a href="../../rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/application/department/DepartmentApplicationService.java" target="_blank" rel="noopener">源码 <code>DepartmentApplicationService.update</code></a>
       </div>
     </div>
-    <ul class="src-list"><li><span>DDD Controller</span><code class="copyable" title="点击复制路径" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/DepartmentController.java">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/DepartmentController.java</code></li><li><span>DDD 应用服务</span><code class="copyable" title="点击复制路径" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/application/department/DepartmentApplicationService.java">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/application/department/DepartmentApplicationService.java</code></li><li><span>DDD 聚合根</span><code class="copyable" title="点击复制路径" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/domain/department/Department.java">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/domain/department/Department.java</code></li><li><span>DDD 领域服务</span><code class="copyable" title="点击复制路径" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/domain/department/DepartmentTree.java">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/domain/department/DepartmentTree.java</code></li><li><span>结构化 Service</span><code class="copyable" title="点击复制路径" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/service/DepartmentService.java">rbac1-structured/src/main/java/com/rbac/rbac1/service/DepartmentService.java</code></li></ul>
+    <ul class="src-list"><li><span>共用 Controller</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/DepartmentController.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/DepartmentController.java</code></li><li><span>DDD 应用服务</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/application/department/DepartmentApplicationService.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/application/department/DepartmentApplicationService.java</code></li><li><span>DDD 聚合根</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/domain/department/Department.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/domain/department/Department.java</code></li><li><span>DDD 领域服务</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/domain/department/DepartmentTree.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/domain/department/DepartmentTree.java</code></li><li><span>结构化 Service</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/service/structured/StructuredDepartmentService.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/service/structured/StructuredDepartmentService.java</code></li></ul>
   </details>
 </article>
       <article class="scenario" id="sc-authme">
@@ -678,13 +680,13 @@
     <summary>源码位置</summary>
     <div class="case-evidence">
       <div><b>结构化</b>
-        <a href="../../rbac1-structured/src/main/java/com/rbac/rbac1/service/PermissionCheckService.java" target="_blank" rel="noopener">源码 <code>PermissionCheckService.current</code></a>
+        <a href="../../rbac1-unified/src/main/java/com/rbac/rbac1unified/service/structured/StructuredPermissionCheckService.java" target="_blank" rel="noopener">源码 <code>StructuredPermissionCheckService.current</code></a>
       </div>
       <div><b>DDD</b>
-        <a href="../../rbac1-ddd/src/main/java/com/rbac/rbac1ddd/application/auth/AccessApplicationService.java" target="_blank" rel="noopener">源码 <code>AccessApplicationService.currentUser</code></a>
+        <a href="../../rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/application/auth/AccessApplicationService.java" target="_blank" rel="noopener">源码 <code>AccessApplicationService.currentUser</code></a>
       </div>
     </div>
-    <ul class="src-list"><li><span>DDD Controller</span><code class="copyable" title="点击复制路径" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/SessionController.java">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/SessionController.java</code></li><li><span>DDD 应用服务</span><code class="copyable" title="点击复制路径" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/application/auth/AccessApplicationService.java">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/application/auth/AccessApplicationService.java</code></li><li><span>DDD 认证会话</span><code class="copyable" title="点击复制路径" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/application/auth/AuthenticatedSession.java">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/application/auth/AuthenticatedSession.java</code></li><li><span>结构化 Controller</span><code class="copyable" title="点击复制路径" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/SessionController.java">rbac1-structured/src/main/java/com/rbac/rbac1/controller/SessionController.java</code></li><li><span>结构化权限检查</span><code class="copyable" title="点击复制路径" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/service/PermissionCheckService.java">rbac1-structured/src/main/java/com/rbac/rbac1/service/PermissionCheckService.java</code></li><li><span>结构化继承计算</span><code class="copyable" title="点击复制路径" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/service/RolePermissionService.java">rbac1-structured/src/main/java/com/rbac/rbac1/service/RolePermissionService.java</code></li></ul>
+    <ul class="src-list"><li><span>共用 Controller</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/SessionController.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/SessionController.java</code></li><li><span>DDD 应用服务</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/application/auth/AccessApplicationService.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/application/auth/AccessApplicationService.java</code></li><li><span>DDD 认证会话</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/application/auth/AuthenticatedSession.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/service/ddd/application/auth/AuthenticatedSession.java</code></li><li><span>结构化权限检查</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/service/structured/StructuredPermissionCheckService.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/service/structured/StructuredPermissionCheckService.java</code></li><li><span>结构化继承计算</span><code class="copyable" title="点击复制路径" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/service/structured/RolePermissionService.java">rbac1-unified/src/main/java/com/rbac/rbac1unified/service/structured/RolePermissionService.java</code></li></ul>
   </details>
 </article>
     </section>
@@ -860,8 +862,8 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <!-- 04 OpenAPI 目录 -->
     <section id="api" class="panel" hidden>
       <p class="kicker"><span>04</span>OpenAPI 目录</p>
-      <h2>47 个接口与双后端实现位置</h2>
-      <p class="lead">来源：<code>docs/03-api/RBAC1-api.yaml</code>，结构化与 DDD 契约完全一致。</p>
+      <h2>47 个接口与共用 Controller</h2>
+      <p class="lead">两种 Profile 共用 <code>docs/03-api/RBAC1-api.yaml</code> 定义的接口。</p>
 
       <div class="explorer">
         <div class="filters">
@@ -900,8 +902,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b><code>LoginRequest</code></p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> 登录成功 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>429</code> 登录尝试过于频繁 · <code>503</code> 统一身份或权限检查暂不可用，调用方不能继续受保护操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/SessionController.java:47">rbac1-structured/src/main/java/com/rbac/rbac1/controller/SessionController.java:47</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/SessionController.java:48">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/SessionController.java:48</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/SessionController.java:47">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/SessionController.java:47</code></div>
     </div>
   </div>
 </details>
@@ -918,8 +919,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b>无</p>
     <p style="margin:4px 0"><b>状态码：</b><code>204</code> 当前令牌已失效，无响应正文 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>503</code> 统一身份或权限检查暂不可用，调用方不能继续受保护操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/SessionController.java:103">rbac1-structured/src/main/java/com/rbac/rbac1/controller/SessionController.java:103</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/SessionController.java:98">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/SessionController.java:98</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/SessionController.java:103">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/SessionController.java:103</code></div>
     </div>
   </div>
 </details>
@@ -937,8 +937,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b>无</p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> 当前用户在目标应用中的身份、角色和权限 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>503</code> 统一身份或权限检查暂不可用，调用方不能继续受保护操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/SessionController.java:59">rbac1-structured/src/main/java/com/rbac/rbac1/controller/SessionController.java:59</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/SessionController.java:62">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/SessionController.java:62</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/SessionController.java:59">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/SessionController.java:59</code></div>
     </div>
   </div>
 </details>
@@ -955,8 +954,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b>无</p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> 单项前端权限检查结果 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>503</code> 统一身份或权限检查暂不可用，调用方不能继续受保护操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/SessionController.java:71">rbac1-structured/src/main/java/com/rbac/rbac1/controller/SessionController.java:71</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/SessionController.java:72">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/SessionController.java:72</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/SessionController.java:71">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/SessionController.java:71</code></div>
     </div>
   </div>
 </details>
@@ -973,8 +971,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b>无</p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> 当前用户调用目标 API 的权限 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>404</code> 目标资源或必需的关联资源不存在 · <code>503</code> 统一身份或权限检查暂不可用，调用方不能继续受保护操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/SessionController.java:87">rbac1-structured/src/main/java/com/rbac/rbac1/controller/SessionController.java:87</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/SessionController.java:85">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/SessionController.java:85</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/SessionController.java:87">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/SessionController.java:87</code></div>
     </div>
   </div>
 </details>
@@ -991,8 +988,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b>无</p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> 部门分页列表 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>404</code> 目标资源或必需的关联资源不存在 · <code>503</code> 统一身份或权限检查暂不可用，调用方不能继续受保护操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/IdentityDirectoryController.java:38">rbac1-structured/src/main/java/com/rbac/rbac1/controller/IdentityDirectoryController.java:38</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/IdentityDirectoryController.java:34">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/IdentityDirectoryController.java:34</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/IdentityDirectoryController.java:38">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/IdentityDirectoryController.java:38</code></div>
     </div>
   </div>
 </details>
@@ -1009,8 +1005,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b>无</p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> 部门用户分页列表 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>404</code> 目标资源或必需的关联资源不存在 · <code>503</code> 统一身份或权限检查暂不可用，调用方不能继续受保护操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/IdentityDirectoryController.java:67">rbac1-structured/src/main/java/com/rbac/rbac1/controller/IdentityDirectoryController.java:67</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/IdentityDirectoryController.java:60">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/IdentityDirectoryController.java:60</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/IdentityDirectoryController.java:67">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/IdentityDirectoryController.java:67</code></div>
     </div>
   </div>
 </details>
@@ -1027,8 +1022,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b>无</p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> 统一身份用户 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>404</code> 目标资源或必需的关联资源不存在 · <code>503</code> 统一身份或权限检查暂不可用，调用方不能继续受保护操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/IdentityDirectoryController.java:96">rbac1-structured/src/main/java/com/rbac/rbac1/controller/IdentityDirectoryController.java:96</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/IdentityDirectoryController.java:86">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/IdentityDirectoryController.java:86</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/IdentityDirectoryController.java:96">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/IdentityDirectoryController.java:96</code></div>
     </div>
   </div>
 </details>
@@ -1045,8 +1039,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b>无</p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> JWT 签名公钥集合 · <code>503</code> 统一身份或权限检查暂不可用，调用方不能继续受保护操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/SigningKeyController.java:16">rbac1-structured/src/main/java/com/rbac/rbac1/controller/SigningKeyController.java:16</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/SigningKeyController.java:17">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/SigningKeyController.java:17</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/SigningKeyController.java:16">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/SigningKeyController.java:16</code></div>
     </div>
   </div>
 </details>
@@ -1063,8 +1056,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b>无</p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> 已登记应用分页结果 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/ApplicationController.java:41">rbac1-structured/src/main/java/com/rbac/rbac1/controller/ApplicationController.java:41</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/ApplicationController.java:42">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/ApplicationController.java:42</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/ApplicationController.java:41">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/ApplicationController.java:41</code></div>
     </div>
   </div>
 </details>
@@ -1081,8 +1073,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b><code>ApplicationCreate</code></p>
     <p style="margin:4px 0"><b>状态码：</b><code>201</code> 应用已创建 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>409</code> 应用名称或 code、用户名、应用内权限标识、API 标识或方法与路径组合重复，或待删除角色仍关联用户。 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/ApplicationController.java:56">rbac1-structured/src/main/java/com/rbac/rbac1/controller/ApplicationController.java:56</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/ApplicationController.java:57">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/ApplicationController.java:57</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/ApplicationController.java:56">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/ApplicationController.java:56</code></div>
     </div>
   </div>
 </details>
@@ -1099,8 +1090,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b><code>ApplicationInput</code></p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> 应用名称已更新 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>404</code> 目标资源或必需的关联资源不存在 · <code>409</code> 应用名称或 code、用户名、应用内权限标识、API 标识或方法与路径组合重复，或待删除角色仍关联用户。 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/ApplicationController.java:68">rbac1-structured/src/main/java/com/rbac/rbac1/controller/ApplicationController.java:68</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/ApplicationController.java:69">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/ApplicationController.java:69</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/ApplicationController.java:68">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/ApplicationController.java:68</code></div>
     </div>
   </div>
 </details>
@@ -1117,8 +1107,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b>无</p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> 应用内的完整权限树 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>404</code> 目标资源或必需的关联资源不存在 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/ApplicationController.java:83">rbac1-structured/src/main/java/com/rbac/rbac1/controller/ApplicationController.java:83</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/ApplicationController.java:84">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/ApplicationController.java:84</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/ApplicationController.java:83">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/ApplicationController.java:83</code></div>
     </div>
   </div>
 </details>
@@ -1136,8 +1125,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b><code>PermissionCreate</code></p>
     <p style="margin:4px 0"><b>状态码：</b><code>201</code> 权限及 API 关联已保存，API 登记由独立接口维护 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>404</code> 目标资源或必需的关联资源不存在 · <code>409</code> 应用名称或 code、用户名、应用内权限标识、API 标识或方法与路径组合重复，或待删除角色仍关联用户。 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/ApplicationController.java:95">rbac1-structured/src/main/java/com/rbac/rbac1/controller/ApplicationController.java:95</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/ApplicationController.java:96">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/ApplicationController.java:96</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/ApplicationController.java:95">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/ApplicationController.java:95</code></div>
     </div>
   </div>
 </details>
@@ -1154,8 +1142,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b>无</p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> 权限资料和完整关联接口 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>404</code> 目标资源或必需的关联资源不存在 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/ApplicationController.java:130">rbac1-structured/src/main/java/com/rbac/rbac1/controller/ApplicationController.java:130</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/ApplicationController.java:145">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/ApplicationController.java:145</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/ApplicationController.java:130">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/ApplicationController.java:130</code></div>
     </div>
   </div>
 </details>
@@ -1172,8 +1159,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b><code>PermissionUpdate</code></p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> 权限资料和关联 API 已保存 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>404</code> 目标资源或必需的关联资源不存在 · <code>409</code> 应用名称或 code、用户名、应用内权限标识、API 标识或方法与路径组合重复，或待删除角色仍关联用户。 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/ApplicationController.java:111">rbac1-structured/src/main/java/com/rbac/rbac1/controller/ApplicationController.java:111</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/ApplicationController.java:121">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/ApplicationController.java:121</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/ApplicationController.java:111">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/ApplicationController.java:111</code></div>
     </div>
   </div>
 </details>
@@ -1190,8 +1176,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b>无</p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> 按调用者范围与 roleType 筛选后的角色分页结果 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/RoleController.java:39">rbac1-structured/src/main/java/com/rbac/rbac1/controller/RoleController.java:39</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/RoleController.java:32">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/RoleController.java:32</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/RoleController.java:39">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/RoleController.java:39</code></div>
     </div>
   </div>
 </details>
@@ -1208,8 +1193,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b><code>RoleConfigurationInput</code></p>
     <p style="margin:4px 0"><b>状态码：</b><code>201</code> 角色、直接权限与继承配置已提交 · <code>400</code> 请求字段无效，父角色不存在或不是业务角色、自继承、循环、无效新增直接权限或最终缺少按钮所属菜单。均不保存任何修改。 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>409</code> 应用名称或 code、用户名、应用内权限标识、API 标识或方法与路径组合重复，或待删除角色仍关联用户。 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/RoleController.java:60">rbac1-structured/src/main/java/com/rbac/rbac1/controller/RoleController.java:60</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/RoleController.java:56">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/RoleController.java:56</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/RoleController.java:60">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/RoleController.java:60</code></div>
     </div>
   </div>
 </details>
@@ -1226,8 +1210,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b>无</p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> 直接配置、继承关系及去重有效权限 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>404</code> 目标资源或必需的关联资源不存在 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/RoleController.java:72">rbac1-structured/src/main/java/com/rbac/rbac1/controller/RoleController.java:72</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/RoleController.java:68">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/RoleController.java:68</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/RoleController.java:72">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/RoleController.java:72</code></div>
     </div>
   </div>
 </details>
@@ -1245,8 +1228,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b><code>RoleConfigurationInput</code></p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> 全部配置已保存并立即生效 · <code>400</code> 请求字段、父角色或权限配置无效，或最终配置使当前角色、直接或间接子角色的按钮缺少所属菜单。整次修改不保存，原配置不变。 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>404</code> 目标资源或必需的关联资源不存在 · <code>409</code> 应用名称或 code、用户名、应用内权限标识、API 标识或方法与路径组合重复，或待删除角色仍关联用户。 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/RoleController.java:84">rbac1-structured/src/main/java/com/rbac/rbac1/controller/RoleController.java:84</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/RoleController.java:80">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/RoleController.java:80</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/RoleController.java:84">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/RoleController.java:84</code></div>
     </div>
   </div>
 </details>
@@ -1263,8 +1245,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b>无</p>
     <p style="margin:4px 0"><b>状态码：</b><code>204</code> 角色已删除，无响应正文 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>404</code> 目标资源或必需的关联资源不存在 · <code>409</code> 仍有关联用户、父角色或继承本角色的其他角色，拒绝删除。 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/RoleController.java:99">rbac1-structured/src/main/java/com/rbac/rbac1/controller/RoleController.java:99</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/RoleController.java:95">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/RoleController.java:95</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/RoleController.java:99">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/RoleController.java:99</code></div>
     </div>
   </div>
 </details>
@@ -1281,8 +1262,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b>无</p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> 管理范围内的部门树 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/DepartmentController.java:36">rbac1-structured/src/main/java/com/rbac/rbac1/controller/DepartmentController.java:36</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/DepartmentController.java:29">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/DepartmentController.java:29</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/DepartmentController.java:36">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/DepartmentController.java:36</code></div>
     </div>
   </div>
 </details>
@@ -1299,8 +1279,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b><code>DepartmentInput</code></p>
     <p style="margin:4px 0"><b>状态码：</b><code>201</code> 部门已创建 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>404</code> 目标资源或必需的关联资源不存在 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/DepartmentController.java:44">rbac1-structured/src/main/java/com/rbac/rbac1/controller/DepartmentController.java:44</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/DepartmentController.java:37">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/DepartmentController.java:37</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/DepartmentController.java:44">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/DepartmentController.java:44</code></div>
     </div>
   </div>
 </details>
@@ -1318,8 +1297,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b><code>DepartmentUpdate</code></p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> 部门已更新 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>404</code> 目标资源或必需的关联资源不存在 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/DepartmentController.java:56">rbac1-structured/src/main/java/com/rbac/rbac1/controller/DepartmentController.java:56</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/DepartmentController.java:49">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/DepartmentController.java:49</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/DepartmentController.java:56">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/DepartmentController.java:56</code></div>
     </div>
   </div>
 </details>
@@ -1338,8 +1316,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b>无</p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> 管理范围内的用户分页结果 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>404</code> 目标资源或必需的关联资源不存在 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/UserController.java:40">rbac1-structured/src/main/java/com/rbac/rbac1/controller/UserController.java:40</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/UserController.java:35">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/UserController.java:35</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/UserController.java:40">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/UserController.java:40</code></div>
     </div>
   </div>
 </details>
@@ -1356,8 +1333,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b><code>UserCreate</code></p>
     <p style="margin:4px 0"><b>状态码：</b><code>201</code> 用户已创建 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>404</code> 目标资源或必需的关联资源不存在 · <code>409</code> 应用名称或 code、用户名、应用内权限标识、API 标识或方法与路径组合重复，或待删除角色仍关联用户。 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/UserController.java:76">rbac1-structured/src/main/java/com/rbac/rbac1/controller/UserController.java:76</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/UserController.java:73">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/UserController.java:73</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/UserController.java:76">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/UserController.java:76</code></div>
     </div>
   </div>
 </details>
@@ -1374,8 +1350,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b>无</p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> 用户信息及其已有的业务角色 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>404</code> 目标资源或必需的关联资源不存在 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/UserController.java:64">rbac1-structured/src/main/java/com/rbac/rbac1/controller/UserController.java:64</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/UserController.java:61">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/UserController.java:61</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/UserController.java:64">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/UserController.java:64</code></div>
     </div>
   </div>
 </details>
@@ -1399,8 +1374,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b><code>UserUpdate</code></p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> 保存后的用户信息 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>404</code> 目标资源或必需的关联资源不存在 · <code>409</code> 应用名称或 code、用户名、应用内权限标识、API 标识或方法与路径组合重复，或待删除角色仍关联用户。 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/UserController.java:89">rbac1-structured/src/main/java/com/rbac/rbac1/controller/UserController.java:89</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/UserController.java:94">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/UserController.java:94</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/UserController.java:89">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/UserController.java:89</code></div>
     </div>
   </div>
 </details>
@@ -1421,8 +1395,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b><code>ReplaceUserRoles</code></p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> 已保存的业务角色 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>404</code> 目标资源或必需的关联资源不存在 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/AuthorizationController.java:37">rbac1-structured/src/main/java/com/rbac/rbac1/controller/AuthorizationController.java:37</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/UserRoleController.java:28">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/UserRoleController.java:28</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/AuthorizationController.java:37">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/AuthorizationController.java:37</code></div>
     </div>
   </div>
 </details>
@@ -1445,8 +1418,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b><code>BatchRoleChange</code></p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> 批量操作已保存 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>404</code> 目标资源或必需的关联资源不存在 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/AuthorizationController.java:52">rbac1-structured/src/main/java/com/rbac/rbac1/controller/AuthorizationController.java:52</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/UserRoleController.java:43">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/UserRoleController.java:43</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/AuthorizationController.java:52">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/AuthorizationController.java:52</code></div>
     </div>
   </div>
 </details>
@@ -1463,8 +1435,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b>无</p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> 当前用户的有效业务权限 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/AuthorizationController.java:63">rbac1-structured/src/main/java/com/rbac/rbac1/controller/AuthorizationController.java:63</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/MyPermissionController.java:21">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/MyPermissionController.java:21</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/AuthorizationController.java:63">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/AuthorizationController.java:63</code></div>
     </div>
   </div>
 </details>
@@ -1489,8 +1460,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b>无</p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> 可查看的操作记录分页结果 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/OperationLogController.java:26">rbac1-structured/src/main/java/com/rbac/rbac1/controller/OperationLogController.java:26</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/OperationLogController.java:26">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/OperationLogController.java:26</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/OperationLogController.java:26">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/OperationLogController.java:26</code></div>
     </div>
   </div>
 </details>
@@ -1507,8 +1477,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b>无</p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> 操作成功 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>404</code> 目标资源或必需的关联资源不存在 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/ApiController.java:26">rbac1-structured/src/main/java/com/rbac/rbac1/controller/ApiController.java:26</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/ApiController.java:34">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/ApiController.java:34</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/ApiController.java:26">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/ApiController.java:26</code></div>
     </div>
   </div>
 </details>
@@ -1525,8 +1494,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b><code>ApiInput</code></p>
     <p style="margin:4px 0"><b>状态码：</b><code>201</code> 操作成功 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>404</code> 目标资源或必需的关联资源不存在 · <code>409</code> 应用名称或 code、用户名、应用内权限标识、API 标识或方法与路径组合重复，或待删除角色仍关联用户。 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/ApiController.java:47">rbac1-structured/src/main/java/com/rbac/rbac1/controller/ApiController.java:47</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/ApiController.java:55">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/ApiController.java:55</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/ApiController.java:47">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/ApiController.java:47</code></div>
     </div>
   </div>
 </details>
@@ -1543,8 +1511,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b><code>ApiUpdate</code></p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> 操作成功 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>404</code> 目标资源或必需的关联资源不存在 · <code>409</code> 应用名称或 code、用户名、应用内权限标识、API 标识或方法与路径组合重复，或待删除角色仍关联用户。 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/ApiController.java:62">rbac1-structured/src/main/java/com/rbac/rbac1/controller/ApiController.java:62</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/ApiController.java:74">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/ApiController.java:74</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/ApiController.java:62">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/ApiController.java:62</code></div>
     </div>
   </div>
 </details>
@@ -1561,8 +1528,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b>无</p>
     <p style="margin:4px 0"><b>状态码：</b><code>204</code> 操作成功，无响应正文 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>404</code> 目标资源或必需的关联资源不存在 · <code>409</code> 应用名称或 code、用户名、应用内权限标识、API 标识或方法与路径组合重复，或待删除角色仍关联用户。 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/ApiController.java:79">rbac1-structured/src/main/java/com/rbac/rbac1/controller/ApiController.java:79</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/ApiController.java:96">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/ApiController.java:96</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/ApiController.java:79">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/ApiController.java:79</code></div>
     </div>
   </div>
 </details>
@@ -1579,8 +1545,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b>无</p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> 操作成功 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/PermissionCatalogController.java:19">rbac1-structured/src/main/java/com/rbac/rbac1/controller/PermissionCatalogController.java:19</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/PermissionCatalogController.java:21">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/PermissionCatalogController.java:21</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/PermissionCatalogController.java:19">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/PermissionCatalogController.java:19</code></div>
     </div>
   </div>
 </details>
@@ -1597,8 +1562,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b>无</p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> 操作成功 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/PermissionRequestController.java:27">rbac1-structured/src/main/java/com/rbac/rbac1/controller/PermissionRequestController.java:27</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/PermissionRequestController.java:47">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/PermissionRequestController.java:47</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/PermissionRequestController.java:27">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/PermissionRequestController.java:27</code></div>
     </div>
   </div>
 </details>
@@ -1615,8 +1579,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b>无</p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> 操作成功 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/PermissionRequestController.java:35">rbac1-structured/src/main/java/com/rbac/rbac1/controller/PermissionRequestController.java:35</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/PermissionRequestController.java:55">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/PermissionRequestController.java:55</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/PermissionRequestController.java:35">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/PermissionRequestController.java:35</code></div>
     </div>
   </div>
 </details>
@@ -1633,8 +1596,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b><code>PermissionRequestInput</code></p>
     <p style="margin:4px 0"><b>状态码：</b><code>201</code> 操作成功 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>404</code> 目标资源或必需的关联资源不存在 · <code>409</code> 应用名称或 code、用户名、应用内权限标识、API 标识或方法与路径组合重复，或待删除角色仍关联用户。 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/PermissionRequestController.java:56">rbac1-structured/src/main/java/com/rbac/rbac1/controller/PermissionRequestController.java:56</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/PermissionRequestController.java:83">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/PermissionRequestController.java:83</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/PermissionRequestController.java:56">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/PermissionRequestController.java:56</code></div>
     </div>
   </div>
 </details>
@@ -1651,8 +1613,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b>无</p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> 操作成功 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>404</code> 目标资源或必需的关联资源不存在 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/PermissionRequestController.java:68">rbac1-structured/src/main/java/com/rbac/rbac1/controller/PermissionRequestController.java:68</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/PermissionRequestController.java:96">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/PermissionRequestController.java:96</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/PermissionRequestController.java:68">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/PermissionRequestController.java:68</code></div>
     </div>
   </div>
 </details>
@@ -1669,8 +1630,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b>无</p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> 操作成功 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>404</code> 目标资源或必需的关联资源不存在 · <code>409</code> 应用名称或 code、用户名、应用内权限标识、API 标识或方法与路径组合重复，或待删除角色仍关联用户。 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/PermissionRequestController.java:79">rbac1-structured/src/main/java/com/rbac/rbac1/controller/PermissionRequestController.java:79</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/PermissionRequestController.java:107">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/PermissionRequestController.java:107</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/PermissionRequestController.java:79">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/PermissionRequestController.java:79</code></div>
     </div>
   </div>
 </details>
@@ -1688,8 +1648,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b><code>PermissionRequestReview</code></p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> 操作成功 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>404</code> 目标资源或必需的关联资源不存在 · <code>409</code> 应用名称或 code、用户名、应用内权限标识、API 标识或方法与路径组合重复，或待删除角色仍关联用户。 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/PermissionRequestController.java:90">rbac1-structured/src/main/java/com/rbac/rbac1/controller/PermissionRequestController.java:90</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/PermissionRequestController.java:118">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/PermissionRequestController.java:118</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/PermissionRequestController.java:90">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/PermissionRequestController.java:90</code></div>
     </div>
   </div>
 </details>
@@ -1706,8 +1665,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b>无</p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> 操作成功 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/RoleCreationRequestController.java:27">rbac1-structured/src/main/java/com/rbac/rbac1/controller/RoleCreationRequestController.java:27</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/RoleCreationRequestController.java:44">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/RoleCreationRequestController.java:44</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/RoleCreationRequestController.java:27">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/RoleCreationRequestController.java:27</code></div>
     </div>
   </div>
 </details>
@@ -1724,8 +1682,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b><code>RoleConfigurationInput</code></p>
     <p style="margin:4px 0"><b>状态码：</b><code>201</code> 操作成功 · <code>400</code> 字段、父角色或权限配置不符合新建角色规则，不保存申请。 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>404</code> 目标资源或必需的关联资源不存在 · <code>409</code> 应用名称或 code、用户名、应用内权限标识、API 标识或方法与路径组合重复，或待删除角色仍关联用户。 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/RoleCreationRequestController.java:45">rbac1-structured/src/main/java/com/rbac/rbac1/controller/RoleCreationRequestController.java:45</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/RoleCreationRequestController.java:65">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/RoleCreationRequestController.java:65</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/RoleCreationRequestController.java:45">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/RoleCreationRequestController.java:45</code></div>
     </div>
   </div>
 </details>
@@ -1742,8 +1699,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b>无</p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> 操作成功 · <code>400</code> 请求格式、字段或关联不符合要求 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>404</code> 目标资源或必需的关联资源不存在 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/RoleCreationRequestController.java:57">rbac1-structured/src/main/java/com/rbac/rbac1/controller/RoleCreationRequestController.java:57</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/RoleCreationRequestController.java:78">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/RoleCreationRequestController.java:78</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/RoleCreationRequestController.java:57">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/RoleCreationRequestController.java:57</code></div>
     </div>
   </div>
 </details>
@@ -1761,8 +1717,7 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
     <p style="margin:4px 0"><b>请求体：</b><code>RoleCreationReview</code></p>
     <p style="margin:4px 0"><b>状态码：</b><code>200</code> 操作成功 · <code>400</code> 最终角色配置无效，申请保持待审核。 · <code>401</code> 登录凭据无效，或访问凭据缺失、过期或已撤销 · <code>403</code> 角色无权操作、对象超出管理范围，或令牌不包含目标应用。 · <code>404</code> 目标资源或必需的关联资源不存在 · <code>409</code> 应用名称或 code、用户名、应用内权限标识、API 标识或方法与路径组合重复，或待删除角色仍关联用户。 · <code>500</code> 系统暂时无法完成操作</p>
     <div class="op-impls">
-      <div class="op-impl-card"><b>结构化实现</b><code class="copyable" data-copy="rbac1-structured/src/main/java/com/rbac/rbac1/controller/RoleCreationRequestController.java:68">rbac1-structured/src/main/java/com/rbac/rbac1/controller/RoleCreationRequestController.java:68</code></div>
-      <div class="op-impl-card"><b>DDD 实现</b><code class="copyable" data-copy="rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/RoleCreationRequestController.java:89">rbac1-ddd/src/main/java/com/rbac/rbac1ddd/interfaces/rest/RoleCreationRequestController.java:89</code></div>
+      <div class="op-impl-card"><b>共用 Controller</b><code class="copyable" data-copy="rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/RoleCreationRequestController.java:68">rbac1-unified/src/main/java/com/rbac/rbac1unified/controller/RoleCreationRequestController.java:68</code></div>
     </div>
   </div>
 </details>

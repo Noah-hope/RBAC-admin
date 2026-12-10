@@ -19,12 +19,12 @@ export function useTask() {
   }
   return { busy, error, run }
 }
-export async function confirmAction(message: string, title: string) {
+export async function confirmAction(message: string, title: string, confirmLabel = '确认') {
   try {
     await ElMessageBox.confirm(message, title, {
-      confirmButtonText: '确认',
+      confirmButtonText: confirmLabel,
       cancelButtonText: '取消',
-      type: 'warning',
+      customClass: 'prototype-confirm',
     })
     return true
   } catch {

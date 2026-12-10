@@ -1,8 +1,8 @@
 - [需求规格说明书](docs/01-requirements/需求规格说明书.md)
 - [权限管理系统](http://113.44.137.160:8088/) · [课程管理系统](http://120.46.76.13:8089/)
 - [详细设计文档](docs/design/详细设计文档.adoc) · [GitHub Pages 图册导航](https://noah-hope.github.io/RBAC-admin/#design)
-- [RBAC1 结构化版测试](rbac1-structured/src/test/java) · [RBAC1 DDD 版测试](rbac1-ddd/src/test/java)
-- [结构化版用例](rbac1-structured/src/test/java/com/rbac/rbac1/RbacApiTest.java#L600) · [DDD 版用例](rbac1-ddd/src/test/java/com/rbac/rbac1ddd/acceptance/SharedAcceptanceTest.java#L607) · [构建准备说明](rbac1-ddd/README.md) · [覆盖率查看指南](docs/04-development/JaCoCo覆盖率测试指南.md)
+- [RBAC1 测试代码](rbac1-unified/src/test/java) · [角色码映射用例](rbac1-unified/src/test/java/com/rbac/rbac1unified/RbacApiTest.java#L600)
+- [构建准备说明](rbac1-unified/README.md) · [覆盖率查看指南](docs/04-development/JaCoCo覆盖率测试指南.md) · [Swarm 部署](deploy/README.md)
 
 ## 需求说明
 
@@ -42,8 +42,7 @@
 
 ## 测试代码
 
-- [RBAC1 结构化版测试](rbac1-structured/src/test/java)
-- [RBAC1 DDD 版测试](rbac1-ddd/src/test/java)
+- [RBAC1 测试代码](rbac1-unified/src/test/java)
 
 ### 测试方法
 
@@ -55,13 +54,12 @@
 
 1. 启用课程应用的角色码映射。创建一个没有配置课程权限的学生角色，将它映射为 `student`，再分配给测试账号。
 2. 用该账号登录，携带令牌调用 `GET /auth/me`。
-3. 断言响应为 HTTP `200`，`roles` 为 `["student"]`，`permissions` 为空数组。[结构化版用例](rbac1-structured/src/test/java/com/rbac/rbac1/RbacApiTest.java#L600) · [DDD 版用例](rbac1-ddd/src/test/java/com/rbac/rbac1ddd/acceptance/SharedAcceptanceTest.java#L607)
+3. 断言响应为 HTTP `200`，`roles` 为 `["student"]`，`permissions` 为空数组。两个 Profile 运行同一个用例。[角色码映射用例](rbac1-unified/src/test/java/com/rbac/rbac1unified/RbacApiTest.java#L600)
 
-在仓库根目录运行测试。首次运行前，按[构建准备说明](rbac1-ddd/README.md)安装课程提供的 CloneFactory。
+在仓库根目录运行测试。首次运行前，按[构建准备说明](rbac1-unified/README.md)安装课程提供的 CloneFactory。
 
 ```shell
-mvn -f rbac1-structured/pom.xml clean test
-mvn -f rbac1-ddd/pom.xml clean test
+mvn -f rbac1-unified/pom.xml clean verify
 ```
 
-JaCoCo 报告位于各模块的 `target/site/jacoco/index.html`，可查看指令和分支覆盖率。[覆盖率查看指南](docs/04-development/JaCoCo覆盖率测试指南.md)
+JaCoCo 报告位于 `rbac1-unified/target/site/jacoco/index.html`，可查看指令和分支覆盖率。[覆盖率查看指南](docs/04-development/JaCoCo覆盖率测试指南.md)

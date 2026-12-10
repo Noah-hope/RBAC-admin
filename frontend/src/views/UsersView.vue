@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
+import { Plus, Search } from '@element-plus/icons-vue'
 import { api } from '../api'
 import type { Department, Page, User, UserInput } from '../api/types'
 import { useSession } from '../stores/session'
-import { useTask } from '../composables/useTask'
+import { confirmAction, useTask } from '../composables/useTask'
 import ActionButton from '../components/ActionButton.vue'
 import TaskError from '../components/TaskError.vue'
 const session = useSession(),
@@ -14,8 +15,7 @@ const departments = ref<Department[]>([]),
   selectedNode = ref<Department>()
 const rows = ref<Page<User>>({ items: [], page: 1, pageSize: 20, total: 0 }),
   page = ref(1),
-  keyword = ref(''),
-  includeDepartmentName = ref(false)
+  keyword = ref('')
 function flatten(nodes: Department[], depth = 0): { id: number; name: string }[] {
   return nodes.flatMap((node) => [
     { id: node.id, name: `${'　'.repeat(depth)}${node.name}` },
@@ -29,10 +29,12 @@ const form = reactive({
   username: '',
   name: '',
   initialPassword: '',
+  phone: '',
   departmentId: undefined as number | undefined,
   status: 'ACTIVE' as 'ACTIVE' | 'DISABLED',
   departmentAdministrator: false,
 })
+const originalPhone = ref<string | null>(null)
 const deptForm = reactive({ name: '', parentId: null as number | null })
 const departmentChoices = computed(() => {
   if (dialog.value !== 'department' || !editingId.value) return choices.value
@@ -55,7 +57,6 @@ async function loadRows() {
     page: page.value,
     keyword: keyword.value,
     departmentId: selectedDepartment.value,
-    includeDepartmentName: includeDepartmentName.value,
   })
 }
 async function load() {
@@ -77,10 +78,12 @@ async function openUser(row?: User) {
   await run(async () => {
     const user = row ? await api.user(row.id) : undefined
     editingId.value = user?.id
+    originalPhone.value = user?.phone ?? null
     Object.assign(form, {
       username: user?.username ?? '',
       name: user?.name ?? '',
       initialPassword: '',
+      phone: user?.phone ?? '',
       departmentId:
         user?.department?.id ??
         selectedDepartment.value ??
@@ -106,6 +109,8 @@ async function save() {
   const done = await runForm(async () => {
     if (dialog.value === 'user') {
       const input = { username: form.username, name: form.name, status: form.status } as UserInput
+      const phone = form.phone.trim() || null
+      if (!editingId.value || phone !== originalPhone.value) input.phone = phone
       if (!editingId.value || session.totalAdmin) input.departmentId = form.departmentId!
       if (!editingId.value) input.initialPassword = form.initialPassword
       if (session.totalAdmin) input.departmentAdministrator = form.departmentAdministrator
@@ -120,6 +125,26 @@ async function save() {
     await run(() => session.refresh())
   }
 }
+async function changeUser(user: User, remove = false) {
+  const status = user.status === 'ACTIVE' ? 'DISABLED' : 'ACTIVE'
+  const verb = remove ? '删除' : status === 'ACTIVE' ? '启用' : '停用'
+  if (!(await confirmAction(`确定${verb}「${user.name}」？`, verb + '用户', verb + '用户'))) return
+  await run(async () => {
+    if (remove) await api.deleteUser(user.id)
+    else await api.setUserStatus(user.id, status)
+  })
+  if (!error.value) {
+    if (remove && rows.value.items.length === 1 && page.value > 1) page.value--
+    await load()
+    await run(() => session.refresh())
+  }
+}
+let searchTimer: ReturnType<typeof setTimeout>
+function scheduleSearch() {
+  clearTimeout(searchTimer)
+  searchTimer = setTimeout(search, 240)
+}
+onUnmounted(() => clearTimeout(searchTimer))
 onMounted(load)
 </script>
 <template>
@@ -129,14 +154,17 @@ onMounted(load)
       <p>维护部门、用户和账号状态。</p>
     </div>
     <ActionButton type="primary" permission="user:create" @click="openUser()">
+      <el-icon><Plus /></el-icon>
       新增用户
     </ActionButton>
   </div>
   <TaskError :message="error" />
   <el-button v-if="error" @click="load">重新加载</el-button>
-  <div class="scope">
-    <strong>管理范围</strong>
-    <span>{{ managementScope }}</span>
+  <div class="organization-scope">
+    <div class="scope">
+      <strong>管理范围</strong>
+      <span>{{ managementScope }}</span>
+    </div>
   </div>
   <div class="organization-layout" v-loading="busy">
     <section class="panel department-panel">
@@ -147,7 +175,7 @@ onMounted(load)
         </ActionButton>
         <ActionButton
           permission="department:update"
-          :disabled="!selectedNode"
+          v-if="selectedNode"
           @click="openDepartment(true)"
         >
           编辑部门
@@ -166,28 +194,21 @@ onMounted(load)
         :expand-on-click-node="false"
         @node-click="filterDepartment"
       />
-      <p class="muted scope-note">
-        {{ session.totalAdmin ? '总管理员可维护全部组织结构。' : '仅展示本部门及下级部门。' }}
-      </p>
     </section>
     <section class="panel">
       <div class="panel-heading">
         <h2>用户列表</h2>
-        <form class="table-search" @submit.prevent="search">
-          <el-input
+        <label class="prototype-search">
+          <el-icon><Search /></el-icon>
+          <input
             v-model="keyword"
-            placeholder="搜索姓名或用户名"
+            type="search"
             maxlength="100"
+            placeholder="搜索姓名或用户名"
             aria-label="搜索用户"
-            clearable
+            @input="scheduleSearch"
+            @keydown.enter.prevent="search"
           />
-          <el-button native-type="submit">搜索</el-button>
-        </form>
-      </div>
-      <div class="list-options">
-        <label class="inline-check">
-          <input type="checkbox" v-model="includeDepartmentName" @change="search" />
-          同时搜索部门名
         </label>
       </div>
       <el-table :data="rows.items" empty-text="当前范围内没有匹配的用户。">
@@ -202,21 +223,13 @@ onMounted(load)
             </div>
           </template>
         </el-table-column>
+        <el-table-column label="手机号" min-width="132">
+          <template #default="{ row }">
+            <span :class="{ muted: !row.phone }">{{ row.phone || '未填写' }}</span>
+          </template>
+        </el-table-column>
         <el-table-column label="所属部门" min-width="120">
           <template #default="{ row }">{{ row.department?.name ?? '—' }}</template>
-        </el-table-column>
-        <el-table-column label="角色" min-width="170">
-          <template #default="{ row }">
-            <div class="tag-list">
-              <el-tag v-for="role in row.businessRoles" :key="role.id" type="success">
-                {{ role.name }}
-              </el-tag>
-              <el-tag v-if="row.departmentAdministrator" type="success">部门管理员</el-tag>
-              <span v-if="!row.businessRoles.length && !row.departmentAdministrator" class="muted">
-                未分配角色
-              </span>
-            </div>
-          </template>
         </el-table-column>
         <el-table-column label="账号状态" width="95">
           <template #default="{ row }">
@@ -225,19 +238,33 @@ onMounted(load)
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="110" fixed="right">
+        <el-table-column label="操作" width="160" align="right">
           <template #default="{ row }">
             <ActionButton text type="primary" permission="user:update" @click="openUser(row)">
-              编辑用户
+              编辑
             </ActionButton>
+            <template v-if="row.id !== session.user?.id">
+              <ActionButton permission="user:update" text type="primary" @click="changeUser(row)">
+                {{ row.status === 'ACTIVE' ? '停用' : '启用' }}
+              </ActionButton>
+              <ActionButton
+                permission="user:update"
+                text
+                type="danger"
+                @click="changeUser(row, true)"
+              >
+                删除
+              </ActionButton>
+            </template>
           </template>
         </el-table-column>
       </el-table>
       <div class="pagination">
         <span class="muted">共 {{ rows.total }} 名用户</span>
         <el-pagination
+          v-if="rows.total > rows.pageSize"
           v-model:current-page="page"
-          :page-size="20"
+          :page-size="rows.pageSize"
           :total="rows.total"
           layout="prev, pager, next"
           @current-change="run(loadRows)"
@@ -256,7 +283,7 @@ onMounted(load)
           ? '编辑部门'
           : '新增部门'
     "
-    width="560px"
+    width="490px"
     :close-on-click-modal="false"
     :close-on-press-escape="!saving"
     :before-close="
@@ -269,7 +296,7 @@ onMounted(load)
       }
     "
   >
-    <form @submit.prevent="save">
+    <form id="organization-edit-form" @submit.prevent="save">
       <TaskError :message="formError" />
       <fieldset class="plain-fieldset form-stack" :disabled="saving">
         <template v-if="dialog === 'user'">
@@ -283,16 +310,16 @@ onMounted(load)
             maxlength="32"
             autocomplete="off"
           />
-          <template v-if="!editingId">
-            <label for="user-password">初始密码</label>
-            <input
-              id="user-password"
-              v-model="form.initialPassword"
-              type="password"
-              required
-              autocomplete="new-password"
-            />
-          </template>
+          <label for="user-phone">手机号</label>
+          <input
+            id="user-phone"
+            v-model="form.phone"
+            type="tel"
+            maxlength="32"
+            autocomplete="tel"
+            placeholder="选填"
+            pattern="\+?[0-9][0-9 \(\)\-]{0,31}"
+          />
           <label for="user-department">所属部门</label>
           <select
             id="user-department"
@@ -304,18 +331,21 @@ onMounted(load)
               {{ department.name }}
             </option>
           </select>
-          <p v-if="editingId" class="muted">跨部门调动保留业务角色，仅总管理员可操作。</p>
+          <template v-if="!editingId">
+            <label for="user-password">初始密码</label>
+            <input
+              id="user-password"
+              v-model="form.initialPassword"
+              type="password"
+              required
+              autocomplete="new-password"
+            />
+          </template>
           <label for="user-status">账号状态</label>
           <select id="user-status" v-model="form.status">
             <option value="ACTIVE">正常</option>
             <option value="DISABLED">停用</option>
           </select>
-          <el-alert
-            v-if="form.status === 'DISABLED'"
-            title="保存后，该用户已有会话立即失效，不能继续登录或访问受保护功能。"
-            type="warning"
-            :closable="false"
-          />
           <label v-if="session.totalAdmin" class="inline-check">
             <input type="checkbox" v-model="form.departmentAdministrator" />
             设为部门管理员
@@ -337,6 +367,8 @@ onMounted(load)
           </select>
         </template>
       </fieldset>
+    </form>
+    <template #footer>
       <div class="dialog-actions">
         <el-button
           :disabled="saving"
@@ -349,10 +381,15 @@ onMounted(load)
         >
           取消
         </el-button>
-        <el-button native-type="submit" type="primary" :loading="saving">
+        <el-button
+          native-type="submit"
+          form="organization-edit-form"
+          type="primary"
+          :loading="saving"
+        >
           {{ dialog === 'user' ? '保存用户' : '保存部门' }}
         </el-button>
       </div>
-    </form>
+    </template>
   </el-dialog>
 </template>

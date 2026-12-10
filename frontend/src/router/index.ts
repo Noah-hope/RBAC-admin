@@ -7,7 +7,7 @@ export const navigation = [
     title: '应用与权限',
     permission: 'application:view',
     duty: 'total',
-    icon: 'Grid',
+    icon: 'grid',
     description: '登记业务应用，维护菜单、按钮与接口关联。',
   },
   {
@@ -15,7 +15,7 @@ export const navigation = [
     title: '角色管理',
     permission: 'role:view',
     duty: 'admin',
-    icon: 'Collection',
+    icon: 'layers',
     description: '配置直接权限与角色继承，查看每项权限的实际来源。',
   },
   {
@@ -23,7 +23,7 @@ export const navigation = [
     title: '用户与部门',
     permission: 'user:view',
     duty: 'admin',
-    icon: 'OfficeBuilding',
+    icon: 'users',
     description: '维护组织结构、用户资料与账号状态。',
   },
   {
@@ -31,19 +31,27 @@ export const navigation = [
     title: '用户授权',
     permission: 'assignment:view',
     duty: 'admin',
-    icon: 'User',
+    icon: 'users',
     description: '向管理范围内的用户分配或撤销业务角色。',
+  },
+  {
+    path: '/constraints',
+    title: '约束管理',
+    permission: 'constraint:manage',
+    duty: 'total',
+    icon: 'shield',
+    description: '管理角色分配和权限配置的基数、互斥与共现规则。',
   },
   {
     path: '/me',
     title: '我的权限',
-    icon: 'Key',
+    icon: 'key',
     description: '查看业务角色，以及各应用中可使用的菜单和按钮。',
   },
   {
     path: '/requests',
     title: '我的申请',
-    icon: 'Tickets',
+    icon: 'key',
     description: '申请工作所需权限，查看处理进度。',
   },
   {
@@ -51,7 +59,7 @@ export const navigation = [
     title: '权限申请审核',
     permission: 'request:view',
     duty: 'admin',
-    icon: 'Checked',
+    icon: 'shield',
     description: '核对申请需求，选择合适的业务角色完成授权。',
   },
   {
@@ -59,7 +67,7 @@ export const navigation = [
     title: '角色创建申请',
     permission: 'roleRequest:view',
     duty: 'admin',
-    icon: 'DocumentAdd',
+    icon: 'layers',
     description: '现有角色无法满足需求时，提出并处理角色创建申请。',
   },
   {
@@ -67,7 +75,7 @@ export const navigation = [
     title: '操作记录',
     permission: 'audit:view',
     duty: 'admin',
-    icon: 'Clock',
+    icon: 'layers',
     description: '查看管理范围内的重要操作和处理结果。',
   },
 ] as const
@@ -85,6 +93,7 @@ export const router = createRouter({
         { path: 'roles', component: () => import('../views/RolesView.vue') },
         { path: 'organization', component: () => import('../views/UsersView.vue') },
         { path: 'assignments', component: () => import('../views/AssignmentsView.vue') },
+        { path: 'constraints', component: () => import('../views/ConstraintsView.vue') },
         { path: 'me', component: () => import('../views/MyPermissionsView.vue') },
         {
           path: 'requests',

@@ -1,7 +1,7 @@
 version: "3.8"
 
 # 在 Manager 直接部署：docker stack deploy --with-registry-auth -c deploy/stack.yml rbac
-# 一个 Stack 管理 MySQL、结构化后端、DDD 后端和前端。
+# 两个后端服务使用同一个 RBAC1 镜像，各自启用一个 Spring Profile。
 # 镜像推送、各节点挂载目录和 Secret 准备完成后才能部署。
 # 当前通过前端节点公网入口 http://113.44.137.160:8088 访问。
 x-backend-environment: &backend-environment
@@ -17,6 +17,11 @@ x-backend-environment: &backend-environment
   RBAC1_JWT_PUBLIC_KEY: file:/run/secrets/jwt_public.pem
   RBAC1_CORS_ALLOWED_ORIGINS: http://113.44.137.160:8088,http://120.46.76.13:8089
   JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=70"
+  LOGGING_LEVEL_COM_RBAC_RBAC1UNIFIED_CONTROLLER: DEBUG
+  LOGGING_LEVEL_COM_RBAC_RBAC1UNIFIED_SERVICE: DEBUG
+  LOGGING_LEVEL_COM_RBAC_RBAC1UNIFIED_MAPPER: DEBUG
+
+x-backend-image: &backend-image swr.cn-north-4.myhuaweicloud.com/javaee-adgn/rbac1-unified:1.0.0
 
 x-backend-secrets: &backend-secrets
   - source: db_password
@@ -111,12 +116,10 @@ services:
           memory: 512M
 
   structured:
-    image: swr.cn-north-4.myhuaweicloud.com/javaee-adgn/rbac1-structured:1.0.0
+    image: *backend-image
     environment:
       <<: *backend-environment
-      LOGGING_LEVEL_COM_RBAC_RBAC1_CONTROLLER: DEBUG
-      LOGGING_LEVEL_COM_RBAC_RBAC1_SERVICE: DEBUG
-      LOGGING_LEVEL_COM_RBAC_RBAC1_MAPPER: DEBUG
+      SPRING_PROFILES_ACTIVE: structured
     secrets: *backend-secrets
     volumes:
       - type: bind
@@ -135,12 +138,10 @@ services:
           - node.labels.rbac.role == structured
 
   ddd:
-    image: swr.cn-north-4.myhuaweicloud.com/javaee-adgn/rbac1-ddd:1.0.0
+    image: *backend-image
     environment:
       <<: *backend-environment
-      LOGGING_LEVEL_COM_RBAC_RBAC1DDD_INTERFACES: DEBUG
-      LOGGING_LEVEL_COM_RBAC_RBAC1DDD_APPLICATION: DEBUG
-      LOGGING_LEVEL_COM_RBAC_RBAC1DDD_INFRASTRUCTURE: DEBUG
+      SPRING_PROFILES_ACTIVE: ddd
     secrets: *backend-secrets
     volumes:
       - type: bind

@@ -1,3 +1,4 @@
+export type Status = 'ACTIVE' | 'DISABLED'
 export type ManagementRole = 'TOTAL_ADMIN' | 'DEPARTMENT_ADMIN' | 'NONE'
 export interface Page<T> {
   items: T[]
@@ -26,12 +27,15 @@ export interface LoginResult {
 }
 export interface Application extends Ref {
   code: string
+  status?: Status
 }
 export interface Permission extends Ref {
   applicationId: number
   code: string
-  type: 'MENU' | 'BUTTON'
+  type: 'MENU' | 'BUTTON' | 'LOGIN'
   parentId: number | null
+  status?: Status
+  available?: boolean
 }
 export interface CatalogApplication extends Application {
   permissions: Permission[]
@@ -50,14 +54,19 @@ export interface ApiRecord {
 export type ApiInput = Pick<ApiRecord, 'operationId' | 'httpMethod' | 'path'>
 export interface PermissionDetails extends Permission {
   apis: ApiRecord[]
+  loginEndpoint?: AuthorizationEndpoint | null
 }
 export interface Menu extends Ref {
   code: string
-  buttons: (Ref & { code: string })[]
+  status?: Status
+  available?: boolean
+  buttons: (Ref & { code: string; status?: Status; available?: boolean })[]
 }
 export interface PermissionTree {
   applicationId: number
   applicationName: string
+  status?: Status
+  loginPermission?: PermissionDetails | null
   menus: Menu[]
 }
 export interface EffectivePermission extends Permission {
@@ -66,6 +75,7 @@ export interface EffectivePermission extends Permission {
 }
 export interface RoleSummary extends Ref {
   description: string
+  status?: Status
   roleType: 'BUSINESS' | 'TOTAL_ADMIN' | 'DEPARTMENT_ADMIN'
   applications: { applicationId: number; applicationName: string; permissionCount: number }[]
   inheritedRoles: Ref[]
@@ -77,6 +87,7 @@ export interface RoleDetails extends RoleSummary {
   permissionIds: number[]
   effectivePermissions: EffectivePermission[]
   assignedUserCount: number
+  authorizedApplications?: AuthorizationApplication[]
 }
 export interface RoleInput {
   name: string
@@ -90,6 +101,7 @@ export interface Department extends Ref {
 }
 export interface User extends Ref {
   username: string
+  phone?: string | null
   department: Ref | null
   status: 'ACTIVE' | 'DISABLED'
   departmentAdministrator: boolean
@@ -102,8 +114,10 @@ export interface UserInput {
   status: 'ACTIVE' | 'DISABLED'
   departmentAdministrator?: boolean
   initialPassword?: string
+  phone?: string | null
 }
 export interface MyPermissions {
+  authorization?: AuthorizationSnapshot
   businessRoles: Ref[]
   applications: {
     applicationId: number
@@ -156,4 +170,65 @@ export interface OperationLog {
   targetNames: string[]
   detail: string
   result: string
+}
+
+export interface AuthorizationEndpoint {
+  kind: 'BUSINESS' | 'UNIFIED_LOGIN'
+  operationId: string
+  httpMethod: string
+  path: string
+  apiId?: number
+}
+export interface AuthorizationPermission extends Permission {
+  effective: boolean
+  directSourceRoles: Ref[]
+  inheritedSourceRoles: Ref[]
+  accountDefault: boolean
+  apis: AuthorizationEndpoint[]
+}
+export interface AuthorizationApplication {
+  applicationId: number
+  applicationCode: string
+  applicationName: string
+  permissions: AuthorizationPermission[]
+}
+export interface AuthorizationRole extends Ref {
+  directAssigned: boolean
+  inherited: boolean
+  inheritanceEffective: boolean
+  effective: boolean
+}
+export interface AuthorizationSnapshot {
+  roles: AuthorizationRole[]
+  applications: AuthorizationApplication[]
+}
+export interface UserAuthorization {
+  user: Pick<User, 'id' | 'username' | 'name' | 'department' | 'status'>
+  authorization: AuthorizationSnapshot
+}
+export type ConstraintType = 'CARDINALITY' | 'MUTUAL_EXCLUSION' | 'CO_OCCURRENCE'
+export type ConstraintRelation = 'USER_ROLE' | 'ROLE_PERMISSION'
+export interface ConstraintSummary extends Ref {
+  type: ConstraintType
+  relation: ConstraintRelation
+  status: Status
+}
+export interface ConstraintDetail extends ConstraintSummary {
+  members: (Ref & { applicationId?: number; applicationName?: string })[]
+  usage?: { limit: number; used: number; holders: Page<Ref> } | null
+}
+export type ConstraintInput = Omit<ConstraintSummary, 'id'> & {
+  memberIds: number[]
+  limit?: number
+}
+export interface ApiOption {
+  operationId: string
+  httpMethod: string
+}
+export interface ApplicationAccess {
+  applicationCode: string
+  loginAllowed: boolean
+  apiOptions?: Page<ApiOption>
+  operationId?: string
+  apiAllowed?: boolean
 }
