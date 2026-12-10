@@ -179,7 +179,10 @@ public class Role {
    * @throws DomainException 角色只读时为 FORBIDDEN，配置违反规则时为 INVALID_REQUEST
    */
   public RoleChange reconfigure(
-      RoleConfiguration config, RoleHierarchy hierarchy, PermissionCatalog catalog) {
+      RoleConfiguration config,
+      RoleHierarchy hierarchy,
+      PermissionCatalog catalog)
+  {
     ensureEditable();
     validateSelection(config, directPermissionIds, hierarchy, catalog);
     if (hierarchy.ancestorsIncluding(config.parentRoleIds()).contains(id))

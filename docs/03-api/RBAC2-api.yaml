@@ -1,9 +1,10 @@
 openapi: 3.1.0
 info:
-  title: RBAC2 权限中心 API（设计草案）
+  title: RBAC2 权限中心 API
   version: 2.0.0-draft
-  description: 结构化与 DDD 使用同一份对外契约。保留 RBAC1 已有 URI 及原有主要响应字段，在既有管理路径中补充约束、授权详情、登录权和资源启停。RBAC2 登录需校验目标应用登录权限，切换前应为已有合法使用者配置对应权限。本契约按
-    RBAC2 界面原型拟定，新增行为待后端实现。
+  description: >-
+    本文档描述 RBAC2 后端当前公开的 HTTP API 契约，供 Apifox 导入与接口联调使用。
+    需求和接口契约仍在确认中，因此版本暂标记为 draft。
 servers:
 - url: /
   description: 权限中心部署域名
@@ -77,6 +78,8 @@ paths:
           $ref: '#/components/responses/ServiceUnavailable'
         '403':
           $ref: '#/components/responses/LoginForbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /auth/logout:
     post:
       operationId: logout
@@ -91,6 +94,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /auth/me:
     get:
       operationId: getCurrentUserAndPermissions
@@ -123,6 +128,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /auth/permissions/{permission}:
     get:
       operationId: checkCurrentFrontendPermission
@@ -156,6 +163,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /auth/api-permissions/{operationId}:
     get:
       operationId: checkCurrentApiPermission
@@ -192,6 +201,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /auth/departments:
     get:
       operationId: listIdentityDepartments
@@ -232,6 +243,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /auth/departments/{departmentId}/users:
     get:
       operationId: listIdentityDepartmentUsers
@@ -277,6 +290,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /auth/users/{userId}:
     get:
       operationId: lookupIdentityUser
@@ -309,6 +324,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /.well-known/jwks.json:
     get:
       operationId: getSigningPublicKeys
@@ -326,6 +343,8 @@ paths:
                 $ref: '#/components/schemas/JwkSet'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /api/v1/applications:
     get:
       operationId: listApplications

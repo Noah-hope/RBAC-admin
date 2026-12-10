@@ -40,6 +40,7 @@ public class SessionApplicationService {
   private final BusinessApplicationRepository applications;
   private final RoleRepository roles;
   private final PermissionRepository permissions;
+
   private final SessionStore sessions;
   private final PasswordHasher passwords;
   private final TokenIssuer tokens;
