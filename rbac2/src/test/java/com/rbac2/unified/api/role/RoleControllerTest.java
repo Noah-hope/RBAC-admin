@@ -5,6 +5,7 @@ import com.rbac2.unified.service.port.role.result.RoleDetailsResult;
 import com.rbac2.unified.service.port.audit.OperationLogUseCase;
 import com.rbac2.unified.service.port.auth.PermissionCheckUseCase;
 import com.rbac2.unified.service.port.auth.SessionUseCase;
+import com.rbac2.unified.service.port.auth.result.AuthenticatedSessionResult;
 import com.rbac2.unified.service.port.role.RoleUseCase;
 import com.rbac2.unified.service.shared.SessionUser;
 import java.util.List;
@@ -51,7 +52,7 @@ class RoleControllerTest {
   @BeforeEach
   void authenticate() {
     given(sessions.authenticate("test-token"))
-        .willReturn(new SessionUseCase.AuthenticatedSession(ACTOR, List.of()));
+        .willReturn(new AuthenticatedSessionResult(ACTOR, List.of()));
   }
 
   /** 合法请求应调用共用服务接口，并序列化服务返回的结果。 */

@@ -3,7 +3,7 @@ package com.rbac2.unified.service.port.permission;
 import com.rbac2.unified.service.port.permission.result.PermissionCatalogResult;
 import com.rbac2.unified.service.shared.SessionUser;
 
-/** PermissionCatalogUseCase 的共用用例契约，由结构化和 DDD 实现分别提供。 */
+/** 定义用于权限配置的目录查询。 */
 public interface PermissionCatalogUseCase {
   /**
    * 返回完整的权限目录。目录是完整结构，不分页。

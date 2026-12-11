@@ -6,8 +6,8 @@ import com.rbac2.unified.service.ddd.application.auth.MyPermissionQueryService;
 import com.rbac2.unified.service.ddd.shared.DddResponses;
 import com.rbac2.unified.service.port.auth.PermissionCheckUseCase;
 import com.rbac2.unified.service.port.auth.query.ApplicationAccessQuery;
+import com.rbac2.unified.service.port.auth.result.ApplicationAccessResult;
 import com.rbac2.unified.service.port.auth.result.CurrentUserResult;
-import com.rbac2.unified.service.port.permission.result.AuthorizationResult;
 import com.rbac2.unified.service.port.permission.result.MyPermissionsResult;
 import com.rbac2.unified.service.port.shared.result.ApiCheckResult;
 import com.rbac2.unified.service.port.shared.result.PermissionCheckResult;
@@ -63,7 +63,7 @@ public class DddPermissionCheckService implements PermissionCheckUseCase {
 
   /** 返回应用级登录资格及接口预览。 */
   @Override
-  public AuthorizationResult.Access applicationAccess(long userId, ApplicationAccessQuery query) {
+  public ApplicationAccessResult applicationAccess(long userId, ApplicationAccessQuery query) {
     String code = query.applicationCode();
     String operationId = query.operationId();
     int page = query.page();

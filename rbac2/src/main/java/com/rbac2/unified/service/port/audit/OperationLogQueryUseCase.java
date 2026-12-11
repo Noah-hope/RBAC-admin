@@ -5,7 +5,7 @@ import com.rbac2.unified.service.port.audit.result.OperationLogResult;
 import com.rbac2.unified.service.port.shared.result.PageResult;
 import com.rbac2.unified.service.shared.SessionUser;
 
-/** OperationLogQueryUseCase 的共用用例契约，由结构化和 DDD 实现分别提供。 */
+/** 定义按管理范围查询操作日志的用例。 */
 public interface OperationLogQueryUseCase {
   /**
    * 分页查询操作记录。

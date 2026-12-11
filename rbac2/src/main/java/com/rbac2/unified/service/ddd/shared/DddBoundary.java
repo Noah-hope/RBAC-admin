@@ -48,13 +48,17 @@ public final class DddBoundary {
       throw new com.rbac2.unified.service.shared.ConstraintFailure(
           failure.getViolations().stream().map(DddConstraintService::violation).toList());
     } catch (DomainException failure) {
-      throw new ManagementFailure(
-          ManagementFailure.Reason.valueOf(failure.reason().name()), failure.getMessage());
+      throw managementFailure(failure);
     } catch (com.rbac2.unified.service.ddd.application.auth.AuthenticationFailure failure) {
       throw new AuthenticationFailure(
           AuthenticationFailure.Reason.valueOf(failure.getReason().name()),
           failure.getRetryAfterSeconds());
     }
+  }
+
+  /** 让同步和异步边界使用相同的业务错误映射。 */
+  public static ManagementFailure managementFailure(DomainException failure) {
+    return new ManagementFailure(ManagementFailure.Reason.valueOf(failure.reason().name()), failure.getMessage());
   }
 
   /** 执行没有返回值的用例并使用同一套失败转换。 */

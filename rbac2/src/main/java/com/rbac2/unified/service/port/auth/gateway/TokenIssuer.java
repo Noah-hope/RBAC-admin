@@ -15,5 +15,4 @@ public interface TokenIssuer {
    * @return 签名后的 JWT 字符串
    */
   String issue(long userId, List<String> audience, Instant expiresAt);
-
 }

@@ -16,6 +16,7 @@ import com.rbac2.unified.service.port.auth.gateway.VerifiedToken;
 import com.rbac2.unified.infrastructure.security.TokenHash;
 import com.rbac2.unified.service.port.auth.SessionUseCase;
 import com.rbac2.unified.service.port.auth.command.SignInCommand;
+import com.rbac2.unified.service.port.auth.result.AuthenticatedSessionResult;
 import com.rbac2.unified.service.port.auth.result.LoginResult;
 import com.rbac2.unified.service.shared.AuthenticationFailure;
 import com.rbac2.unified.service.shared.ManagementFailure;
@@ -117,13 +118,13 @@ public class StructuredSessionService implements SessionUseCase {
    */
   @Transactional(readOnly = true)
   @Override
-  public AuthenticatedSession authenticate(String token) {
+  public AuthenticatedSessionResult authenticate(String token) {
     VerifiedToken jwt = tokenVerifier.verify(token);
     UserAccount user = requireActiveSession(TokenHash.sha256(token));
     if (!Long.toString(user.getId()).equals(jwt.subject())) {
       throw new AuthenticationFailure(UNAUTHENTICATED);
     }
-    return new AuthenticatedSession(identity(user), jwt.audience());
+    return new AuthenticatedSessionResult(identity(user), jwt.audience());
   }
 
   /**

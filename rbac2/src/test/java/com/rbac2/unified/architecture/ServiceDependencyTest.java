@@ -1,5 +1,6 @@
 package com.rbac2.unified.architecture;
 
+import com.rbac2.unified.service.port.auth.ReactivePermissionCheckUseCase;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
@@ -12,6 +13,19 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields;
     packages = "com.rbac2.unified",
     importOptions = ImportOption.DoNotIncludeTests.class)
 class ServiceDependencyTest {
+
+  /** HTTP 请求处理属于 API，R2DBC 适配器只提供数据。 */
+  @ArchTest
+  static final ArchRule WEBFLUX_REQUESTS_STAY_IN_API =
+      noClasses().that().resideInAPackage("..infrastructure..")
+          .should().dependOnClassesThat().haveFullyQualifiedName(
+              "org.springframework.web.reactive.function.server.ServerRequest");
+
+  /** 响应式鉴权仍是应用用例，由业务层实现。 */
+  @ArchTest
+  static final ArchRule REACTIVE_USE_CASES_STAY_IN_SERVICE =
+      noClasses().that().resideInAPackage("..infrastructure..")
+          .should().beAssignableTo(ReactivePermissionCheckUseCase.class);
 
   /** 业务实现通过中立契约传递输入和结果，避免被 HTTP 对象绑定。 */
   @ArchTest
@@ -53,7 +67,15 @@ class ServiceDependencyTest {
               "org.springframework..", "jakarta.persistence..", "cn.edu.xmu.clonefactory..",
               "com.rbac2.unified.api..", "com.rbac2.unified.infrastructure..",
               "..service.ddd.application..", "..service.fullpower.application..",
-              "..service.port..", "..service.structured..");
+              "..service.structured..");
+
+  /** 领域层只复用共享协作网关，业务用例和传输契约由应用层提供。 */
+  @ArchTest
+  static final ArchRule DOMAIN_USES_ONLY_GATEWAY_CONTRACTS =
+      noClasses().that().resideInAnyPackage("..service.ddd.domain..", "..service.fullpower.domain..")
+          .should().dependOnClassesThat(com.tngtech.archunit.base.DescribedPredicate.describe("共享业务契约",
+              type -> type.getPackageName().contains(".service.port.")
+                  && !type.getPackageName().endsWith(".gateway")));
 
   /** 应用服务通过领域仓储和应用端口使用数据。 */
   @ArchTest

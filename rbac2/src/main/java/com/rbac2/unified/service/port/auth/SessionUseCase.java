@@ -1,13 +1,13 @@
 package com.rbac2.unified.service.port.auth;
 
 import com.rbac2.unified.service.port.auth.command.SignInCommand;
+import com.rbac2.unified.service.port.auth.result.AuthenticatedSessionResult;
 import com.rbac2.unified.service.port.auth.result.LoginResult;
 import com.rbac2.unified.service.shared.AuthenticationFailure;
 import com.rbac2.unified.service.shared.ManagementFailure;
-import com.rbac2.unified.service.shared.SessionUser;
 import java.util.List;
 
-/** SessionUseCase 的共用用例契约，由结构化和 DDD 实现分别提供。 */
+/** 定义登录、会话认证、退出与应用范围选择的共同契约。 */
 public interface SessionUseCase {
   /**
    * 登录并签发访问令牌。
@@ -30,7 +30,7 @@ public interface SessionUseCase {
    * @return 操作人和令牌适用的应用编码
    * @throws AuthenticationFailure 令牌无效、会话已失效或账号停用时为 UNAUTHENTICATED
    */
-  AuthenticatedSession authenticate(String token);
+  AuthenticatedSessionResult authenticate(String token);
 
   /**
    * 退出登录，删除该令牌对应的服务端会话。
@@ -51,7 +51,4 @@ public interface SessionUseCase {
    * @throws ManagementFailure 无法确定应用时为 INVALID_REQUEST，令牌不适用时为 APPLICATION_MISMATCH
    */
   String applicationContext(List<String> audience, String applicationCode);
-
-  /** 会话认证结果，包含当前操作人及令牌受众。 */
-  record AuthenticatedSession(SessionUser actor, List<String> audience) {}
 }

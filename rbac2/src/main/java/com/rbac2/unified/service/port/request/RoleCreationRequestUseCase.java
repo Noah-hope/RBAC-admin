@@ -9,7 +9,7 @@ import com.rbac2.unified.service.port.shared.result.PageResult;
 import com.rbac2.unified.service.shared.ManagementFailure;
 import com.rbac2.unified.service.shared.SessionUser;
 
-/** RoleCreationRequestUseCase 的共用用例契约，由结构化和 DDD 实现分别提供。 */
+/** 定义角色创建申请、查询和审批用例。 */
 public interface RoleCreationRequestUseCase {
   /**
    * 提交新建角色申请。配置按新增角色的同一套规则校验。

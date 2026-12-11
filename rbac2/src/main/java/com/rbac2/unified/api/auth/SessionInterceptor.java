@@ -2,6 +2,7 @@ package com.rbac2.unified.api.auth;
 
 import com.rbac2.unified.service.port.auth.PermissionCheckUseCase;
 import com.rbac2.unified.service.port.auth.SessionUseCase;
+import com.rbac2.unified.service.port.auth.result.AuthenticatedSessionResult;
 import com.rbac2.unified.service.shared.AuthenticationFailure;
 import com.rbac2.unified.service.shared.SessionUser;
 import jakarta.servlet.http.HttpServletRequest;
@@ -40,7 +41,7 @@ public class SessionInterceptor implements HandlerInterceptor {
       HttpServletResponse response,
       Object handler) {
     String token = bearerToken(request.getHeader(HttpHeaders.AUTHORIZATION));
-    SessionUseCase.AuthenticatedSession session = sessions.authenticate(token);
+    AuthenticatedSessionResult session = sessions.authenticate(token);
     request.setAttribute(ACTOR, session.actor());
     request.setAttribute(AUDIENCE, session.audience());
     if (request.getRequestURI().startsWith("/api/v1/")) {

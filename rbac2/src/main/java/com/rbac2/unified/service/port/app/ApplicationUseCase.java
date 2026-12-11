@@ -12,7 +12,7 @@ import com.rbac2.unified.service.port.shared.result.PageResult;
 import com.rbac2.unified.service.shared.ManagementFailure;
 import com.rbac2.unified.service.shared.SessionUser;
 
-/** ApplicationUseCase 的共用用例契约，由结构化和 DDD 实现分别提供。 */
+/** 定义应用及应用权限的管理用例。 */
 public interface ApplicationUseCase {
   /**
    * 分页查询已登记的应用。

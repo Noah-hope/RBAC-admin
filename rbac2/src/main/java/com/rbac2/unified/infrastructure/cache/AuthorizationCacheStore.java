@@ -44,6 +44,7 @@ public class AuthorizationCacheStore implements AuthorizationCache {
   }
 
   /** 允许非阻塞查询提供从同一数据库事务读取的快照版本。 */
+  @Override
   public <T> T readAtRevision(long revision, String query, Class<T> type, Supplier<T> load, Object... arguments) {
     if (redis == null) {
       return load.get();

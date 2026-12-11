@@ -9,7 +9,7 @@ import com.rbac2.unified.service.port.user.result.UserResult;
 import com.rbac2.unified.service.shared.ManagementFailure;
 import com.rbac2.unified.service.shared.SessionUser;
 
-/** UserUseCase 的共用用例契约，由结构化和 DDD 实现分别提供。 */
+/** 定义管理范围内的用户查询和维护用例。 */
 public interface UserUseCase {
   /**
    * 分页查询管理范围内的用户。

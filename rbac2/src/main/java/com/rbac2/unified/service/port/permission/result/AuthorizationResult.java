@@ -2,7 +2,6 @@ package com.rbac2.unified.service.port.permission.result;
 
 import com.rbac2.unified.service.port.department.result.DepartmentRefResult;
 import com.rbac2.unified.service.port.role.result.RoleRefResult;
-import com.rbac2.unified.service.port.shared.result.PageResult;
 import java.util.List;
 
 /** 按应用及直接、继承来源展示授权。 */
@@ -35,11 +34,4 @@ public record AuthorizationResult(List<AssignedRole> roles, List<Application> ap
   /** 用户信息只包括授权页所需的资料。 */
   public record User(long id, String username, String name, DepartmentRefResult department, String status) {}
 
-  /** 应用登录资格、可选 API 或选定接口的检查结果。 */
-
-  public record Access(String applicationCode, boolean loginAllowed, PageResult<ApiOption> apiOptions,
-                       String operationId, Boolean apiAllowed) {}
-
-  /** 接口下拉选项。 */
-  public record ApiOption(String operationId, String httpMethod) {}
 }

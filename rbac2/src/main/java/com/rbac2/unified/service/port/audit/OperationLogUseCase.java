@@ -2,7 +2,7 @@ package com.rbac2.unified.service.port.audit;
 
 import com.rbac2.unified.service.shared.SessionUser;
 
-/** OperationLogUseCase 的共用用例契约，由结构化和 DDD 实现分别提供。 */
+/** 定义记录失败操作的审计用例。 */
 public interface OperationLogUseCase {
   /**
    * 在独立事务中记录失败的管理操作，业务事务回滚后仍然保留。

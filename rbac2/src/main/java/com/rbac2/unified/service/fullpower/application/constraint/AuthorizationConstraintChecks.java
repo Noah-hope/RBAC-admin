@@ -1,5 +1,6 @@
 package com.rbac2.unified.service.fullpower.application.constraint;
 
+import com.rbac2.unified.service.fullpower.domain.constraint.AuthorizationChanges;
 import com.rbac2.unified.service.fullpower.domain.constraint.AuthorizationRule;
 import com.rbac2.unified.service.fullpower.domain.constraint.AuthorizationRule.Relation;
 import com.rbac2.unified.service.fullpower.domain.constraint.AuthorizationRule.State;
@@ -17,7 +18,7 @@ import org.springframework.stereotype.Service;
 /** 在授权写入事务内协调启用规则校验及冲突响应。 */
 @Service
 @RequiredArgsConstructor
-public class AuthorizationConstraintChecks {
+public class AuthorizationConstraintChecks implements AuthorizationChanges {
   private final AuthorizationRuleRepository rules;
   private final ConstraintAuthorizationGateway authorization;
 

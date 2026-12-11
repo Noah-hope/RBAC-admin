@@ -31,7 +31,9 @@ public class JpaOperationLogWriter implements OperationLogWriter {
   @Transactional(propagation = Propagation.MANDATORY)
   public void recordGlobal(SessionUser actor, String action, String detail, Target target) {
     long id = saveLog(actor, action, detail, OperationLog.SUCCESS, OperationLog.GLOBAL);
-    targets.save(target(id, 1, target, null));
+    Target snapshot = OperationLogTarget.USER.equals(target.type())
+        ? new Target(target.type(), target.id(), protection.auditName(target.name())) : target;
+    targets.save(target(id, 1, snapshot, null));
     events.publishEvent(new AuditCommitted(id));
   }
 

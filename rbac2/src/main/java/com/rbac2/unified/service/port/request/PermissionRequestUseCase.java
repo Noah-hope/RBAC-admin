@@ -9,7 +9,7 @@ import com.rbac2.unified.service.port.shared.result.PageResult;
 import com.rbac2.unified.service.shared.ManagementFailure;
 import com.rbac2.unified.service.shared.SessionUser;
 
-/** PermissionRequestUseCase 的共用用例契约，由结构化和 DDD 实现分别提供。 */
+/** 定义权限申请、查询、撤回和审批用例。 */
 public interface PermissionRequestUseCase {
   /**
    * 列出当前用户可以申请的权限，按应用和菜单分组。

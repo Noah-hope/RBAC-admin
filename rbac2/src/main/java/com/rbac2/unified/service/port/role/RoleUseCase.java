@@ -8,7 +8,7 @@ import com.rbac2.unified.service.port.shared.result.PageResult;
 import com.rbac2.unified.service.shared.ManagementFailure;
 import com.rbac2.unified.service.shared.SessionUser;
 
-/** RoleUseCase 的共用用例契约，由结构化和 DDD 实现分别提供。 */
+/** 定义角色及其权限配置的管理用例。 */
 public interface RoleUseCase {
   /**
    * 分页查询角色。部门管理员只能查询业务角色。

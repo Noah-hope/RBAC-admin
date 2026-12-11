@@ -17,6 +17,7 @@ import com.rbac2.unified.api.permission.vo.PermissionVO;
 import com.rbac2.unified.api.request.RequestApiMapper;
 import com.rbac2.unified.api.role.RoleApiMapper;
 import com.rbac2.unified.api.shared.SharedApiMapper;
+import com.rbac2.unified.service.port.auth.result.ApplicationAccessResult;
 import com.rbac2.unified.service.port.permission.command.CreatePermissionCommand;
 import com.rbac2.unified.service.port.permission.command.UpdatePermissionCommand;
 import com.rbac2.unified.service.port.permission.result.AuthorizationResult;
@@ -146,8 +147,13 @@ public final class PermissionApiMapper {
         result.status());
   }
 
-  /** 将Access用例结果转换为 HTTP 响应。 */
-  public static AuthorizationVO.Access toVO(AuthorizationResult.Access result) {
+  /**
+   * 将应用访问预览转换为 HTTP 响应。
+   *
+   * @param result 应用登录权与接口授权结果
+   * @return 应用访问预览响应
+   */
+  public static AuthorizationVO.Access toVO(ApplicationAccessResult result) {
     if (result == null) {
       return null;
     }
@@ -159,8 +165,13 @@ public final class PermissionApiMapper {
         result.apiAllowed());
   }
 
-  /** 将ApiOption用例结果转换为 HTTP 响应。 */
-  public static AuthorizationVO.ApiOption toVO(AuthorizationResult.ApiOption result) {
+  /**
+   * 将登记接口转换为前端可选项。
+   *
+   * @param result 接口标识和 HTTP 方法
+   * @return 接口选项
+   */
+  public static AuthorizationVO.ApiOption toVO(ApplicationAccessResult.ApiOption result) {
     if (result == null) {
       return null;
     }

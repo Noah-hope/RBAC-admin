@@ -14,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import static com.rbac2.unified.service.shared.ManagementFailure.Reason.FORBIDDEN;
 import static com.rbac2.unified.service.shared.ManagementFailure.Reason.INVALID_REQUEST;
 import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.OUTSIDE_MANAGEMENT_SCOPE;
 
 /** 组织目录维护部门关系、管理范围以及变更后的部门状态。 */
 @RequiredArgsConstructor
@@ -28,10 +29,9 @@ public final class DepartmentDirectory {
 
   /** 返回总管理员或部门管理员可见的树。 */
   public List<Node> tree(SessionUser actor) {
+    requireAdministrator(actor);
     List<Department> all = departments.findAll();
-    Map<Long, List<Department>> children = new HashMap<>();
-    all.forEach(department -> children.computeIfAbsent(department.parentId(), ignored -> new ArrayList<>())
-        .add(department));
+    Map<Long, List<Department>> children = children(all);
     List<Department> roots = isTotalAdmin(actor) ? children.getOrDefault(null, List.of())
         : List.of(requireManagedRoot(actor, all));
     return roots.stream().map(root -> build(root, children)).toList();
@@ -42,6 +42,48 @@ public final class DepartmentDirectory {
     Set<Long> ids = new HashSet<>();
     tree(actor).forEach(root -> collectIds(root, ids));
     return ids;
+  }
+
+  /** 查询指定管理子树，首项为所选部门。 */
+  public List<Department> scope(SessionUser actor, Long selectedId) {
+    requireAdministrator(actor);
+    List<Department> all = departments.findAll();
+    if (selectedId == null && isTotalAdmin(actor)) {
+      return all;
+    }
+    Department selected = selectedId == null ? requireManagedRoot(actor, all)
+        : all.stream().filter(department -> department.id().equals(selectedId)).findFirst()
+            .orElseThrow(() -> new ManagementFailure(NOT_FOUND, "部门不存在。"));
+    Map<Long, List<Department>> children = children(all);
+    if (!isTotalAdmin(actor)) {
+      Set<Long> managed = new HashSet<>();
+      collectIds(build(requireManagedRoot(actor, all), children), managed);
+      if (!managed.contains(selected.id())) {
+        throw new ManagementFailure(OUTSIDE_MANAGEMENT_SCOPE, "请选择本部门或下级部门内的对象。");
+      }
+    }
+    List<Department> visible = new ArrayList<>();
+    collectDepartments(build(selected, children), visible);
+    return visible;
+  }
+
+  /** 确保调用者可以使用组织管理入口。 */
+  public static void requireAdministrator(SessionUser actor) {
+    if (!"TOTAL_ADMIN".equals(actor.managementRole()) && !"DEPARTMENT_ADMIN".equals(actor.managementRole())) {
+      throw new ManagementFailure(FORBIDDEN, "当前角色无权管理用户和部门。");
+    }
+  }
+
+  private Map<Long, List<Department>> children(List<Department> all) {
+    Map<Long, List<Department>> children = new HashMap<>();
+    all.forEach(department -> children.computeIfAbsent(department.parentId(), ignored -> new ArrayList<>())
+        .add(department));
+    return children;
+  }
+
+  private void collectDepartments(Node root, List<Department> visible) {
+    visible.add(root.department());
+    root.children().forEach(child -> collectDepartments(child, visible));
   }
 
   /** 总管理员在指定上级下新建部门。 */
@@ -92,9 +134,6 @@ public final class DepartmentDirectory {
   }
 
   private Department requireManagedRoot(SessionUser actor, List<Department> all) {
-    if (!"DEPARTMENT_ADMIN".equals(actor.managementRole())) {
-      throw new ManagementFailure(FORBIDDEN, "当前角色无权管理用户和部门。");
-    }
     return all.stream().filter(department -> department.id().equals(actor.departmentId())).findFirst()
         .orElseThrow(() -> new ManagementFailure(FORBIDDEN, "当前部门管理员没有所属部门。"));
   }

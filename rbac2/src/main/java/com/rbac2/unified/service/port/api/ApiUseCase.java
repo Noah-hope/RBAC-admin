@@ -8,7 +8,7 @@ import com.rbac2.unified.service.port.shared.result.PageResult;
 import com.rbac2.unified.service.shared.ManagementFailure;
 import com.rbac2.unified.service.shared.SessionUser;
 
-/** ApiUseCase 的共用用例契约，由结构化和 DDD 实现分别提供。 */
+/** 定义应用接口的查询、登记、修改和删除用例。 */
 public interface ApiUseCase {
   /**
    * 分页查询应用登记的 API。

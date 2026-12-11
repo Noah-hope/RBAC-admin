@@ -7,7 +7,7 @@ import com.rbac2.unified.service.shared.ManagementFailure;
 import com.rbac2.unified.service.shared.SessionUser;
 import java.util.List;
 
-/** UserAuthorizationUseCase 的共用用例契约，由结构化和 DDD 实现分别提供。 */
+/** 定义用户角色的替换与批量变更用例。 */
 public interface UserAuthorizationUseCase {
   /**
    * 把用户的业务角色替换为给定集合，只增删发生变化的关联；没有变化时不写操作记录。

@@ -1,6 +1,7 @@
 package com.rbac2.unified.service.port.auth;
 
 import com.rbac2.unified.service.port.auth.query.ApplicationAccessQuery;
+import com.rbac2.unified.service.port.auth.result.ApplicationAccessResult;
 import com.rbac2.unified.service.port.auth.result.CurrentUserResult;
 import com.rbac2.unified.service.port.permission.result.MyPermissionsResult;
 import com.rbac2.unified.service.port.shared.result.ApiCheckResult;
@@ -8,12 +9,17 @@ import com.rbac2.unified.service.port.shared.result.PermissionCheckResult;
 import com.rbac2.unified.service.shared.ManagementFailure;
 import com.rbac2.unified.service.shared.SessionUser;
 
-/** PermissionCheckUseCase 的共用用例契约，由结构化和 DDD 实现分别提供。 */
+/** 定义身份查询、应用权限检查和管理接口守卫的共同契约。 */
 public interface PermissionCheckUseCase {
-  /** 预览当前用户的应用登录权与业务接口授权。 */
-  default com.rbac2.unified.service.port.permission.result.AuthorizationResult.Access applicationAccess(long userId, ApplicationAccessQuery query) {
-    throw new ManagementFailure(ManagementFailure.Reason.NOT_FOUND, "应用访问预览不可用。");
-  }
+  /**
+   * 预览当前用户的应用登录权与业务接口授权。
+   *
+   * @param userId 当前用户 ID
+   * @param query 目标应用、可选接口标识及分页条件
+   * @return 应用登录权及接口选项或指定接口的授权结果
+   * @throws ManagementFailure 应用不存在或指定接口未登记时为 NOT_FOUND
+   */
+  ApplicationAccessResult applicationAccess(long userId, ApplicationAccessQuery query);
 
   /**
    * 当前用户的业务角色和按应用组织的菜单、按钮权限，每项都列出来源角色。

@@ -7,7 +7,7 @@ import com.rbac2.unified.service.port.department.result.DepartmentTreeResult;
 import com.rbac2.unified.service.shared.ManagementFailure;
 import com.rbac2.unified.service.shared.SessionUser;
 
-/** DepartmentUseCase 的共用用例契约，由结构化和 DDD 实现分别提供。 */
+/** 定义部门树查询与部门配置用例。 */
 public interface DepartmentUseCase {
   /**
    * 查询操作人可见的部门树：总管理员从顶层部门开始，部门管理员从本部门开始。

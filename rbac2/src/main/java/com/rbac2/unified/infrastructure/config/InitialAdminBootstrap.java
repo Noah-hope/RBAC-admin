@@ -1,4 +1,4 @@
-package com.rbac2.unified.service.structured.auth;
+package com.rbac2.unified.infrastructure.config;
 
 import com.rbac2.unified.infrastructure.persistence.entity.Role;
 import com.rbac2.unified.infrastructure.persistence.entity.UserAccount;
@@ -23,9 +23,9 @@ import org.springframework.transaction.annotation.Transactional;
  * <p>已有总管理员时什么也不做，因此重复启动不会覆盖已修改的密码。
  */
 @Service
-@Profile("structured")
+@Profile({"structured", "fullpower & !ddd"})
 @Order(10)
-public class BootstrapService implements ApplicationRunner {
+public class InitialAdminBootstrap implements ApplicationRunner {
 
   private final RoleMapper roles;
 
@@ -51,7 +51,7 @@ public class BootstrapService implements ApplicationRunner {
    * @param username 初始总管理员账号，来自 rbac.bootstrap.username
    * @param password 初始总管理员密码，来自 rbac.bootstrap.password
    */
-  public BootstrapService(
+  public InitialAdminBootstrap(
       RoleMapper roles,
       UserMapper users,
       UserRoleMapper userRoles,

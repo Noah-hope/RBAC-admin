@@ -5,6 +5,7 @@ import com.rbac2.unified.service.ddd.application.auth.LoginCommand;
 import com.rbac2.unified.service.ddd.application.auth.SessionApplicationService;
 import com.rbac2.unified.service.port.auth.SessionUseCase;
 import com.rbac2.unified.service.port.auth.command.SignInCommand;
+import com.rbac2.unified.service.port.auth.result.AuthenticatedSessionResult;
 import com.rbac2.unified.service.port.auth.result.LoginResult;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -42,11 +43,11 @@ public class DddSessionService implements SessionUseCase {
 
   /** {@inheritDoc} */
   @Override
-  public AuthenticatedSession authenticate(String token) {
+  public AuthenticatedSessionResult authenticate(String token) {
     return call(() -> {
       com.rbac2.unified.service.ddd.application.auth.AuthenticatedSession session =
           access.authenticate(token);
-      return new AuthenticatedSession(sessionUser(session.operator()), session.audience());
+      return new AuthenticatedSessionResult(sessionUser(session.operator()), session.audience());
     });
   }
 

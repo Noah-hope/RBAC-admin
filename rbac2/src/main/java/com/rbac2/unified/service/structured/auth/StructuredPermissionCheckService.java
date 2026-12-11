@@ -11,6 +11,8 @@ import com.rbac2.unified.infrastructure.persistence.mapper.ApiPermissionMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.ApplicationMapper;
 import com.rbac2.unified.service.port.auth.PermissionCheckUseCase;
 import com.rbac2.unified.service.port.auth.query.ApplicationAccessQuery;
+import com.rbac2.unified.service.port.auth.result.ApplicationAccessResult;
+import com.rbac2.unified.service.port.auth.result.ApplicationAccessResult.ApiOption;
 import com.rbac2.unified.service.port.auth.result.CurrentUserResult;
 import com.rbac2.unified.service.port.permission.result.MyApplicationPermissionsResult;
 import com.rbac2.unified.service.port.permission.result.MyMenuResult;
@@ -305,7 +307,7 @@ public class StructuredPermissionCheckService implements PermissionCheckUseCase 
   /** 分别返回登录资格和指定接口的授权结果。 */
   @Override
   @Transactional(readOnly = true)
-  public com.rbac2.unified.service.port.permission.result.AuthorizationResult.Access applicationAccess(long userId, ApplicationAccessQuery query) {
+  public ApplicationAccessResult applicationAccess(long userId, ApplicationAccessQuery query) {
     String code = query.applicationCode();
     String operationId = query.operationId();
     int page = query.page();
@@ -316,13 +318,13 @@ public class StructuredPermissionCheckService implements PermissionCheckUseCase 
     if (operationId != null) {
       Api api = apis.findByApplicationIdAndOperationId(app.getId(), operationId)
           .orElseThrow(() -> new ManagementFailure(ManagementFailure.Reason.NOT_FOUND, "API未登记。"));
-      return new com.rbac2.unified.service.port.permission.result.AuthorizationResult.Access(code, allowed, null, operationId,
+      return new ApplicationAccessResult(code, allowed, null, operationId,
           allowed && allowsApi(app, api, user));
     }
-    org.springframework.data.domain.Page<com.rbac2.unified.service.port.permission.result.AuthorizationResult.ApiOption> options =
+    org.springframework.data.domain.Page<ApiOption> options =
         apis.search(app.getId(), "", org.springframework.data.domain.PageRequest.of(page - 1, pageSize))
-            .map(api -> new com.rbac2.unified.service.port.permission.result.AuthorizationResult.ApiOption(api.getOperationId(), api.getHttpMethod()));
-    return new com.rbac2.unified.service.port.permission.result.AuthorizationResult.Access(code, allowed,
+            .map(api -> new ApiOption(api.getOperationId(), api.getHttpMethod()));
+    return new ApplicationAccessResult(code, allowed,
         new com.rbac2.unified.service.port.shared.result.PageResult<>(options.getContent(), page, pageSize, options.getTotalElements()),
         null, null);
   }

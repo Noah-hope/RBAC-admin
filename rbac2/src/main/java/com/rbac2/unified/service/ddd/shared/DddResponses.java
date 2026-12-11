@@ -2,11 +2,12 @@ package com.rbac2.unified.service.ddd.shared;
 
 import com.rbac2.unified.service.ddd.application.app.PermissionTreeResult;
 import com.rbac2.unified.service.ddd.application.auth.AuthorizationDetails;
-import com.rbac2.unified.service.ddd.application.auth.IdentityDirectoryReader;
 import com.rbac2.unified.service.ddd.application.auth.IdentityDirectoryReader.DepartmentUserResult;
+import com.rbac2.unified.service.ddd.application.auth.IdentityDirectoryReader;
 import com.rbac2.unified.service.port.api.result.ApiResult;
 import com.rbac2.unified.service.port.app.result.ApplicationPermissionsResult;
 import com.rbac2.unified.service.port.app.result.ApplicationResult;
+import com.rbac2.unified.service.port.auth.result.ApplicationAccessResult;
 import com.rbac2.unified.service.port.auth.result.CurrentUserResult;
 import com.rbac2.unified.service.port.department.result.DepartmentNodeResult;
 import com.rbac2.unified.service.port.department.result.DepartmentRefResult;
@@ -72,9 +73,9 @@ public final class DddResponses {
   }
 
   /** 转换应用资格和接口预览。 */
-  public static AuthorizationResult.Access access(AuthorizationDetails.Access result) {
-    return new AuthorizationResult.Access(result.code(), result.loginAllowed(), result.options() == null ? null
-        : page(result.options(), option -> new AuthorizationResult.ApiOption(option.operationId(), option.method())),
+  public static ApplicationAccessResult access(AuthorizationDetails.Access result) {
+    return new ApplicationAccessResult(result.code(), result.loginAllowed(), result.options() == null ? null
+        : page(result.options(), option -> new ApplicationAccessResult.ApiOption(option.operationId(), option.method())),
         result.operationId(), result.apiAllowed());
   }
 

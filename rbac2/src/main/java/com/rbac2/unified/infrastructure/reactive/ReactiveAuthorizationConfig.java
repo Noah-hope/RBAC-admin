@@ -1,16 +1,16 @@
 package com.rbac2.unified.infrastructure.reactive;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-
-import com.rbac2.unified.infrastructure.cache.AuthorizationCacheStore;
+import com.rbac2.unified.api.auth.ReactiveAuthorizationHttp;
 import com.rbac2.unified.infrastructure.security.DataProtection;
-import com.rbac2.unified.infrastructure.security.JwtTokens;
 import com.rbac2.unified.service.port.audit.OperationLogUseCase;
+import com.rbac2.unified.service.port.auth.ReactivePermissionCheckUseCase;
+import com.rbac2.unified.service.port.auth.gateway.TokenVerifier;
 import io.r2dbc.spi.ConnectionFactories;
 import io.r2dbc.spi.ConnectionFactory;
 import io.r2dbc.spi.ConnectionFactoryOptions;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.web.servlet.ServletRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -28,13 +28,12 @@ import org.springframework.web.reactive.function.server.ServerResponse;
 
 /** 在同一个端口挂载 WebFlux 高频读取，管理接口继续由 MVC 管理。 */
 @Configuration(proxyBeanMethods = false)
-@Profile("ddd")
+@Profile({"ddd", "fullpower"})
 @ConditionalOnProperty(name = "rbac.authorization.reactive.enabled", havingValue = "true")
 class ReactiveAuthorizationConfig {
   /** 创建 Spring Data R2DBC 读取端口，共用已有的数据源连接参数。 */
   @Bean
-  RouterFunction<ServerResponse> reactiveAuthorizationRoutes(JwtTokens tokens, DataProtection protection,
-      AuthorizationCacheStore cache, OperationLogUseCase logs,
+  ReactiveAuthorizationRows authorizationRows(DataProtection protection,
       @Value("${RBAC2_R2DBC_URL:}") String reactiveUrl,
       @Value("${spring.datasource.url}") String jdbcUrl,
       @Value("${spring.datasource.username}") String username,
@@ -48,8 +47,13 @@ class ReactiveAuthorizationConfig {
     definition.setReadOnly(true);
     definition.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
     TransactionalOperator transaction = TransactionalOperator.create(new R2dbcTransactionManager(factory), definition);
-    return new ReactiveAuthorizationHttp(new ReactiveAuthorizationData(repository.getDatabaseClient(), transaction,
-        protection), tokens, cache, logs).routes();
+    return new ReactiveAuthorizationRows(repository.getDatabaseClient(), transaction, protection);
+  }
+
+  @Bean
+  RouterFunction<ServerResponse> reactiveAuthorizationRoutes(
+      ReactivePermissionCheckUseCase useCase, TokenVerifier tokens, OperationLogUseCase logs) {
+    return new ReactiveAuthorizationHttp(useCase, tokens, logs).routes();
   }
 
   @Bean

@@ -7,6 +7,7 @@ import com.rbac2.unified.service.port.auth.SessionUseCase;
 import com.rbac2.unified.service.port.auth.command.SignInCommand;
 import com.rbac2.unified.service.port.auth.gateway.TokenVerifier;
 import com.rbac2.unified.service.port.auth.gateway.VerifiedToken;
+import com.rbac2.unified.service.port.auth.result.AuthenticatedSessionResult;
 import com.rbac2.unified.service.port.auth.result.LoginResult;
 import java.time.Instant;
 import java.util.List;
@@ -42,9 +43,9 @@ public class FullPowerSessionService implements SessionUseCase {
   /** 验签后由领域对象校验令牌主体和服务端会话。 */
   @Override
   @Transactional(readOnly = true)
-  public AuthenticatedSession authenticate(String token) {
+  public AuthenticatedSessionResult authenticate(String token) {
     VerifiedToken verified = tokens.verify(token);
-    return new AuthenticatedSession(access.identify(token, verified.subject(), Instant.now()), verified.audience());
+    return new AuthenticatedSessionResult(access.identify(token, verified.subject(), Instant.now()), verified.audience());
   }
 
   /** 撤销当前会话。 */
@@ -57,6 +58,6 @@ public class FullPowerSessionService implements SessionUseCase {
   /** 按令牌受众确定目标应用。 */
   @Override
   public String applicationContext(List<String> audience, String applicationCode) {
-    return access.application(audience, applicationCode);
+    return SessionAccess.application(audience, applicationCode);
   }
 }

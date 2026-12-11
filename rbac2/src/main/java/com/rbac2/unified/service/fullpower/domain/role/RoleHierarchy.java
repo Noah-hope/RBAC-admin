@@ -65,7 +65,8 @@ public final class RoleHierarchy {
     Map<Long, Set<Long>> sources = new TreeMap<>();
     for (Long id : ancestors(ids, enabledOnly)) {
       for (Long permission : graph.roles().get(id).permissions()) {
-        if (!enabledOnly || graph.permissions().get(permission).available()) {
+        Permission entry = graph.permissions().get(permission);
+        if (!enabledOnly || entry != null && entry.available()) {
           sources.computeIfAbsent(permission, ignored -> new TreeSet<>()).add(id);
         }
       }

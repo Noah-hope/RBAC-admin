@@ -35,7 +35,7 @@ public final class SessionAccess {
   }
 
   /** 多个受众须明确目标应用，目标必须在令牌受众内。 */
-  public String application(List<String> audience, String code) {
+  public static String application(List<String> audience, String code) {
     if (code == null) {
       if (audience.size() != 1) {
         throw new ManagementFailure(INVALID_REQUEST, "请指定目标应用。");

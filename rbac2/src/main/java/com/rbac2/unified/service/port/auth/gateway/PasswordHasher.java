@@ -1,13 +1,14 @@
 package com.rbac2.unified.service.port.auth.gateway;
 
-/**
- * 密码摘要端口。实现必须与 rbac1-structured 使用相同的算法和参数，两个后端共用数据库时才能互相验证密码。
- */
+/** 定义密码摘要生成、验证及历史摘要升级的技术端口。 */
 public interface PasswordHasher {
-  /** 判断已验证的旧摘要是否需要升级。 */
-  default boolean needsUpgrade(String digest) {
-    return false;
-  }
+  /**
+   * 判断已通过验证的密码摘要是否需要升级。
+   *
+   * @param digest 当前保存的密码摘要
+   * @return 摘要算法或参数过旧时为 true
+   */
+  boolean needsUpgrade(String digest);
 
   /**
    * 计算密码摘要，每次使用新的随机盐。

@@ -1,6 +1,6 @@
 # RBAC2
 
-`structured`（默认）和 `ddd` Profile 都实现 [RBAC2 接口](../docs/03-api/RBAC2-api.yaml)，涵盖授权约束、资源启停与删除、应用登录权、授权详情、用户资料保护、操作审计和高频权限查询缓存。
+`structured`（默认）、`ddd` 和 `fullpower` Profile 均实现 [RBAC2 接口](../docs/03-api/RBAC2-api.yaml)，涵盖授权约束、资源启停与删除、应用登录权、授权详情、用户资料保护、操作审计和高频权限查询缓存。
 
 | 共用部分 | 位置 | 职责 |
 | --- | --- | --- |
@@ -12,11 +12,11 @@
 
 ## Service 实现
 
-Java 根包为 `com.rbac2.unified`。`structured` 和 `ddd` 通过 Spring Profile 注册同一组 UseCase 的不同实现。
+Java 根包为 `com.rbac2.unified`。三种实现通过 Spring Profile 注册同一组 UseCase 的不同实现。
 
 - `service.structured.<业务模块>` 在 Service 中处理业务规则和事务，并使用共享 JPA Repository。
 - `service.ddd.<业务模块>` 接入 DDD 应用服务。`service.ddd.application` 通过仓储和网关端口编排用例，`service.ddd.domain` 维护聚合规则。`infrastructure.ddd` 在领域聚合和共享持久化实体之间转换。
-- `service.fullpower` 已有独立的会话、约束管理、部门、接口登记、角色配置权限目录与审计入口。应用服务管理事务，目录装配领域对象，基础设施复用共享 JPA、身份认证和审计设施。[用例覆盖清单](../docs/design/RBAC2-FullPower用例覆盖.md)记录各入口的实现和验收状态。
+- `service.fullpower` 覆盖全部 50 个用例。应用服务维护事务和结果转换，目录装配领域对象，领域模型主动协调仓储和网关。[用例覆盖清单](../docs/design/RBAC2-FullPower用例覆盖.md)记录业务入口、各层职责和验收结果。
 - 例如修改角色配置，结构化版由 Service 按步骤检查环路和菜单依赖；DDD 版在应用服务中调用 `Role.reconfigure(...)`，让领域对象检查拟保存的配置，再写回同一套表。
 
 ## 构建与验证
@@ -27,14 +27,14 @@ Java 根包为 `com.rbac2.unified`。`structured` 和 `ddd` 通过 Spring Profil
 mvn -f rbac2/pom.xml clean verify
 ```
 
-两个 Profile 共用 MockMvc 与 H2 功能用例。`Rbac2DddTest` 还通过 WebFlux 读取真实 R2DBC 测试数据，检查缓存、应用停用和退出后的结果。Redis 用例通过内存流验证协议读写与缓存失效。
+三个 Profile 共用 MockMvc 与 H2 功能用例。DDD 和 FullPower 的 WebFlux 验收通过 R2DBC 查询 H2，检查缓存、应用停用和退出后的结果。Redis 用例通过内存流验证协议读写与缓存失效。
 
 在隔离的 MySQL 8 实例设定 `RBAC_MYSQL_TEST_URL`、`RBAC_MYSQL_TEST_USER` 和 `RBAC_MYSQL_TEST_PASSWORD` 后，可运行 `DirectionalCooccurrenceMigrationTest` 验证 V5 升级。测试账号需能创建和删除测试临时库。
 
 允许本机回环连接的环境可以运行真实 HTTP 测试，验证 MVC 和 WebFlux 使用同一个端口。
 
 ```bash
-mvn -f rbac2/pom.xml -Dtest=Rbac2DddServletSmokeTest -Drbac.live-http-test=true test
+mvn -f rbac2/pom.xml -Dtest=Rbac2DddServletSmokeTest,FullPowerServletSmokeTest -Drbac.live-http-test=true test
 ```
 
 ## 本地启动
@@ -59,13 +59,9 @@ $env:RBAC2_REDIS_URI = Read-Host 'Redis 连接地址' -MaskInput
 java -jar rbac2/target/rbac2-0.1.0-SNAPSHOT.jar --spring.profiles.active=structured
 ```
 
-通过 `--spring.profiles.active=ddd` 启动 DDD 实现。两个实现使用同一套迁移以及密钥配置。默认端口为 `8081`。默认 JWT 签发者为 `http://localhost:8081`，可用 `RBAC1_JWT_ISSUER` 修改。首次启动按启动配置创建总管理员，默认用户名为 `admin`。
+通过 `--spring.profiles.active=ddd` 启动 DDD 实现，或通过 `--spring.profiles.active=fullpower` 独立启动 FullPower。三个 Profile 使用同一套迁移以及密钥配置。默认端口为 `8081`。默认 JWT 签发者为 `http://localhost:8081`，可用 `RBAC1_JWT_ISSUER` 修改。首次启动按启动配置创建总管理员，默认用户名为 `admin`。
 
-在 `structured` 或 `ddd` 上可用 `--rbac.constraint.fullpower.enabled=true` 验收 FullPower 的基数、互斥、共现规则管理，可用 `--rbac.auth.fullpower.enabled=true` 验收 FullPower 的登录与会话。
-
-角色继承、单人和批量授权、权限和角色创建审批、资源生命周期以及授权明细已加入 FullPower 模块。混合 Profile 的 HTTP 验收由 Structured 或 DDD 提供其余业务入口。独立 FullPower 启动仍需补齐应用、用户、身份目录和权限检查。
-
-两个 Profile 默认由共享 Spring MVC 接口处理请求。已有 WebFlux/R2DBC 适配器可以在 `ddd` 下通过 `--rbac.authorization.reactive.enabled=true` 显式启用，接管 `GET /auth/me`、`GET /auth/permissions/{permission}` 和 `GET /auth/api-permissions/{operationId}`。R2DBC 默认复用 JDBC 数据库位置和账号，可用 `RBAC2_R2DBC_URL` 指定驱动专用的连接地址。
+FullPower 默认启用 WebFlux 与 R2DBC，接管 `GET /auth/me`、`GET /auth/permissions/{permission}` 和 `GET /auth/api-permissions/{operationId}`。DDD 可用 `--rbac.authorization.reactive.enabled=true` 启用同一组高频读路由。R2DBC 默认复用 JDBC 数据库位置和账号，可用 `RBAC2_R2DBC_URL` 指定驱动专用的连接地址。
 
 MongoDB 默认连接 `mongodb://localhost:27017/rbac2`，操作记录写入 `operation_logs`。配置 `RBAC2_REDIS_URI` 后启用高频权限查询缓存，支持 `redis://` 和 `rediss://`。
 
