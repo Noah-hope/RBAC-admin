@@ -1,0 +1,195 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" pages="1">
+  <diagram id="rbac2-architecture" name="RBAC2 总体架构图">
+    <mxGraphModel adaptiveColors="auto" dx="2100" dy="1340" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2100" pageHeight="1340" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="frontend" value="" vertex="1" parent="1" style="rounded=1;arcSize=16;absoluteArcSize=1;html=1;fillColor=#E5F1FC;strokeColor=none;connectable=0;movable=0;resizable=0;">
+          <mxGeometry x="16" y="88" width="2068" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="frontend-title" value="Vue 3 Frontend" vertex="1" parent="1" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=23;fontColor=#172333;fontStyle=1;connectable=0;">
+          <mxGeometry x="48" y="101" width="425" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="api" value="" vertex="1" parent="1" style="rounded=1;arcSize=16;absoluteArcSize=1;html=1;fillColor=#F0EBFC;strokeColor=none;connectable=0;movable=0;resizable=0;">
+          <mxGeometry x="16" y="208" width="2068" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="api-title" value="Shared API Layer" vertex="1" parent="1" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=23;fontColor=#172333;fontStyle=1;connectable=0;">
+          <mxGeometry x="48" y="221" width="425" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="services" value="" vertex="1" parent="1" style="rounded=1;arcSize=16;absoluteArcSize=1;html=1;fillColor=#FFF6DF;strokeColor=none;connectable=0;movable=0;resizable=0;">
+          <mxGeometry x="16" y="336" width="2068" height="560" as="geometry" />
+        </mxCell>
+        <mxCell id="services-title" value="Service Layer" vertex="1" parent="1" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=23;fontColor=#172333;fontStyle=1;connectable=0;">
+          <mxGeometry x="48" y="349" width="425" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="infra" value="" vertex="1" parent="1" style="rounded=1;arcSize=16;absoluteArcSize=1;html=1;fillColor=#E6F4EC;strokeColor=none;connectable=0;movable=0;resizable=0;">
+          <mxGeometry x="16" y="904" width="2068" height="430" as="geometry" />
+        </mxCell>
+        <mxCell id="infra-title" value="Shared Infrastructure" vertex="1" parent="1" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=23;fontColor=#172333;fontStyle=1;connectable=0;">
+          <mxGeometry x="48" y="917" width="425" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="heading" value="Overall Backend Architecture" vertex="1" parent="1" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=27;fontColor=#172333;fontStyle=1;connectable=0;">
+          <mxGeometry x="34" y="15" width="1020" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="Four full-width layers: frontend, shared API, service implementations and shared infrastructure." vertex="1" parent="1" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=13;fontColor=#52677E;fontStyle=0;connectable=0;">
+          <mxGeometry x="34" y="50" width="1330" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="vue" value="Vue 3 Application" vertex="1" parent="1" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fillColor=#FEFEFE;strokeColor=#B9C2D0;strokeWidth=1.5;fontFamily=Arial;fontSize=15;fontColor=#111827;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="850" y="118" width="400" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="controllers" value="Controllers, DTO and VO" vertex="1" parent="1" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fillColor=#FEFEFE;strokeColor=#B9C2D0;strokeWidth=1.5;fontFamily=Arial;fontSize=15;fontColor=#111827;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="750" y="240" width="600" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="contracts" value="UseCase, Command, Query and Result Contracts" vertex="1" parent="1" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fillColor=#FEFEFE;strokeColor=#B9C2D0;strokeWidth=1.5;fontFamily=Arial;fontSize=15;fontColor=#111827;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="700" y="360" width="700" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="structured" value="Structured Services" vertex="1" parent="1" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fillColor=#FEFEFE;strokeColor=#B9C2D0;strokeWidth=1.5;fontFamily=Arial;fontSize=15;fontColor=#111827;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="80" y="500" width="420" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="ddd-app" value="DDD Application Services" vertex="1" parent="1" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fillColor=#FEFEFE;strokeColor=#B9C2D0;strokeWidth=1.5;fontFamily=Arial;fontSize=15;fontColor=#111827;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="540" y="465" width="420" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="ddd-domain" value="DDD Domain Model" vertex="1" parent="1" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fillColor=#FEFEFE;strokeColor=#B9C2D0;strokeWidth=1.5;fontFamily=Arial;fontSize=15;fontColor=#111827;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="540" y="565" width="420" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="ddd-ports" value="DDD Repository Ports" vertex="1" parent="1" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fillColor=#FEFEFE;strokeColor=#B9C2D0;strokeWidth=1.5;fontFamily=Arial;fontSize=15;fontColor=#111827;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="540" y="665" width="420" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="fp-app" value="FullPower Application Services" vertex="1" parent="1" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fillColor=#FEFEFE;strokeColor=#B9C2D0;strokeWidth=1.5;fontFamily=Arial;fontSize=15;fontColor=#111827;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="1000" y="465" width="420" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="fp-catalog" value="FullPower Catalog Services" vertex="1" parent="1" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fillColor=#FEFEFE;strokeColor=#B9C2D0;strokeWidth=1.5;fontFamily=Arial;fontSize=15;fontColor=#111827;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="1000" y="565" width="420" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="fp-domain" value="FullPower Domain Model" vertex="1" parent="1" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fillColor=#FEFEFE;strokeColor=#B9C2D0;strokeWidth=1.5;fontFamily=Arial;fontSize=15;fontColor=#111827;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="1000" y="665" width="420" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="fp-ports" value="FullPower Repository and Gateway Ports" vertex="1" parent="1" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fillColor=#FEFEFE;strokeColor=#B9C2D0;strokeWidth=1.5;fontFamily=Arial;fontSize=15;fontColor=#111827;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="1000" y="765" width="420" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="common" value="Shared Common Ports&lt;br&gt;&lt;span style='font-size:12px;font-weight:normal;color:#52677E'&gt;UnifiedIdentityGateway / AuditLogGateway&lt;/span&gt;" vertex="1" parent="1" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fillColor=#FEFEFE;strokeColor=#B9C2D0;strokeWidth=1.5;fontFamily=Arial;fontSize=15;fontColor=#111827;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="1460" y="665" width="560" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="ddd-jpa" value="DDD JPA Adapters" vertex="1" parent="1" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fillColor=#FEFEFE;strokeColor=#B9C2D0;strokeWidth=1.5;fontFamily=Arial;fontSize=15;fontColor=#111827;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="560" y="950" width="430" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="fp-jpa" value="FullPower JPA Adapters and Gateways" vertex="1" parent="1" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fillColor=#FEFEFE;strokeColor=#B9C2D0;strokeWidth=1.5;fontFamily=Arial;fontSize=15;fontColor=#111827;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="1040" y="950" width="430" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="jpa" value="Shared JPA Repositories and Entities" vertex="1" parent="1" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fillColor=#FEFEFE;strokeColor=#B9C2D0;strokeWidth=1.5;fontFamily=Arial;fontSize=15;fontColor=#111827;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="560" y="1055" width="910" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="identity" value="Unified Identity Adapter" vertex="1" parent="1" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fillColor=#FEFEFE;strokeColor=#B9C2D0;strokeWidth=1.5;fontFamily=Arial;fontSize=15;fontColor=#111827;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="1520" y="950" width="250" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="audit" value="Unified Identity Audit Adapter" vertex="1" parent="1" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fillColor=#FEFEFE;strokeColor=#B9C2D0;strokeWidth=1.5;fontFamily=Arial;fontSize=15;fontColor=#111827;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="1790" y="950" width="250" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="identity-system" value="Unified Identity System" vertex="1" parent="1" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fillColor=#FEFEFE;strokeColor=#B9C2D0;strokeWidth=1.5;fontFamily=Arial;fontSize=15;fontColor=#111827;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="1520" y="1160" width="250" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="audit-system" value="Unified Identity Audit API" vertex="1" parent="1" style="rounded=1;arcSize=12;absoluteArcSize=1;html=1;whiteSpace=wrap;fillColor=#FEFEFE;strokeColor=#B9C2D0;strokeWidth=1.5;fontFamily=Arial;fontSize=15;fontColor=#111827;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="1790" y="1160" width="250" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="http" value="HTTP" edge="1" source="vue" target="controllers" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#646D78;strokeWidth=1.7;fontFamily=Arial;fontSize=11;fontColor=#53667C;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;endSize=12;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="delegation" value="delegates" edge="1" source="controllers" target="contracts" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#646D78;strokeWidth=1.7;fontFamily=Arial;fontSize=11;fontColor=#53667C;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;endSize=12;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="structured-implements" value="implements" edge="1" source="structured" target="contracts" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#646D78;strokeWidth=1.7;fontFamily=Arial;fontSize=11;fontColor=#53667C;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=0;endSize=14;dashed=1;dashPattern=6 4;exitX=0.5;exitY=0;entryX=0;entryY=0.69;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-12" as="offset" />
+            <Array as="points">
+              <mxPoint x="290" y="400" />
+              <mxPoint x="675" y="400" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ddd-implements" value="implements" edge="1" source="ddd-app" target="contracts" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#646D78;strokeWidth=1.7;fontFamily=Arial;fontSize=11;fontColor=#53667C;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=0;endSize=14;dashed=1;dashPattern=6 4;exitX=0.5;exitY=0;entryX=0.07142857142857142;entryY=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="32" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fp-implements" value="implements" edge="1" source="fp-app" target="contracts" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#646D78;strokeWidth=1.7;fontFamily=Arial;fontSize=11;fontColor=#53667C;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=0;endSize=14;dashed=1;dashPattern=6 4;exitX=0.5;exitY=0;entryX=0.7285714285714285;entryY=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="32" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ddd-domain-call" value="calls" edge="1" source="ddd-app" target="ddd-domain" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#646D78;strokeWidth=1.7;fontFamily=Arial;fontSize=11;fontColor=#53667C;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;endSize=12;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ddd-ports-call" value="calls" edge="1" source="ddd-app" target="ddd-ports" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#646D78;strokeWidth=1.7;fontFamily=Arial;fontSize=11;fontColor=#53667C;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;endSize=12;exitX=0;exitY=0.5;entryX=0;entryY=0.27;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="26" y="-6" as="offset" />
+            <Array as="points">
+              <mxPoint x="510" y="493" />
+              <mxPoint x="510" y="680" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fp-catalog-call" value="calls" edge="1" source="fp-app" target="fp-catalog" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#646D78;strokeWidth=1.7;fontFamily=Arial;fontSize=11;fontColor=#53667C;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;endSize=12;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="fp-direct-call" value="calls" edge="1" source="fp-app" target="fp-domain" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#646D78;strokeWidth=1.7;fontFamily=Arial;fontSize=11;fontColor=#53667C;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;endSize=12;exitX=0;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-12" as="offset" />
+            <Array as="points">
+              <mxPoint x="977" y="493" />
+              <mxPoint x="977" y="693" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fp-domain-call" value="calls" edge="1" source="fp-catalog" target="fp-domain" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#646D78;strokeWidth=1.7;fontFamily=Arial;fontSize=11;fontColor=#53667C;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;endSize=12;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="fp-ports-call" value="calls" edge="1" source="fp-domain" target="fp-ports" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#646D78;strokeWidth=1.7;fontFamily=Arial;fontSize=11;fontColor=#53667C;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;endSize=12;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ddd-adapts" value="implements" edge="1" source="ddd-jpa" target="ddd-ports" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#646D78;strokeWidth=1.7;fontFamily=Arial;fontSize=11;fontColor=#53667C;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=0;endSize=14;dashed=1;dashPattern=6 4;exitX=0.5;exitY=0;entryX=0;entryY=0.73;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-13" as="offset" />
+            <Array as="points">
+              <mxPoint x="775" y="920" />
+              <mxPoint x="510" y="920" />
+              <mxPoint x="510" y="706" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fp-adapts" value="implements" edge="1" source="fp-jpa" target="fp-ports" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#646D78;strokeWidth=1.7;fontFamily=Arial;fontSize=11;fontColor=#53667C;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=0;endSize=14;dashed=1;dashPattern=6 4;exitX=0.5;exitY=0;entryX=0.5;entryY=1;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="34" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="structured-jpa" value="uses shared JPA" edge="1" source="structured" target="jpa" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#646D78;strokeWidth=1.7;fontFamily=Arial;fontSize=11;fontColor=#53667C;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;endSize=12;exitX=0.5;exitY=1;entryX=0.04395604395604396;entryY=0;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="105" y="-15" as="offset" />
+            <Array as="points">
+              <mxPoint x="290" y="1040" />
+              <mxPoint x="600" y="1040" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ddd-jpa-use" value="" edge="1" source="ddd-jpa" target="jpa" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#646D78;strokeWidth=1.7;fontFamily=Arial;fontSize=11;fontColor=#53667C;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;endSize=12;exitX=0.5;exitY=1;entryX=0.23626373626373626;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="fp-jpa-use" value="" edge="1" source="fp-jpa" target="jpa" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#646D78;strokeWidth=1.7;fontFamily=Arial;fontSize=11;fontColor=#53667C;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;endSize=12;exitX=0.5;exitY=1;entryX=0.7637362637362637;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="identity-implements" value="implements" edge="1" source="identity" target="common" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#646D78;strokeWidth=1.7;fontFamily=Arial;fontSize=11;fontColor=#53667C;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=0;endSize=14;dashed=1;dashPattern=6 4;exitX=0.5;exitY=0;entryX=0.33035714285714285;entryY=1;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="audit-implements" value="implements" edge="1" source="audit" target="common" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#646D78;strokeWidth=1.7;fontFamily=Arial;fontSize=11;fontColor=#53667C;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=0;endSize=14;dashed=1;dashPattern=6 4;exitX=0.5;exitY=0;entryX=0.8125;entryY=1;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="identity-call" value="identity" edge="1" source="identity" target="identity-system" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#646D78;strokeWidth=1.7;fontFamily=Arial;fontSize=11;fontColor=#53667C;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;endSize=12;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="audit-call" value="audit" edge="1" source="audit" target="audit-system" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#646D78;strokeWidth=1.7;fontFamily=Arial;fontSize=11;fontColor=#53667C;labelBackgroundColor=#FFFFFF;endArrow=block;endFill=1;endSize=12;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

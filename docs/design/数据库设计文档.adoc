@@ -1,7 +1,7 @@
 = RBAC 权限管理系统 · 数据库设计文档
 :imagesdir: assets
 
-<<er-diagrams,概念 ER 图>> · <<physical-tables,物理表结构>> · <<data-dictionary,数据字典>>
+<<er-diagrams,概念 ER 图>> · <<physical-tables,物理表结构>> · <<data-dictionary,数据字典>> · <<rbac2-constraints,共现约束表设计>>
 
 [[er-diagrams]]
 == 概念模型设计（ER 图）
@@ -390,6 +390,42 @@ CONSTRAINT chk_application_role_code CHECK (CHAR_LENGTH(TRIM(role_code)) > 0)
 CONSTRAINT fk_application_role_code_app FOREIGN KEY (application_id) REFERENCES sys_application (id)
 CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_role (id) ON DELETE CASCADE
 ----
+
+[[rbac2-constraints]]
+== RBAC2 共现约束表设计
+
+link:数据库设计图.drawio[RBAC2 数据库表结构图]中的约束规则表和约束成员表对应本节。`member_kind` 为本轮新增设计。
+
+=== `sys_constraint_rule` — 约束规则
+
+[cols="2,2,1,5",options="header"]
+|===
+|字段 |类型 |可空 |说明
+|`id` |`BIGINT` |否 |自增主键
+|`name` |`VARCHAR(24)` |否 |规则名称
+|`rule_type` |`VARCHAR(16)` |否 |`CARDINALITY`、`MUTUAL_EXCLUSION` 或 `CO_OCCURRENCE`
+|`relation_type` |`VARCHAR(16)` |否 |`USER_ROLE`（用户与角色）或 `ROLE_PERMISSION`（角色与权限）
+|`status` |`VARCHAR(8)` |否 |`ACTIVE` 或 `DISABLED`，沿用状态索引 `idx_constraint_status`
+|`limit_value` |`INT` |是 |基数规则必填且非负，互斥和共现为空
+|===
+
+=== `sys_constraint_member` — 约束成员
+
+[cols="2,2,1,5",options="header"]
+|===
+|字段 |类型 |可空 |说明
+|`id` |`BIGINT` |否 |自增主键
+|`constraint_id` |`BIGINT` |否 |外键，指向 `sys_constraint_rule.id`
+|`role_id` |`BIGINT` |是 |`USER_ROLE` 规则成员，外键指向 `sys_role.id`
+|`permission_id` |`BIGINT` |是 |`ROLE_PERMISSION` 规则成员，外键指向 `sys_permission.id`
+|`member_kind` |`VARCHAR(12)` |否 |`MEMBER` 为普通成员，`DEPENDENT` 为依赖项，`PREREQUISITE` 为前置项
+|===
+
+* 每行恰好填一个角色 ID 或权限 ID。沿用 `(constraint_id, role_id)` 和 `(constraint_id, permission_id)` 两个唯一键，同一项不能在同一规则中重复登记。
+* 基数和互斥成员使用 `MEMBER`。共现规则保存一行 `DEPENDENT` 和至少一行 `PREREQUISITE`。例如 B（22）依赖 A（11）和 C（33），同一规则下 22 标为 `DEPENDENT`，11 和 33 标为 `PREREQUISITE`。
+* 数据库约束 `member_kind` 的取值。业务保存时校验成员类型、数量、适用关系及同一关系下的循环依赖。启用规则与调整授权时，按操作完成后的有效授权检查全部前置项。
+* Flyway V6 增加 `member_kind`。已有基数和互斥成员归为 `MEMBER`。
+* V6 在发现旧共现规则时停止，保留原规则及授权。升级前按规则确认依赖方向和前置项，并安排旧规则到新规则的切换。
 
 == 事务、并发控制与存储安全策略
 

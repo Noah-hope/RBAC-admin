@@ -4,16 +4,19 @@
 
 | 共用部分 | 位置 | 职责 |
 | --- | --- | --- |
-| HTTP 适配 | `controller`、`dto`、`vo` | 沿用结构化版的路由、参数校验、响应和错误格式；Controller 只调用共用接口，不选择实现。 |
-| 用例契约 | `service` | 定义 Web 层需要的操作、会话上下文和错误类型。接口使用共用 DTO / VO，不暴露持久化实体或 DDD 领域对象。 |
-| 数据访问 | `mapper`、`entity` | 一套 Spring Data JPA Repository 接口及其生成的实现，一套持久化实体。只负责查询和写入；不计算有效权限，不校验角色继承或菜单依赖。 |
-| 公共配置 | `config` | 共用会话拦截配置、JWT 基础设施、密码编码器和日志切面；会话和权限判定由 Service 接口提供。 |
-| 数据库迁移 | `src/main/resources/db/migration` | Flyway 管理 MySQL 表结构。V3–V5 分别增加资源状态和约束规则、资料及授权签名、操作日志投递状态。 |
+| HTTP 适配 | `api.<业务模块>` | Controller 校验 DTO，将请求转换为用例命令或查询，再将结果转换为 VO。 |
+| 用例契约 | `service.port.<业务模块>` | 定义共用的 UseCase、Command、Query 和 Result。认证网关也在这里定义。 |
+| 数据访问 | `infrastructure.persistence` | 各实现共用 Spring Data JPA Repository、持久化实体和 MySQL 迁移。 |
+| 共用设施 | `infrastructure` | 提供 JWT、密码摘要、数据保护、Redis 缓存、MongoDB 审计和 AOP 日志。 |
+| 数据库迁移 | `src/main/resources/db/migration` | Flyway 管理 MySQL 表结构。V3–V6 增加资源状态和约束规则、资料及授权签名、操作日志投递状态、共现成员方向。 |
 
 ## Service 实现
 
-- `service.structured` 移植原结构化版的业务代码。业务规则和事务仍由 Service 执行，共用 Repository 只负责读写。Controller 不感知实现类型。
-- `service.ddd` 实现同一组接口。应用服务通过仓储和外部服务端口编排用例，`Role`、`RoleHierarchy`、`PermissionCatalog` 和 `AuthorizationConstraints` 执行业务规则。`service.ddd.data` 在领域聚合和共用持久化实体之间转换。
+Java 根包为 `com.rbac2.unified`。`structured` 和 `ddd` 通过 Spring Profile 注册同一组 UseCase 的不同实现。
+
+- `service.structured.<业务模块>` 在 Service 中处理业务规则和事务，并使用共享 JPA Repository。
+- `service.ddd.<业务模块>` 接入 DDD 应用服务。`service.ddd.application` 通过仓储和网关端口编排用例，`service.ddd.domain` 维护聚合规则。`infrastructure.ddd` 在领域聚合和共享持久化实体之间转换。
+- `service.fullpower` 覆盖登录，以及共现规则的新增、详情和启用。Application Service 管理事务，Catalog 装配领域对象，领域对象通过仓储和网关执行业务。`infrastructure.fullpower` 复用共享 JPA、身份认证和审计设施。
 - 例如修改角色配置，结构化版由 Service 按步骤检查环路和菜单依赖；DDD 版在应用服务中调用 `Role.reconfigure(...)`，让领域对象检查拟保存的配置，再写回同一套表。
 
 ## 构建与验证
@@ -26,6 +29,8 @@ mvn -f rbac2/pom.xml clean verify
 
 两个 Profile 共用 MockMvc 与 H2 功能用例。`Rbac2DddTest` 还通过 WebFlux 读取真实 R2DBC 测试数据，检查缓存、应用停用和退出后的结果。Redis 用例通过内存流验证协议读写与缓存失效。
 
+在隔离的 MySQL 8 实例设定 `RBAC_MYSQL_TEST_URL`、`RBAC_MYSQL_TEST_USER` 和 `RBAC_MYSQL_TEST_PASSWORD` 后，可运行 `DirectionalCooccurrenceMigrationTest` 验证 V5 升级。测试账号需能创建和删除测试临时库。
+
 允许本机回环连接的环境可以运行真实 HTTP 测试，验证 MVC 和 WebFlux 使用同一个端口。
 
 ```bash
@@ -34,7 +39,9 @@ mvn -f rbac2/pom.xml -Dtest=Rbac2DddServletSmokeTest -Drbac.live-http-test=true 
 
 ## 本地启动
 
-准备 MySQL 8 数据库 `rbac2`，并授予应用用户在该库内迁移和读写的权限。Flyway 按顺序执行 [V1–V5](src/main/resources/db/migration)。启动时迁移存量用户的姓名并初始化完整性签名。持有旧 Argon2 摘要的账号在成功登录后升级为 BCrypt。
+准备 MySQL 8 数据库 `rbac2`，并授予应用用户在该库内迁移和读写的权限。Flyway 按顺序执行 [V1–V6](src/main/resources/db/migration)。启动时迁移存量用户的姓名并初始化完整性签名。持有旧 Argon2 摘要的账号在成功登录后升级为 BCrypt。
+
+升级旧库前查询 `sys_constraint_rule` 中 `rule_type = 'CO_OCCURRENCE'` 的规则。旧规则须逐条确认依赖方向和全部前置项，再安排切换。V6 发现旧规则时会停止升级并保留数据。处理完旧规则后，若 Flyway 留有 V6 失败记录，先执行 `repair` 再重跑迁移。
 
 以下 PowerShell 命令在仓库根目录执行。JWT 密钥和 RBAC2 数据保护密钥各生成一次，后续启动或多个实例共用已有密钥。`RBAC2_DATA_KEY` 填入 32 字节随机数据的 Base64 编码。
 
@@ -54,7 +61,11 @@ java -jar rbac2/target/rbac2-0.1.0-SNAPSHOT.jar --spring.profiles.active=structu
 
 通过 `--spring.profiles.active=ddd` 启动 DDD 实现。两个实现使用同一套迁移以及密钥配置。默认端口为 `8081`。默认 JWT 签发者为 `http://localhost:8081`，可用 `RBAC1_JWT_ISSUER` 修改。首次启动按启动配置创建总管理员，默认用户名为 `admin`。
 
-DDD 的 `GET /auth/me`、`GET /auth/permissions/{permission}` 和 `GET /auth/api-permissions/{operationId}` 在同一端口由 WebFlux 和 Spring Data R2DBC 处理。R2DBC 默认复用 JDBC 数据库位置和账号，可用 `RBAC2_R2DBC_URL` 指定驱动专用的连接地址。
+可以在 `structured` 或 `ddd` 上加 `--rbac.constraint.fullpower.enabled=true`，为共现新增、详情和启用切换到 FullPower。约束列表、编辑、删除及授权与审批入口继续由当前 Profile 处理。
+
+加 `--rbac.auth.fullpower.enabled=true` 可为 `POST /auth/login` 启用 FullPower。会话校验、退出和应用上下文由当前 Profile 处理。两个 FullPower 开关可同时使用。
+
+两个 Profile 默认由共享 Spring MVC 接口处理请求。已有 WebFlux/R2DBC 适配器可以在 `ddd` 下通过 `--rbac.authorization.reactive.enabled=true` 显式启用，接管 `GET /auth/me`、`GET /auth/permissions/{permission}` 和 `GET /auth/api-permissions/{operationId}`。R2DBC 默认复用 JDBC 数据库位置和账号，可用 `RBAC2_R2DBC_URL` 指定驱动专用的连接地址。
 
 MongoDB 默认连接 `mongodb://localhost:27017/rbac2`，操作记录写入 `operation_logs`。配置 `RBAC2_REDIS_URI` 后启用高频权限查询缓存，支持 `redis://` 和 `rediss://`。
 

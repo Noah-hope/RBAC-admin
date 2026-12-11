@@ -28,7 +28,7 @@
   .brand, .identity, .crumb, .person { display: flex; align-items: center; gap: 10px; }
   .brand { padding-inline: 7px; }
   .brand strong { display: block; font-size: 17px; letter-spacing: .035em; }
-  .brand small, .nav-label, .sidebar-foot { color: #b9c9da; font-size: 12px; }
+  .brand small, .nav-label { color: #b9c9da; font-size: 12px; }
   .brand-mark, .avatar, .app-mark {
     display: inline-grid; place-items: center; flex: none; font-weight: 700;
     color: var(--accent); background: var(--soft);
@@ -44,7 +44,6 @@
   .nav button:hover { background: #213c54; }
   .nav button[aria-current="page"] { color: #f3fffa; background: #24455a; border-color: #3c5a6c; font-weight: 700; }
   .nav button[aria-current="page"] .icon { color: #a8e6d7; }
-  .sidebar-foot { margin-top: auto; padding: 14px 7px 0; border-top: 1px solid #3c5269; }
   .workspace { min-width: 0; }
   .topbar {
     display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 64px;
@@ -277,7 +276,7 @@
     .shell { display: block; }
     .sidebar { position: static; height: auto; padding: 11px 11px 8px; }
     .brand-mark { width: 34px; height: 34px; }
-    .brand small, .nav-label, .sidebar-foot, .identity .avatar, .identity small { display: none; }
+    .brand small, .nav-label, .identity .avatar, .identity small { display: none; }
     .nav { display: flex; margin-top: 9px; }
     .nav button { flex: 1; justify-content: center; min-height: 36px; padding: 4px; gap: 4px; font-size: 12px; white-space: nowrap; }
     .nav button .icon { width: 15px; height: 15px; }
@@ -347,7 +346,6 @@
   .nav { gap:3px; margin-top:26px; }
   .nav button { min-height:40px; }
   .sidebar { overflow:auto; }
-  .sidebar-foot { margin-top:24px; }
   .toolbar-tabs { display:flex; gap:6px; padding:0 0 15px; flex-wrap:wrap; }
   .toolbar-tabs button[aria-pressed=true] { background:var(--soft); color:var(--accent); border-color:#9dcdbf; }
   .table-wrap { overflow:auto; }
@@ -475,7 +473,7 @@
         <button type="button" data-page="roleRequests"><svg class="icon" aria-hidden="true"><use href="#i-layers"></use></svg>角色创建申请</button>
         <button type="button" data-page="audit"><svg class="icon" aria-hidden="true"><use href="#i-layers"></use></svg>操作记录</button>
       </nav>
-      <p class="sidebar-foot">RBAC2 界面原型 · 刷新后重置</p>
+      <!-- 原型演示数据保存在内存中，刷新页面后重置。 -->
     </aside>
 
     <div class="workspace">
@@ -489,7 +487,7 @@
       <main class="content">
         <section id="constraints-page" aria-labelledby="constraints-title" hidden>
           <div class="page-head">
-            <div><h1 id="constraints-title">约束管理</h1><p>管理角色分配和权限配置的基数、互斥与共现规则。</p></div>
+            <h1 id="constraints-title">约束管理</h1>
             <button class="button primary" id="add-constraint" type="button"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg><span id="constraint-add-label">新增基数约束</span></button>
           </div>
           <div class="toolbar-tabs" id="constraint-modules" role="group" aria-label="约束类型">
@@ -892,6 +890,10 @@
         <section class="role-section" aria-labelledby="constraint-detail-members-title">
           <div class="section-head"><h3 id="constraint-detail-members-title">约束对象</h3></div>
           <div class="tags" id="constraint-detail-members"></div>
+          <dl class="role-relations" id="constraint-detail-direction" hidden>
+            <div><dt>依赖项</dt><dd id="constraint-detail-dependent"></dd></div>
+            <div><dt>前置项</dt><dd class="tags" id="constraint-detail-prerequisite"></dd></div>
+          </dl>
         </section>
         <section class="role-section" id="constraint-detail-quota" aria-labelledby="constraint-detail-quota-title" hidden>
           <h3 id="constraint-detail-quota-title">名额</h3>
@@ -915,10 +917,13 @@
       </header>
       <div class="dialog-body">
         <div class="fields">
-          <label for="constraint-name" class="span-2">约束名称<input id="constraint-name" required maxlength="40" autocomplete="off" placeholder="例如 课程申请与审核分离"></label>
+          <label for="constraint-name" class="span-2">约束名称<input id="constraint-name" required maxlength="24" autocomplete="off" placeholder="例如 课程申请与审核分离"></label>
           <label for="constraint-scope">约束关系<select id="constraint-scope"><option value="role">用户与角色</option><option value="permission">角色与权限</option></select></label>
           <label for="constraint-limit" id="constraint-limit-field"><span id="constraint-limit-label">有效角色人数上限</span><input id="constraint-limit" type="number" min="0" step="1" value="1" required></label>
           <label class="check-field span-2" for="constraint-enabled"><input id="constraint-enabled" type="checkbox" checked>启用规则</label>
+        </div>
+        <div id="constraint-direction-fields" class="fields" hidden>
+          <label for="constraint-dependent" class="span-2">依赖项<select id="constraint-dependent"></select></label>
         </div>
         <div class="section-head"><h3 id="constraint-members-title">约束对象</h3><span class="quiet" id="constraint-member-count" aria-live="polite"></span></div>
         <div id="constraint-members" class="constraint-members" role="group" aria-labelledby="constraint-members-title"></div>
@@ -1637,7 +1642,7 @@
     const constraintTypes = {
       cardinality: { label: '基数', violates: (rule, count) => count > rule.limit },
       mutual: { label: '互斥', violates: (_rule, count) => count > 1 },
-      cooccurrence: { label: '共现', violates: (rule, count) => count > 0 && count < rule.members.length },
+      cooccurrence: { label: '共现' },
     };
     const constraints = [
       { id: '1', name: '课程管理员人数上限', scope: 'role', type: 'cardinality', members: ['course-admin'], limit: 1, enabled: true },
@@ -1869,6 +1874,11 @@
       return permission ? permission.app.name + ' / ' + permission.name : id;
     }
 
+    // 原型将依赖项存于数组末尾。拥有依赖项时须满足全部前置项，前置项可单独拥有。
+    function cooccurrenceParts(rule) {
+      return { prerequisites: rule.members.slice(0, -1), dependent: rule.members.at(-1) };
+    }
+
     function constraintSummary(rule) {
       if (rule.type === 'cardinality') {
         return rule.scope === 'role'
@@ -1876,8 +1886,7 @@
           : '该权限最多直接配置给 ' + rule.limit + ' 个角色。';
       }
       const subject = rule.scope === 'role' ? '用户的有效角色' : '角色的有效权限';
-      return subject + (rule.type === 'cooccurrence'
-        ? '必须包含整组或整组都没有。' : '最多包含组内一项。');
+      return subject + '最多包含组内一项。';
     }
 
     function cardinalitySubjects(rule, roleState, assignmentState, activatingUser) {
@@ -1911,13 +1920,18 @@
         for (const [id, role] of business) subjects.push(['角色「' + role.name + '」的继承关系', businessRoleSets([id], roleState, true)]);
       }
       for (const [subject, values] of subjects) {
+        if (rule.type === 'cooccurrence') {
+          const { prerequisites, dependent } = cooccurrenceParts(rule);
+          if (!values.has(dependent)) continue;
+          const missing = prerequisites.filter(id => !values.has(id));
+          if (!missing.length) continue;
+          const names = missing.map(id => `「${constraintMemberName(rule.scope, id)}」`).join('、');
+          return `${label}：${subject}拥有「${constraintMemberName(rule.scope, dependent)}」，缺少前置项${names}。`;
+        }
         const present = rule.members.filter(member => values.has(member));
         if (!violates(present.length)) continue;
-        const names = ids => ids.map(id => constraintMemberName(rule.scope, id)).join('、');
-        const detail = rule.type === 'cooccurrence'
-          ? '已有' + names(present) + '，请补齐' + names(rule.members.filter(id => !values.has(id))) + '，或撤销整组。'
-          : '同时拥有' + names(present) + '。';
-        return label + '：' + subject + detail;
+        const names = present.map(id => constraintMemberName(rule.scope, id)).join('、');
+        return label + '：' + subject + '同时拥有' + names + '。';
       }
       return '';
     }
@@ -1936,7 +1950,33 @@
       return validateConstraints(roles, new Map(), rules, user);
     }
 
+    function cooccurrenceConfigurationError(rule) {
+      const { prerequisites, dependent } = cooccurrenceParts(rule);
+      if (!dependent || !prerequisites.length) return '请选择依赖项，并至少勾选一个前置项。';
+      if (prerequisites.includes(dependent)) return '依赖项不能同时作为自己的前置项。';
+      const dependencies = new Map();
+      for (const other of constraints) {
+        if (other.id === rule.id || other.type !== 'cooccurrence' || other.scope !== rule.scope) continue;
+        const { prerequisites: previous, dependent: item } = cooccurrenceParts(other);
+        dependencies.set(item, [...(dependencies.get(item) ?? []), ...previous]);
+      }
+      const visited = new Set();
+      const pending = [...prerequisites];
+      while (pending.length) {
+        const current = pending.pop();
+        if (current === dependent) return '该配置会形成循环依赖，请调整前置项或依赖项。';
+        if (visited.has(current)) continue;
+        visited.add(current);
+        pending.push(...(dependencies.get(current) ?? []));
+      }
+      return '';
+    }
+
     function saveConstraint(rule) {
+      if (rule.type === 'cooccurrence') {
+        const error = cooccurrenceConfigurationError(rule);
+        if (error) return error;
+      }
       const conflict = validateConstraints(roles, new Map(), [rule]);
       if (conflict) return conflict;
       if (rule.id) constraints[constraints.findIndex(item => item.id === rule.id)] = rule;
@@ -1979,7 +2019,9 @@
       for (const button of $('constraint-modules').querySelectorAll('button')) {
         button.setAttribute('aria-pressed', String(button.dataset.constraintType === activeConstraintType));
       }
-      $('constraint-rows').innerHTML = visible.map(rule => `<tr><td><strong>${escapeText(rule.name)}</strong></td>
+      // 约束详情展示依赖项和前置项。
+      $('constraint-rows').innerHTML = visible.map(rule =>
+        `<tr><td><strong>${escapeText(rule.name)}</strong></td>
           <td>${constraintScopes[rule.scope]}</td>
           <td>${statusTag(rule.enabled ? '已启用' : '已停用', rule.enabled)}</td>
           <td><div class="constraint-row-actions">
@@ -1993,14 +2035,23 @@
 
     function openConstraintDetails(rule) {
       const hasQuota = rule.type === 'cardinality';
+      const directional = rule.type === 'cooccurrence';
       const names = rule.members.map(id => constraintMemberName(rule.scope, id));
       $('constraint-detail-name').textContent = rule.name;
       $('constraint-detail-type').textContent = constraintTypes[rule.type].label + '约束';
       $('constraint-detail-status').innerHTML = statusTag(rule.enabled ? '已启用' : '已停用', rule.enabled);
-      $('constraint-detail-summary').textContent = constraintSummary(rule);
+      $('constraint-detail-summary').hidden = directional;
+      $('constraint-detail-summary').textContent = directional ? '' : constraintSummary(rule);
       $('constraint-detail-scope').textContent = constraintScopes[rule.scope];
-      $('constraint-detail-members-title').textContent = hasQuota ? '约束对象' : '组内成员';
-      $('constraint-detail-members').innerHTML = tags(names);
+      $('constraint-detail-members-title').textContent = directional ? '依赖关系' : hasQuota ? '约束对象' : '组内成员';
+      $('constraint-detail-direction').hidden = !directional;
+      $('constraint-detail-members').hidden = directional;
+      if (directional) {
+        $('constraint-detail-prerequisite').innerHTML = tags(names.slice(0, -1));
+        $('constraint-detail-dependent').textContent = names.at(-1);
+      } else {
+        $('constraint-detail-members').innerHTML = tags(names);
+      }
       $('constraint-detail-quota').hidden = !hasQuota;
       if (hasQuota) {
         const holders = cardinalitySubjects(rule, roles, new Map());
@@ -2013,39 +2064,69 @@
     }
 
     function renderConstraintMembers(scope, selected) {
+      const directional = activeConstraintType === 'cooccurrence';
+      $('constraint-direction-fields').hidden = !directional;
+      const object = scope === 'role' ? '角色' : '权限';
+      let memberSelection = selected;
+      if (directional) {
+        const option = (id, name) => `<option value="${escapeText(id)}">${escapeText(name)}</option>`;
+        const options = scope === 'role'
+          ? [...roles].filter(([, role]) => !role.management).map(([id, role]) => option(id, role.name)).join('')
+          : applications.map(app => `<optgroup label="${escapeText(app.name)}">${app.groups.map(menu =>
+              option(menu.key, menu.name) + menu.actions.map(action => option(action.key, menu.name + ' / ' + action.name)).join('')
+            ).join('')}</optgroup>`).join('');
+        $('constraint-dependent').innerHTML = `<option value="">请选择${object}</option>${options}`;
+        $('constraint-dependent').value = selected.at(-1) ?? '';
+        memberSelection = selected.slice(0, -1);
+      }
       const single = activeConstraintType === 'cardinality';
-      const member = (id, name) => `<label class="choice"><input type="${single ? 'radio' : 'checkbox'}" name="constraint-member" value="${escapeText(id)}" ${selected.includes(id) ? 'checked' : ''}><span>${escapeText(name)}</span></label>`;
+      const member = (id, name) => `<label class="choice"><input type="${single ? 'radio' : 'checkbox'}" name="constraint-member" value="${escapeText(id)}" ${memberSelection.includes(id) ? 'checked' : ''}><span>${escapeText(name)}</span></label>`;
       $('constraint-members').innerHTML = scope === 'role'
         ? [...roles].filter(([, role]) => !role.management).map(([id, role]) => member(id, role.name)).join('')
         : applications.map(app => `<details open><summary>${escapeText(app.name)}</summary>
             ${app.groups.map(menu => `${member(menu.key, menu.name)}
               <div class="constraint-children">${menu.actions.map(action => member(action.key, action.name)).join('')}</div>`).join('')}
           </details>`).join('');
-      $('constraint-members-title').textContent = (single ? '选择一个' : '选择一组') + (scope === 'role' ? '角色' : '权限');
+      $('constraint-members-title').textContent = directional ? '前置项' : (single ? '选择一个' : '选择一组') + object;
     }
 
     function readConstraintForm() {
+      const members = [...$('constraint-members').querySelectorAll('input:checked')].map(input => input.value);
+      if (activeConstraintType === 'cooccurrence') members.push($('constraint-dependent').value);
       return {
         id: editingConstraintId,
         name: $('constraint-name').value.trim(),
         scope: $('constraint-scope').value,
         type: activeConstraintType,
-        members: [...$('constraint-members').querySelectorAll('input:checked')].map(input => input.value),
+        members,
         limit: Number($('constraint-limit').value),
         enabled: $('constraint-enabled').checked,
       };
     }
 
-    function updateConstraintPreview() {
+    function updateConstraintForm() {
+      const cardinality = activeConstraintType === 'cardinality';
+      const directional = activeConstraintType === 'cooccurrence';
+      if (directional) {
+        const dependent = $('constraint-dependent').value;
+        for (const input of $('constraint-members').querySelectorAll('input')) {
+          input.disabled = input.value === dependent;
+          if (input.disabled) input.checked = false;
+        }
+      }
       const rule = readConstraintForm();
-      const cardinality = rule.type === 'cardinality';
       $('constraint-limit-field').hidden = !cardinality;
       $('constraint-limit').disabled = !cardinality;
       $('constraint-limit-label').textContent = rule.scope === 'role' ? '有效角色人数上限' : '直接配置角色数上限';
-      const count = rule.members.length;
-      $('constraint-member-count').textContent = '已选 ' + count + ' 项' + (!cardinality && count < 2 ? '，至少选 2 项' : '');
-      $('constraint-preview').textContent = count ? constraintSummary(rule) : '';
-      $('constraint-preview').parentElement.hidden = count < (cardinality ? 1 : 2);
+      const count = directional ? cooccurrenceParts(rule).prerequisites.length : rule.members.length;
+      const minimum = cardinality || directional ? 1 : 2;
+      $('constraint-member-count').textContent = '已选 ' + count + ' 项' + (count < minimum ? '，至少选 ' + minimum + ' 项' : '');
+      $('constraint-name').placeholder = directional
+        ? (rule.scope === 'role' ? '例如 课程教师依赖课程查看员' : '例如 新建学期依赖学期管理')
+        : '例如 课程申请与审核分离';
+      const showPreview = !directional && count >= minimum;
+      $('constraint-preview').textContent = showPreview ? constraintSummary(rule) : '';
+      $('constraint-preview').parentElement.hidden = !showPreview;
     }
 
     function openConstraint(rule) {
@@ -2058,7 +2139,7 @@
       $('constraint-enabled').checked = rule?.enabled ?? true;
       renderConstraintMembers($('constraint-scope').value, rule?.members ?? []);
       reportConstraintError('constraint-error');
-      updateConstraintPreview();
+      updateConstraintForm();
       $('constraint-dialog').showModal();
     }
 
@@ -2089,18 +2170,18 @@
       const verb = rule.enabled ? '停用' : '启用';
       confirmOperation(verb + '约束', rule.name, rule.enabled ? '' : '检查通过后启用。', () => {
         const conflict = saveConstraint({ ...rule, enabled: !rule.enabled });
-        if (conflict) return conflict;
+        if (conflict) return rule.enabled ? conflict : conflict + '规则仍为停用。';
         recordOperation(verb + '约束', rule.name, verb, sessionUser.name);
         renderConstraints();
       });
     });
     $('constraint-scope').addEventListener('change', event => {
       renderConstraintMembers(event.target.value, []);
-      updateConstraintPreview();
+      updateConstraintForm();
     });
     $('constraint-form').addEventListener('input', () => {
       reportConstraintError('constraint-error');
-      updateConstraintPreview();
+      updateConstraintForm();
     });
     $('constraint-form').addEventListener('submit', event => {
       event.preventDefault();
@@ -2110,7 +2191,7 @@
       if (!rule.name) error = '请输入约束名称。';
       else if (rule.type === 'cardinality' && (rule.members.length !== 1 || !Number.isSafeInteger(rule.limit) || rule.limit < 0)) {
         error = '请选择一个约束对象，并填写非负整数上限。';
-      } else if (rule.type !== 'cardinality' && rule.members.length < 2) {
+      } else if (rule.type === 'mutual' && rule.members.length < 2) {
         error = '请至少选择两个成员。';
       } else {
         error = saveConstraint(rule);
@@ -2197,7 +2278,7 @@
 
     function updateInheritanceState() {
       const error = roleConfigurationError();
-      inheritanceError.textContent = error;
+      inheritanceError.textContent = error && roleEditor.mode === 'approve' ? error + '申请仍为待审核。' : error;
       inheritanceError.hidden = !error;
       $('role-save').disabled = roleEditor.readOnly || Boolean(error);
       updatePermissionCount();
@@ -3213,7 +3294,7 @@
       const changes = targets.map(user => [user, proposedRoles(user, chosen, mode)]);
       const problem = validateConstraints(roles, new Map(changes));
       if (problem) {
-        reportConstraintError('assignment-error', problem);
+        reportConstraintError('assignment-error', problem + (mode === 'single' ? '原授权不变。' : '整批授权不变。'));
         return;
       }
       let message = `${first.name}的角色已更新`;
@@ -3541,7 +3622,7 @@
         const finalRoles = proposedRoles(user, [roleId], 'grant');
         const problem = validateConstraints(roles, new Map([[user, finalRoles]]));
         if (problem) {
-          reportConstraintError('review-error', problem);
+          reportConstraintError('review-error', problem + '申请仍为待审核。');
           return;
         }
         user.roles = finalRoles;
