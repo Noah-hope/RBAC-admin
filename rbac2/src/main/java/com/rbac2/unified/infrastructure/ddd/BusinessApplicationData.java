@@ -1,5 +1,6 @@
 package com.rbac2.unified.infrastructure.ddd;
 
+import com.rbac2.unified.infrastructure.persistence.UniqueConstraints;
 import com.rbac2.unified.infrastructure.persistence.mapper.ApplicationMapper;
 import com.rbac2.unified.service.ddd.domain.app.BusinessApplication;
 import com.rbac2.unified.service.ddd.domain.app.BusinessApplicationRepository;

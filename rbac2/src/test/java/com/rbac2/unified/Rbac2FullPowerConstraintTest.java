@@ -7,8 +7,8 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -17,18 +17,40 @@ import static org.mockito.Mockito.verify;
     "spring.datasource.url=jdbc:h2:mem:rbac2-fullpower-constraint;MODE=MySQL;DB_CLOSE_DELAY=-1",
     "rbac.constraint.fullpower.enabled=true"
 })
-class Rbac2FullPowerConstraintTest extends Rbac2CooccurrenceContract {
+class Rbac2FullPowerConstraintTest extends Rbac2StructuredTest {
   @MockitoSpyBean(name = "structuredConstraintService")
-  private ConstraintUseCase baseline;
+  private ConstraintUseCase baseConstraints;
 
-  /** 现有字段和失败结果保持相同，共现首版由 FullPower 实际执行。 */
+  /** 验证配置、列表、详情、启用、编辑和删除均在 FullPower 入口完成。 */
   @Override
   @Test
-  @DisplayName("T22 FullPower 接管共现规则新增、详情与启用")
+  @DisplayName("T22 FullPower 独立执行共现配置的完整流程")
   void configuresDirectionalCooccurrence() throws Exception {
     super.configuresDirectionalCooccurrence();
-    verify(baseline, never()).save(any(), isNull(), any());
-    verify(baseline, never()).get(any(), any());
-    verify(baseline, never()).changeStatus(any(), anyLong(), eq("ACTIVE"));
+    assertIndependentManagement();
+  }
+
+  /** 复用基数验收，验证查询和配置由 FullPower 处理。 */
+  @Override
+  @Test
+  void permissionCardinalityCountsDirectGrantsOnly() throws Exception {
+    super.permissionCardinalityCountsDirectGrantsOnly();
+    assertIndependentManagement();
+  }
+
+  /** 复用基数、互斥与共现的规则配置和冲突验收。 */
+  @Override
+  @Test
+  void validatesBothRoleGroupRules() throws Exception {
+    super.validatesBothRoleGroupRules();
+    assertIndependentManagement();
+  }
+
+  private void assertIndependentManagement() {
+    verify(baseConstraints, never()).list(any(), any());
+    verify(baseConstraints, never()).get(any(), any());
+    verify(baseConstraints, never()).save(any(), nullable(Long.class), any());
+    verify(baseConstraints, never()).changeStatus(any(), anyLong(), anyString());
+    verify(baseConstraints, never()).delete(any(), anyLong());
   }
 }

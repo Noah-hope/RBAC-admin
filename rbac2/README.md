@@ -16,7 +16,7 @@ Java 根包为 `com.rbac2.unified`。`structured` 和 `ddd` 通过 Spring Profil
 
 - `service.structured.<业务模块>` 在 Service 中处理业务规则和事务，并使用共享 JPA Repository。
 - `service.ddd.<业务模块>` 接入 DDD 应用服务。`service.ddd.application` 通过仓储和网关端口编排用例，`service.ddd.domain` 维护聚合规则。`infrastructure.ddd` 在领域聚合和共享持久化实体之间转换。
-- `service.fullpower` 覆盖登录，以及共现规则的新增、详情和启用。Application Service 管理事务，Catalog 装配领域对象，领域对象通过仓储和网关执行业务。`infrastructure.fullpower` 复用共享 JPA、身份认证和审计设施。
+- `service.fullpower` 已有独立的会话、约束管理、部门、接口登记、角色配置权限目录与审计入口。应用服务管理事务，目录装配领域对象，基础设施复用共享 JPA、身份认证和审计设施。[用例覆盖清单](../docs/design/RBAC2-FullPower用例覆盖.md)记录各入口的实现和验收状态。
 - 例如修改角色配置，结构化版由 Service 按步骤检查环路和菜单依赖；DDD 版在应用服务中调用 `Role.reconfigure(...)`，让领域对象检查拟保存的配置，再写回同一套表。
 
 ## 构建与验证
@@ -61,9 +61,9 @@ java -jar rbac2/target/rbac2-0.1.0-SNAPSHOT.jar --spring.profiles.active=structu
 
 通过 `--spring.profiles.active=ddd` 启动 DDD 实现。两个实现使用同一套迁移以及密钥配置。默认端口为 `8081`。默认 JWT 签发者为 `http://localhost:8081`，可用 `RBAC1_JWT_ISSUER` 修改。首次启动按启动配置创建总管理员，默认用户名为 `admin`。
 
-可以在 `structured` 或 `ddd` 上加 `--rbac.constraint.fullpower.enabled=true`，为共现新增、详情和启用切换到 FullPower。约束列表、编辑、删除及授权与审批入口继续由当前 Profile 处理。
+在 `structured` 或 `ddd` 上可用 `--rbac.constraint.fullpower.enabled=true` 验收 FullPower 的基数、互斥、共现规则管理，可用 `--rbac.auth.fullpower.enabled=true` 验收 FullPower 的登录与会话。
 
-加 `--rbac.auth.fullpower.enabled=true` 可为 `POST /auth/login` 启用 FullPower。会话校验、退出和应用上下文由当前 Profile 处理。两个 FullPower 开关可同时使用。
+角色继承、单人和批量授权、权限和角色创建审批、资源生命周期以及授权明细已加入 FullPower 模块。混合 Profile 的 HTTP 验收由 Structured 或 DDD 提供其余业务入口。独立 FullPower 启动仍需补齐应用、用户、身份目录和权限检查。
 
 两个 Profile 默认由共享 Spring MVC 接口处理请求。已有 WebFlux/R2DBC 适配器可以在 `ddd` 下通过 `--rbac.authorization.reactive.enabled=true` 显式启用，接管 `GET /auth/me`、`GET /auth/permissions/{permission}` 和 `GET /auth/api-permissions/{operationId}`。R2DBC 默认复用 JDBC 数据库位置和账号，可用 `RBAC2_R2DBC_URL` 指定驱动专用的连接地址。
 

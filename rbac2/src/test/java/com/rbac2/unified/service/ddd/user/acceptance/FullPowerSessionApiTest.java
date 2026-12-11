@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 /** 在 DDD Profile 中用 FullPower 登录复跑同一套会话验收。 */
 @TestPropertySource(properties = {
@@ -17,7 +18,7 @@ import static org.mockito.Mockito.verify;
 })
 class FullPowerSessionApiTest extends SessionApiTest {
   @MockitoSpyBean(name = "dddSessionService")
-  private SessionUseCase baseline;
+  private SessionUseCase baseSessions;
 
   /** 使用原契约验证响应、摘要与后续会话，确认登录入口已由 FullPower 执行。 */
   @Override
@@ -25,6 +26,22 @@ class FullPowerSessionApiTest extends SessionApiTest {
   @DisplayName("RBAC2：FullPower 登录签发可由 DDD 会话读取的摘要令牌")
   void 登录成功签发令牌并只保存摘要() throws Exception {
     super.登录成功签发令牌并只保存摘要();
-    verify(baseline, never()).login(any(), anyString());
+    verify(baseSessions, never()).login(any(), anyString());
+  }
+
+  /** 使用继承的 HTTP 验收验证已注销的令牌失效，不调用旧会话服务。 */
+  @Override
+  @Test
+  void 退出需要有效令牌且公钥公开() throws Exception {
+    super.退出需要有效令牌且公钥公开();
+    verifyNoInteractions(baseSessions);
+  }
+
+  /** 使用继承的多目标应用验收验证会话认证与应用上下文。 */
+  @Override
+  @Test
+  void 当前用户信息按目标应用返回角色和继承权限() throws Exception {
+    super.当前用户信息按目标应用返回角色和继承权限();
+    verifyNoInteractions(baseSessions);
   }
 }

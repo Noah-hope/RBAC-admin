@@ -1,4 +1,4 @@
-package com.rbac2.unified.service.structured.permission;
+package com.rbac2.unified.infrastructure.persistence;
 
 import com.rbac2.unified.infrastructure.persistence.entity.Permission;
 import com.rbac2.unified.service.port.request.result.PermissionSummaryResult;

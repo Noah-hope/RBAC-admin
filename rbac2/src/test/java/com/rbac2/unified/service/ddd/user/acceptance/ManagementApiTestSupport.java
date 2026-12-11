@@ -8,6 +8,7 @@ import com.rbac2.unified.infrastructure.security.DataProtection;
 import com.rbac2.unified.infrastructure.security.TokenHash;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.GeneralSecurityException;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.interfaces.RSAPrivateKey;
@@ -42,7 +43,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * 管理接口集成测试的公共基类：H2 内存库 + 与结构化版本相同的初始权限数据。
  *
  * <p>令牌由测试用私钥直接签发并写入会话，省去登录步骤；应用配置同一对密钥，因此能校验这些令牌。
- * 子类共用同一个 Spring 上下文和数据库，测试数据用 {@link #uniq} 生成不重复的名称。
+ * 同一配置的子类共用 Spring 上下文和数据库，测试数据用 {@link #uniq} 生成不重复的名称。
  */
 @ActiveProfiles("ddd")
 @SpringBootTest(
@@ -67,8 +68,8 @@ abstract class ManagementApiTestSupport {
   /** 全局递增序号，生成不重复的名称和编码。 */
   private static final AtomicInteger SEQUENCE = new AtomicInteger();
 
-  /** 测试用 RSA 密钥对，应用用其公钥校验令牌。 */
-  private static KeyPair keys;
+  /** 所有验收上下文使用同一测试密钥，避免新上下文使已缓存的上下文无法验签。 */
+  private static final KeyPair KEYS = generateSigningKeys();
 
   @Autowired
   protected MockMvc mvc;
@@ -90,25 +91,32 @@ abstract class ManagementApiTestSupport {
   /** 生成测试用 RSA 密钥对，私钥和公钥分别写入临时 PEM 文件，配置为应用签发和校验 JWT 的密钥。 */
   @DynamicPropertySource
   static void signingKey(DynamicPropertyRegistry registry) throws Exception {
-    KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
-    generator.initialize(2048);
-    keys = generator.generateKeyPair();
     Path privateFile = Files.createTempFile("rbac-ddd-private", ".pem");
     Path publicFile = Files.createTempFile("rbac-ddd-public", ".pem");
     Files.writeString(
         privateFile,
         "-----BEGIN PRIVATE KEY-----\n"
             + Base64.getMimeEncoder(64, new byte[] {10})
-                .encodeToString(keys.getPrivate().getEncoded())
+                .encodeToString(KEYS.getPrivate().getEncoded())
             + "\n-----END PRIVATE KEY-----");
     Files.writeString(
         publicFile,
         "-----BEGIN PUBLIC KEY-----\n"
-            + Base64.getMimeEncoder(64, new byte[] {10}).encodeToString(keys.getPublic().getEncoded())
+            + Base64.getMimeEncoder(64, new byte[] {10}).encodeToString(KEYS.getPublic().getEncoded())
             + "\n-----END PUBLIC KEY-----");
     registry.add("rbac.jwt.private-key", () -> privateFile.toUri().toString());
     registry.add("rbac.jwt.public-key", () -> publicFile.toUri().toString());
     registry.add("rbac.jwt.issuer", () -> ISSUER);
+  }
+
+  private static KeyPair generateSigningKeys() {
+    try {
+      KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
+      generator.initialize(2048);
+      return generator.generateKeyPair();
+    } catch (GeneralSecurityException error) {
+      throw new IllegalStateException("无法生成验收测试密钥。", error);
+    }
   }
 
   /** 带上 Bearer 令牌执行请求。 */
@@ -178,8 +186,8 @@ abstract class ManagementApiTestSupport {
   /** 用测试私钥签发 RS256 JWT，audience 决定令牌可以调用哪个应用的接口。 */
   protected static String token(long userId, List<String> audience) {
     RSAKey key =
-        new RSAKey.Builder((RSAPublicKey) keys.getPublic())
-            .privateKey((RSAPrivateKey) keys.getPrivate())
+        new RSAKey.Builder((RSAPublicKey) KEYS.getPublic())
+            .privateKey((RSAPrivateKey) KEYS.getPrivate())
             .keyID("test")
             .build();
     NimbusJwtEncoder encoder = new NimbusJwtEncoder(new ImmutableJWKSet<>(new JWKSet(key)));

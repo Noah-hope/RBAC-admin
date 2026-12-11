@@ -1,35 +1,53 @@
 package com.rbac2.unified.service.fullpower.application.constraint;
 
-import com.rbac2.unified.service.fullpower.domain.constraint.CooccurrenceAuthorizationGateway;
-import com.rbac2.unified.service.fullpower.domain.constraint.CooccurrenceRule;
-import com.rbac2.unified.service.fullpower.domain.constraint.CooccurrenceRule.State;
-import com.rbac2.unified.service.fullpower.domain.constraint.CooccurrenceRuleRepository;
-import java.util.Optional;
+import com.rbac2.unified.service.fullpower.domain.constraint.AuthorizationRule;
+import com.rbac2.unified.service.fullpower.domain.constraint.AuthorizationRule.Relation;
+import com.rbac2.unified.service.fullpower.domain.constraint.AuthorizationRule.State;
+import com.rbac2.unified.service.fullpower.domain.constraint.AuthorizationRule.Type;
+import com.rbac2.unified.service.fullpower.domain.constraint.AuthorizationRuleRepository;
+import com.rbac2.unified.service.fullpower.domain.constraint.AuthorizationRuleRepository.RulePage;
+import com.rbac2.unified.service.fullpower.domain.constraint.ConstraintAuthorizationGateway;
+import com.rbac2.unified.service.shared.ManagementFailure;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
 
-/** 装配 FullPower 共现对象，并在启用场景先锁定再加载。 */
+/** 装配规则状态、仓储和授权读取端口。 */
 @Service
 @RequiredArgsConstructor
 @ConditionalOnProperty(name = "rbac.constraint.fullpower.enabled", havingValue = "true")
 public class ConstraintCatalogService {
-  private final CooccurrenceRuleRepository repository;
-  private final CooccurrenceAuthorizationGateway authorization;
+  private final AuthorizationRuleRepository rules;
+  private final ConstraintAuthorizationGateway authorization;
 
-  /** 创建尚未持久化的共现对象。 */
-  public CooccurrenceRule assemble(State state) {
-    return new CooccurrenceRule(state, repository, authorization);
+  /** 获取已有配置以供查询。 */
+  public AuthorizationRule find(long id) {
+    return assemble(requireState(id));
   }
 
-  /** 加载共现规则并装配其协作端口。 */
-  public Optional<CooccurrenceRule> find(long id) {
-    return repository.findById(id).map(this::assemble);
+  /** 先持有共享锁，再装配受影响的规则。 */
+  public AuthorizationRule forChange(Long id, State draft) {
+    rules.lockChanges();
+    return assemble(id == null ? Objects.requireNonNull(draft) : requireState(id));
   }
 
-  /** 在同一事务的写锁内加载待启用的规则。 */
-  public Optional<CooccurrenceRule> findForActivation(long id) {
-    repository.lockChanges();
-    return find(id);
+  /** 直接分页查询，列表不加载规则的占用人数。 */
+  public RulePage search(Type type, Relation relation, Boolean enabled, int page, int pageSize) {
+    return rules.search(type, relation, enabled, page, pageSize);
+  }
+
+  /** 查询共现概要时需要区分依赖角色和前置角色。 */
+  public java.util.Map<Long, ConstraintAuthorizationGateway.Member> members(State rule) {
+    return authorization.members(rule.relation(), rule.references());
+  }
+
+  private State requireState(long id) {
+    return rules.findById(id).orElseThrow(() -> new ManagementFailure(NOT_FOUND, "约束规则不存在。"));
+  }
+
+  private AuthorizationRule assemble(State state) {
+    return new AuthorizationRule(state, rules, authorization);
   }
 }

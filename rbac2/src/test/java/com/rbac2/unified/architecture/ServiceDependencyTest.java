@@ -5,6 +5,7 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields;
 
 /** 验证共用层不依赖具体实现，领域对象只通过端口协作。 */
 @AnalyzeClasses(
@@ -69,4 +70,12 @@ class ServiceDependencyTest {
       noClasses().that().resideInAnyPackage("..service.fullpower..", "..infrastructure.fullpower..")
           .should().dependOnClassesThat().resideInAnyPackage(
               "..service.ddd..", "..service.structured..", "..infrastructure.ddd..");
+
+  /** FullPower 的应用入口不得注入其他用例实现作为后备。 */
+  @ArchTest
+  static final ArchRule FULLPOWER_DOES_NOT_DELEGATE_TO_USE_CASES =
+      noFields().that().areDeclaredInClassesThat().resideInAPackage("..fullpower.application..")
+          .should().haveRawType(com.tngtech.archunit.base.DescribedPredicate.describe(
+              "共享 UseCase", type -> type.getPackageName().contains(".service.port.")
+                  && type.getSimpleName().endsWith("UseCase")));
 }

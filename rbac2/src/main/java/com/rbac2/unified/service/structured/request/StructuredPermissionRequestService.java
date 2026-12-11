@@ -1,5 +1,6 @@
 package com.rbac2.unified.service.structured.request;
 
+import com.rbac2.unified.infrastructure.persistence.PermissionSummaryMapper;
 import com.rbac2.unified.infrastructure.persistence.JpaAuthorizationGraph.Graph;
 import cn.edu.xmu.clonefactory.util.CloneFactory;
 import com.rbac2.unified.infrastructure.persistence.entity.BusinessApplication;
@@ -31,7 +32,6 @@ import com.rbac2.unified.service.shared.SessionUser;
 import com.rbac2.unified.service.structured.audit.StructuredOperationLogService;
 import com.rbac2.unified.service.structured.constraint.StructuredConstraintService;
 import com.rbac2.unified.service.structured.department.StructuredDepartmentService;
-import com.rbac2.unified.service.structured.permission.PermissionSummaryMapper;
 import com.rbac2.unified.service.structured.role.RolePermissionService;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;

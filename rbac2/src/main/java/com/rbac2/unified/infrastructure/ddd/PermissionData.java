@@ -1,5 +1,6 @@
 package com.rbac2.unified.infrastructure.ddd;
 
+import com.rbac2.unified.infrastructure.persistence.UniqueConstraints;
 import com.rbac2.unified.infrastructure.persistence.entity.ApiPermission;
 import com.rbac2.unified.infrastructure.persistence.mapper.ApiPermissionMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.PermissionMapper;

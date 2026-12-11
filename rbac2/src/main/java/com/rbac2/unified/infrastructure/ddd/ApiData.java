@@ -1,5 +1,6 @@
 package com.rbac2.unified.infrastructure.ddd;
 
+import com.rbac2.unified.infrastructure.persistence.UniqueConstraints;
 import com.rbac2.unified.infrastructure.persistence.mapper.ApiMapper;
 import com.rbac2.unified.service.ddd.domain.api.Api;
 import com.rbac2.unified.service.ddd.domain.api.ApiRepository;

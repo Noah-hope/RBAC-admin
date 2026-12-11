@@ -1,5 +1,6 @@
 package com.rbac2.unified.service.structured.permission;
 
+import com.rbac2.unified.infrastructure.persistence.PermissionSummaryMapper;
 import com.rbac2.unified.infrastructure.persistence.entity.Permission;
 import com.rbac2.unified.infrastructure.persistence.mapper.ApplicationMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.PermissionMapper;
