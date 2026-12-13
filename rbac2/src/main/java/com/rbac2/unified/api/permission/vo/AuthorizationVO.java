@@ -2,8 +2,8 @@ package com.rbac2.unified.api.permission.vo;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.rbac2.unified.api.department.vo.DepartmentRefVO;
-import com.rbac2.unified.api.role.vo.RoleRefVO;
 import com.rbac2.unified.api.shared.vo.PageVO;
+import com.rbac2.unified.api.shared.vo.RoleRefVO;
 import java.util.List;
 
 /** 按应用及直接、继承来源展示授权。 */

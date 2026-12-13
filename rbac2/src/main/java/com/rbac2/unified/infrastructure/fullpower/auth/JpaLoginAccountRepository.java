@@ -11,11 +11,13 @@ import com.rbac2.unified.service.fullpower.domain.auth.LoginAccountRepository;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 import static com.rbac2.unified.infrastructure.persistence.entity.UserAccount.ACTIVE;
 
 /** 从共享用户表与角色分配表存取 FullPower 登录状态。 */
 @Repository
+@Profile("fullpower")
 @RequiredArgsConstructor
 public class JpaLoginAccountRepository implements LoginAccountRepository {
   private final UserMapper users;

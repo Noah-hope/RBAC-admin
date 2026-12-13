@@ -4,6 +4,7 @@ import com.rbac2.unified.service.ddd.domain.constraint.AuthorizationRule.Relatio
 import com.rbac2.unified.service.ddd.domain.permission.PermissionCatalog;
 import com.rbac2.unified.service.ddd.domain.role.Role;
 import com.rbac2.unified.service.ddd.domain.role.RoleHierarchy;
+import com.rbac2.unified.service.ddd.domain.shared.DomainException;
 import com.rbac2.unified.service.ddd.domain.user.User;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -23,6 +24,19 @@ public final class AuthorizationConstraints {
   /** 某条规则未满足时的事实和参与主体。 */
   public record Violation(AuthorizationRule rule, List<Subject> subjects, boolean userSubjects,
                           List<Long> present, List<Long> missing, Integer actual) {}
+
+  /** 角色约束只允许业务角色，权限约束只允许已登记权限。 */
+  public void validateConfiguration(AuthorizationRule rule, Snapshot state, List<AuthorizationRule> dependencies) {
+    boolean valid = rule.relation() == Relation.USER_ROLE
+        ? rule.referencedIds().stream().allMatch(state.hierarchy()::isBusinessRole)
+        : rule.referencedIds().stream().allMatch(id -> state.catalog().get(id) != null);
+    if (!valid) {
+      throw new DomainException(DomainException.Reason.INVALID_REQUEST, "成员不存在或不适用于该约束关系。");
+    }
+    if (rule.dependency() != null && createsCycle(rule, dependencies)) {
+      throw new DomainException(DomainException.Reason.INVALID_REQUEST, "共现约束不能形成循环依赖。");
+    }
+  }
 
   /** 用新配置替换原规则后检查同一关系下的依赖图。 */
   public boolean createsCycle(AuthorizationRule candidate, List<AuthorizationRule> configured) {

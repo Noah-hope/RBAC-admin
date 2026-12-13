@@ -1,5 +1,8 @@
 package com.rbac2.unified.service.ddd.application.request;
 
+import static com.rbac2.unified.service.ddd.domain.shared.DomainException.Reason.FORBIDDEN;
+import static com.rbac2.unified.service.ddd.domain.shared.DomainException.Reason.NOT_FOUND;
+
 import com.rbac2.unified.service.ddd.application.auth.Operator;
 import com.rbac2.unified.service.ddd.application.constraint.ConstraintApplicationService;
 import com.rbac2.unified.service.ddd.application.role.RoleApplicationService;
@@ -7,7 +10,6 @@ import com.rbac2.unified.service.ddd.application.role.RoleCommand;
 import com.rbac2.unified.service.ddd.application.role.RoleDetailsAssembler;
 import com.rbac2.unified.service.ddd.application.shared.OperationRecorder;
 import com.rbac2.unified.service.ddd.application.shared.OperationTarget;
-import com.rbac2.unified.service.ddd.application.shared.PageResult;
 import com.rbac2.unified.service.ddd.domain.permission.PermissionCatalog;
 import com.rbac2.unified.service.ddd.domain.permission.PermissionRepository;
 import com.rbac2.unified.service.ddd.domain.request.RequestStatus;
@@ -21,6 +23,7 @@ import com.rbac2.unified.service.ddd.domain.shared.DomainPage;
 import com.rbac2.unified.service.ddd.domain.user.ManagementRole;
 import com.rbac2.unified.service.ddd.domain.user.User;
 import com.rbac2.unified.service.ddd.domain.user.UserRepository;
+import com.rbac2.unified.service.port.shared.result.PageResult;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -28,8 +31,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import static com.rbac2.unified.service.ddd.domain.shared.DomainException.Reason.FORBIDDEN;
-import static com.rbac2.unified.service.ddd.domain.shared.DomainException.Reason.NOT_FOUND;
 
 /**
  * 应用服务：角色创建申请的提交、查询和审核。

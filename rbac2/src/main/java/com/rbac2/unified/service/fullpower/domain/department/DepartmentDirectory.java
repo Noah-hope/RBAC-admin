@@ -29,10 +29,10 @@ public final class DepartmentDirectory {
 
   /** 返回总管理员或部门管理员可见的树。 */
   public List<Node> tree(SessionUser actor) {
-    requireAdministrator(actor);
+    actor.requireAdministrator();
     List<Department> all = departments.findAll();
     Map<Long, List<Department>> children = children(all);
-    List<Department> roots = isTotalAdmin(actor) ? children.getOrDefault(null, List.of())
+    List<Department> roots = actor.totalAdmin() ? children.getOrDefault(null, List.of())
         : List.of(requireManagedRoot(actor, all));
     return roots.stream().map(root -> build(root, children)).toList();
   }
@@ -46,16 +46,16 @@ public final class DepartmentDirectory {
 
   /** 查询指定管理子树，首项为所选部门。 */
   public List<Department> scope(SessionUser actor, Long selectedId) {
-    requireAdministrator(actor);
+    actor.requireAdministrator();
     List<Department> all = departments.findAll();
-    if (selectedId == null && isTotalAdmin(actor)) {
+    if (selectedId == null && actor.totalAdmin()) {
       return all;
     }
     Department selected = selectedId == null ? requireManagedRoot(actor, all)
         : all.stream().filter(department -> department.id().equals(selectedId)).findFirst()
             .orElseThrow(() -> new ManagementFailure(NOT_FOUND, "部门不存在。"));
     Map<Long, List<Department>> children = children(all);
-    if (!isTotalAdmin(actor)) {
+    if (!actor.totalAdmin()) {
       Set<Long> managed = new HashSet<>();
       collectIds(build(requireManagedRoot(actor, all), children), managed);
       if (!managed.contains(selected.id())) {
@@ -65,13 +65,6 @@ public final class DepartmentDirectory {
     List<Department> visible = new ArrayList<>();
     collectDepartments(build(selected, children), visible);
     return visible;
-  }
-
-  /** 确保调用者可以使用组织管理入口。 */
-  public static void requireAdministrator(SessionUser actor) {
-    if (!"TOTAL_ADMIN".equals(actor.managementRole()) && !"DEPARTMENT_ADMIN".equals(actor.managementRole())) {
-      throw new ManagementFailure(FORBIDDEN, "当前角色无权管理用户和部门。");
-    }
   }
 
   private Map<Long, List<Department>> children(List<Department> all) {
@@ -88,7 +81,7 @@ public final class DepartmentDirectory {
 
   /** 总管理员在指定上级下新建部门。 */
   public Change create(SessionUser actor, String name, Long parentId) {
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     Department parent = parentId == null ? null : requireDepartment(parentId);
     Department saved = departments.save(new Department(null, name, parentId));
     return new Change(saved, "上级为" + label(parent));
@@ -96,7 +89,7 @@ public final class DepartmentDirectory {
 
   /** 在整次修改一起提交前检查新上级，防止形成循环。 */
   public Change update(SessionUser actor, long id, String name, boolean parentProvided, Long parentId) {
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     if (name == null && !parentProvided) {
       throw new ManagementFailure(INVALID_REQUEST, "请填写部门名称或上级部门。");
     }
@@ -150,15 +143,5 @@ public final class DepartmentDirectory {
 
   private String label(Department department) {
     return department == null ? "顶层" : "「" + department.name() + "」";
-  }
-
-  private boolean isTotalAdmin(SessionUser actor) {
-    return "TOTAL_ADMIN".equals(actor.managementRole());
-  }
-
-  private void requireTotalAdmin(SessionUser actor) {
-    if (!isTotalAdmin(actor)) {
-      throw new ManagementFailure(FORBIDDEN, "当前操作仅限总管理员。");
-    }
   }
 }

@@ -1,8 +1,7 @@
 package com.rbac2.unified.infrastructure.persistence.entity;
 
-import com.rbac2.unified.service.port.constraint.ConstraintType.Relation;
-import com.rbac2.unified.service.port.constraint.ConstraintType.Type;
-
+import com.rbac2.unified.service.port.constraint.type.ConstraintType.Relation;
+import com.rbac2.unified.service.port.constraint.type.ConstraintType.Type;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;

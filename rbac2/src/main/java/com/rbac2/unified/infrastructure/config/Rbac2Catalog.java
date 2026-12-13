@@ -1,8 +1,12 @@
 package com.rbac2.unified.infrastructure.config;
 
+import static com.rbac2.unified.infrastructure.persistence.entity.BusinessApplication.PERMISSION_CENTER;
+import static com.rbac2.unified.infrastructure.persistence.entity.Permission.LOGIN;
+import static com.rbac2.unified.infrastructure.persistence.entity.Permission.LOGIN_CODE;
+
 import com.rbac2.unified.infrastructure.persistence.entity.*;
-import com.rbac2.unified.infrastructure.security.AuthorizationIntegrity;
 import com.rbac2.unified.infrastructure.persistence.mapper.*;
+import com.rbac2.unified.infrastructure.security.AuthorizationIntegrity;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.ApplicationArguments;
@@ -10,11 +14,8 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import static com.rbac2.unified.infrastructure.persistence.entity.BusinessApplication.PERMISSION_CENTER;
-import static com.rbac2.unified.infrastructure.persistence.entity.Permission.LOGIN;
-import static com.rbac2.unified.infrastructure.persistence.entity.Permission.LOGIN_CODE;
 
-/** 为结构化实现注册新增管理路由和各应用的固定登录权限。 */
+/** 为三种实现注册新增管理路由和各应用的固定登录权限。 */
 @Service
 @Order(20)
 @RequiredArgsConstructor
@@ -62,7 +63,7 @@ public class Rbac2Catalog implements ApplicationRunner {
   }
 
   /** 每个应用拥有一个独立的登录权。 */
-  public Permission addLoginPermission(BusinessApplication application) {
+  private Permission addLoginPermission(BusinessApplication application) {
     return permissions.findByApplicationIdOrderByIdAsc(application.getId()).stream()
         .filter(permission -> LOGIN_CODE.equals(permission.getCode())).findFirst()
         .orElseGet(() -> addPermission(application, "登录应用", LOGIN_CODE, LOGIN));

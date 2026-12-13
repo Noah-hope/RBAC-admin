@@ -1,6 +1,5 @@
 package com.rbac2.unified.service.port.permission.result;
 
-import com.rbac2.unified.service.port.request.result.PermissionSummaryResult;
 import java.util.List;
 
 /**

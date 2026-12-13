@@ -1,6 +1,7 @@
 package com.rbac2.unified.service.fullpower.domain.constraint;
 
 import com.rbac2.unified.service.fullpower.domain.constraint.ConstraintAuthorizationGateway.Member;
+import com.rbac2.unified.service.fullpower.domain.constraint.ConstraintAuthorizationGateway.Snapshot;
 import com.rbac2.unified.service.fullpower.domain.constraint.ConstraintAuthorizationGateway.Subject;
 import com.rbac2.unified.service.shared.Cooccurrence;
 import com.rbac2.unified.service.shared.ManagementFailure;
@@ -100,30 +101,34 @@ public final class AuthorizationRule {
 
   private List<Subject> holders(State rule) {
     return rule.type() == Type.CARDINALITY
-        ? authorization.holders(rule.relation(), rule.memberIds().getFirst()) : List.of();
+        ? authorization.snapshot().holders(rule.relation(), rule.memberIds().getFirst()) : List.of();
   }
 
   private void requireSatisfied(State rule, List<Subject> holders) {
-    List<Violation> violations = evaluate(rule, holders, false);
+    List<Violation> violations = rule.type() == Type.CARDINALITY
+        ? checkLimit(rule, holders) : checkGroups(rule, authorization.snapshot(), false);
     if (!violations.isEmpty()) {
       throw new Conflict(rule, violations);
     }
   }
 
   /** 使用拟提交的授权验证已有规则。用户角色变更不需要复查角色图配置。 */
-  public List<Violation> violations(boolean assignmentsOnly) {
-    return evaluate(state, holders(state), assignmentsOnly);
+  public List<Violation> violations(Snapshot snapshot, boolean assignmentsOnly) {
+    return state.type() == Type.CARDINALITY
+        ? checkLimit(state, snapshot.holders(state.relation(), state.memberIds().getFirst()))
+        : checkGroups(state, snapshot, assignmentsOnly);
   }
 
-  private List<Violation> evaluate(State rule, List<Subject> holders, boolean assignmentsOnly) {
-    return switch (rule.type()) {
-      case CARDINALITY -> holders.size() > rule.limit()
-          ? List.of(new Violation(holders, null, null, holders.size())) : List.of();
-      case MUTUAL_EXCLUSION, CO_OCCURRENCE -> authorization.grants(rule.relation(),
-          !assignmentsOnly && rule.type() == Type.MUTUAL_EXCLUSION).stream()
-          .map(grant -> violation(rule, grant.subject(), grant.members()))
-          .flatMap(java.util.Optional::stream).toList();
-    };
+  private List<Violation> checkLimit(State rule, List<Subject> holders) {
+    return holders.size() > rule.limit()
+        ? List.of(new Violation(holders, null, null, holders.size())) : List.of();
+  }
+
+  private List<Violation> checkGroups(State rule, Snapshot snapshot, boolean assignmentsOnly) {
+    boolean checkInheritance = !assignmentsOnly && rule.type() == Type.MUTUAL_EXCLUSION;
+    return snapshot.grants(rule.relation(), checkInheritance).stream()
+        .map(grant -> violation(rule, grant.subject(), grant.members()))
+        .flatMap(java.util.Optional::stream).toList();
   }
 
   private java.util.Optional<Violation> violation(State rule, Subject subject, Set<Long> effective) {

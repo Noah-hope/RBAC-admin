@@ -1,17 +1,18 @@
 package com.rbac2.unified.service.ddd.application.auth;
 
+import static com.rbac2.unified.service.ddd.domain.shared.DomainException.Reason.NOT_FOUND;
+
 import com.rbac2.unified.service.ddd.application.auth.IdentityDirectoryReader.DepartmentResult;
 import com.rbac2.unified.service.ddd.application.auth.IdentityDirectoryReader.DepartmentUserResult;
 import com.rbac2.unified.service.ddd.application.auth.IdentityDirectoryReader.UserResult;
-import com.rbac2.unified.service.ddd.application.shared.PageResult;
 import com.rbac2.unified.service.ddd.domain.department.Department;
 import com.rbac2.unified.service.ddd.domain.department.DepartmentRepository;
 import com.rbac2.unified.service.ddd.domain.shared.DomainException;
+import com.rbac2.unified.service.port.shared.result.PageResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import static com.rbac2.unified.service.ddd.domain.shared.DomainException.Reason.NOT_FOUND;
 
 /** 组织统一身份目录查询，先检查目标应用授权，再读取目录。 */
 @Service

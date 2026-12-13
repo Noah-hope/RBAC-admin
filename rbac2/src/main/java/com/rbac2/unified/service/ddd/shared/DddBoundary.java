@@ -1,11 +1,16 @@
 package com.rbac2.unified.service.ddd.shared;
 
 import com.rbac2.unified.service.ddd.application.auth.Operator;
+import com.rbac2.unified.service.ddd.application.constraint.RuleConflict.VisibleViolation;
 import com.rbac2.unified.service.ddd.application.role.RoleCommand;
-import com.rbac2.unified.service.ddd.constraint.DddConstraintService;
+import com.rbac2.unified.service.ddd.domain.constraint.AuthorizationRule;
 import com.rbac2.unified.service.ddd.domain.request.RequestStatus;
 import com.rbac2.unified.service.ddd.domain.shared.DomainException;
 import com.rbac2.unified.service.ddd.domain.user.ManagementRole;
+import com.rbac2.unified.service.port.constraint.ConstraintFailure;
+import com.rbac2.unified.service.port.constraint.result.ConstraintResult;
+import com.rbac2.unified.service.port.constraint.type.ConstraintType.Relation;
+import com.rbac2.unified.service.port.constraint.type.ConstraintType.Type;
 import com.rbac2.unified.service.port.role.command.ConfigureRoleCommand;
 import com.rbac2.unified.service.shared.AuthenticationFailure;
 import com.rbac2.unified.service.shared.ManagementFailure;
@@ -45,8 +50,8 @@ public final class DddBoundary {
     try {
       return useCase.get();
     } catch (com.rbac2.unified.service.ddd.application.constraint.RuleConflict failure) {
-      throw new com.rbac2.unified.service.shared.ConstraintFailure(
-          failure.getViolations().stream().map(DddConstraintService::violation).toList());
+      throw new ConstraintFailure(
+          failure.getViolations().stream().map(DddBoundary::violation).toList());
     } catch (DomainException failure) {
       throw managementFailure(failure);
     } catch (com.rbac2.unified.service.ddd.application.auth.AuthenticationFailure failure) {
@@ -54,6 +59,17 @@ public final class DddBoundary {
           AuthenticationFailure.Reason.valueOf(failure.getReason().name()),
           failure.getRetryAfterSeconds());
     }
+  }
+
+  /** 将按管理范围裁剪的领域冲突转成共享错误明细。 */
+  private static ConstraintResult.Violation violation(VisibleViolation visible) {
+    AuthorizationRule rule = visible.violation().rule();
+    Long dependent = rule.dependency() == null ? null : rule.dependency().dependentMemberId();
+    return new ConstraintResult.Violation(rule.id(), rule.name(), Type.valueOf(rule.type().name()),
+        Relation.valueOf(rule.relation().name()), dependent == null ? rule.memberIds() : null,
+        visible.violation().present(), dependent, visible.violation().missing(), visible.violation().subjects().stream()
+            .map(subject -> new ConstraintResult.Subject(subject.id(), subject.name())).toList(),
+        visible.omittedSubjects(), rule.limit(), visible.violation().actual());
   }
 
   /** 让同步和异步边界使用相同的业务错误映射。 */

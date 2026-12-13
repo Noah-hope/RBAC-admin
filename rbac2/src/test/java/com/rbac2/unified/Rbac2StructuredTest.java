@@ -468,6 +468,16 @@ class Rbac2StructuredTest extends Rbac2CooccurrenceContract {
     mvc.perform(auth(get(USER, user), admin)).andExpect(status().isNotFound());
   }
 
+  /** UC-31 无部门账号不属于可查询的组织授权对象。 */
+  @Test
+  void excludesAdministratorWithoutDepartmentFromAuthorizationDetails() throws Exception {
+    String admin = login("admin", CENTER);
+    long id = db.queryForObject("select id from sys_user where username='admin'", Long.class);
+    mvc.perform(auth(get(USER + "/authorization", id), admin))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+  }
+
   /** 详情返回直接角色与有效权限。 */
   @Test
   @DisplayName("T06 授权详情和本人应用访问预览")

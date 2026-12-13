@@ -12,6 +12,7 @@ import com.rbac2.unified.service.port.auth.query.SessionAccessQuery;
 import com.rbac2.unified.service.port.auth.result.CurrentUserResult;
 import com.rbac2.unified.service.port.shared.result.ApiCheckResult;
 import com.rbac2.unified.service.port.shared.result.PermissionCheckResult;
+import com.rbac2.unified.service.shared.PermissionCodes;
 import java.util.List;
 import java.util.function.BiFunction;
 import java.util.function.Supplier;
@@ -38,8 +39,8 @@ public class FullPowerReactivePermissionCheckService implements ReactivePermissi
       privileges.requireLogin(data.app());
       Mono<List<String>> roles = data.app().mappedRoles() ? directory.roleCodes(data.app().id(), privileges.effectiveBusinessRoles())
           : Mono.just(privileges.contributingRoleIds(data.app()));
-      return roles.flatMap(items -> cached(data, "current", FullPowerPermissionCheckService.Codes.class,
-          () -> new FullPowerPermissionCheckService.Codes(privileges.permissions(data.app()).stream()
+      return roles.flatMap(items -> cached(data, "current", PermissionCodes.class,
+          () -> new PermissionCodes(privileges.permissions(data.app()).stream()
               .map(Permission::code).distinct().toList())).map(codes -> {
                 Account user = data.account();
                 return new CurrentUserResult(Long.toString(user.id()), items, codes.values(), user.name(), user.username(),
@@ -53,7 +54,7 @@ public class FullPowerReactivePermissionCheckService implements ReactivePermissi
   public Mono<PermissionCheckResult> permission(SessionAccessQuery query, String permission) {
     return read(query, (data, privileges) -> privileges.loginAllowed(data.app())
         ? cached(data, "permission", PermissionCheckResult.class, () -> new PermissionCheckResult(
-            privileges.permissions(data.app()).stream().anyMatch(item -> item.code().equals(permission))), permission)
+            privileges.hasPermission(data.app(), permission)), permission)
         : Mono.just(new PermissionCheckResult(false)));
   }
 

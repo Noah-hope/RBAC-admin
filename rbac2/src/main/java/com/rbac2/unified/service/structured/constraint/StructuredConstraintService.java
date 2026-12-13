@@ -1,8 +1,16 @@
 package com.rbac2.unified.service.structured.constraint;
 
-import com.rbac2.unified.infrastructure.persistence.entity.BusinessApplication;
-import com.rbac2.unified.infrastructure.persistence.ConstraintMemberStore;
+import static com.rbac2.unified.infrastructure.persistence.entity.UserAccount.ACTIVE;
+import static com.rbac2.unified.service.port.constraint.type.ConstraintType.Relation.ROLE_PERMISSION;
+import static com.rbac2.unified.service.port.constraint.type.ConstraintType.Relation.USER_ROLE;
+import static com.rbac2.unified.service.port.constraint.type.ConstraintType.Type.CO_OCCURRENCE;
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.INVALID_REQUEST;
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
+
 import com.rbac2.unified.infrastructure.persistence.ConstraintMemberStore.Selection;
+import com.rbac2.unified.infrastructure.persistence.ConstraintMemberStore;
+import com.rbac2.unified.infrastructure.persistence.JpaAuthorizationGraph.Graph;
+import com.rbac2.unified.infrastructure.persistence.entity.BusinessApplication;
 import com.rbac2.unified.infrastructure.persistence.entity.ConstraintRule;
 import com.rbac2.unified.infrastructure.persistence.entity.Department;
 import com.rbac2.unified.infrastructure.persistence.entity.Permission;
@@ -13,29 +21,28 @@ import com.rbac2.unified.infrastructure.persistence.mapper.ApplicationMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.ConstraintRuleMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.UserMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.UserRoleMapper;
-import com.rbac2.unified.infrastructure.security.AuthorizationIntegrity;
-import com.rbac2.unified.infrastructure.security.DataProtection;
-import com.rbac2.unified.service.port.constraint.ConstraintType.Relation;
-import com.rbac2.unified.service.port.constraint.ConstraintType.Type;
+import com.rbac2.unified.service.port.auth.gateway.ProfileProtection;
+import com.rbac2.unified.service.port.auth.gateway.UserRoleIntegrity;
+import com.rbac2.unified.service.port.constraint.ConstraintFailure;
 import com.rbac2.unified.service.port.constraint.ConstraintUseCase;
 import com.rbac2.unified.service.port.constraint.command.SaveConstraintCommand;
 import com.rbac2.unified.service.port.constraint.query.GetConstraintQuery;
 import com.rbac2.unified.service.port.constraint.query.ListConstraintsQuery;
-import com.rbac2.unified.service.port.constraint.result.ConstraintResult;
 import com.rbac2.unified.service.port.constraint.result.ConstraintResult.Member;
 import com.rbac2.unified.service.port.constraint.result.ConstraintResult.Subject;
 import com.rbac2.unified.service.port.constraint.result.ConstraintResult.Summary;
 import com.rbac2.unified.service.port.constraint.result.ConstraintResult.Usage;
 import com.rbac2.unified.service.port.constraint.result.ConstraintResult.Violation;
+import com.rbac2.unified.service.port.constraint.result.ConstraintResult;
+import com.rbac2.unified.service.port.constraint.type.ConstraintType.Relation;
+import com.rbac2.unified.service.port.constraint.type.ConstraintType.Type;
 import com.rbac2.unified.service.port.shared.result.PageResult;
-import com.rbac2.unified.service.shared.ConstraintFailure;
 import com.rbac2.unified.service.shared.Cooccurrence;
 import com.rbac2.unified.service.shared.ManagementFailure;
 import com.rbac2.unified.service.shared.SessionUser;
 import com.rbac2.unified.service.structured.audit.StructuredOperationLogService;
 import com.rbac2.unified.service.structured.department.StructuredDepartmentService;
-import com.rbac2.unified.service.structured.role.RolePermissionService;
-import com.rbac2.unified.infrastructure.persistence.JpaAuthorizationGraph.Graph;
+import com.rbac2.unified.service.structured.permission.RolePermissionService;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -52,14 +59,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import static com.rbac2.unified.infrastructure.persistence.entity.UserAccount.ACTIVE;
-import static com.rbac2.unified.service.port.constraint.ConstraintType.Relation.ROLE_PERMISSION;
-import static com.rbac2.unified.service.port.constraint.ConstraintType.Relation.USER_ROLE;
-import static com.rbac2.unified.service.port.constraint.ConstraintType.Type.CO_OCCURRENCE;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.INVALID_REQUEST;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
-import static com.rbac2.unified.service.structured.department.StructuredDepartmentService.isTotalAdmin;
-import static com.rbac2.unified.service.structured.department.StructuredDepartmentService.requireTotalAdmin;
 
 /** 维护约束规则，并在已有业务事务中检查拟保存后的授权关系。 */
 @Service
@@ -70,8 +69,8 @@ public class StructuredConstraintService implements ConstraintUseCase {
 
   private static final String TARGET = "CONSTRAINT";
 
-  private final DataProtection protection;
-  private final AuthorizationIntegrity integrity;
+  private final ProfileProtection<UserAccount> protection;
+  private final UserRoleIntegrity<UserAccount> integrity;
   private final ApplicationMapper applications;
   private final ConstraintRuleMapper rules;
   private final ConstraintMemberStore members;
@@ -89,7 +88,7 @@ public class StructuredConstraintService implements ConstraintUseCase {
     String status = query.status();
     int page = query.page();
     int pageSize = query.pageSize();
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     Page<ConstraintRule> result = rules.search(type, relation, status, PageRequest.of(page - 1, pageSize));
     List<Long> directionalIds = result.stream().filter(rule -> rule.getType() == CO_OCCURRENCE)
         .map(ConstraintRule::getId).toList();
@@ -110,7 +109,7 @@ public class StructuredConstraintService implements ConstraintUseCase {
     long id = query.id();
     int page = query.page();
     int pageSize = query.pageSize();
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     ConstraintRule rule = require(id);
     return detail(rule, members.get(id), snapshot(), page, pageSize);
   }
@@ -123,7 +122,7 @@ public class StructuredConstraintService implements ConstraintUseCase {
   /** 校验拟启用规则后保存新增或编辑。 */
   @Transactional
   public ConstraintResult save(SessionUser actor, Long id, SaveConstraintCommand input) {
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     lockForChange();
     ConstraintRule rule = id == null ? new ConstraintRule() : require(id);
     if (id != null && rule.getType() != input.type()) {
@@ -151,7 +150,7 @@ public class StructuredConstraintService implements ConstraintUseCase {
   /** 启用前检查存量，停用立即解除规则限制。 */
   @Transactional
   public ConstraintResult changeStatus(SessionUser actor, long id, String status) {
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     lockForChange();
     ConstraintRule rule = require(id);
     Selection selection = members.get(id);
@@ -167,7 +166,7 @@ public class StructuredConstraintService implements ConstraintUseCase {
   /** 删除规则及其成员。 */
   @Transactional
   public void delete(SessionUser actor, long id) {
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     lockForChange();
     ConstraintRule rule = require(id);
     members.delete(id);
@@ -195,7 +194,7 @@ public class StructuredConstraintService implements ConstraintUseCase {
     }
     Map<Long, Selection> selections = members.getAll(active.stream().map(ConstraintRule::getId).toList());
     Snapshot state = snapshot();
-    Set<Long> scope = isTotalAdmin(actor) ? null : departments.managedDepartments(actor, null).stream()
+    Set<Long> scope = actor.totalAdmin() ? null : departments.managedDepartments(actor, null).stream()
         .map(Department::getId).collect(Collectors.toSet());
     List<Violation> violations = new ArrayList<>();
     for (ConstraintRule rule : active) {
@@ -231,7 +230,7 @@ public class StructuredConstraintService implements ConstraintUseCase {
   /** 依据规则类型选择人数计算或集合判定。 */
   private List<Violation> evaluate(ConstraintRule rule, Selection selection, Snapshot state,
                                    Relation affectedRelation, Set<Long> scope) {
-    if (rule.getType().countsHolders()) {
+    if (rule.getType() == Type.CARDINALITY) {
       List<Long> ids = selection.memberIds();
       List<Subject> holders = holders(rule.getRelation(), ids.getFirst(), state);
       return holders.size() > rule.getLimit() ? List.of(violation(rule, ids, null, null, null,
@@ -245,7 +244,7 @@ public class StructuredConstraintService implements ConstraintUseCase {
         addGroupViolation(found, rule, selection, effective,
             new Subject(id, protection.name(user)), state, scope);
       });
-      if (affectedRelation != null || !rule.getType().checksInheritance()) {
+      if (affectedRelation != null || rule.getType() != Type.MUTUAL_EXCLUSION) {
         return found;
       }
     }
@@ -313,7 +312,7 @@ public class StructuredConstraintService implements ConstraintUseCase {
     List<Member> selected = dependency == null
         ? selection.memberIds().stream().map(id -> describeMember(rule.getRelation(), graph, id)).toList() : null;
     Usage usage = null;
-    if (rule.getType().countsHolders()) {
+    if (rule.getType() == Type.CARDINALITY) {
       List<Subject> holders = holders(rule.getRelation(), selection.memberIds().getFirst(), state);
       List<Subject> slice = holders.stream().skip((long) (page - 1) * pageSize).limit(pageSize).toList();
       usage = new Usage(rule.getLimit(), holders.size(), new PageResult<>(slice, page, pageSize, holders.size()));

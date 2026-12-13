@@ -1,18 +1,20 @@
 package com.rbac2.unified.service.ddd.application.auth;
 
-import com.rbac2.unified.service.port.auth.gateway.TokenIssuer;
-import com.rbac2.unified.service.port.auth.gateway.LoginAttemptGuard;
+import static com.rbac2.unified.service.ddd.domain.shared.DomainException.Reason.INVALID_REQUEST;
 
-import com.rbac2.unified.service.port.auth.gateway.PasswordHasher;
-
-import com.rbac2.unified.service.ddd.domain.app.ApplicationAdmission;
 import com.rbac2.unified.service.ddd.domain.app.BusinessApplicationRepository;
+import com.rbac2.unified.service.ddd.domain.auth.ApplicationAdmission;
 import com.rbac2.unified.service.ddd.domain.permission.PermissionCatalog;
 import com.rbac2.unified.service.ddd.domain.permission.PermissionRepository;
 import com.rbac2.unified.service.ddd.domain.role.RoleRepository;
 import com.rbac2.unified.service.ddd.domain.shared.DomainException;
 import com.rbac2.unified.service.ddd.domain.user.User;
 import com.rbac2.unified.service.ddd.domain.user.UserRepository;
+import com.rbac2.unified.service.port.auth.command.SignInCommand;
+import com.rbac2.unified.service.port.auth.gateway.LoginAttemptGuard;
+import com.rbac2.unified.service.port.auth.gateway.PasswordHasher;
+import com.rbac2.unified.service.port.auth.gateway.TokenIssuer;
+import com.rbac2.unified.service.port.auth.result.LoginResult;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashSet;
@@ -21,7 +23,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import static com.rbac2.unified.service.ddd.domain.shared.DomainException.Reason.INVALID_REQUEST;
 
 /**
  * 应用服务：统一登录、退出和签名公钥。
@@ -61,7 +62,7 @@ public class SessionApplicationService {
    * @return 访问令牌及其有效期
    */
   @Transactional
-  public LoginResult login(LoginCommand command, String address) {
+  public LoginResult login(SignInCommand command, String address) {
     loginAttempts.requireAvailable(address);
     User user = users.findByUsername(command.username()).orElse(null);
     if (user == null || !passwords.matches(command.password(), user.getPasswordHash())) {

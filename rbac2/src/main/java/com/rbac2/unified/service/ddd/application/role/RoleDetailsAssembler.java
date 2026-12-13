@@ -1,10 +1,15 @@
 package com.rbac2.unified.service.ddd.application.role;
 
+import com.rbac2.unified.service.ddd.application.permission.RoleReferences;
 import com.rbac2.unified.service.ddd.domain.permission.Permission;
 import com.rbac2.unified.service.ddd.domain.permission.PermissionCatalog;
 import com.rbac2.unified.service.ddd.domain.role.EffectivePermission;
 import com.rbac2.unified.service.ddd.domain.role.Role;
 import com.rbac2.unified.service.ddd.domain.role.RoleHierarchy;
+import com.rbac2.unified.service.port.role.result.EffectivePermissionResult;
+import com.rbac2.unified.service.port.role.result.RoleApplicationSummaryResult;
+import com.rbac2.unified.service.port.role.result.RoleSummaryResult;
+import com.rbac2.unified.service.port.shared.result.RoleRefResult;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -114,6 +119,6 @@ public class RoleDetailsAssembler {
 
   /** 把角色 ID 转换为按 ID 升序排列的角色引用。 */
   static List<RoleRefResult> refs(RoleHierarchy hierarchy, Collection<Long> ids) {
-    return RoleRefResult.listOf(hierarchy, ids);
+    return RoleReferences.listOf(hierarchy, ids);
   }
 }

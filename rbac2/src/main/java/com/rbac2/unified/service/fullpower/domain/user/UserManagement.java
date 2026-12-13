@@ -56,7 +56,7 @@ public final class UserManagement {
 
   /** 读取可管理的组织成员及其直属角色。 */
   public Account get(SessionUser actor, long id) {
-    DepartmentDirectory.requireAdministrator(actor);
+    actor.requireAdministrator();
     UserProfile user = users.find(id).orElseThrow(UserManagement::missingUser);
     return account(user, departments.scope(actor, user.departmentId()).getFirst());
   }
@@ -75,7 +75,7 @@ public final class UserManagement {
 
   /** 锁定账号后修改资料，状态变更和会话撤销随同提交。 */
   public Account update(SessionUser actor, long id, Update update) {
-    DepartmentDirectory.requireAdministrator(actor);
+    actor.requireAdministrator();
     constraints.lockChanges();
     UserProfile before = users.lock(id).orElseThrow(UserManagement::missingUser);
     Department original = departments.scope(actor, before.departmentId()).getFirst();
@@ -114,7 +114,7 @@ public final class UserManagement {
       scopedAudit(actor, "修改用户", String.join("，", changes), after, original.id());
     }
     if (!before.status().equals(after.status())) {
-      constraints.validateAssignments("TOTAL_ADMIN".equals(actor.managementRole()) ? null
+      constraints.validateAssignments(actor.totalAdmin() ? null
           : departments.managedDepartmentIds(actor));
       boolean disabled = "DISABLED".equals(after.status());
       if (disabled) {
@@ -157,7 +157,7 @@ public final class UserManagement {
   }
 
   private static void requireManagementAuthority(SessionUser actor, boolean changingManagement) {
-    if (changingManagement && !"TOTAL_ADMIN".equals(actor.managementRole())) {
+    if (changingManagement && !actor.totalAdmin()) {
       throw new ManagementFailure(FORBIDDEN, "只有总管理员可以调动用户或任免部门管理员。");
     }
   }

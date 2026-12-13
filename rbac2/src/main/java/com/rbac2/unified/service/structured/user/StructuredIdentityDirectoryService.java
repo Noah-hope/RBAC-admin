@@ -1,9 +1,12 @@
 package com.rbac2.unified.service.structured.user;
 
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
+
 import com.rbac2.unified.infrastructure.persistence.entity.Department;
 import com.rbac2.unified.infrastructure.persistence.entity.UserAccount;
 import com.rbac2.unified.infrastructure.persistence.mapper.DepartmentMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.UserMapper;
+import com.rbac2.unified.service.port.auth.gateway.ProfileProtection;
 import com.rbac2.unified.service.port.shared.result.PageResult;
 import com.rbac2.unified.service.port.user.IdentityDirectoryUseCase;
 import com.rbac2.unified.service.port.user.query.ListIdentityDepartmentUsersQuery;
@@ -21,7 +24,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
 
 /** 统一身份目录查询。按接入应用的 API 授权读取部门和启用的组织账号。 */
 @Service
@@ -29,7 +31,7 @@ import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUN
 @RequiredArgsConstructor
 public class StructuredIdentityDirectoryService implements IdentityDirectoryUseCase {
 
-  private final com.rbac2.unified.infrastructure.security.DataProtection protection;
+  private final ProfileProtection<UserAccount> protection;
 
   private final StructuredPermissionCheckService access;
   private final DepartmentMapper departments;

@@ -1,11 +1,11 @@
 package com.rbac2.unified.api.request;
 
+import com.rbac2.unified.api.permission.PermissionApiMapper;
 import com.rbac2.unified.api.request.dto.PermissionRequestDTO;
 import com.rbac2.unified.api.request.dto.PermissionReviewDTO;
 import com.rbac2.unified.api.request.dto.RoleCreationReviewDTO;
 import com.rbac2.unified.api.request.vo.ApprovalOptionVO;
 import com.rbac2.unified.api.request.vo.PermissionRequestVO;
-import com.rbac2.unified.api.request.vo.PermissionSummaryVO;
 import com.rbac2.unified.api.request.vo.RequestApplicationVO;
 import com.rbac2.unified.api.request.vo.RequestGroupVO;
 import com.rbac2.unified.api.request.vo.RequestInheritedRoleVO;
@@ -18,7 +18,6 @@ import com.rbac2.unified.service.port.request.command.ReviewRoleCreationCommand;
 import com.rbac2.unified.service.port.request.command.SubmitPermissionRequestCommand;
 import com.rbac2.unified.service.port.request.result.ApprovalOptionResult;
 import com.rbac2.unified.service.port.request.result.PermissionRequestResult;
-import com.rbac2.unified.service.port.request.result.PermissionSummaryResult;
 import com.rbac2.unified.service.port.request.result.RequestApplicationResult;
 import com.rbac2.unified.service.port.request.result.RequestGroupResult;
 import com.rbac2.unified.service.port.request.result.RequestInheritedRoleResult;
@@ -75,7 +74,7 @@ public final class RequestApiMapper {
         result.applicantUserId(),
         result.applicantName(),
         result.applicantDepartmentId(),
-        toVO(result.permission()),
+        PermissionApiMapper.toVO(result.permission()),
         result.reason(),
         result.status(),
         result.reviewerUserId(),
@@ -83,20 +82,6 @@ public final class RequestApiMapper {
         result.createdAt(),
         result.reviewedAt(),
         mapList(result.approvalRoles(), item -> toVO(item)));
-  }
-
-  /** 将PermissionSummary用例结果转换为 HTTP 响应。 */
-  public static PermissionSummaryVO toVO(PermissionSummaryResult result) {
-    if (result == null) {
-      return null;
-    }
-    return new PermissionSummaryVO(
-        result.id(),
-        result.applicationId(),
-        result.name(),
-        result.code(),
-        result.type(),
-        result.parentId());
   }
 
   /** 将RequestablePermissions用例结果转换为 HTTP 响应。 */
@@ -126,8 +111,8 @@ public final class RequestApiMapper {
       return null;
     }
     return new RequestGroupVO(
-        toVO(result.menu()),
-        mapList(result.permissions(), item -> toVO(item)));
+        PermissionApiMapper.toVO(result.menu()),
+        mapList(result.permissions(), PermissionApiMapper::toVO));
   }
 
   /** 将RequestInheritedRole用例结果转换为 HTTP 响应。 */

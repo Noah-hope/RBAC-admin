@@ -8,10 +8,12 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 /** 通过共享身份设施验证密码、签发令牌以及写入服务端会话。 */
 @Component
+@Profile("fullpower")
 @RequiredArgsConstructor
 public class FullPowerLoginIdentityAdapter implements LoginIdentityGateway {
   private final PasswordHasher passwords;

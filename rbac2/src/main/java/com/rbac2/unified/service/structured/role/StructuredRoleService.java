@@ -1,6 +1,12 @@
 package com.rbac2.unified.service.structured.role;
 
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.CONFLICT;
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.FORBIDDEN;
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.INVALID_REQUEST;
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
+
 import cn.edu.xmu.clonefactory.util.CloneFactory;
+import com.rbac2.unified.infrastructure.persistence.JpaAuthorizationGraph.Graph;
 import com.rbac2.unified.infrastructure.persistence.entity.OperationLogTarget;
 import com.rbac2.unified.infrastructure.persistence.entity.Permission;
 import com.rbac2.unified.infrastructure.persistence.entity.Role;
@@ -10,21 +16,21 @@ import com.rbac2.unified.infrastructure.persistence.mapper.RoleInheritanceMapper
 import com.rbac2.unified.infrastructure.persistence.mapper.RoleMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.RolePermissionMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.UserRoleMapper;
-import com.rbac2.unified.infrastructure.security.AuthorizationIntegrity;
+import com.rbac2.unified.service.port.auth.gateway.RolePermissionIntegrity;
 import com.rbac2.unified.service.port.role.RoleUseCase;
 import com.rbac2.unified.service.port.role.command.ConfigureRoleCommand;
 import com.rbac2.unified.service.port.role.query.ListRolesQuery;
 import com.rbac2.unified.service.port.role.result.RoleDetailsResult;
-import com.rbac2.unified.service.port.role.result.RoleRefResult;
 import com.rbac2.unified.service.port.role.result.RoleSummaryResult;
 import com.rbac2.unified.service.port.shared.result.PageResult;
+import com.rbac2.unified.service.port.shared.result.RoleRefResult;
 import com.rbac2.unified.service.shared.ManagementFailure;
 import com.rbac2.unified.service.shared.SessionUser;
 import com.rbac2.unified.service.structured.audit.StructuredOperationLogService;
 import com.rbac2.unified.service.structured.constraint.StructuredConstraintService;
+import com.rbac2.unified.service.structured.permission.RequestStatusService;
+import com.rbac2.unified.service.structured.permission.RolePermissionService;
 import com.rbac2.unified.service.structured.permission.StructuredAuthorizationQueryService;
-import com.rbac2.unified.service.structured.request.RequestStatusService;
-import com.rbac2.unified.infrastructure.persistence.JpaAuthorizationGraph.Graph;
 import com.rbac2.unified.service.structured.shared.DuplicateKeys;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,13 +43,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.CONFLICT;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.FORBIDDEN;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.INVALID_REQUEST;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
-import static com.rbac2.unified.service.structured.department.StructuredDepartmentService.isTotalAdmin;
-import static com.rbac2.unified.service.structured.department.StructuredDepartmentService.requireAdministrator;
-import static com.rbac2.unified.service.structured.department.StructuredDepartmentService.requireTotalAdmin;
 
 /**
  * 角色管理：总管理员维护业务角色的直接权限和继承关系；预置管理角色只读。
@@ -63,7 +62,7 @@ public class StructuredRoleService implements RoleUseCase {
   private final RoleMapper roles;
 
   private final StructuredConstraintService constraints;
-  private final AuthorizationIntegrity integrity;
+  private final RolePermissionIntegrity<Role> integrity;
   private final StructuredAuthorizationQueryService authorization;
   private final com.rbac2.unified.infrastructure.persistence.mapper.ConstraintMemberMapper constraintMembers;
 
@@ -97,8 +96,8 @@ public class StructuredRoleService implements RoleUseCase {
     int pageSize = query.pageSize();
     String keyword = query.keyword();
     String roleType = query.roleType();
-    requireAdministrator(actor);
-    if (!isTotalAdmin(actor)) {
+    actor.requireAdministrator();
+    if (!actor.totalAdmin()) {
       if (roleType != null && !Role.BUSINESS.equals(roleType)) {
         throw new ManagementFailure(FORBIDDEN, "部门管理员只能查询业务角色。");
       }
@@ -124,10 +123,10 @@ public class StructuredRoleService implements RoleUseCase {
   @Transactional(readOnly = true)
   @Override
   public RoleDetailsResult get(SessionUser actor, long roleId) {
-    requireAdministrator(actor);
+    actor.requireAdministrator();
     Role role =
         roles.findById(roleId).orElseThrow(() -> new ManagementFailure(NOT_FOUND, "角色不存在。"));
-    if (!isTotalAdmin(actor) && !Role.BUSINESS.equals(role.getRoleType())) {
+    if (!actor.totalAdmin() && !Role.BUSINESS.equals(role.getRoleType())) {
       throw new ManagementFailure(FORBIDDEN, "部门管理员只能查询业务角色。");
     }
     return details(role);
@@ -144,7 +143,7 @@ public class StructuredRoleService implements RoleUseCase {
   @Transactional
   @Override
   public RoleDetailsResult create(SessionUser actor, ConfigureRoleCommand input) {
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     constraints.lockForChange();
     List<RoleRefResult> selectedParents = validateNew(input);
     Role role = CloneFactory.copy(new Role(), input);
@@ -180,7 +179,7 @@ public class StructuredRoleService implements RoleUseCase {
   @Transactional
   @Override
   public RoleDetailsResult update(SessionUser actor, long roleId, ConfigureRoleCommand input) {
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     constraints.lockForChange();
     Role role = requireEditableRole(roleId);
     Graph graph = effective.load();
@@ -269,7 +268,7 @@ public class StructuredRoleService implements RoleUseCase {
   @Transactional
   @Override
   public void delete(SessionUser actor, long roleId) {
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     constraints.lockForChange();
     Role role = requireEditableRole(roleId);
     long count = assignments.countByRoleId(roleId);

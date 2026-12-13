@@ -1,9 +1,9 @@
 package com.rbac2.unified.infrastructure.persistence;
 
-import com.rbac2.unified.infrastructure.persistence.entity.ConstraintMember;
 import com.rbac2.unified.infrastructure.persistence.entity.ConstraintMember.Kind;
+import com.rbac2.unified.infrastructure.persistence.entity.ConstraintMember;
 import com.rbac2.unified.infrastructure.persistence.mapper.ConstraintMemberMapper;
-import com.rbac2.unified.service.port.constraint.ConstraintType.Relation;
+import com.rbac2.unified.service.port.constraint.type.ConstraintType.Relation;
 import com.rbac2.unified.service.shared.Cooccurrence;
 import java.util.ArrayList;
 import java.util.Collection;

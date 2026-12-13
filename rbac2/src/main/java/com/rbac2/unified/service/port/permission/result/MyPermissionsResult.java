@@ -1,6 +1,6 @@
 package com.rbac2.unified.service.port.permission.result;
 
-import com.rbac2.unified.service.port.role.result.RoleRefResult;
+import com.rbac2.unified.service.port.shared.result.RoleRefResult;
 import java.util.List;
 
 /**

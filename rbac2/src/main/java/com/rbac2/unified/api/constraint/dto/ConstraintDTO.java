@@ -1,13 +1,14 @@
 package com.rbac2.unified.api.constraint.dto;
 
+import static com.rbac2.unified.api.shared.dto.Formats.MAX_ID;
+
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.rbac2.unified.service.port.constraint.ConstraintType.Relation;
-import com.rbac2.unified.service.port.constraint.ConstraintType.Type;
+import com.rbac2.unified.service.port.constraint.type.ConstraintType.Relation;
+import com.rbac2.unified.service.port.constraint.type.ConstraintType.Type;
 import jakarta.validation.constraints.*;
 import java.util.HashSet;
 import java.util.List;
 import org.hibernate.validator.constraints.CodePointLength;
-import static com.rbac2.unified.api.shared.dto.Formats.MAX_ID;
 
 /** 新建或完整替换规则的输入。 */
 public record ConstraintDTO(
@@ -43,7 +44,7 @@ public record ConstraintDTO(
         || memberIds == null || new HashSet<>(memberIds).size() != memberIds.size()) {
       return false;
     }
-    return type.countsHolders()
+    return type == Type.CARDINALITY
         ? memberIds.size() == 1 && limit != null
         : memberIds.size() >= 2 && limit == null;
   }

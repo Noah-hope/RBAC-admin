@@ -1,15 +1,18 @@
 package com.rbac2.unified.api.constraint;
 
+import static com.rbac2.unified.api.auth.SessionInterceptor.ACTOR;
+import static com.rbac2.unified.api.shared.dto.Formats.MAX_ID;
+
 import com.rbac2.unified.api.constraint.dto.ConstraintDTO;
 import com.rbac2.unified.api.constraint.vo.ConstraintVO;
 import com.rbac2.unified.api.lifecycle.dto.StatusUpdateDTO;
 import com.rbac2.unified.api.shared.SharedApiMapper;
 import com.rbac2.unified.api.shared.vo.PageVO;
-import com.rbac2.unified.service.port.constraint.ConstraintType.Relation;
-import com.rbac2.unified.service.port.constraint.ConstraintType.Type;
 import com.rbac2.unified.service.port.constraint.ConstraintUseCase;
 import com.rbac2.unified.service.port.constraint.query.GetConstraintQuery;
 import com.rbac2.unified.service.port.constraint.query.ListConstraintsQuery;
+import com.rbac2.unified.service.port.constraint.type.ConstraintType.Relation;
+import com.rbac2.unified.service.port.constraint.type.ConstraintType.Type;
 import com.rbac2.unified.service.shared.SessionUser;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -19,8 +22,6 @@ import java.net.URI;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import static com.rbac2.unified.api.auth.SessionInterceptor.ACTOR;
-import static com.rbac2.unified.api.shared.dto.Formats.MAX_ID;
 
 /** 结构化实现的授权约束管理接口。 */
 @RestController

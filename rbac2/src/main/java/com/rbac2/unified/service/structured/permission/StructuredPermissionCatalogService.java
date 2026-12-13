@@ -8,7 +8,6 @@ import com.rbac2.unified.service.port.permission.PermissionCatalogUseCase;
 import com.rbac2.unified.service.port.permission.result.CatalogApplicationResult;
 import com.rbac2.unified.service.port.permission.result.PermissionCatalogResult;
 import com.rbac2.unified.service.shared.SessionUser;
-import com.rbac2.unified.service.structured.department.StructuredDepartmentService;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
@@ -37,7 +36,7 @@ public class StructuredPermissionCatalogService implements PermissionCatalogUseC
   @Transactional(readOnly = true)
   @Override
   public PermissionCatalogResult catalog(SessionUser actor) {
-    StructuredDepartmentService.requireAdministrator(actor);
+    actor.requireAdministrator();
     List<Permission> all = permissions.findAll();
     return new PermissionCatalogResult(
         apps.findAll(Sort.by("id")).stream()

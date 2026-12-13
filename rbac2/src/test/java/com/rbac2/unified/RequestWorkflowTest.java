@@ -1,20 +1,8 @@
 package com.rbac2.unified;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.rbac2.unified.infrastructure.audit.OperationLogReaderAdapter;
-
-import com.rbac2.unified.service.port.audit.query.ListOperationLogsQuery;
-
-import com.rbac2.unified.service.port.request.query.ListPermissionRequestsQuery;
-
-import com.rbac2.unified.service.port.audit.result.OperationLogResult;
-import com.rbac2.unified.service.port.request.command.SubmitPermissionRequestCommand;
-import com.rbac2.unified.service.port.request.command.ReviewPermissionRequestCommand;
-import com.rbac2.unified.service.port.request.command.ReviewRoleCreationCommand;
-import com.rbac2.unified.service.port.request.result.PermissionRequestResult;
-import com.rbac2.unified.service.port.request.result.RoleCreationRequestResult;
-import com.rbac2.unified.service.port.role.command.ConfigureRoleCommand;
-import com.rbac2.unified.service.port.role.result.RoleDetailsResult;
-import com.rbac2.unified.service.port.shared.result.PageResult;
 import com.rbac2.unified.infrastructure.persistence.entity.BusinessApplication;
 import com.rbac2.unified.infrastructure.persistence.entity.Department;
 import com.rbac2.unified.infrastructure.persistence.entity.Permission;
@@ -27,14 +15,25 @@ import com.rbac2.unified.infrastructure.persistence.mapper.PermissionMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.RoleMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.UserMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.UserRoleMapper;
+import com.rbac2.unified.service.port.audit.query.ListOperationLogsQuery;
+import com.rbac2.unified.service.port.audit.result.OperationLogResult;
+import com.rbac2.unified.service.port.request.command.ReviewPermissionRequestCommand;
+import com.rbac2.unified.service.port.request.command.ReviewRoleCreationCommand;
+import com.rbac2.unified.service.port.request.command.SubmitPermissionRequestCommand;
+import com.rbac2.unified.service.port.request.query.ListPermissionRequestsQuery;
+import com.rbac2.unified.service.port.request.result.PermissionRequestResult;
+import com.rbac2.unified.service.port.request.result.RoleCreationRequestResult;
+import com.rbac2.unified.service.port.role.command.ConfigureRoleCommand;
+import com.rbac2.unified.service.port.role.result.RoleDetailsResult;
+import com.rbac2.unified.service.port.shared.result.PageResult;
 import com.rbac2.unified.service.shared.SessionUser;
 import com.rbac2.unified.service.structured.audit.StructuredOperationLogQueryService;
 import com.rbac2.unified.service.structured.audit.StructuredOperationLogService;
 import com.rbac2.unified.service.structured.department.StructuredDepartmentService;
-import com.rbac2.unified.service.structured.request.RequestStatusService;
+import com.rbac2.unified.service.structured.permission.RequestStatusService;
+import com.rbac2.unified.service.structured.permission.RolePermissionService;
 import com.rbac2.unified.service.structured.request.StructuredPermissionRequestService;
 import com.rbac2.unified.service.structured.request.StructuredRoleCreationRequestService;
-import com.rbac2.unified.service.structured.role.RolePermissionService;
 import com.rbac2.unified.service.structured.role.StructuredRoleService;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -43,7 +42,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.jdbc.Sql;
-import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * 申请与审核流程的持久化测试：权限申请的批准和撤回、角色创建申请的审批，
@@ -67,6 +65,7 @@ import static org.assertj.core.api.Assertions.assertThat;
   StructuredRoleCreationRequestService.class,
   StructuredDepartmentService.class,
   StructuredOperationLogService.class,
+  com.rbac2.unified.infrastructure.audit.JpaOperationLogWriter.class,
   OperationLogReaderAdapter.class,
   StructuredOperationLogQueryService.class
 })

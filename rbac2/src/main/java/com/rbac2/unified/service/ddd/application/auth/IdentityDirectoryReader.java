@@ -1,6 +1,6 @@
 package com.rbac2.unified.service.ddd.application.auth;
 
-import com.rbac2.unified.service.ddd.application.shared.PageResult;
+import com.rbac2.unified.service.port.shared.result.PageResult;
 import java.util.Optional;
 
 /** 统一身份目录的只读端口，直接查询选择器所需的数据。 */

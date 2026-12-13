@@ -1,19 +1,22 @@
 package com.rbac2.unified.service.ddd.constraint;
 
-import com.rbac2.unified.service.ddd.application.constraint.ConstraintApplicationService;
+import static com.rbac2.unified.service.ddd.shared.DddBoundary.call;
+import static com.rbac2.unified.service.ddd.shared.DddBoundary.operator;
+import static com.rbac2.unified.service.ddd.shared.DddBoundary.run;
+
 import com.rbac2.unified.service.ddd.application.constraint.ConstraintApplicationService.Details;
 import com.rbac2.unified.service.ddd.application.constraint.ConstraintApplicationService.Member;
-import com.rbac2.unified.service.ddd.application.constraint.RuleConflict.VisibleViolation;
+import com.rbac2.unified.service.ddd.application.constraint.ConstraintApplicationService;
 import com.rbac2.unified.service.ddd.domain.constraint.AuthorizationRule;
 import com.rbac2.unified.service.ddd.domain.shared.DomainPage;
 import com.rbac2.unified.service.ddd.domain.shared.ResourceStatus;
-import com.rbac2.unified.service.port.constraint.ConstraintType.Relation;
-import com.rbac2.unified.service.port.constraint.ConstraintType.Type;
 import com.rbac2.unified.service.port.constraint.ConstraintUseCase;
 import com.rbac2.unified.service.port.constraint.command.SaveConstraintCommand;
 import com.rbac2.unified.service.port.constraint.query.GetConstraintQuery;
 import com.rbac2.unified.service.port.constraint.query.ListConstraintsQuery;
 import com.rbac2.unified.service.port.constraint.result.ConstraintResult;
+import com.rbac2.unified.service.port.constraint.type.ConstraintType.Relation;
+import com.rbac2.unified.service.port.constraint.type.ConstraintType.Type;
 import com.rbac2.unified.service.port.shared.result.PageResult;
 import com.rbac2.unified.service.shared.SessionUser;
 import java.util.List;
@@ -21,9 +24,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
-import static com.rbac2.unified.service.ddd.shared.DddBoundary.call;
-import static com.rbac2.unified.service.ddd.shared.DddBoundary.operator;
-import static com.rbac2.unified.service.ddd.shared.DddBoundary.run;
 
 /** 共享的 RBAC2 接口与 DDD 约束用例之间的边界。 */
 @Service
@@ -74,16 +74,6 @@ public class DddConstraintService implements ConstraintUseCase {
   @Override
   public void delete(SessionUser actor, long id) {
     run(() -> constraints.delete(operator(actor), id));
-  }
-
-  public static ConstraintResult.Violation violation(VisibleViolation visible) {
-    AuthorizationRule rule = visible.violation().rule();
-    Long dependent = rule.dependency() == null ? null : rule.dependency().dependentMemberId();
-    return new ConstraintResult.Violation(rule.id(), rule.name(), Type.valueOf(rule.type().name()),
-        Relation.valueOf(rule.relation().name()), dependent == null ? rule.memberIds() : null,
-        visible.violation().present(), dependent, visible.violation().missing(), visible.violation().subjects().stream()
-            .map(subject -> new ConstraintResult.Subject(subject.id(), subject.name())).toList(),
-        visible.omittedSubjects(), rule.limit(), visible.violation().actual());
   }
 
   private ConstraintResult view(Details details, int page, int pageSize) {

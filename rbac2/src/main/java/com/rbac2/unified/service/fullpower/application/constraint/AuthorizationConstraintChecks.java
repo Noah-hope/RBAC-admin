@@ -1,22 +1,24 @@
 package com.rbac2.unified.service.fullpower.application.constraint;
 
 import com.rbac2.unified.service.fullpower.domain.constraint.AuthorizationChanges;
-import com.rbac2.unified.service.fullpower.domain.constraint.AuthorizationRule;
 import com.rbac2.unified.service.fullpower.domain.constraint.AuthorizationRule.Relation;
 import com.rbac2.unified.service.fullpower.domain.constraint.AuthorizationRule.State;
+import com.rbac2.unified.service.fullpower.domain.constraint.AuthorizationRule;
 import com.rbac2.unified.service.fullpower.domain.constraint.AuthorizationRuleRepository;
 import com.rbac2.unified.service.fullpower.domain.constraint.ConstraintAuthorizationGateway;
-import com.rbac2.unified.service.port.constraint.ConstraintType;
+import com.rbac2.unified.service.port.constraint.ConstraintFailure;
 import com.rbac2.unified.service.port.constraint.result.ConstraintResult.Subject;
 import com.rbac2.unified.service.port.constraint.result.ConstraintResult.Violation;
-import com.rbac2.unified.service.shared.ConstraintFailure;
+import com.rbac2.unified.service.port.constraint.type.ConstraintType;
 import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 
 /** 在授权写入事务内协调启用规则校验及冲突响应。 */
 @Service
+@Profile("fullpower")
 @RequiredArgsConstructor
 public class AuthorizationConstraintChecks implements AuthorizationChanges {
   private final AuthorizationRuleRepository rules;
@@ -38,8 +40,13 @@ public class AuthorizationConstraintChecks implements AuthorizationChanges {
   }
 
   private void validate(Relation affectedRelation, Set<Long> visibleDepartments) {
-    List<Violation> violations = rules.enabled(affectedRelation).stream()
-        .flatMap(rule -> new AuthorizationRule(rule, rules, authorization).violations(affectedRelation != null)
+    List<State> enabled = rules.enabled(affectedRelation);
+    if (enabled.isEmpty()) {
+      return;
+    }
+    var snapshot = authorization.snapshot();
+    List<Violation> violations = enabled.stream()
+        .flatMap(rule -> new AuthorizationRule(rule, rules, authorization).violations(snapshot, affectedRelation != null)
             .stream().map(violation -> toResult(rule, violation, visibleDepartments))).toList();
     if (!violations.isEmpty()) {
       throw new ConstraintFailure(violations);

@@ -1,5 +1,11 @@
 package com.rbac2.unified.service.structured.lifecycle;
 
+import static com.rbac2.unified.infrastructure.persistence.entity.BusinessApplication.PERMISSION_CENTER;
+import static com.rbac2.unified.infrastructure.persistence.entity.UserAccount.DISABLED;
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.FORBIDDEN;
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.REFERENCE_CONFLICT;
+
 import com.rbac2.unified.infrastructure.persistence.entity.BusinessApplication;
 import com.rbac2.unified.infrastructure.persistence.entity.OperationLogTarget;
 import com.rbac2.unified.infrastructure.persistence.entity.Permission;
@@ -13,7 +19,7 @@ import com.rbac2.unified.infrastructure.persistence.mapper.ResourceReferenceMapp
 import com.rbac2.unified.infrastructure.persistence.mapper.RoleMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.SessionMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.UserMapper;
-import com.rbac2.unified.infrastructure.security.DataProtection;
+import com.rbac2.unified.service.port.auth.gateway.ProfileProtection;
 import com.rbac2.unified.service.port.lifecycle.ResourceLifecycleUseCase;
 import com.rbac2.unified.service.port.role.result.RoleDetailsResult;
 import com.rbac2.unified.service.shared.ManagementFailure;
@@ -29,12 +35,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import static com.rbac2.unified.infrastructure.persistence.entity.BusinessApplication.PERMISSION_CENTER;
-import static com.rbac2.unified.infrastructure.persistence.entity.UserAccount.DISABLED;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.FORBIDDEN;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.REFERENCE_CONFLICT;
-import static com.rbac2.unified.service.structured.department.StructuredDepartmentService.requireTotalAdmin;
 
 /** 删除资源时检查引用，状态变化按保存后的授权结果校验。 */
 @Service
@@ -53,7 +53,7 @@ public class StructuredResourceLifecycleService implements ResourceLifecycleUseC
   private final StructuredDepartmentService departments;
   private final StructuredRoleService roleService;
   private final StructuredOperationLogService logs;
-  private final DataProtection protection;
+  private final ProfileProtection<UserAccount> protection;
 
   /** 使用删除标记保留已处理申请和日志中的用户身份。 */
   @Override
@@ -78,7 +78,7 @@ public class StructuredResourceLifecycleService implements ResourceLifecycleUseC
   @Override
   @Transactional
   public void deleteApplication(SessionUser actor, long id) {
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     constraints.lockForChange();
     BusinessApplication application = applications.findById(id)
         .orElseThrow(() -> new ManagementFailure(NOT_FOUND, "应用不存在。"));
@@ -104,7 +104,7 @@ public class StructuredResourceLifecycleService implements ResourceLifecycleUseC
   @Override
   @Transactional
   public void deletePermission(SessionUser actor, long appId, long id) {
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     constraints.lockForChange();
     Permission permission = permissions.findByIdAndApplicationId(id, appId)
         .orElseThrow(() -> new ManagementFailure(NOT_FOUND, "权限不存在。"));
@@ -126,7 +126,7 @@ public class StructuredResourceLifecycleService implements ResourceLifecycleUseC
   @Override
   @Transactional
   public RoleDetailsResult changeRoleStatus(SessionUser actor, long id, String status) {
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     constraints.lockForChange();
     Role role = roles.findById(id).orElseThrow(() -> new ManagementFailure(NOT_FOUND, "角色不存在。"));
     if (!Role.BUSINESS.equals(role.getRoleType())) {

@@ -1,7 +1,7 @@
 package com.rbac2.unified.api.user.vo;
 
 import com.rbac2.unified.api.department.vo.DepartmentRefVO;
-import com.rbac2.unified.api.role.vo.RoleRefVO;
+import com.rbac2.unified.api.shared.vo.RoleRefVO;
 import java.util.List;
 
 /**

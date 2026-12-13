@@ -1,22 +1,17 @@
 package com.rbac2.unified.service.structured.audit;
 
-import com.rbac2.unified.infrastructure.audit.AuditCommitted;
-import com.rbac2.unified.infrastructure.persistence.entity.OperationLog;
 import com.rbac2.unified.infrastructure.persistence.entity.OperationLogTarget;
 import com.rbac2.unified.infrastructure.persistence.entity.UserAccount;
-import com.rbac2.unified.infrastructure.persistence.mapper.OperationLogMapper;
-import com.rbac2.unified.infrastructure.persistence.mapper.OperationLogTargetMapper;
 import com.rbac2.unified.service.port.audit.OperationLogUseCase;
+import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter.Target;
+import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter.UserTarget;
+import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter;
+import com.rbac2.unified.service.port.auth.gateway.ProfileProtection;
 import com.rbac2.unified.service.shared.SessionUser;
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
-import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 写入操作记录。
@@ -29,12 +24,9 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class StructuredOperationLogService implements OperationLogUseCase {
 
-  private final com.rbac2.unified.infrastructure.security.DataProtection protection;
+  private final ProfileProtection<UserAccount> protection;
 
-  private final OperationLogMapper logs;
-  private final org.springframework.context.ApplicationEventPublisher events;
-
-  private final OperationLogTargetMapper targets;
+  private final OperationLogWriter writer;
 
   /**
    * 记录只有总管理员可见的全局变更，例如应用、权限、角色和 API 的修改。
@@ -46,7 +38,6 @@ public class StructuredOperationLogService implements OperationLogUseCase {
    * @param targetId 对象 ID
    * @param targetName 对象名称
    */
-  @Transactional(propagation = Propagation.MANDATORY)
   public void recordGlobalChange(
       SessionUser actor,
       String action,
@@ -54,8 +45,7 @@ public class StructuredOperationLogService implements OperationLogUseCase {
       String targetType,
       long targetId,
       String targetName) {
-    OperationLog log = saveLog(actor, action, detail, OperationLog.GLOBAL);
-    targets.save(target(log.getId(), 1, targetType, targetId, targetName, null));
+    writer.recordGlobal(actor, action, detail, new Target(targetType, targetId, targetName));
   }
 
   /**
@@ -67,18 +57,10 @@ public class StructuredOperationLogService implements OperationLogUseCase {
    * @param user 被操作的用户
    * @param departmentIdAtEvent 事件发生时用户所属部门；调部门时由调用方决定记旧部门还是新部门
    */
-  @Transactional(propagation = Propagation.MANDATORY)
   public void recordUserChange(
       SessionUser actor, String action, String detail, UserAccount user, long departmentIdAtEvent) {
-    OperationLog log = saveLog(actor, action, detail, OperationLog.USER_SCOPE);
-    targets.save(
-        target(
-            log.getId(),
-            1,
-            OperationLogTarget.USER,
-            user.getId(),
-            protection.name(user),
-            departmentIdAtEvent));
+    writer.recordUserScope(actor, action, detail,
+        List.of(new UserTarget(user.getId(), protection.name(user), departmentIdAtEvent)));
   }
 
   /**
@@ -89,22 +71,10 @@ public class StructuredOperationLogService implements OperationLogUseCase {
    * @param detail 变更详情
    * @param users 被操作的用户，快照取各自当前所属部门
    */
-  @Transactional(propagation = Propagation.MANDATORY)
   public void recordUserChanges(
       SessionUser actor, String action, String detail, List<UserAccount> users) {
-    OperationLog log = saveLog(actor, action, detail, OperationLog.USER_SCOPE);
-    List<OperationLogTarget> snapshots = new ArrayList<>();
-    for (UserAccount user : users) {
-      snapshots.add(
-          target(
-              log.getId(),
-              snapshots.size() + 1,
-              OperationLogTarget.USER,
-              user.getId(),
-              protection.name(user),
-              user.getDepartmentId()));
-    }
-    targets.saveAll(snapshots);
+    writer.recordUserScope(actor, action, detail, users.stream()
+        .map(user -> new UserTarget(user.getId(), protection.name(user), user.getDepartmentId())).toList());
   }
 
   /**
@@ -115,44 +85,8 @@ public class StructuredOperationLogService implements OperationLogUseCase {
    * @param path 请求路径，同时作为对象名称
    * @param reason 失败原因
    */
-  @Transactional(propagation = Propagation.REQUIRES_NEW)
   @Override
   public void recordFailure(SessionUser actor, String method, String path, String reason) {
-    OperationLog log = saveLog(actor, "操作失败", method + " " + path + "，" + reason, OperationLog.GLOBAL);
-    log.setResult(OperationLog.FAILURE);
-    targets.save(target(log.getId(), 1, OperationLogTarget.API, null, path, null));
-  }
-
-  /** 保存记录主体，结果默认为成功，发生时间取 UTC。 */
-  private OperationLog saveLog(SessionUser actor, String action, String detail, String scope) {
-    OperationLog log = new OperationLog();
-    log.setOccurredAt(LocalDateTime.now(ZoneOffset.UTC));
-    log.setActorUserId(actor.id());
-    log.setActorName(protection.auditName(actor.name()));
-    log.setAction(action);
-    log.setScope(scope);
-    log.setDetail(detail);
-    log.setResult(OperationLog.SUCCESS);
-    OperationLog saved = logs.save(log);
-    events.publishEvent(new AuditCommitted(saved.getId()));
-    return saved;
-  }
-
-  /** 组装一条对象快照。 */
-  private OperationLogTarget target(
-      long logId,
-      int number,
-      String targetType,
-      Long targetId,
-      String targetName,
-      Long departmentIdAtEvent) {
-    OperationLogTarget target = new OperationLogTarget();
-    target.setOperationLogId(logId);
-    target.setTargetNo(number);
-    target.setTargetType(targetType);
-    target.setTargetId(targetId);
-    target.setTargetName(OperationLogTarget.USER.equals(targetType) ? protection.auditName(targetName) : targetName);
-    target.setDepartmentIdAtEvent(departmentIdAtEvent);
-    return target;
+    writer.recordFailure(actor, method, path, reason);
   }
 }

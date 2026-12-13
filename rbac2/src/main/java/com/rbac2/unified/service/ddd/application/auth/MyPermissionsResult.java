@@ -1,6 +1,6 @@
 package com.rbac2.unified.service.ddd.application.auth;
 
-import com.rbac2.unified.service.ddd.application.role.RoleRefResult;
+import com.rbac2.unified.service.port.shared.result.RoleRefResult;
 import java.util.List;
 
 /**

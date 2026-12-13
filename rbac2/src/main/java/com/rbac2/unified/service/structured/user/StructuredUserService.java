@@ -1,21 +1,26 @@
 package com.rbac2.unified.service.structured.user;
 
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.FORBIDDEN;
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.INVALID_REQUEST;
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
+
 import cn.edu.xmu.clonefactory.util.CloneFactory;
 import com.rbac2.unified.infrastructure.persistence.entity.Department;
 import com.rbac2.unified.infrastructure.persistence.entity.OperationLogTarget;
 import com.rbac2.unified.infrastructure.persistence.entity.Role;
 import com.rbac2.unified.infrastructure.persistence.entity.UserAccount;
 import com.rbac2.unified.infrastructure.persistence.entity.UserRole;
-import com.rbac2.unified.infrastructure.persistence.mapper.RoleMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.RoleMapper.UserRoleRow;
+import com.rbac2.unified.infrastructure.persistence.mapper.RoleMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.SessionMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.UserMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.UserRoleMapper;
-import com.rbac2.unified.infrastructure.security.AuthorizationIntegrity;
-import com.rbac2.unified.infrastructure.security.DataProtection;
+import com.rbac2.unified.service.port.auth.gateway.PasswordHasher;
+import com.rbac2.unified.service.port.auth.gateway.ProfileProtection;
+import com.rbac2.unified.service.port.auth.gateway.UserRoleIntegrity;
 import com.rbac2.unified.service.port.department.result.DepartmentRefResult;
-import com.rbac2.unified.service.port.role.result.RoleRefResult;
 import com.rbac2.unified.service.port.shared.result.PageResult;
+import com.rbac2.unified.service.port.shared.result.RoleRefResult;
 import com.rbac2.unified.service.port.user.command.CreateUserCommand;
 import com.rbac2.unified.service.port.user.command.UpdateUserCommand;
 import com.rbac2.unified.service.port.user.query.ListUsersQuery;
@@ -34,12 +39,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
-import com.rbac2.unified.service.port.auth.gateway.PasswordHasher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.FORBIDDEN;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.INVALID_REQUEST;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
 
 /**
  * 用户管理：管理员在管理范围内新增、查询和修改用户；调动部门和任免部门管理员只限总管理员。
@@ -66,9 +67,9 @@ public class StructuredUserService implements com.rbac2.unified.service.port.use
   private final SessionMapper sessions;
 
   private final PasswordHasher passwords;
-  private final DataProtection protection;
+  private final ProfileProtection<UserAccount> protection;
   private final StructuredConstraintService constraints;
-  private final AuthorizationIntegrity integrity;
+  private final UserRoleIntegrity<UserAccount> integrity;
 
   private final StructuredOperationLogService operationLogs;
 
@@ -185,7 +186,7 @@ public class StructuredUserService implements com.rbac2.unified.service.port.use
   @Transactional
   @Override
   public UserResult update(SessionUser actor, long id, UpdateUserCommand request) {
-    StructuredDepartmentService.requireAdministrator(actor);
+    actor.requireAdministrator();
     constraints.lockForChange();
     UserAccount user =
         users.findOrganizationUsersForUpdate(List.of(id)).stream()
@@ -260,7 +261,7 @@ public class StructuredUserService implements com.rbac2.unified.service.port.use
 
   /** 查找属于某个部门的用户；不属于任何部门的账号（如总管理员）视为不存在。 */
   private UserAccount requireUser(SessionUser actor, long id) {
-    StructuredDepartmentService.requireAdministrator(actor);
+    actor.requireAdministrator();
     return users
         .findById(id)
         .filter(user -> user.getDepartmentId() != null && user.getDeletedAt() == null)
@@ -269,7 +270,7 @@ public class StructuredUserService implements com.rbac2.unified.service.port.use
 
   /** 调动部门或任免部门管理员时要求操作人是总管理员。 */
   private static void requireManagementAuthority(SessionUser actor, boolean changingManagement) {
-    if (changingManagement && !StructuredDepartmentService.isTotalAdmin(actor)) {
+    if (changingManagement && !actor.totalAdmin()) {
       throw new ManagementFailure(FORBIDDEN, "只有总管理员可以调动用户或任免部门管理员。");
     }
   }

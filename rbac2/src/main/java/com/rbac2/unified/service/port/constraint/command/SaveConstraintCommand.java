@@ -1,7 +1,7 @@
 package com.rbac2.unified.service.port.constraint.command;
 
-import com.rbac2.unified.service.port.constraint.ConstraintType.Relation;
-import com.rbac2.unified.service.port.constraint.ConstraintType.Type;
+import com.rbac2.unified.service.port.constraint.type.ConstraintType.Relation;
+import com.rbac2.unified.service.port.constraint.type.ConstraintType.Type;
 import com.rbac2.unified.service.shared.Cooccurrence;
 import java.util.List;
 

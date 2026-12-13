@@ -1,5 +1,6 @@
 package com.rbac2.unified.api.role.vo;
 
+import com.rbac2.unified.api.shared.vo.RoleRefVO;
 import java.util.List;
 
 /**

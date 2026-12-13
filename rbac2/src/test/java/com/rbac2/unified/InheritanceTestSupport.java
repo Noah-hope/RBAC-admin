@@ -1,6 +1,5 @@
 package com.rbac2.unified;
 
-import com.rbac2.unified.service.port.role.command.ConfigureRoleCommand;
 import com.rbac2.unified.infrastructure.persistence.entity.BusinessApplication;
 import com.rbac2.unified.infrastructure.persistence.entity.Permission;
 import com.rbac2.unified.infrastructure.persistence.entity.Role;
@@ -20,15 +19,16 @@ import com.rbac2.unified.infrastructure.persistence.mapper.RoleMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.RolePermissionMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.UserMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.UserRoleMapper;
+import com.rbac2.unified.service.port.role.command.ConfigureRoleCommand;
 import com.rbac2.unified.service.shared.SessionUser;
 import com.rbac2.unified.service.structured.api.StructuredApiService;
 import com.rbac2.unified.service.structured.audit.StructuredOperationLogService;
 import com.rbac2.unified.service.structured.auth.StructuredPermissionCheckService;
 import com.rbac2.unified.service.structured.department.StructuredDepartmentService;
-import com.rbac2.unified.service.structured.request.RequestStatusService;
+import com.rbac2.unified.service.structured.permission.RequestStatusService;
+import com.rbac2.unified.service.structured.permission.RolePermissionService;
 import com.rbac2.unified.service.structured.request.StructuredPermissionRequestService;
 import com.rbac2.unified.service.structured.request.StructuredRoleCreationRequestService;
-import com.rbac2.unified.service.structured.role.RolePermissionService;
 import com.rbac2.unified.service.structured.role.StructuredRoleService;
 import com.rbac2.unified.service.structured.user.StructuredUserAuthorizationService;
 import java.util.List;
@@ -60,6 +60,7 @@ import org.springframework.test.context.jdbc.Sql;
   RolePermissionService.class,
   RequestStatusService.class,
   StructuredOperationLogService.class,
+  com.rbac2.unified.infrastructure.audit.JpaOperationLogWriter.class,
   StructuredDepartmentService.class,
   StructuredUserAuthorizationService.class,
   StructuredPermissionRequestService.class,

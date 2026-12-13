@@ -1,14 +1,17 @@
 package com.rbac2.unified.service.ddd.application.auth;
 
-import com.rbac2.unified.service.ddd.application.auth.AuthorizationDetails.Access;
-import com.rbac2.unified.service.ddd.application.auth.AuthorizationDetails.ApiOption;
-import com.rbac2.unified.service.ddd.application.auth.AuthorizationDetails.App;
-import com.rbac2.unified.service.ddd.application.auth.AuthorizationDetails.AssignedRole;
-import com.rbac2.unified.service.ddd.application.auth.AuthorizationDetails.Endpoint;
-import com.rbac2.unified.service.ddd.application.auth.AuthorizationDetails.Grant;
-import com.rbac2.unified.service.ddd.application.auth.AuthorizationDetails.UserView;
-import com.rbac2.unified.service.ddd.application.role.RoleRefResult;
-import com.rbac2.unified.service.ddd.application.shared.PageResult;
+import com.rbac2.unified.service.ddd.domain.auth.ApplicationAdmission;
+import com.rbac2.unified.service.port.auth.query.ApplicationAccessQuery;
+import com.rbac2.unified.service.port.auth.result.ApplicationAccessResult;
+import com.rbac2.unified.service.port.auth.result.ApplicationAccessResult.ApiOption;
+import com.rbac2.unified.service.port.department.result.DepartmentRefResult;
+import com.rbac2.unified.service.port.permission.result.AuthorizationResult;
+import com.rbac2.unified.service.port.permission.result.AuthorizationResult.Application;
+import com.rbac2.unified.service.port.permission.result.AuthorizationResult.AssignedRole;
+import com.rbac2.unified.service.port.permission.result.AuthorizationResult.Endpoint;
+import com.rbac2.unified.service.port.permission.result.AuthorizationResult.Grant;
+import com.rbac2.unified.service.port.permission.result.AuthorizationResult.UserDetails;
+import com.rbac2.unified.service.ddd.application.permission.RoleReferences;
 import com.rbac2.unified.service.ddd.domain.api.Api;
 import com.rbac2.unified.service.ddd.domain.api.ApiRepository;
 import com.rbac2.unified.service.ddd.domain.app.BusinessApplication;
@@ -27,6 +30,7 @@ import com.rbac2.unified.service.ddd.domain.role.RoleRepository;
 import com.rbac2.unified.service.ddd.domain.shared.DomainException;
 import com.rbac2.unified.service.ddd.domain.user.User;
 import com.rbac2.unified.service.ddd.domain.user.UserRepository;
+import com.rbac2.unified.service.port.shared.result.PageResult;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -56,56 +60,59 @@ public class AuthorizationDetailsQuery {
 
   /** 只允许管理员查询管理范围内的用户。 */
   @Transactional(readOnly = true)
-  public UserView user(Operator actor, long userId) {
+  public UserDetails user(Operator actor, long userId) {
     actor.requireAdministrator();
     User user = requireUser(userId);
     if (user.getDepartmentId() == null) {
       throw new DomainException(DomainException.Reason.NOT_FOUND, "用户不存在。");
     }
     Department department = actor.requireManagedDepartment(departments.loadTree(), user.getDepartmentId());
-    return new UserView(userId, user.getUsername(), user.getName(), department.getId(), department.getName(),
-        user.getStatus().name(), details(user, true));
+    return new UserDetails(new AuthorizationResult.User(userId, user.getUsername(), user.getName(),
+        new DepartmentRefResult(department.getId(), department.getName()), user.getStatus().name()), details(user, true));
   }
 
   /** 本人授权页只展示当前生效的角色和权限。 */
   @Transactional(readOnly = true)
-  public AuthorizationDetails mine(long userId) {
+  public AuthorizationResult mine(long userId) {
     return details(requireUser(userId), false);
   }
 
   /** 角色详情包含直接与继承配置，包括因停用而暂未生效的条目。 */
   @Transactional(readOnly = true)
-  public List<App> role(long roleId) {
+  public List<Application> role(long roleId) {
     return build(Set.of(roleId), true, false, true).applications();
   }
 
   /** 预览目标应用登录权及某个已登记接口的访问资格。 */
   @Transactional(readOnly = true)
-  public Access access(long userId, String code, String operationId, int page, int pageSize) {
+  public ApplicationAccessResult access(long userId, ApplicationAccessQuery query) {
+    String code = query.applicationCode();
+    String operationId = query.operationId();
     User user = requireUser(userId);
     BusinessApplication app = applications.findByCode(code).orElseThrow(() ->
         new DomainException(DomainException.Reason.NOT_FOUND, "应用不存在。"));
     PermissionCatalog catalog = permissions.loadCatalog();
     Set<Long> granted = catalog.activeIds(user.effectivePermissionIds(roles.loadHierarchy()));
-    boolean canLogin = app.isActive()
-        && catalog.codesIn(app.getId(), granted).contains(PermissionDefinition.LOGIN_CODE);
+    boolean canLogin = ApplicationAdmission.allows(app, catalog, granted);
     if (operationId != null) {
       boolean allowed = managementApis.findByOperationId(code, operationId)
           .map(api -> api.allows(granted)).orElseThrow(() ->
               new DomainException(DomainException.Reason.NOT_FOUND, "API未登记。"));
-      return new Access(code, canLogin, null, operationId, canLogin && allowed);
+      return new ApplicationAccessResult(code, canLogin, null, operationId, canLogin && allowed);
     }
+    int page = query.page();
+    int pageSize = query.pageSize();
     List<Api> entries = apis.findByApplication(app.getId());
-    return new Access(code, canLogin, new PageResult<>(entries.stream().skip((long) (page - 1) * pageSize)
+    return new ApplicationAccessResult(code, canLogin, new PageResult<>(entries.stream().skip((long) (page - 1) * pageSize)
         .limit(pageSize).map(api -> new ApiOption(api.getOperationId(), api.getHttpMethod())).toList(),
         page, pageSize, entries.size()), null, null);
   }
 
-  private AuthorizationDetails details(User user, boolean includeInactive) {
+  private AuthorizationResult details(User user, boolean includeInactive) {
     return build(user.getRoleIds(), user.isActive(), user.isActive(), includeInactive);
   }
 
-  private AuthorizationDetails build(Set<Long> direct, boolean active, boolean addDefaults, boolean includeInactive) {
+  private AuthorizationResult build(Set<Long> direct, boolean active, boolean addDefaults, boolean includeInactive) {
     List<Role> allRoles = roles.findAll();
     RoleHierarchy hierarchy = RoleHierarchy.of(allRoles);
     Map<Long, Role> byId = allRoles.stream().collect(Collectors.toMap(Role::getId, Function.identity()));
@@ -121,13 +128,13 @@ public class AuthorizationDetailsQuery {
     PermissionCatalog catalog = permissions.loadCatalog();
     Map<Long, Set<Long>> saved = sources(configured, byId);
     Map<Long, Set<Long>> live = sources(enabled, byId);
-    List<App> apps = applications.findAll().stream().map(app ->
+    List<Application> apps = applications.findAll().stream().map(app ->
         grants(app, catalog, hierarchy, direct, saved, live, addDefaults, includeInactive))
         .filter(app -> !app.permissions().isEmpty()).toList();
-    return new AuthorizationDetails(roleRows, apps);
+    return new AuthorizationResult(roleRows, apps);
   }
 
-  private App grants(BusinessApplication app, PermissionCatalog catalog, RoleHierarchy hierarchy,
+  private Application grants(BusinessApplication app, PermissionCatalog catalog, RoleHierarchy hierarchy,
       Set<Long> direct, Map<Long, Set<Long>> saved, Map<Long, Set<Long>> live, boolean defaults, boolean inactive) {
     List<Permission> entries = catalog.permissionsIn(app.getId());
     Set<Long> available = catalog.activeIds(entries.stream().map(Permission::id).toList());
@@ -137,20 +144,20 @@ public class AuthorizationDetailsQuery {
       boolean effective = available.contains(id) && (accountDefault || live.containsKey(id));
       Set<Long> visible = effective ? live.getOrDefault(id, Set.of()) : saved.getOrDefault(id, Set.of());
       return new Grant(id, permission.name(), permission.code(), permission.type().name(), permission.parentId(),
-          effective, RoleRefResult.listOf(hierarchy, visible.stream().filter(direct::contains).toList()),
-          RoleRefResult.listOf(hierarchy, visible.stream().filter(source -> !direct.contains(source)).toList()),
+          effective, RoleReferences.listOf(hierarchy, visible.stream().filter(direct::contains).toList()),
+          RoleReferences.listOf(hierarchy, visible.stream().filter(source -> !direct.contains(source)).toList()),
           accountDefault, List.of());
     }).filter(grant -> grant.effective() || (inactive && saved.containsKey(grant.id()))).toList();
     if (grants.isEmpty()) {
-      return new App(app.getId(), app.getCode(), app.getName(), grants);
+      return new Application(app.getId(), app.getCode(), app.getName(), grants);
     }
     Map<Long, PermissionDefinition> definitions = permissions.findByApplication(app.getId()).stream()
         .collect(Collectors.toMap(PermissionDefinition::getId, Function.identity()));
     Map<Long, Api> endpoints = apis.findByApplication(app.getId()).stream().collect(Collectors.toMap(Api::getId, Function.identity()));
-    return new App(app.getId(), app.getCode(), app.getName(), grants.stream().map(grant ->
+    return new Application(app.getId(), app.getCode(), app.getName(), grants.stream().map(grant ->
         new Grant(grant.id(), grant.name(), grant.code(), grant.type(), grant.parentId(), grant.effective(),
-            grant.direct(), grant.inherited(), grant.accountDefault(), grant.type().equals(PermissionType.LOGIN.name())
-                ? List.of(new Endpoint("UNIFIED_LOGIN", "login", "POST", "/auth/login", null))
+            grant.directSourceRoles(), grant.inheritedSourceRoles(), grant.accountDefault(), grant.type().equals(PermissionType.LOGIN.name())
+                ? List.of(Endpoint.login())
                 : definitions.get(grant.id()).getApiIds().stream().map(endpoints::get)
                     .map(api -> new Endpoint("BUSINESS", api.getOperationId(), api.getHttpMethod(), api.getPath(), api.getId()))
                     .toList())).toList());

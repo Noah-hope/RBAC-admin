@@ -1,7 +1,9 @@
 package com.rbac2.unified.service.structured.app;
 
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.INVALID_REQUEST;
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
+
 import cn.edu.xmu.clonefactory.util.CloneFactory;
-import com.rbac2.unified.infrastructure.config.Rbac2Catalog;
 import com.rbac2.unified.infrastructure.persistence.entity.BusinessApplication;
 import com.rbac2.unified.infrastructure.persistence.entity.OperationLogTarget;
 import com.rbac2.unified.infrastructure.persistence.entity.Permission;
@@ -11,13 +13,13 @@ import com.rbac2.unified.infrastructure.persistence.mapper.ApplicationMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.PermissionMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.RoleMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.RolePermissionMapper;
-import com.rbac2.unified.infrastructure.security.AuthorizationIntegrity;
 import com.rbac2.unified.service.port.app.ApplicationUseCase;
 import com.rbac2.unified.service.port.app.command.CreateApplicationCommand;
 import com.rbac2.unified.service.port.app.command.UpdateApplicationCommand;
 import com.rbac2.unified.service.port.app.query.ListApplicationsQuery;
 import com.rbac2.unified.service.port.app.result.ApplicationPermissionsResult;
 import com.rbac2.unified.service.port.app.result.ApplicationResult;
+import com.rbac2.unified.service.port.auth.gateway.RolePermissionIntegrity;
 import com.rbac2.unified.service.port.permission.command.CreatePermissionCommand;
 import com.rbac2.unified.service.port.permission.command.UpdatePermissionCommand;
 import com.rbac2.unified.service.port.permission.result.MenuNodeResult;
@@ -29,7 +31,7 @@ import com.rbac2.unified.service.shared.SessionUser;
 import com.rbac2.unified.service.structured.api.StructuredApiService;
 import com.rbac2.unified.service.structured.audit.StructuredOperationLogService;
 import com.rbac2.unified.service.structured.constraint.StructuredConstraintService;
-import com.rbac2.unified.service.structured.role.RolePermissionService;
+import com.rbac2.unified.service.structured.permission.RolePermissionService;
 import com.rbac2.unified.service.structured.shared.DuplicateKeys;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -43,9 +45,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.INVALID_REQUEST;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
-import static com.rbac2.unified.service.structured.department.StructuredDepartmentService.requireTotalAdmin;
 
 /**
  * 应用与权限管理：总管理员登记业务应用，维护应用下的菜单、按钮权限及其 API 关联。
@@ -64,10 +63,9 @@ public class StructuredApplicationService implements ApplicationUseCase {
   private static final String PERMISSION_CODE_TAKEN = "该应用内已存在相同的权限标识。";
 
   private final ApplicationMapper applications;
-  private final Rbac2Catalog catalog;
   private final StructuredConstraintService constraints;
   private final RolePermissionService effective;
-  private final AuthorizationIntegrity integrity;
+  private final RolePermissionIntegrity<Role> integrity;
 
   private final PermissionMapper permissions;
 
@@ -92,7 +90,7 @@ public class StructuredApplicationService implements ApplicationUseCase {
   public PageResult<ApplicationResult> list(SessionUser actor, ListApplicationsQuery query) {
     int page = query.page();
     int pageSize = query.pageSize();
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     Page<BusinessApplication> result =
         applications.findAll(PageRequest.of(page - 1, pageSize, Sort.by("id")));
     List<ApplicationResult> items =
@@ -113,11 +111,16 @@ public class StructuredApplicationService implements ApplicationUseCase {
   @Transactional
   @Override
   public ApplicationResult create(SessionUser actor, CreateApplicationCommand request) {
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     BusinessApplication app = CloneFactory.copy(new BusinessApplication(), request);
     app.setCode(request.getCode() == null ? "app-" + UUID.randomUUID() : request.getCode());
     DuplicateKeys.saveAndFlush(applications, app, APPLICATION_NAME_UNIQUE, APPLICATION_NAME_TAKEN);
-    catalog.addLoginPermission(app);
+    Permission login = new Permission();
+    login.setApplicationId(app.getId());
+    login.setType(Permission.LOGIN);
+    login.setCode(Permission.LOGIN_CODE);
+    login.setName("登录应用");
+    permissions.save(login);
     operationLogs.recordGlobalChange(
         actor,
         "新增应用",
@@ -140,7 +143,7 @@ public class StructuredApplicationService implements ApplicationUseCase {
   @Transactional
   @Override
   public ApplicationResult rename(SessionUser actor, long applicationId, UpdateApplicationCommand request) {
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     constraints.lockForChange();
     BusinessApplication app = requireApplication(applicationId);
     if (request.status() != null && !request.status().equals(app.getStatus())) {
@@ -173,7 +176,7 @@ public class StructuredApplicationService implements ApplicationUseCase {
   @Transactional(readOnly = true)
   @Override
   public ApplicationPermissionsResult permissionTree(SessionUser actor, long applicationId) {
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     BusinessApplication app = requireApplication(applicationId);
     List<Permission> entries = permissions.findByApplicationIdOrderByIdAsc(applicationId);
     ApplicationPermissionsResult tree = permissionTree(app, entries);
@@ -234,7 +237,7 @@ public class StructuredApplicationService implements ApplicationUseCase {
   @Override
   public PermissionResult createPermission(
       SessionUser actor, long applicationId, CreatePermissionCommand request) {
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     BusinessApplication app = requireApplication(applicationId);
     Long parentId = request.getParentId();
     if (Permission.MENU.equals(request.getType())) {
@@ -287,7 +290,7 @@ public class StructuredApplicationService implements ApplicationUseCase {
   @Override
   public PermissionResult updatePermission(
       SessionUser actor, long applicationId, long permissionId, UpdatePermissionCommand request) {
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     constraints.lockForChange();
     BusinessApplication app = requireApplication(applicationId);
     Permission permission =
@@ -348,7 +351,7 @@ public class StructuredApplicationService implements ApplicationUseCase {
   @Transactional(readOnly = true)
   @Override
   public PermissionResult getPermission(SessionUser actor, long app, long id) {
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     return view(
         permissions
             .findByIdAndApplicationId(id, app)

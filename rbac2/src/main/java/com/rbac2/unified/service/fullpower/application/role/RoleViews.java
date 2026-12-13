@@ -1,17 +1,19 @@
 package com.rbac2.unified.service.fullpower.application.role;
 
+import com.rbac2.unified.service.fullpower.domain.role.RoleConfiguration.Draft;
 import com.rbac2.unified.service.fullpower.domain.role.RoleHierarchy;
-import com.rbac2.unified.service.fullpower.domain.role.RoleRepository;
 import com.rbac2.unified.service.fullpower.domain.role.RoleRepository.Permission;
 import com.rbac2.unified.service.fullpower.domain.role.RoleRepository.State;
+import com.rbac2.unified.service.fullpower.domain.role.RoleRepository;
 import com.rbac2.unified.service.port.permission.result.AuthorizationResult.Application;
 import com.rbac2.unified.service.port.permission.result.AuthorizationResult.Endpoint;
 import com.rbac2.unified.service.port.permission.result.AuthorizationResult.Grant;
+import com.rbac2.unified.service.port.role.command.ConfigureRoleCommand;
 import com.rbac2.unified.service.port.role.result.EffectivePermissionResult;
 import com.rbac2.unified.service.port.role.result.RoleApplicationSummaryResult;
 import com.rbac2.unified.service.port.role.result.RoleDetailsResult;
-import com.rbac2.unified.service.port.role.result.RoleRefResult;
 import com.rbac2.unified.service.port.role.result.RoleSummaryResult;
+import com.rbac2.unified.service.port.shared.result.RoleRefResult;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -26,6 +28,11 @@ import lombok.RequiredArgsConstructor;
 public final class RoleViews {
   private final RoleRepository repository;
   private final RoleHierarchy graph;
+
+  /** 将共享命令转成直接配置与审批共用的角色草案。 */
+  public static Draft draft(ConfigureRoleCommand input) {
+    return new Draft(input.getName(), input.getDescription(), input.getPermissionIds(), input.getInheritedRoleIds());
+  }
 
   /** 汇总角色有效权限和直接继承关系。 */
   RoleSummaryResult summary(State role) {

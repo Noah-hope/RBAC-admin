@@ -1,9 +1,15 @@
 package com.rbac2.unified.service.ddd.role;
 
+import static com.rbac2.unified.service.ddd.shared.DddBoundary.call;
+import static com.rbac2.unified.service.ddd.shared.DddBoundary.operator;
+import static com.rbac2.unified.service.ddd.shared.DddBoundary.roleCommand;
+import static com.rbac2.unified.service.ddd.shared.DddBoundary.run;
+import static com.rbac2.unified.service.ddd.shared.DddResponses.page;
+import static com.rbac2.unified.service.ddd.shared.DddResponses.roleDetails;
+
 import com.rbac2.unified.service.ddd.application.auth.AuthorizationDetailsQuery;
 import com.rbac2.unified.service.ddd.application.role.RoleApplicationService;
 import com.rbac2.unified.service.ddd.domain.role.RoleType;
-import com.rbac2.unified.service.ddd.shared.DddResponses;
 import com.rbac2.unified.service.port.role.RoleUseCase;
 import com.rbac2.unified.service.port.role.command.ConfigureRoleCommand;
 import com.rbac2.unified.service.port.role.query.ListRolesQuery;
@@ -14,12 +20,7 @@ import com.rbac2.unified.service.shared.SessionUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
-import static com.rbac2.unified.service.ddd.shared.DddBoundary.call;
-import static com.rbac2.unified.service.ddd.shared.DddBoundary.operator;
-import static com.rbac2.unified.service.ddd.shared.DddBoundary.roleCommand;
-import static com.rbac2.unified.service.ddd.shared.DddBoundary.run;
-import static com.rbac2.unified.service.ddd.shared.DddResponses.page;
-import static com.rbac2.unified.service.ddd.shared.DddResponses.roleDetails;
+import org.springframework.transaction.annotation.Transactional;
 
 /** 接入 DDD 业务用例，保持 RoleUseCase 的共用接口契约。 */
 @Service
@@ -37,15 +38,16 @@ public class DddRoleService implements RoleUseCase {
     int pageSize = query.pageSize();
     String keyword = query.keyword();
     String roleType = query.roleType();
-    return call(() -> page(roles.list(operator(actor), page, pageSize, keyword, roleType == null ? null : RoleType.valueOf(roleType)), DddResponses::roleSummary));
+    return call(() -> roles.list(operator(actor), page, pageSize, keyword, roleType == null ? null : RoleType.valueOf(roleType)));
   }
 
   /** {@inheritDoc} */
   @Override
+  @Transactional(readOnly = true)
   public RoleDetailsResult get(SessionUser actor, long roleId) {
     return call(() -> {
       RoleDetailsResult role = roleDetails(roles.get(operator(actor), roleId));
-      return role.withAuthorization(role.status(), DddResponses.authorizationApps(authorization.role(role.id())));
+      return role.withAuthorization(role.status(), authorization.role(role.id()));
     });
   }
 

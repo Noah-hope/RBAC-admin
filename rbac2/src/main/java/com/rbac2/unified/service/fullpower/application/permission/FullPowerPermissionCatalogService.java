@@ -9,7 +9,6 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.FORBIDDEN;
 
 /** 通过只读端口查询配置角色所需的权限目录。 */
 @Service
@@ -23,9 +22,7 @@ public class FullPowerPermissionCatalogService implements PermissionCatalogUseCa
   @Override
   @Transactional(readOnly = true)
   public PermissionCatalogResult catalog(SessionUser actor) {
-    if (!"TOTAL_ADMIN".equals(actor.managementRole()) && !"DEPARTMENT_ADMIN".equals(actor.managementRole())) {
-      throw new ManagementFailure(FORBIDDEN, "当前角色无权管理用户和部门。");
-    }
+    actor.requireAdministrator();
     return reader.read();
   }
 }

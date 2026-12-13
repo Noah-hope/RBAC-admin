@@ -18,7 +18,6 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.FORBIDDEN;
 
 /** 接口管理事务入口，负责审计与共享结果映射。 */
 @Service
@@ -33,7 +32,7 @@ public class FullPowerApiService implements ApiUseCase {
   @Override
   @Transactional(readOnly = true)
   public PageResult<ApiResult> list(SessionUser actor, ListApisQuery query) {
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     Listing found = catalog.search(query.app(), query.keyword(), query.page(), query.pageSize());
     return new PageResult<>(found.entries().stream().map(this::result).toList(), query.page(), query.pageSize(),
         found.total());
@@ -43,7 +42,7 @@ public class FullPowerApiService implements ApiUseCase {
   @Override
   @Transactional
   public ApiResult create(SessionUser actor, long app, RegisterApiCommand input) {
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     Entry created = catalog.draft(app, input.getOperationId(), input.getHttpMethod(), input.getPath()).register();
     record(actor, "登记API", created.api().route(), created.api());
     return result(created);
@@ -53,7 +52,7 @@ public class FullPowerApiService implements ApiUseCase {
   @Override
   @Transactional
   public ApiResult update(SessionUser actor, long app, long id, UpdateApiCommand input) {
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     Entry updated = catalog.find(app, id).revise(input.getOperationId(), input.getHttpMethod(), input.getPath());
     record(actor, "编辑API", updated.api().route(), updated.api());
     return result(updated);
@@ -63,7 +62,7 @@ public class FullPowerApiService implements ApiUseCase {
   @Override
   @Transactional
   public void delete(SessionUser actor, long app, long id) {
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     State removed = catalog.find(app, id).remove();
     record(actor, "移除API", "移除接口登记及全部权限关联", removed);
   }
@@ -76,11 +75,5 @@ public class FullPowerApiService implements ApiUseCase {
     State api = entry.api();
     return new ApiResult(api.id(), api.applicationId(), api.operationId(), api.httpMethod(), api.path(),
         entry.permissionIds());
-  }
-
-  private void requireTotalAdmin(SessionUser actor) {
-    if (!"TOTAL_ADMIN".equals(actor.managementRole())) {
-      throw new ManagementFailure(FORBIDDEN, "当前操作仅限总管理员。");
-    }
   }
 }

@@ -1,31 +1,32 @@
 package com.rbac2.unified.service.fullpower.application.auth;
 
 import com.rbac2.unified.service.fullpower.application.role.RoleViews;
-import com.rbac2.unified.service.fullpower.domain.auth.AccessDirectory;
 import com.rbac2.unified.service.fullpower.domain.auth.AccessDirectory.App;
 import com.rbac2.unified.service.fullpower.domain.auth.AccessDirectory.Route;
 import com.rbac2.unified.service.fullpower.domain.auth.AccessDirectory.Routes;
+import com.rbac2.unified.service.fullpower.domain.auth.AccessDirectory;
 import com.rbac2.unified.service.fullpower.domain.auth.AccountAccess;
 import com.rbac2.unified.service.fullpower.domain.role.RoleHierarchy;
-import com.rbac2.unified.service.fullpower.domain.role.RoleRepository;
 import com.rbac2.unified.service.fullpower.domain.role.RoleRepository.Permission;
+import com.rbac2.unified.service.fullpower.domain.role.RoleRepository;
 import com.rbac2.unified.service.port.auth.PermissionCheckUseCase;
 import com.rbac2.unified.service.port.auth.gateway.AuthorizationCache;
 import com.rbac2.unified.service.port.auth.query.ApplicationAccessQuery;
-import com.rbac2.unified.service.port.auth.result.ApplicationAccessResult;
 import com.rbac2.unified.service.port.auth.result.ApplicationAccessResult.ApiOption;
+import com.rbac2.unified.service.port.auth.result.ApplicationAccessResult;
 import com.rbac2.unified.service.port.auth.result.CurrentUserResult;
-import com.rbac2.unified.service.port.permission.result.AuthorizationResult;
 import com.rbac2.unified.service.port.permission.result.AuthorizationResult.AssignedRole;
+import com.rbac2.unified.service.port.permission.result.AuthorizationResult;
 import com.rbac2.unified.service.port.permission.result.MyApplicationPermissionsResult;
 import com.rbac2.unified.service.port.permission.result.MyMenuResult;
 import com.rbac2.unified.service.port.permission.result.MyPermissionRefResult;
 import com.rbac2.unified.service.port.permission.result.MyPermissionsResult;
-import com.rbac2.unified.service.port.role.result.RoleRefResult;
 import com.rbac2.unified.service.port.shared.result.ApiCheckResult;
 import com.rbac2.unified.service.port.shared.result.PageResult;
 import com.rbac2.unified.service.port.shared.result.PermissionCheckResult;
+import com.rbac2.unified.service.port.shared.result.RoleRefResult;
 import com.rbac2.unified.service.shared.SessionUser;
+import com.rbac2.unified.service.shared.PermissionCodes;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
@@ -48,16 +49,13 @@ public class FullPowerPermissionCheckService implements PermissionCheckUseCase {
   private final RoleRepository roles;
   private final AuthorizationCache cache;
 
-  /** 缓存目标应用当前有效的权限编码。 */
-  public record Codes(List<String> values) {}
-
   @Override
   public CurrentUserResult current(SessionUser actor, String code) {
     AccountAccess access = catalog.access(actor.id());
     App app = access.application(code);
     access.requireLogin(app);
-    Codes permissions = cache.read("fullpower:current", Codes.class,
-        () -> new Codes(access.permissions(app).stream().map(Permission::code).distinct().toList()),
+    PermissionCodes permissions = cache.read("fullpower:current", PermissionCodes.class,
+        () -> new PermissionCodes(access.permissions(app).stream().map(Permission::code).distinct().toList()),
         actor.id(), app.id());
     return new CurrentUserResult(Long.toString(actor.id()), access.roleCodes(app), permissions.values(),
         actor.name(), actor.username(), actor.id(), actor.departmentId(), actor.managementRole());
@@ -71,7 +69,7 @@ public class FullPowerPermissionCheckService implements PermissionCheckUseCase {
       return new PermissionCheckResult(false);
     }
     return cache.read("fullpower:permission", PermissionCheckResult.class, () -> new PermissionCheckResult(
-        access.permissions(app).stream().anyMatch(item -> item.code().equals(permission))), user, app.id(), permission);
+        access.hasPermission(app, permission)), user, app.id(), permission);
   }
 
   @Override

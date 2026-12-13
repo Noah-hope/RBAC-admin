@@ -78,16 +78,12 @@ public class ConstraintApplicationService {
   public Details save(Operator actor, AuthorizationRule rule) {
     actor.requireTotalAdmin();
     lockChanges();
-    if (rule.id() != null && require(rule.id()).type() != rule.type()) {
-      throw new DomainException(DomainException.Reason.INVALID_REQUEST, "约束类型不能修改。");
+    if (rule.id() != null) {
+      require(rule.id()).requireSameType(rule);
     }
     Snapshot state = snapshot();
-    if (!validMembers(rule, state)) {
-      throw new DomainException(DomainException.Reason.INVALID_REQUEST, "成员不存在或不适用于该约束关系。");
-    }
-    if (rule.dependency() != null && policy.createsCycle(rule, rules.findCooccurrences(rule.relation()))) {
-      throw new DomainException(DomainException.Reason.INVALID_REQUEST, "共现约束不能形成循环依赖。");
-    }
+    policy.validateConfiguration(rule, state,
+        rule.dependency() == null ? List.of() : rules.findCooccurrences(rule.relation()));
     verifyEnabled(rule, state);
     AuthorizationRule saved = rules.save(rule);
     record(actor, saved, rule.id() == null ? "新增约束" : "编辑约束");
@@ -149,12 +145,6 @@ public class ConstraintApplicationService {
             failure.present(), failure.missing(), failure.actual()), failure.subjects().size() - visible.size());
       }).toList());
     }
-  }
-
-  private boolean validMembers(AuthorizationRule rule, Snapshot state) {
-    return rule.relation() == Relation.USER_ROLE
-        ? rule.referencedIds().stream().allMatch(state.hierarchy()::isBusinessRole)
-        : rule.referencedIds().stream().allMatch(id -> state.catalog().get(id) != null);
   }
 
   private Details details(AuthorizationRule rule, Snapshot state, int page, int pageSize) {

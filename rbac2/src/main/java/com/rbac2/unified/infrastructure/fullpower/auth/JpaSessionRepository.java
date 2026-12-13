@@ -12,10 +12,12 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 
 /** 使用共享会话摘要、账号资料及授权完整性设施。 */
 @Repository
+@Profile("fullpower")
 @RequiredArgsConstructor
 public class JpaSessionRepository implements SessionRepository {
   private final SessionMapper sessions;

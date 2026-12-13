@@ -29,7 +29,7 @@ public class FullPowerOperationLogService implements OperationLogQueryUseCase, O
   @Override
   @Transactional(readOnly = true)
   public PageResult<OperationLogResult> list(SessionUser actor, ListOperationLogsQuery query) {
-    if ("TOTAL_ADMIN".equals(actor.managementRole())) {
+    if (actor.totalAdmin()) {
       return reader.searchAll(query.keyword(), query.page(), query.pageSize());
     }
     return reader.searchInDepartments(departments.directory().managedDepartmentIds(actor), query.keyword(),

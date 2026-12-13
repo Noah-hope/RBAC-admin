@@ -7,11 +7,12 @@ import com.rbac2.unified.service.fullpower.domain.auth.AccessDirectory.Route;
 import com.rbac2.unified.service.fullpower.application.auth.ReactiveAccessReader;
 import com.rbac2.unified.service.fullpower.domain.role.RoleRepository.Snapshot;
 import com.rbac2.unified.service.fullpower.domain.role.RoleRepository.State;
+import com.rbac2.unified.service.shared.EffectiveAuthorization;
+import com.rbac2.unified.service.shared.EffectiveAuthorization.PermissionState;
 import com.rbac2.unified.service.shared.ManagementFailure;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -61,12 +62,13 @@ public class R2dbcAccessDirectory implements ReactiveAccessReader {
       Map<Long, State> roleStates = roles.stream().collect(Collectors.toMap(ReactiveAuthorizationRows.Role::id,
           role -> new State(role.id(), role.name(), role.description(), role.type(), role.status(),
               role.permissions(), role.parents())));
-      Map<Long, Permission> indexed = permissions.stream().collect(Collectors.toMap(Permission::id, Function.identity()));
+      Set<Long> enabled = app.enabled() ? Set.of(app.id()) : Set.of();
+      Map<Long, PermissionState> indexed = permissions.stream().collect(Collectors.toMap(Permission::id,
+          row -> new PermissionState(app.id(), row.parent(), "ACTIVE".equals(row.status()))));
       return new Snapshot(roleStates, permissions.stream().collect(Collectors.toMap(Permission::id,
           permission -> new com.rbac2.unified.service.fullpower.domain.role.RoleRepository.Permission(permission.id(),
               permission.name(), permission.code(), permission.type(), permission.parent(), app.id(), app.code(),
-              app.name(), app.enabled() && "ACTIVE".equals(permission.status())
-                  && (permission.parent() == null || "ACTIVE".equals(indexed.get(permission.parent()).status()))))));
+              app.name(), EffectiveAuthorization.available(permission.id(), indexed, enabled)))));
     }));
   }
 }

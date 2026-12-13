@@ -1,14 +1,11 @@
 package com.rbac2.unified.service.ddd.application.auth;
 
-import com.rbac2.unified.service.port.auth.gateway.AuthorizationCache;
+import static com.rbac2.unified.service.ddd.domain.shared.DomainException.Reason.FORBIDDEN;
+import static com.rbac2.unified.service.ddd.domain.shared.DomainException.Reason.NOT_FOUND;
 
-import com.rbac2.unified.service.port.auth.gateway.VerifiedToken;
-
-import com.rbac2.unified.service.port.auth.gateway.TokenVerifier;
-
-import com.rbac2.unified.service.ddd.domain.app.ApplicationAdmission;
 import com.rbac2.unified.service.ddd.domain.app.BusinessApplication;
 import com.rbac2.unified.service.ddd.domain.app.BusinessApplicationRepository;
+import com.rbac2.unified.service.ddd.domain.auth.ApplicationAdmission;
 import com.rbac2.unified.service.ddd.domain.permission.ManagementApi;
 import com.rbac2.unified.service.ddd.domain.permission.ManagementApiRepository;
 import com.rbac2.unified.service.ddd.domain.permission.PermissionCatalog;
@@ -18,6 +15,13 @@ import com.rbac2.unified.service.ddd.domain.role.RoleRepository;
 import com.rbac2.unified.service.ddd.domain.shared.DomainException;
 import com.rbac2.unified.service.ddd.domain.user.User;
 import com.rbac2.unified.service.ddd.domain.user.UserRepository;
+import com.rbac2.unified.service.port.auth.gateway.AuthorizationCache;
+import com.rbac2.unified.service.port.auth.gateway.TokenVerifier;
+import com.rbac2.unified.service.port.auth.gateway.VerifiedToken;
+import com.rbac2.unified.service.port.auth.result.CurrentUserResult;
+import com.rbac2.unified.service.port.shared.result.ApiCheckResult;
+import com.rbac2.unified.service.port.shared.result.PermissionCheckResult;
+import com.rbac2.unified.service.shared.PermissionCodes;
 import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -25,8 +29,6 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
-import static com.rbac2.unified.service.ddd.domain.shared.DomainException.Reason.FORBIDDEN;
-import static com.rbac2.unified.service.ddd.domain.shared.DomainException.Reason.NOT_FOUND;
 
 /**
  * 应用服务：身份认证与权限检查。
@@ -122,7 +124,7 @@ public class AccessApplicationService {
     return new CurrentUserResult(
         Long.toString(operator.id()),
         currentRoles,
-        cache.read("ddd:current", Codes.class, () -> new Codes(catalog.codesIn(application.getId(), grants)),
+        cache.read("ddd:current", PermissionCodes.class, () -> new PermissionCodes(catalog.codesIn(application.getId(), grants)),
             user.getId(), application.getId()).values(),
         operator.name(),
         operator.username(),
@@ -203,9 +205,6 @@ public class AccessApplicationService {
     ApplicationAdmission.require(application, catalog, grants);
     return api.allows(catalog.activeIds(grants));
   }
-
-  /** 可序列化的应用权限码快照。 */
-  public record Codes(List<String> values) {}
 
   /** 按编码取已登记的应用，不存在时为 NOT_FOUND。 */
   private BusinessApplication requireApplication(String code) {

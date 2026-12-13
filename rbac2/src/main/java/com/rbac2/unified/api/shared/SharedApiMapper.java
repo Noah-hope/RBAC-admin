@@ -3,9 +3,11 @@ package com.rbac2.unified.api.shared;
 import com.rbac2.unified.api.shared.vo.ApiCheckVO;
 import com.rbac2.unified.api.shared.vo.PageVO;
 import com.rbac2.unified.api.shared.vo.PermissionCheckVO;
+import com.rbac2.unified.api.shared.vo.RoleRefVO;
 import com.rbac2.unified.service.port.shared.result.ApiCheckResult;
 import com.rbac2.unified.service.port.shared.result.PageResult;
 import com.rbac2.unified.service.port.shared.result.PermissionCheckResult;
+import com.rbac2.unified.service.port.shared.result.RoleRefResult;
 import java.util.function.Function;
 
 /** 在 HTTP 接口模型与共用业务契约之间转换。 */
@@ -38,4 +40,8 @@ public final class SharedApiMapper {
         result.page(), result.pageSize(), result.total());
   }
 
+  /** 将多个业务模块使用的角色引用映射为统一响应。 */
+  public static RoleRefVO toVO(RoleRefResult result) {
+    return new RoleRefVO(result.id(), result.name());
+  }
 }

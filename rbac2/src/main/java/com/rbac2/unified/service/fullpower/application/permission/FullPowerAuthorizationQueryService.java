@@ -38,7 +38,7 @@ public class FullPowerAuthorizationQueryService implements AuthorizationQueryUse
   @Override
   @Transactional(readOnly = true)
   public UserDetails user(SessionUser actor, long userId) {
-    Set<Long> scope = "TOTAL_ADMIN".equals(actor.managementRole()) ? null
+    Set<Long> scope = actor.totalAdmin() ? null
         : departments.directory().managedDepartmentIds(actor);
     long department = users.department(userId)
         .orElseThrow(() -> new ManagementFailure(NOT_FOUND, "用户不存在。"));

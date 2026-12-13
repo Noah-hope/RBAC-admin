@@ -13,9 +13,8 @@ import com.rbac2.unified.api.permission.vo.MyPermissionRefVO;
 import com.rbac2.unified.api.permission.vo.MyPermissionsVO;
 import com.rbac2.unified.api.permission.vo.PermissionCatalogVO;
 import com.rbac2.unified.api.permission.vo.PermissionRefVO;
+import com.rbac2.unified.api.permission.vo.PermissionSummaryVO;
 import com.rbac2.unified.api.permission.vo.PermissionVO;
-import com.rbac2.unified.api.request.RequestApiMapper;
-import com.rbac2.unified.api.role.RoleApiMapper;
 import com.rbac2.unified.api.shared.SharedApiMapper;
 import com.rbac2.unified.service.port.auth.result.ApplicationAccessResult;
 import com.rbac2.unified.service.port.permission.command.CreatePermissionCommand;
@@ -30,6 +29,7 @@ import com.rbac2.unified.service.port.permission.result.MyPermissionsResult;
 import com.rbac2.unified.service.port.permission.result.PermissionCatalogResult;
 import com.rbac2.unified.service.port.permission.result.PermissionRefResult;
 import com.rbac2.unified.service.port.permission.result.PermissionResult;
+import com.rbac2.unified.service.port.permission.result.PermissionSummaryResult;
 import java.util.List;
 import java.util.function.Function;
 
@@ -105,8 +105,8 @@ public final class PermissionApiMapper {
         result.type(),
         result.parentId(),
         result.effective(),
-        mapList(result.directSourceRoles(), item -> RoleApiMapper.toVO(item)),
-        mapList(result.inheritedSourceRoles(), item -> RoleApiMapper.toVO(item)),
+        mapList(result.directSourceRoles(), SharedApiMapper::toVO),
+        mapList(result.inheritedSourceRoles(), SharedApiMapper::toVO),
         result.accountDefault(),
         mapList(result.apis(), item -> toVO(item)));
   }
@@ -189,7 +189,7 @@ public final class PermissionApiMapper {
         result.id(),
         result.name(),
         result.code(),
-        mapList(result.permissions(), item -> RequestApiMapper.toVO(item)));
+        mapList(result.permissions(), PermissionApiMapper::toVO));
   }
 
   /** 将MenuNode用例结果转换为 HTTP 响应。 */
@@ -227,7 +227,7 @@ public final class PermissionApiMapper {
         result.id(),
         result.name(),
         result.code(),
-        mapList(result.sourceRoles(), item -> RoleApiMapper.toVO(item)),
+        mapList(result.sourceRoles(), SharedApiMapper::toVO),
         mapList(result.buttons(), item -> toVO(item)));
   }
 
@@ -240,7 +240,7 @@ public final class PermissionApiMapper {
         result.id(),
         result.name(),
         result.code(),
-        mapList(result.sourceRoles(), item -> RoleApiMapper.toVO(item)));
+        mapList(result.sourceRoles(), SharedApiMapper::toVO));
   }
 
   /** 将MyPermissions用例结果转换为 HTTP 响应。 */
@@ -249,7 +249,7 @@ public final class PermissionApiMapper {
       return null;
     }
     return new MyPermissionsVO(
-        mapList(result.businessRoles(), item -> RoleApiMapper.toVO(item)),
+        mapList(result.businessRoles(), SharedApiMapper::toVO),
         mapList(result.applications(), item -> toVO(item)),
         toVO(result.authorization()));
   }
@@ -300,4 +300,17 @@ public final class PermissionApiMapper {
     return items == null ? null : items.stream().map(mapper).toList();
   }
 
+  /** 将权限目录和申请共用的权限摘要映射为响应。 */
+  public static PermissionSummaryVO toVO(PermissionSummaryResult result) {
+    if (result == null) {
+      return null;
+    }
+    return new PermissionSummaryVO(
+        result.id(),
+        result.applicationId(),
+        result.name(),
+        result.code(),
+        result.type(),
+        result.parentId());
+  }
 }

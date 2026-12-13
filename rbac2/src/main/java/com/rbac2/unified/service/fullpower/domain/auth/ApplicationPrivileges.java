@@ -32,7 +32,12 @@ public final class ApplicationPrivileges {
 
   /** 只有启用应用及有效登录许可同时存在时允许准入。 */
   public boolean loginAllowed(App app) {
-    return app.enabled() && permissions(app).stream().anyMatch(permission -> LOGIN.equals(permission.code()));
+    return app.enabled() && hasPermission(app, LOGIN);
+  }
+
+  /** 仅匹配目标应用内已生效的权限编码。 */
+  public boolean hasPermission(App app, String code) {
+    return permissions(app).stream().anyMatch(permission -> permission.code().equals(code));
   }
 
   public void requireLogin(App app) {

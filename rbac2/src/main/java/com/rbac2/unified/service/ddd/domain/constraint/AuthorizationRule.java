@@ -1,5 +1,6 @@
 package com.rbac2.unified.service.ddd.domain.constraint;
 
+import com.rbac2.unified.service.ddd.domain.shared.DomainException;
 import com.rbac2.unified.service.ddd.domain.shared.ResourceStatus;
 import com.rbac2.unified.service.shared.Cooccurrence;
 import java.util.List;
@@ -33,6 +34,13 @@ public record AuthorizationRule(Long id, String name, Type type, Relation relati
     /** 角色互斥还限定单个角色的继承组合。 */
     public boolean checksRoleHierarchy() {
       return this == MUTUAL_EXCLUSION;
+    }
+  }
+
+  /** 编辑规则时保留已有类型，避免改变成员和上限的含义。 */
+  public void requireSameType(AuthorizationRule proposed) {
+    if (type != proposed.type()) {
+      throw new DomainException(DomainException.Reason.INVALID_REQUEST, "约束类型不能修改。");
     }
   }
 

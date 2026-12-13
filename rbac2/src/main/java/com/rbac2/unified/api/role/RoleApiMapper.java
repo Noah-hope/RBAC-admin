@@ -5,13 +5,12 @@ import com.rbac2.unified.api.role.dto.RoleDTO;
 import com.rbac2.unified.api.role.vo.EffectivePermissionVO;
 import com.rbac2.unified.api.role.vo.RoleApplicationSummaryVO;
 import com.rbac2.unified.api.role.vo.RoleDetailsVO;
-import com.rbac2.unified.api.role.vo.RoleRefVO;
 import com.rbac2.unified.api.role.vo.RoleSummaryVO;
+import com.rbac2.unified.api.shared.SharedApiMapper;
 import com.rbac2.unified.service.port.role.command.ConfigureRoleCommand;
 import com.rbac2.unified.service.port.role.result.EffectivePermissionResult;
 import com.rbac2.unified.service.port.role.result.RoleApplicationSummaryResult;
 import com.rbac2.unified.service.port.role.result.RoleDetailsResult;
-import com.rbac2.unified.service.port.role.result.RoleRefResult;
 import com.rbac2.unified.service.port.role.result.RoleSummaryResult;
 import java.util.List;
 import java.util.function.Function;
@@ -46,7 +45,7 @@ public final class RoleApiMapper {
         result.type(),
         result.parentId(),
         result.acquisition(),
-        mapList(result.sourceRoles(), item -> toVO(item)));
+        mapList(result.sourceRoles(), SharedApiMapper::toVO));
   }
 
   /** 将RoleApplicationSummary用例结果转换为 HTTP 响应。 */
@@ -71,8 +70,8 @@ public final class RoleApiMapper {
         result.description(),
         mapList(result.applications(), item -> toVO(item)),
         result.roleType(),
-        mapList(result.inheritedRoles(), item -> toVO(item)),
-        mapList(result.inheritedByRoles(), item -> toVO(item)),
+        mapList(result.inheritedRoles(), SharedApiMapper::toVO),
+        mapList(result.inheritedByRoles(), SharedApiMapper::toVO),
         result.directPermissionCount(),
         result.effectivePermissionCount(),
         result.permissionIds(),
@@ -80,16 +79,6 @@ public final class RoleApiMapper {
         result.assignedUserCount(),
         result.status(),
         mapList(result.authorizedApplications(), item -> PermissionApiMapper.toVO(item)));
-  }
-
-  /** 将RoleRef用例结果转换为 HTTP 响应。 */
-  public static RoleRefVO toVO(RoleRefResult result) {
-    if (result == null) {
-      return null;
-    }
-    return new RoleRefVO(
-        result.id(),
-        result.name());
   }
 
   /** 将RoleSummary用例结果转换为 HTTP 响应。 */
@@ -103,8 +92,8 @@ public final class RoleApiMapper {
         result.description(),
         mapList(result.applications(), item -> toVO(item)),
         result.roleType(),
-        mapList(result.inheritedRoles(), item -> toVO(item)),
-        mapList(result.inheritedByRoles(), item -> toVO(item)),
+        mapList(result.inheritedRoles(), SharedApiMapper::toVO),
+        mapList(result.inheritedByRoles(), SharedApiMapper::toVO),
         result.directPermissionCount(),
         result.effectivePermissionCount(),
         result.status());

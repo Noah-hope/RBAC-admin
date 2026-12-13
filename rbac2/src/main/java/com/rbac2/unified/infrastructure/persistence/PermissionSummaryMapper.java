@@ -1,7 +1,7 @@
 package com.rbac2.unified.infrastructure.persistence;
 
 import com.rbac2.unified.infrastructure.persistence.entity.Permission;
-import com.rbac2.unified.service.port.request.result.PermissionSummaryResult;
+import com.rbac2.unified.service.port.permission.result.PermissionSummaryResult;
 
 /** 将持久化记录映射为目录和申请用例共用的权限摘要。 */
 public final class PermissionSummaryMapper {

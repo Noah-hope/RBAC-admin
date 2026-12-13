@@ -18,8 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** 验证 FullPower 资源删除及角色启停。 */
 @ActiveProfiles(profiles = {"structured", "fullpower"}, inheritProfiles = false)
 @TestPropertySource(properties = {
-    "spring.datasource.url=jdbc:h2:mem:fp-lifecycle;MODE=MySQL;DB_CLOSE_DELAY=-1",
-    "rbac.constraint.fullpower.enabled=true"
+    "spring.datasource.url=jdbc:h2:mem:fp-lifecycle;MODE=MySQL;DB_CLOSE_DELAY=-1"
 })
 class FullPowerLifecycleTest extends Rbac2StructuredTest {
   @MockitoSpyBean(name = "structuredResourceLifecycleService")

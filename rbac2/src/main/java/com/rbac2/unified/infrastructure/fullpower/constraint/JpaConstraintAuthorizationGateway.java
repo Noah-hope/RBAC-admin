@@ -1,7 +1,9 @@
 package com.rbac2.unified.infrastructure.fullpower.constraint;
 
-import com.rbac2.unified.infrastructure.persistence.JpaAuthorizationGraph;
+import static com.rbac2.unified.infrastructure.persistence.entity.UserAccount.ACTIVE;
+
 import com.rbac2.unified.infrastructure.persistence.JpaAuthorizationGraph.Graph;
+import com.rbac2.unified.infrastructure.persistence.JpaAuthorizationGraph;
 import com.rbac2.unified.infrastructure.persistence.entity.BusinessApplication;
 import com.rbac2.unified.infrastructure.persistence.entity.Permission;
 import com.rbac2.unified.infrastructure.persistence.entity.Role;
@@ -16,21 +18,20 @@ import com.rbac2.unified.infrastructure.security.AuthorizationIntegrity;
 import com.rbac2.unified.infrastructure.security.DataProtection;
 import com.rbac2.unified.service.fullpower.domain.constraint.AuthorizationRule.Relation;
 import com.rbac2.unified.service.fullpower.domain.constraint.ConstraintAuthorizationGateway;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
-import static com.rbac2.unified.infrastructure.persistence.entity.UserAccount.ACTIVE;
 
 /** 通过共享持久化和授权图提供规则校验所需的数据。 */
 @Repository
+@Profile("fullpower")
 @RequiredArgsConstructor
 public class JpaConstraintAuthorizationGateway implements ConstraintAuthorizationGateway {
   private final JpaAuthorizationGraph authorizationGraph;
@@ -59,36 +60,54 @@ public class JpaConstraintAuthorizationGateway implements ConstraintAuthorizatio
         .collect(Collectors.toMap(Member::id, Function.identity()));
   }
 
-  /** 分别提供有效用户角色或权限的直接持有角色。 */
   @Override
-  public List<Subject> holders(Relation relation, long memberId) {
-    Graph graph = authorizationGraph.load();
-    if (relation == Relation.USER_ROLE) {
-      return userGrants(graph).stream().filter(grant -> grant.members().contains(memberId))
-          .map(Grant::subject).toList();
-    }
-    return graph.roles().values().stream()
-        .filter(role -> graph.direct().getOrDefault(role.getId(), Set.of()).contains(memberId))
-        .sorted(Comparator.comparingLong(Role::getId)).map(this::subject).toList();
+  public Snapshot snapshot() {
+    return new ValidationSnapshot(authorizationGraph.load());
   }
 
-  /** 读取组规则依赖的有效授权，互斥额外检查角色继承配置。 */
-  @Override
-  public List<Grant> grants(Relation relation, boolean includeConfiguredInheritance) {
-    Graph graph = authorizationGraph.load();
-    List<Role> businessRoles = graph.roles().values().stream()
-        .filter(role -> Role.BUSINESS.equals(role.getRoleType()))
-        .sorted(Comparator.comparingLong(Role::getId)).toList();
-    if (relation == Relation.ROLE_PERMISSION) {
-      return businessRoles.stream()
-          .map(role -> new Grant(subject(role), graph.sources(List.of(role.getId())).keySet())).toList();
+  /** 每次校验独享，角色权限规则无需读取用户。 */
+  @RequiredArgsConstructor
+  private final class ValidationSnapshot implements Snapshot {
+    private final Graph graph;
+    private List<Grant> userRoles;
+
+    private List<Grant> usersWithRoles() {
+      if (userRoles == null) {
+        userRoles = userGrants(graph);
+      }
+      return userRoles;
     }
-    List<Grant> grants = userGrants(graph);
-    if (includeConfiguredInheritance) {
-      businessRoles.stream().map(role -> new Grant(subject(role), configuredAncestors(graph, role.getId())))
+
+    /** 分别提供有效用户角色或权限的直接持有角色。 */
+    @Override
+    public List<Subject> holders(Relation relation, long memberId) {
+      if (relation == Relation.USER_ROLE) {
+        return usersWithRoles().stream().filter(grant -> grant.members().contains(memberId))
+            .map(Grant::subject).toList();
+      }
+      return graph.roles().values().stream()
+          .filter(role -> graph.direct().getOrDefault(role.getId(), Set.of()).contains(memberId))
+          .sorted(Comparator.comparingLong(Role::getId)).map(JpaConstraintAuthorizationGateway.this::subject).toList();
+    }
+
+    /** 读取组规则依赖的有效授权，互斥额外检查角色继承配置。 */
+    @Override
+    public List<Grant> grants(Relation relation, boolean includeConfiguredInheritance) {
+      if (relation == Relation.USER_ROLE && !includeConfiguredInheritance) {
+        return usersWithRoles();
+      }
+      List<Role> businessRoles = graph.roles().values().stream()
+          .filter(role -> Role.BUSINESS.equals(role.getRoleType()))
+          .sorted(Comparator.comparingLong(Role::getId)).toList();
+      if (relation == Relation.ROLE_PERMISSION) {
+        return businessRoles.stream()
+            .map(role -> new Grant(subject(role), graph.effective().sources(List.of(role.getId())).keySet())).toList();
+      }
+      List<Grant> grants = new ArrayList<>(usersWithRoles());
+      businessRoles.stream().map(role -> new Grant(subject(role), graph.effective().ancestors(List.of(role.getId()), false)))
           .forEach(grants::add);
+      return grants;
     }
-    return grants;
   }
 
   private List<Grant> userGrants(Graph graph) {
@@ -102,7 +121,7 @@ public class JpaConstraintAuthorizationGateway implements ConstraintAuthorizatio
     for (UserAccount user : enabled) {
       List<Long> assigned = direct.getOrDefault(user.getId(), List.of());
       integrity.verifyUser(user, assigned);
-      Set<Long> effective = graph.enabledAncestors(assigned);
+      Set<Long> effective = graph.effective().ancestors(assigned, true);
       if (!effective.isEmpty()) {
         grants.add(new Grant(new Subject(user.getId(), protection.name(user), user.getDepartmentId()), effective));
       }
@@ -112,17 +131,5 @@ public class JpaConstraintAuthorizationGateway implements ConstraintAuthorizatio
 
   private Subject subject(Role role) {
     return new Subject(role.getId(), role.getName(), null);
-  }
-
-  private Set<Long> configuredAncestors(Graph graph, long roleId) {
-    Set<Long> visited = new HashSet<>();
-    ArrayDeque<Long> pending = new ArrayDeque<>(List.of(roleId));
-    while (!pending.isEmpty()) {
-      long id = pending.removeFirst();
-      if (visited.add(id)) {
-        pending.addAll(graph.parents().getOrDefault(id, Set.of()));
-      }
-    }
-    return visited;
   }
 }

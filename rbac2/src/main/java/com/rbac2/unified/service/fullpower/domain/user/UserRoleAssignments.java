@@ -1,21 +1,35 @@
 package com.rbac2.unified.service.fullpower.domain.user;
 
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.INVALID_REQUEST;
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.OUTSIDE_MANAGEMENT_SCOPE;
+
+import com.rbac2.unified.service.fullpower.domain.constraint.AuthorizationChanges;
+import com.rbac2.unified.service.fullpower.domain.department.DepartmentDirectory;
+import com.rbac2.unified.service.fullpower.domain.permission.PermissionSettlement;
 import com.rbac2.unified.service.fullpower.domain.user.UserRoleRepository.Role;
 import com.rbac2.unified.service.fullpower.domain.user.UserRoleRepository.User;
 import com.rbac2.unified.service.shared.ManagementFailure;
+import com.rbac2.unified.service.shared.SessionUser;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import lombok.RequiredArgsConstructor;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.INVALID_REQUEST;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.OUTSIDE_MANAGEMENT_SCOPE;
 
 /** 计算单人或批量业务角色的拟保存配置，批量授权在校验全体目标后写入。 */
 @RequiredArgsConstructor
 public final class UserRoleAssignments {
   private final UserRoleRepository repository;
+  private final DepartmentDirectory departments;
+  private final AuthorizationChanges constraints;
+  private final PermissionSettlement requests;
+
+  /** 锁定后按本次操作人的管理范围加载目标。 */
+  private Set<Long> begin(SessionUser actor) {
+    constraints.lockChanges();
+    return actor.totalAdmin() ? null : departments.managedDepartmentIds(actor);
+  }
 
   /** 只记录存在变化的配置。 */
   public record Change(User user, Set<Long> selected) {
@@ -34,18 +48,22 @@ public final class UserRoleAssignments {
   public record Batch(List<Change> changes, List<Role> roles) {}
 
   /** 整体替换单个用户的业务角色。 */
-  public Change replace(Long userId, Set<Long> selection, Set<Long> scope) {
+  public Change replace(SessionUser actor, long userId, Set<Long> selection) {
+    Set<Long> scope = begin(actor);
     User user = targets(List.of(userId), scope).getFirst();
     roles(selection);
     Change change = new Change(user, selection);
     if (!user.roles().equals(selection)) {
       repository.replace(user, selection);
+      constraints.validateAssignments(scope);
     }
+    requests.settle(List.of(userId));
     return change;
   }
 
   /** 增量分配或撤销，其他直接角色保留。 */
-  public Batch batch(List<Long> userIds, Set<Long> selection, Set<Long> scope, boolean grant) {
+  public Batch batch(SessionUser actor, List<Long> userIds, Set<Long> selection, boolean grant) {
+    Set<Long> scope = begin(actor);
     List<User> users = targets(userIds, scope);
     List<Role> roles = roles(selection);
     List<Change> changes = new ArrayList<>();
@@ -60,6 +78,10 @@ public final class UserRoleAssignments {
         repository.replace(user, proposed);
         changes.add(new Change(user, proposed));
       }
+    }
+    if (!changes.isEmpty()) {
+      constraints.validateAssignments(scope);
+      requests.settle(changes.stream().map(change -> change.user().id()).toList());
     }
     return new Batch(changes, roles);
   }

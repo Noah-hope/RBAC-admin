@@ -1,10 +1,16 @@
 package com.rbac2.unified.service.structured.department;
 
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.FORBIDDEN;
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.INVALID_REQUEST;
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.OUTSIDE_MANAGEMENT_SCOPE;
+
 import cn.edu.xmu.clonefactory.util.CloneFactory;
 import com.rbac2.unified.infrastructure.persistence.entity.Department;
 import com.rbac2.unified.infrastructure.persistence.entity.OperationLogTarget;
-import com.rbac2.unified.infrastructure.persistence.entity.Role;
 import com.rbac2.unified.infrastructure.persistence.mapper.DepartmentMapper;
+import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter.Target;
+import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter;
 import com.rbac2.unified.service.port.department.DepartmentUseCase;
 import com.rbac2.unified.service.port.department.command.CreateDepartmentCommand;
 import com.rbac2.unified.service.port.department.command.UpdateDepartmentCommand;
@@ -13,7 +19,6 @@ import com.rbac2.unified.service.port.department.result.DepartmentResult;
 import com.rbac2.unified.service.port.department.result.DepartmentTreeResult;
 import com.rbac2.unified.service.shared.ManagementFailure;
 import com.rbac2.unified.service.shared.SessionUser;
-import com.rbac2.unified.service.structured.audit.StructuredOperationLogService;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -26,10 +31,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.FORBIDDEN;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.INVALID_REQUEST;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.OUTSIDE_MANAGEMENT_SCOPE;
 
 /**
  * 部门管理与管理范围判断。
@@ -44,7 +45,7 @@ public class StructuredDepartmentService implements DepartmentUseCase {
 
   private final DepartmentMapper departments;
 
-  private final StructuredOperationLogService operationLogs;
+  private final OperationLogWriter operationLogs;
 
   /**
    * 查询操作人可见的部门树：总管理员从顶层部门开始，部门管理员从本部门开始。
@@ -58,7 +59,7 @@ public class StructuredDepartmentService implements DepartmentUseCase {
     List<Department> visible = managedDepartments(actor, null);
     Map<Long, List<Department>> children = groupChildren(visible);
     List<Department> roots =
-        isTotalAdmin(actor) ? children.getOrDefault(null, List.of()) : List.of(visible.getFirst());
+        actor.totalAdmin() ? children.getOrDefault(null, List.of()) : List.of(visible.getFirst());
     return new DepartmentTreeResult(
         roots.stream().map(department -> node(department, children)).toList());
   }
@@ -76,9 +77,9 @@ public class StructuredDepartmentService implements DepartmentUseCase {
    *     超出管理范围为 OUTSIDE_MANAGEMENT_SCOPE
    */
   public List<Department> managedDepartments(SessionUser actor, Long selectedId) {
-    requireAdministrator(actor);
+    actor.requireAdministrator();
     List<Department> all = departments.findAllByOrderByIdAsc();
-    boolean totalAdmin = isTotalAdmin(actor);
+    boolean totalAdmin = actor.totalAdmin();
     if (totalAdmin && selectedId == null) {
       return all;
     }
@@ -122,7 +123,7 @@ public class StructuredDepartmentService implements DepartmentUseCase {
    * @throws ManagementFailure 部门不存在或超出管理范围
    */
   public Department requireManagedDepartment(SessionUser actor, long id) {
-    return isTotalAdmin(actor) ? requireDepartment(id) : managedDepartments(actor, id).getFirst();
+    return actor.totalAdmin() ? requireDepartment(id) : managedDepartments(actor, id).getFirst();
   }
 
   /**
@@ -136,19 +137,17 @@ public class StructuredDepartmentService implements DepartmentUseCase {
   @Transactional
   @Override
   public DepartmentResult create(SessionUser actor, CreateDepartmentCommand request) {
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     Department parent =
         request.getParentId() == null ? null : requireDepartment(request.getParentId());
 
     Department department = CloneFactory.copy(new Department(), request);
     departments.save(department);
-    operationLogs.recordGlobalChange(
+    operationLogs.recordGlobal(
         actor,
         "新增部门",
         "上级为" + parentName(parent),
-        OperationLogTarget.DEPARTMENT,
-        department.getId(),
-        department.getName());
+        new Target(OperationLogTarget.DEPARTMENT, department.getId(), department.getName()));
     return new DepartmentResult(department.getId(), department.getName(), department.getParentId());
   }
 
@@ -166,7 +165,7 @@ public class StructuredDepartmentService implements DepartmentUseCase {
   @Transactional
   @Override
   public DepartmentResult update(SessionUser actor, long id, UpdateDepartmentCommand request) {
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     if (request.getName() == null && !request.isParentProvided()) {
       throw new ManagementFailure(INVALID_REQUEST, "请填写部门名称或上级部门。");
     }
@@ -199,13 +198,11 @@ public class StructuredDepartmentService implements DepartmentUseCase {
     }
 
     if (!changes.isEmpty()) {
-      operationLogs.recordGlobalChange(
+      operationLogs.recordGlobal(
           actor,
           "修改部门",
           String.join("，", changes),
-          OperationLogTarget.DEPARTMENT,
-          department.getId(),
-          department.getName());
+          new Target(OperationLogTarget.DEPARTMENT, department.getId(), department.getName()));
     }
     return new DepartmentResult(department.getId(), department.getName(), department.getParentId());
   }
@@ -215,40 +212,6 @@ public class StructuredDepartmentService implements DepartmentUseCase {
     return departments
         .findById(id)
         .orElseThrow(() -> new ManagementFailure(NOT_FOUND, "部门不存在。"));
-  }
-
-  /**
-   * 判断操作人是否为总管理员。
-   *
-   * @param actor 当前操作人
-   * @return 是总管理员时为 {@code true}
-   */
-  public static boolean isTotalAdmin(SessionUser actor) {
-    return Role.TOTAL_ADMIN.equals(actor.managementRole());
-  }
-
-  /**
-   * 要求操作人是总管理员或部门管理员。
-   *
-   * @param actor 当前操作人
-   * @throws ManagementFailure 不是管理员时为 FORBIDDEN
-   */
-  public static void requireAdministrator(SessionUser actor) {
-    if (!isTotalAdmin(actor) && !Role.DEPARTMENT_ADMIN.equals(actor.managementRole())) {
-      throw new ManagementFailure(FORBIDDEN, "当前角色无权管理用户和部门。");
-    }
-  }
-
-  /**
-   * 要求操作人是总管理员。
-   *
-   * @param actor 当前操作人
-   * @throws ManagementFailure 不是总管理员时为 FORBIDDEN
-   */
-  public static void requireTotalAdmin(SessionUser actor) {
-    if (!isTotalAdmin(actor)) {
-      throw new ManagementFailure(FORBIDDEN, "当前操作仅限总管理员。");
-    }
   }
 
   /** 按上级部门 ID 分组；顶层部门的键为 {@code null}。 */

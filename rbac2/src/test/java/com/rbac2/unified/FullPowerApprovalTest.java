@@ -11,8 +11,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 /** 复用审批的 HTTP 回滚验收，并验证业务入口未委托旧实现。 */
 @ActiveProfiles(profiles = {"structured", "fullpower"}, inheritProfiles = false)
 @TestPropertySource(properties = {
-    "spring.datasource.url=jdbc:h2:mem:fp-approval;MODE=MySQL;DB_CLOSE_DELAY=-1",
-    "rbac.constraint.fullpower.enabled=true"
+    "spring.datasource.url=jdbc:h2:mem:fp-approval;MODE=MySQL;DB_CLOSE_DELAY=-1"
 })
 class FullPowerApprovalTest extends Rbac2StructuredTest {
   @MockitoSpyBean(name = "structuredRoleCreationRequestService")

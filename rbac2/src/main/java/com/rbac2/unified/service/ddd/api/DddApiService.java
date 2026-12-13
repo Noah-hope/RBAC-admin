@@ -1,8 +1,12 @@
 package com.rbac2.unified.service.ddd.api;
 
+import static com.rbac2.unified.service.ddd.shared.DddBoundary.call;
+import static com.rbac2.unified.service.ddd.shared.DddBoundary.operator;
+import static com.rbac2.unified.service.ddd.shared.DddBoundary.run;
+import static com.rbac2.unified.service.ddd.shared.DddResponses.page;
+
 import com.rbac2.unified.service.ddd.application.app.ApiApplicationService;
 import com.rbac2.unified.service.ddd.application.app.ApiCommand;
-import com.rbac2.unified.service.ddd.shared.DddResponses;
 import com.rbac2.unified.service.port.api.ApiUseCase;
 import com.rbac2.unified.service.port.api.command.RegisterApiCommand;
 import com.rbac2.unified.service.port.api.command.UpdateApiCommand;
@@ -13,11 +17,6 @@ import com.rbac2.unified.service.shared.SessionUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
-import static com.rbac2.unified.service.ddd.shared.DddBoundary.call;
-import static com.rbac2.unified.service.ddd.shared.DddBoundary.operator;
-import static com.rbac2.unified.service.ddd.shared.DddBoundary.run;
-import static com.rbac2.unified.service.ddd.shared.DddResponses.api;
-import static com.rbac2.unified.service.ddd.shared.DddResponses.page;
 
 /** 接入 DDD 业务用例，保持 ApiUseCase 的共用接口契约。 */
 @Service
@@ -34,7 +33,7 @@ public class DddApiService implements ApiUseCase {
     String keyword = query.keyword();
     int page = query.page();
     int pageSize = query.pageSize();
-    return call(() -> page(apis.list(operator(actor), app, keyword, page, pageSize), DddResponses::api));
+    return call(() -> apis.list(operator(actor), app, keyword, page, pageSize));
   }
 
   /** {@inheritDoc} */
@@ -45,7 +44,7 @@ public class DddApiService implements ApiUseCase {
             input.getOperationId(),
             input.getHttpMethod(),
             input.getPath());
-    return call(() -> api(apis.create(operator(actor), app, command)));
+    return call(() -> apis.create(operator(actor), app, command));
   }
 
   /** {@inheritDoc} */
@@ -56,7 +55,7 @@ public class DddApiService implements ApiUseCase {
             input.getOperationId(),
             input.getHttpMethod(),
             input.getPath());
-    return call(() -> api(apis.update(operator(actor), app, id, command)));
+    return call(() -> apis.update(operator(actor), app, id, command));
   }
 
   /** {@inheritDoc} */

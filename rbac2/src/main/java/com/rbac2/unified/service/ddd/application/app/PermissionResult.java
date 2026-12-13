@@ -1,5 +1,6 @@
 package com.rbac2.unified.service.ddd.application.app;
 
+import com.rbac2.unified.service.port.api.result.ApiResult;
 import java.util.List;
 
 /**

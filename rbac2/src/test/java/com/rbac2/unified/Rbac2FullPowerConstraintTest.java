@@ -3,6 +3,7 @@ package com.rbac2.unified;
 import com.rbac2.unified.service.port.constraint.ConstraintUseCase;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import static org.mockito.ArgumentMatchers.any;
@@ -13,9 +14,9 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 /** 在正常应用中切换共现配置的实现，复用同一份 HTTP 验收。 */
+@ActiveProfiles(profiles = {"structured", "fullpower"}, inheritProfiles = false)
 @TestPropertySource(properties = {
-    "spring.datasource.url=jdbc:h2:mem:rbac2-fullpower-constraint;MODE=MySQL;DB_CLOSE_DELAY=-1",
-    "rbac.constraint.fullpower.enabled=true"
+    "spring.datasource.url=jdbc:h2:mem:rbac2-fullpower-constraint;MODE=MySQL;DB_CLOSE_DELAY=-1"
 })
 class Rbac2FullPowerConstraintTest extends Rbac2StructuredTest {
   @MockitoSpyBean(name = "structuredConstraintService")

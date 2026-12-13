@@ -1,6 +1,9 @@
 package com.rbac2.unified.infrastructure.security;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
+
 import com.rbac2.unified.infrastructure.persistence.entity.UserAccount;
+import com.rbac2.unified.service.port.auth.gateway.ProfileProtection;
 import com.rbac2.unified.service.shared.ProtectedDataFailure;
 import java.nio.ByteBuffer;
 import java.security.GeneralSecurityException;
@@ -15,11 +18,10 @@ import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import static java.nio.charset.StandardCharsets.UTF_8;
 
 /** 结构化实现的 AES-GCM 加密和 HMAC-SHA256 完整性校验。 */
 @Component
-public class DataProtection {
+public class DataProtection implements ProfileProtection<UserAccount> {
   private static final int NONCE_SIZE = 12;
   private final SecureRandom random = new SecureRandom();
   private final SecretKeySpec encryptionKey;
@@ -71,6 +73,7 @@ public class DataProtection {
   }
 
   /** 保存用户资料的密文与签名，兼容列清除原姓名。 */
+  @Override
   public void protect(UserAccount user, String name, String phone) {
     user.setNameCiphertext(encrypt("user-name", name));
     user.setPhoneCiphertext(encrypt("user-phone", phone));
@@ -79,17 +82,20 @@ public class DataProtection {
   }
 
   /** 管理员修改账号资料或状态后更新完整性签名。 */
+  @Override
   public void signProfile(UserAccount user) {
     user.setProfileMac(profileMac(user));
   }
 
   /** 读取姓名前验证用户资料。 */
+  @Override
   public String name(UserAccount user) {
     verify(user.getProfileMac(), profileMac(user));
     return decrypt("user-name", user.getNameCiphertext());
   }
 
   /** 读取手机号前验证用户资料。 */
+  @Override
   public String phone(UserAccount user) {
     verify(user.getProfileMac(), profileMac(user));
     return decrypt("user-phone", user.getPhoneCiphertext());

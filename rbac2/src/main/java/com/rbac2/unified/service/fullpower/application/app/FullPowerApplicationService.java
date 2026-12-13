@@ -6,7 +6,6 @@ import com.rbac2.unified.service.fullpower.domain.app.ApplicationRepository.Stat
 import com.rbac2.unified.service.fullpower.domain.app.ManagedApplication;
 import com.rbac2.unified.service.fullpower.domain.app.ManagedApplication.PermissionView;
 import com.rbac2.unified.service.fullpower.domain.app.ManagedApplication.Tree;
-import com.rbac2.unified.service.fullpower.domain.auth.AccountAccess;
 import com.rbac2.unified.service.fullpower.domain.constraint.AuthorizationChanges;
 import com.rbac2.unified.service.port.api.result.ApiResult;
 import com.rbac2.unified.service.port.app.ApplicationUseCase;
@@ -44,7 +43,7 @@ public class FullPowerApplicationService implements ApplicationUseCase {
 
   @Override
   public PageResult<ApplicationResult> list(SessionUser actor, ListApplicationsQuery query) {
-    AccountAccess.requireTotalAdministrator(actor);
+    actor.requireTotalAdmin();
     Listing applicationsPage = applications.list(query.page(), query.pageSize());
     return new PageResult<>(applicationsPage.applications().stream().map(this::view).toList(),
         query.page(), query.pageSize(), applicationsPage.total());
@@ -53,21 +52,21 @@ public class FullPowerApplicationService implements ApplicationUseCase {
   @Override
   @Transactional
   public ApplicationResult create(SessionUser actor, CreateApplicationCommand request) {
-    AccountAccess.requireTotalAdministrator(actor);
+    actor.requireTotalAdmin();
     return view(ManagedApplication.register(actor, request.getName(), request.getCode(), applications, audit));
   }
 
   @Override
   @Transactional
   public ApplicationResult rename(SessionUser actor, long id, UpdateApplicationCommand request) {
-    AccountAccess.requireTotalAdministrator(actor);
+    actor.requireTotalAdmin();
     constraints.lockChanges();
     return view(catalog.load(id, "应用不存在。").update(actor, request.name(), request.status()));
   }
 
   @Override
   public ApplicationPermissionsResult permissionTree(SessionUser actor, long id) {
-    AccountAccess.requireTotalAdministrator(actor);
+    actor.requireTotalAdmin();
     Tree tree = catalog.load(id, "应用不存在。").tree();
     return new ApplicationPermissionsResult(id, tree.app().name(), tree.menus().stream().map(menu -> {
       PermissionView item = menu.permission();
@@ -79,7 +78,7 @@ public class FullPowerApplicationService implements ApplicationUseCase {
   @Override
   @Transactional
   public PermissionResult createPermission(SessionUser actor, long id, CreatePermissionCommand request) {
-    AccountAccess.requireTotalAdministrator(actor);
+    actor.requireTotalAdmin();
     constraints.lockChanges();
     return permissionView(id, catalog.load(id, "应用不存在。").addPermission(actor, request.getName(),
         request.getCode(), request.getType(), request.getParentId(), request.getApiIds()));
@@ -89,7 +88,7 @@ public class FullPowerApplicationService implements ApplicationUseCase {
   @Transactional
   public PermissionResult updatePermission(SessionUser actor, long id, long permission,
       UpdatePermissionCommand request) {
-    AccountAccess.requireTotalAdministrator(actor);
+    actor.requireTotalAdmin();
     constraints.lockChanges();
     return permissionView(id, catalog.load(id, "应用不存在。").updatePermission(actor, permission,
         request.getName(), request.getCode(), request.getStatus(), request.getApiIds()));
@@ -97,7 +96,7 @@ public class FullPowerApplicationService implements ApplicationUseCase {
 
   @Override
   public PermissionResult getPermission(SessionUser actor, long id, long permission) {
-    AccountAccess.requireTotalAdministrator(actor);
+    actor.requireTotalAdmin();
     return permissionView(id, catalog.load(id, "权限不存在。").permission(permission));
   }
 

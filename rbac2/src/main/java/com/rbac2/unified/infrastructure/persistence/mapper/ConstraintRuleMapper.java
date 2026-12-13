@@ -1,8 +1,8 @@
 package com.rbac2.unified.infrastructure.persistence.mapper;
 
-import com.rbac2.unified.service.port.constraint.ConstraintType.Relation;
-import com.rbac2.unified.service.port.constraint.ConstraintType.Type;
 import com.rbac2.unified.infrastructure.persistence.entity.ConstraintRule;
+import com.rbac2.unified.service.port.constraint.type.ConstraintType.Relation;
+import com.rbac2.unified.service.port.constraint.type.ConstraintType.Type;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

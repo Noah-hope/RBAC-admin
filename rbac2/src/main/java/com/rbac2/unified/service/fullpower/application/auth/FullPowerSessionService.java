@@ -11,7 +11,7 @@ import com.rbac2.unified.service.port.auth.result.AuthenticatedSessionResult;
 import com.rbac2.unified.service.port.auth.result.LoginResult;
 import java.time.Instant;
 import java.util.List;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Profile;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,7 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 /** FullPower 登录、会话校验与注销的事务入口。 */
 @Service
 @Primary
-@ConditionalOnProperty(name = "rbac.auth.fullpower.enabled", havingValue = "true")
+@Profile("fullpower")
 public class FullPowerSessionService implements SessionUseCase {
   private final LoginCatalogService catalog;
   private final TokenVerifier tokens;
@@ -36,7 +36,7 @@ public class FullPowerSessionService implements SessionUseCase {
   @Override
   @Transactional
   public LoginResult login(SignInCommand request, String address) {
-    AccessToken token = catalog.login(request, address);
+    AccessToken token = catalog.account(request.username()).login(request.password(), request.systems(), address);
     return new LoginResult(token.value(), "Bearer", token.expiresIn());
   }
 

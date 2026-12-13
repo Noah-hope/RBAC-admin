@@ -11,6 +11,7 @@ import com.rbac2.unified.service.shared.SessionUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import static com.rbac2.unified.service.ddd.shared.DddBoundary.call;
 import static com.rbac2.unified.service.ddd.shared.DddBoundary.operator;
 import static com.rbac2.unified.service.ddd.shared.DddBoundary.run;
@@ -40,10 +41,11 @@ public class DddResourceLifecycleService implements ResourceLifecycleUseCase {
   }
 
   @Override
+  @Transactional
   public RoleDetailsResult changeRoleStatus(SessionUser actor, long id, String status) {
     return call(() -> {
       RoleDetailsResult role = DddResponses.roleDetails(roles.changeStatus(operator(actor), id, ResourceStatus.valueOf(status)));
-      return role.withAuthorization(role.status(), DddResponses.authorizationApps(authorization.role(id)));
+      return role.withAuthorization(role.status(), authorization.role(id));
     });
   }
 }

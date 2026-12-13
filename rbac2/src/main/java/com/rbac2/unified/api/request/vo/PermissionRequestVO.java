@@ -1,6 +1,7 @@
 package com.rbac2.unified.api.request.vo;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.rbac2.unified.api.permission.vo.PermissionSummaryVO;
 import java.time.Instant;
 import java.util.List;
 

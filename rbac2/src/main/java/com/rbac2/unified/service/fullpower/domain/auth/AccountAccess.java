@@ -5,7 +5,6 @@ import com.rbac2.unified.service.fullpower.domain.auth.AccessDirectory.Route;
 import com.rbac2.unified.service.fullpower.domain.role.RoleHierarchy;
 import com.rbac2.unified.service.fullpower.domain.role.RoleRepository.Permission;
 import com.rbac2.unified.service.shared.ManagementFailure;
-import com.rbac2.unified.service.shared.SessionUser;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -25,19 +24,16 @@ public final class AccountAccess {
     this.privileges = new ApplicationPrivileges(graph, direct);
   }
 
-  /** 应用登记与权限目录维护仅限总管理员。 */
-  public static void requireTotalAdministrator(SessionUser actor) {
-    if (!"TOTAL_ADMIN".equals(actor.managementRole())) {
-      throw new ManagementFailure(FORBIDDEN, "当前操作仅限总管理员。");
-    }
-  }
-
   public App application(String code) {
     return directory.application(code).orElseThrow(() -> new ManagementFailure(NOT_FOUND, "应用不存在。"));
   }
 
   public Route operation(App app, String code) {
     return directory.operation(app.id(), code).orElseThrow(() -> new ManagementFailure(NOT_FOUND, "API未登记。"));
+  }
+
+  public boolean hasPermission(App app, String code) {
+    return privileges.hasPermission(app, code);
   }
 
   public boolean loginAllowed(App app) {

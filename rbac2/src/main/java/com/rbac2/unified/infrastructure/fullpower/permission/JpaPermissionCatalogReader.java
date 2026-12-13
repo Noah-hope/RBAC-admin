@@ -7,7 +7,7 @@ import com.rbac2.unified.infrastructure.persistence.mapper.PermissionMapper;
 import com.rbac2.unified.service.fullpower.application.permission.PermissionCatalogReader;
 import com.rbac2.unified.service.port.permission.result.CatalogApplicationResult;
 import com.rbac2.unified.service.port.permission.result.PermissionCatalogResult;
-import com.rbac2.unified.service.port.request.result.PermissionSummaryResult;
+import com.rbac2.unified.service.port.permission.result.PermissionSummaryResult;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;

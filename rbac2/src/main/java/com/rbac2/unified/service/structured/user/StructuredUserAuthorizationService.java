@@ -1,12 +1,16 @@
 package com.rbac2.unified.service.structured.user;
 
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.INVALID_REQUEST;
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.OUTSIDE_MANAGEMENT_SCOPE;
+
 import com.rbac2.unified.infrastructure.persistence.entity.Role;
 import com.rbac2.unified.infrastructure.persistence.entity.UserAccount;
 import com.rbac2.unified.infrastructure.persistence.entity.UserRole;
 import com.rbac2.unified.infrastructure.persistence.mapper.RoleMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.UserMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.UserRoleMapper;
-import com.rbac2.unified.infrastructure.security.AuthorizationIntegrity;
+import com.rbac2.unified.service.port.auth.gateway.UserRoleIntegrity;
 import com.rbac2.unified.service.port.user.UserAuthorizationUseCase;
 import com.rbac2.unified.service.port.user.command.ChangeUserRolesCommand;
 import com.rbac2.unified.service.port.user.result.BatchRoleResult;
@@ -16,7 +20,7 @@ import com.rbac2.unified.service.shared.SessionUser;
 import com.rbac2.unified.service.structured.audit.StructuredOperationLogService;
 import com.rbac2.unified.service.structured.constraint.StructuredConstraintService;
 import com.rbac2.unified.service.structured.department.StructuredDepartmentService;
-import com.rbac2.unified.service.structured.request.RequestStatusService;
+import com.rbac2.unified.service.structured.permission.RequestStatusService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -26,11 +30,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.INVALID_REQUEST;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.OUTSIDE_MANAGEMENT_SCOPE;
-import static com.rbac2.unified.service.structured.department.StructuredDepartmentService.isTotalAdmin;
-import static com.rbac2.unified.service.structured.department.StructuredDepartmentService.requireAdministrator;
 
 /**
  * 用户授权：管理员在管理范围内为用户分配或撤销业务角色。
@@ -55,7 +54,7 @@ public class StructuredUserAuthorizationService implements UserAuthorizationUseC
   private final RequestStatusService statuses;
 
   private final StructuredConstraintService constraints;
-  private final AuthorizationIntegrity integrity;
+  private final UserRoleIntegrity<UserAccount> integrity;
 
   /**
    * 把用户的业务角色替换为给定集合，只增删发生变化的关联；没有变化时不写操作记录。
@@ -160,12 +159,12 @@ public class StructuredUserAuthorizationService implements UserAuthorizationUseC
    * 锁定目标用户行并校验都在操作人的管理范围内；不属于任何部门的账号视为不存在。
    */
   private List<UserAccount> lockTargets(SessionUser actor, List<Long> userIds) {
-    requireAdministrator(actor);
+    actor.requireAdministrator();
     List<UserAccount> targets = users.findOrganizationUsersForUpdate(userIds);
     if (targets.size() != userIds.size()) {
       throw new ManagementFailure(NOT_FOUND, "所选用户中有用户不存在。");
     }
-    if (!isTotalAdmin(actor)) {
+    if (!actor.totalAdmin()) {
       Set<Long> scope =
           departments.managedDepartments(actor, null).stream()
               .map(department -> department.getId())

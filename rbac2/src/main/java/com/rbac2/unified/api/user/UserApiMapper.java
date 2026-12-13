@@ -1,7 +1,7 @@
 package com.rbac2.unified.api.user;
 
 import com.rbac2.unified.api.department.DepartmentApiMapper;
-import com.rbac2.unified.api.role.RoleApiMapper;
+import com.rbac2.unified.api.shared.SharedApiMapper;
 import com.rbac2.unified.api.user.dto.BatchRoleChangeDTO;
 import com.rbac2.unified.api.user.dto.UserCreateDTO;
 import com.rbac2.unified.api.user.dto.UserUpdateDTO;
@@ -140,7 +140,7 @@ public final class UserApiMapper {
         DepartmentApiMapper.toVO(result.department()),
         result.status(),
         result.departmentAdministrator(),
-        mapList(result.businessRoles(), item -> RoleApiMapper.toVO(item)),
+        mapList(result.businessRoles(), SharedApiMapper::toVO),
         result.phone());
   }
 

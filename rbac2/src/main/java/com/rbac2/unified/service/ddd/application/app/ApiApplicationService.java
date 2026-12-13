@@ -1,9 +1,11 @@
 package com.rbac2.unified.service.ddd.application.app;
 
+import static com.rbac2.unified.service.ddd.domain.shared.DomainException.Reason.INVALID_REQUEST;
+import static com.rbac2.unified.service.ddd.domain.shared.DomainException.Reason.NOT_FOUND;
+
 import com.rbac2.unified.service.ddd.application.auth.Operator;
 import com.rbac2.unified.service.ddd.application.shared.OperationRecorder;
 import com.rbac2.unified.service.ddd.application.shared.OperationTarget;
-import com.rbac2.unified.service.ddd.application.shared.PageResult;
 import com.rbac2.unified.service.ddd.domain.api.Api;
 import com.rbac2.unified.service.ddd.domain.api.ApiRepository;
 import com.rbac2.unified.service.ddd.domain.app.BusinessApplicationRepository;
@@ -11,13 +13,13 @@ import com.rbac2.unified.service.ddd.domain.permission.PermissionDefinition;
 import com.rbac2.unified.service.ddd.domain.permission.PermissionRepository;
 import com.rbac2.unified.service.ddd.domain.shared.DomainException;
 import com.rbac2.unified.service.ddd.domain.shared.DomainPage;
+import com.rbac2.unified.service.port.api.result.ApiResult;
+import com.rbac2.unified.service.port.shared.result.PageResult;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import static com.rbac2.unified.service.ddd.domain.shared.DomainException.Reason.INVALID_REQUEST;
-import static com.rbac2.unified.service.ddd.domain.shared.DomainException.Reason.NOT_FOUND;
 
 /**
  * 应用服务：应用 API 清单的查询、登记、编辑和移除，仅限总管理员。

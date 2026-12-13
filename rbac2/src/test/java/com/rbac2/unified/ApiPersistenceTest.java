@@ -1,7 +1,8 @@
 package com.rbac2.unified;
 
-import com.rbac2.unified.service.port.api.command.RegisterApiCommand;
-import com.rbac2.unified.service.port.api.result.ApiResult;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import com.rbac2.unified.infrastructure.persistence.entity.BusinessApplication;
 import com.rbac2.unified.infrastructure.persistence.entity.Permission;
 import com.rbac2.unified.infrastructure.persistence.entity.Role;
@@ -16,20 +17,20 @@ import com.rbac2.unified.infrastructure.persistence.mapper.RoleMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.RolePermissionMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.UserMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.UserRoleMapper;
+import com.rbac2.unified.service.port.api.command.RegisterApiCommand;
+import com.rbac2.unified.service.port.api.result.ApiResult;
 import com.rbac2.unified.service.shared.ManagementFailure;
 import com.rbac2.unified.service.shared.SessionUser;
 import com.rbac2.unified.service.structured.api.StructuredApiService;
 import com.rbac2.unified.service.structured.audit.StructuredOperationLogService;
 import com.rbac2.unified.service.structured.auth.StructuredPermissionCheckService;
-import com.rbac2.unified.service.structured.role.RolePermissionService;
+import com.rbac2.unified.service.structured.permission.RolePermissionService;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * API 登记与 API 鉴权的持久化测试：API 与权限多对多关联，持有任一关联权限即可调用。
@@ -50,6 +51,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
   com.rbac2.unified.service.structured.department.StructuredDepartmentService.class,
   StructuredApiService.class,
   StructuredOperationLogService.class,
+  com.rbac2.unified.infrastructure.audit.JpaOperationLogWriter.class,
   StructuredPermissionCheckService.class,
   RolePermissionService.class
 })

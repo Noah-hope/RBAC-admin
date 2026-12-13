@@ -1,8 +1,13 @@
 package com.rbac2.unified.service.structured.request;
 
-import com.rbac2.unified.infrastructure.persistence.PermissionSummaryMapper;
-import com.rbac2.unified.infrastructure.persistence.JpaAuthorizationGraph.Graph;
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.CONFLICT;
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.FORBIDDEN;
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.INVALID_REQUEST;
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
+
 import cn.edu.xmu.clonefactory.util.CloneFactory;
+import com.rbac2.unified.infrastructure.persistence.JpaAuthorizationGraph.Graph;
+import com.rbac2.unified.infrastructure.persistence.PermissionSummaryMapper;
 import com.rbac2.unified.infrastructure.persistence.entity.BusinessApplication;
 import com.rbac2.unified.infrastructure.persistence.entity.OperationLogTarget;
 import com.rbac2.unified.infrastructure.persistence.entity.Permission;
@@ -15,14 +20,15 @@ import com.rbac2.unified.infrastructure.persistence.mapper.PermissionMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.PermissionRequestMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.UserMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.UserRoleMapper;
-import com.rbac2.unified.infrastructure.security.AuthorizationIntegrity;
+import com.rbac2.unified.service.port.auth.gateway.ProfileProtection;
+import com.rbac2.unified.service.port.auth.gateway.UserRoleIntegrity;
+import com.rbac2.unified.service.port.permission.result.PermissionSummaryResult;
 import com.rbac2.unified.service.port.request.PermissionRequestUseCase;
 import com.rbac2.unified.service.port.request.command.ReviewPermissionRequestCommand;
 import com.rbac2.unified.service.port.request.command.SubmitPermissionRequestCommand;
 import com.rbac2.unified.service.port.request.query.ListPermissionRequestsQuery;
 import com.rbac2.unified.service.port.request.result.ApprovalOptionResult;
 import com.rbac2.unified.service.port.request.result.PermissionRequestResult;
-import com.rbac2.unified.service.port.request.result.PermissionSummaryResult;
 import com.rbac2.unified.service.port.request.result.RequestApplicationResult;
 import com.rbac2.unified.service.port.request.result.RequestGroupResult;
 import com.rbac2.unified.service.port.request.result.RequestablePermissionsResult;
@@ -32,7 +38,8 @@ import com.rbac2.unified.service.shared.SessionUser;
 import com.rbac2.unified.service.structured.audit.StructuredOperationLogService;
 import com.rbac2.unified.service.structured.constraint.StructuredConstraintService;
 import com.rbac2.unified.service.structured.department.StructuredDepartmentService;
-import com.rbac2.unified.service.structured.role.RolePermissionService;
+import com.rbac2.unified.service.structured.permission.RequestStatusService;
+import com.rbac2.unified.service.structured.permission.RolePermissionService;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
@@ -51,12 +58,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.CONFLICT;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.FORBIDDEN;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.INVALID_REQUEST;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
-import static com.rbac2.unified.service.structured.department.StructuredDepartmentService.isTotalAdmin;
-import static com.rbac2.unified.service.structured.department.StructuredDepartmentService.requireAdministrator;
 
 /**
  * 权限申请：用户申请自己尚未拥有的权限，管理员通过为其分配一个包含该权限的业务角色来批准。
@@ -68,10 +69,10 @@ import static com.rbac2.unified.service.structured.department.StructuredDepartme
 @RequiredArgsConstructor
 public class StructuredPermissionRequestService implements PermissionRequestUseCase {
 
-  private final com.rbac2.unified.infrastructure.security.DataProtection protection;
+  private final ProfileProtection<UserAccount> protection;
 
   private final StructuredConstraintService constraints;
-  private final AuthorizationIntegrity integrity;
+  private final UserRoleIntegrity<UserAccount> integrity;
 
   private final PermissionRequestMapper requests;
 
@@ -199,10 +200,10 @@ public class StructuredPermissionRequestService implements PermissionRequestUseC
     int size = criteria.size();
     boolean review = "REVIEW".equals(mode);
     if (review) {
-      requireAdministrator(actor);
+      actor.requireAdministrator();
     }
     List<Long> scope =
-        review && !isTotalAdmin(actor)
+        review && !actor.totalAdmin()
             ? departments.managedDepartments(actor, null).stream().map(d -> d.getId()).toList()
             : List.<Long>of();
     Page<PermissionRequest> found =
@@ -211,7 +212,7 @@ public class StructuredPermissionRequestService implements PermissionRequestUseC
               List<Predicate> predicates = new ArrayList<>();
               if (!review) {
                 predicates.add(cb.equal(root.get("applicantUserId"), actor.id()));
-              } else if (!isTotalAdmin(actor)) {
+              } else if (!actor.totalAdmin()) {
                 Subquery<Long> applicant = query.subquery(Long.class);
                 Root<UserAccount> account = applicant.from(UserAccount.class);
                 applicant.select(account.get("id")).where(account.get("departmentId").in(scope));
@@ -389,10 +390,10 @@ public class StructuredPermissionRequestService implements PermissionRequestUseC
 
   /** 总管理员能审核所有人；部门管理员只能审核管理范围内部门的用户。 */
   private boolean canReview(SessionUser actor, UserAccount user) {
-    if (isTotalAdmin(actor)) {
+    if (actor.totalAdmin()) {
       return true;
     }
-    if (!Role.DEPARTMENT_ADMIN.equals(actor.managementRole()) || user.getDepartmentId() == null) {
+    if (!actor.departmentAdmin() || user.getDepartmentId() == null) {
       return false;
     }
     return departments.managedDepartments(actor, null).stream()
@@ -411,7 +412,7 @@ public class StructuredPermissionRequestService implements PermissionRequestUseC
     }
     String resource = permission.getCode().split(":", 2)[0];
     return Set.of("user", "assignment", "audit").contains(resource)
-        && (isTotalAdmin(actor) || Role.DEPARTMENT_ADMIN.equals(actor.managementRole()));
+        && actor.administrator();
   }
 
   /** 用户当前拥有的有效权限 ID。 */
@@ -466,5 +467,4 @@ public class StructuredPermissionRequestService implements PermissionRequestUseC
         request.getId(),
         "权限申请#" + request.getId());
   }
-
 }

@@ -27,7 +27,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import static com.rbac2.unified.service.shared.ManagementFailure.Reason.INVALID_REQUEST;
 import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
-import static com.rbac2.unified.service.structured.department.StructuredDepartmentService.requireTotalAdmin;
 
 /**
  * API 登记管理：总管理员为应用登记接口，并维护接口与权限的关联，供 API 调用权限检查使用。
@@ -63,7 +62,7 @@ public class StructuredApiService implements ApiUseCase {
     String keyword = query.keyword();
     int page = query.page();
     int pageSize = query.pageSize();
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     requireApplication(app);
     Page<Api> result = apis.search(app, keyword, PageRequest.of(page - 1, pageSize));
     return new PageResult<>(result.map(this::view).toList(), page, pageSize, result.getTotalElements());
@@ -81,7 +80,7 @@ public class StructuredApiService implements ApiUseCase {
   @Transactional
   @Override
   public ApiResult create(SessionUser actor, long app, RegisterApiCommand input) {
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     requireApplication(app);
     Api api = CloneFactory.copy(new Api(), input);
     api.setApplicationId(app);
@@ -109,7 +108,7 @@ public class StructuredApiService implements ApiUseCase {
   @Transactional
   @Override
   public ApiResult update(SessionUser actor, long app, long id, UpdateApiCommand input) {
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     Api api = requireApi(app, id);
     if (input.getOperationId() == null && input.getHttpMethod() == null && input.getPath() == null) {
       throw new ManagementFailure(INVALID_REQUEST, "请填写要修改的接口资料。");
@@ -136,7 +135,7 @@ public class StructuredApiService implements ApiUseCase {
   @Transactional
   @Override
   public void delete(SessionUser actor, long app, long id) {
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     Api api = requireApi(app, id);
     links.deleteByApiId(id);
     apis.delete(api);

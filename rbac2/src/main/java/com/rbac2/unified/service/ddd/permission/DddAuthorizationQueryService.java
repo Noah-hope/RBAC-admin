@@ -1,8 +1,6 @@
 package com.rbac2.unified.service.ddd.permission;
 
 import com.rbac2.unified.service.ddd.application.auth.AuthorizationDetailsQuery;
-import com.rbac2.unified.service.ddd.shared.DddResponses;
-import com.rbac2.unified.service.port.department.result.DepartmentRefResult;
 import com.rbac2.unified.service.port.permission.AuthorizationQueryUseCase;
 import com.rbac2.unified.service.port.permission.result.AuthorizationResult;
 import com.rbac2.unified.service.shared.SessionUser;
@@ -21,12 +19,6 @@ public class DddAuthorizationQueryService implements AuthorizationQueryUseCase {
 
   @Override
   public AuthorizationResult.UserDetails user(SessionUser actor, long userId) {
-    return call(() -> {
-      com.rbac2.unified.service.ddd.application.auth.AuthorizationDetails.UserView user =
-          query.user(operator(actor), userId);
-      return new AuthorizationResult.UserDetails(new AuthorizationResult.User(user.id(), user.username(), user.name(),
-          new DepartmentRefResult(user.departmentId(), user.departmentName()), user.status()),
-          DddResponses.authorization(user.authorization()));
-    });
+    return call(() -> query.user(operator(actor), userId));
   }
 }

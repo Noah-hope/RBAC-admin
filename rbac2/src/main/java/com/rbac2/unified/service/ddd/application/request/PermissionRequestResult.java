@@ -1,5 +1,6 @@
 package com.rbac2.unified.service.ddd.application.request;
 
+import com.rbac2.unified.service.port.permission.result.PermissionSummaryResult;
 import java.time.Instant;
 import java.util.List;
 

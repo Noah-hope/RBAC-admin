@@ -10,14 +10,14 @@ import com.rbac2.unified.service.fullpower.domain.constraint.ConstraintAuthoriza
 import com.rbac2.unified.service.shared.ManagementFailure;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
 
 /** 装配规则状态、仓储和授权读取端口。 */
 @Service
 @RequiredArgsConstructor
-@ConditionalOnProperty(name = "rbac.constraint.fullpower.enabled", havingValue = "true")
+@Profile("fullpower")
 public class ConstraintCatalogService {
   private final AuthorizationRuleRepository rules;
   private final ConstraintAuthorizationGateway authorization;

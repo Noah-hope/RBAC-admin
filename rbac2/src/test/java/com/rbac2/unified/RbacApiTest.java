@@ -231,6 +231,14 @@ class RbacApiTest {
         token,
         Map.of("name", "菜单二", "code", "course:edit", "type", "MENU", "apiIds", List.of(api)),
         201);
+    assertThat(send(get(APPLICATIONS), token, null, 200).path("items").findValuesAsText("code"))
+        .contains("api-test");
+    assertThat(send(patch(APIS + "/{id}", app, api), token, Map.of("path", "/courses/list"), 200)
+        .path("path").asText()).isEqualTo("/courses/list");
+    assertThat(send(get(PERMISSION_ITEM, app, first), token, null, 200).path("apis").get(0).path("path").asText())
+        .isEqualTo("/courses/list");
+    assertThat(send(get("/api/v1/permission-catalog"), token, null, 200)
+        .path("applications").findValuesAsText("code")).contains("course:view");
     send(patch(PERMISSION_ITEM, app, first), token, Map.of("apiIds", List.of()), 200);
     JsonNode result = send(get(APIS, app), token, null, 200);
     assertThat(result.path("items").get(0).path("permissionIds").size()).isEqualTo(1);
@@ -264,6 +272,8 @@ class RbacApiTest {
             201);
     assertThat(user.has("initialPassword")).isFalse();
     long id = user.path("user").path("id").asLong();
+    assertThat(send(get(USERS).param("departmentId", Long.toString(dept)), admin, null, 200)
+        .path("items").findValuesAsText("username")).contains("teacher");
     List<Long> login = centerFixturePermissions();
     if (!login.isEmpty()) {
       long role = createMappingRole(admin, "教师测试登录权", login, List.of());
@@ -426,6 +436,8 @@ class RbacApiTest {
                 201)
             .path("id")
             .asLong();
+    assertThat(send(get(ROLE_CREATION_REQUESTS), manager, null, 200).path("items").findValuesAsText("id"))
+        .contains(Long.toString(request));
     JsonNode preview = send(get(ROLE_CREATION_REQUEST, request), manager, null, 200);
     assertThat(preview.has("request")).isFalse();
     assertThat(preview.path("inheritedRoles").get(0).path("exists").asBoolean()).isTrue();
@@ -752,6 +764,24 @@ class RbacApiTest {
     return send(post(APIS, application), admin,
             Map.of("operationId", operationId, "httpMethod", "GET", "path", path), 201)
         .path("id").asLong();
+  }
+
+  @Test
+  @DisplayName("RBAC2：部门改名反映到组织树，业务角色停用和恢复后详情同步更新")
+  void reflectsDepartmentAndRoleChanges() throws Exception {
+    String admin = login("admin");
+    long department = send(post(DEPARTMENTS), admin,
+        json.createObjectNode().put("name", "变更测试部门").putNull("parentId"), 201).path("id").asLong();
+    send(patch(DEPARTMENTS + "/{id}", department), admin, Map.of("name", "变更后的部门"), 200);
+    assertThat(send(get(DEPARTMENTS), admin, null, 200).path("departments").findValuesAsText("name"))
+        .contains("变更后的部门").doesNotContain("变更测试部门");
+
+    long role = send(post(ROLES), admin, configuration("启停测试角色", List.of(), List.of()), 201)
+        .path("id").asLong();
+    for (String status : List.of("DISABLED", "ACTIVE")) {
+      send(patch(ROLE, role), admin, Map.of("status", status), 200);
+      assertThat(send(get(ROLE, role), admin, null, 200).path("status").asText()).isEqualTo(status);
+    }
   }
 
   @Test

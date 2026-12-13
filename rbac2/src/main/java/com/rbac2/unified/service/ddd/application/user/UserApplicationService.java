@@ -1,13 +1,13 @@
 package com.rbac2.unified.service.ddd.application.user;
 
+import static com.rbac2.unified.service.ddd.domain.shared.DomainException.Reason.INVALID_REQUEST;
+import static com.rbac2.unified.service.ddd.domain.shared.DomainException.Reason.NOT_FOUND;
+
 import com.rbac2.unified.service.ddd.application.auth.Operator;
-import com.rbac2.unified.service.port.auth.gateway.PasswordHasher;
 import com.rbac2.unified.service.ddd.application.auth.SessionStore;
 import com.rbac2.unified.service.ddd.application.constraint.ConstraintApplicationService;
-import com.rbac2.unified.service.ddd.application.role.RoleRefResult;
 import com.rbac2.unified.service.ddd.application.shared.OperationRecorder;
 import com.rbac2.unified.service.ddd.application.shared.OperationTarget;
-import com.rbac2.unified.service.ddd.application.shared.PageResult;
 import com.rbac2.unified.service.ddd.domain.department.Department;
 import com.rbac2.unified.service.ddd.domain.department.DepartmentRepository;
 import com.rbac2.unified.service.ddd.domain.department.DepartmentTree;
@@ -19,6 +19,10 @@ import com.rbac2.unified.service.ddd.domain.shared.DomainPage;
 import com.rbac2.unified.service.ddd.domain.user.User;
 import com.rbac2.unified.service.ddd.domain.user.UserRepository;
 import com.rbac2.unified.service.ddd.domain.user.UserStatus;
+import com.rbac2.unified.service.port.auth.gateway.PasswordHasher;
+import com.rbac2.unified.service.port.department.result.DepartmentRefResult;
+import com.rbac2.unified.service.port.shared.result.PageResult;
+import com.rbac2.unified.service.port.shared.result.RoleRefResult;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -26,8 +30,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import static com.rbac2.unified.service.ddd.domain.shared.DomainException.Reason.INVALID_REQUEST;
-import static com.rbac2.unified.service.ddd.domain.shared.DomainException.Reason.NOT_FOUND;
 
 /**
  * 应用服务：用户查询、新增和修改（资料、账号状态、跨部门调动、任免部门管理员）。

@@ -1,7 +1,10 @@
 package com.rbac2.unified.infrastructure.fullpower.constraint;
 
-import com.rbac2.unified.infrastructure.persistence.ConstraintMemberStore;
+import static com.rbac2.unified.infrastructure.persistence.entity.UserAccount.ACTIVE;
+import static com.rbac2.unified.infrastructure.persistence.entity.UserAccount.DISABLED;
+
 import com.rbac2.unified.infrastructure.persistence.ConstraintMemberStore.Selection;
+import com.rbac2.unified.infrastructure.persistence.ConstraintMemberStore;
 import com.rbac2.unified.infrastructure.persistence.entity.BusinessApplication;
 import com.rbac2.unified.infrastructure.persistence.entity.ConstraintRule;
 import com.rbac2.unified.infrastructure.persistence.mapper.ApplicationMapper;
@@ -10,7 +13,7 @@ import com.rbac2.unified.service.fullpower.domain.constraint.AuthorizationRule.R
 import com.rbac2.unified.service.fullpower.domain.constraint.AuthorizationRule.State;
 import com.rbac2.unified.service.fullpower.domain.constraint.AuthorizationRule.Type;
 import com.rbac2.unified.service.fullpower.domain.constraint.AuthorizationRuleRepository;
-import com.rbac2.unified.service.port.constraint.ConstraintType;
+import com.rbac2.unified.service.port.constraint.type.ConstraintType;
 import com.rbac2.unified.service.shared.Cooccurrence;
 import java.util.List;
 import java.util.Map;
@@ -18,12 +21,12 @@ import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
-import static com.rbac2.unified.infrastructure.persistence.entity.UserAccount.ACTIVE;
-import static com.rbac2.unified.infrastructure.persistence.entity.UserAccount.DISABLED;
 
 /** 使用共享 JPA 规则和成员表保存 FullPower 规则。 */
 @Repository
+@Profile("fullpower")
 @RequiredArgsConstructor
 public class JpaAuthorizationRuleRepository implements AuthorizationRuleRepository {
   private final ApplicationMapper applications;

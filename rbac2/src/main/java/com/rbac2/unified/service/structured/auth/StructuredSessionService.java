@@ -1,5 +1,8 @@
 package com.rbac2.unified.service.structured.auth;
 
+import static com.rbac2.unified.service.shared.AuthenticationFailure.Reason.ACCOUNT_DISABLED;
+import static com.rbac2.unified.service.shared.AuthenticationFailure.Reason.UNAUTHENTICATED;
+
 import com.rbac2.unified.infrastructure.persistence.entity.LoginSession;
 import com.rbac2.unified.infrastructure.persistence.entity.Role;
 import com.rbac2.unified.infrastructure.persistence.entity.UserAccount;
@@ -7,15 +10,17 @@ import com.rbac2.unified.infrastructure.persistence.mapper.ApplicationMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.RoleMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.SessionMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.UserMapper;
-import com.rbac2.unified.infrastructure.security.AuthorizationIntegrity;
-import com.rbac2.unified.service.port.auth.gateway.LoginAttemptGuard;
-import com.rbac2.unified.service.port.auth.gateway.LoginSessionWriter;
-import com.rbac2.unified.service.port.auth.gateway.TokenIssuer;
-import com.rbac2.unified.service.port.auth.gateway.TokenVerifier;
-import com.rbac2.unified.service.port.auth.gateway.VerifiedToken;
-import com.rbac2.unified.infrastructure.security.TokenHash;
 import com.rbac2.unified.service.port.auth.SessionUseCase;
 import com.rbac2.unified.service.port.auth.command.SignInCommand;
+import com.rbac2.unified.service.port.auth.gateway.LoginAttemptGuard;
+import com.rbac2.unified.service.port.auth.gateway.LoginSessionWriter;
+import com.rbac2.unified.service.port.auth.gateway.PasswordHasher;
+import com.rbac2.unified.service.port.auth.gateway.ProfileProtection;
+import com.rbac2.unified.service.port.auth.gateway.TokenDigest;
+import com.rbac2.unified.service.port.auth.gateway.TokenIssuer;
+import com.rbac2.unified.service.port.auth.gateway.TokenVerifier;
+import com.rbac2.unified.service.port.auth.gateway.UserRoleIntegrity;
+import com.rbac2.unified.service.port.auth.gateway.VerifiedToken;
 import com.rbac2.unified.service.port.auth.result.AuthenticatedSessionResult;
 import com.rbac2.unified.service.port.auth.result.LoginResult;
 import com.rbac2.unified.service.shared.AuthenticationFailure;
@@ -29,11 +34,8 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Profile;
-import com.rbac2.unified.service.port.auth.gateway.PasswordHasher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import static com.rbac2.unified.service.shared.AuthenticationFailure.Reason.ACCOUNT_DISABLED;
-import static com.rbac2.unified.service.shared.AuthenticationFailure.Reason.UNAUTHENTICATED;
 
 /**
  * 登录会话管理：校验账号密码签发 JWT，并在服务端保存令牌摘要，使退出登录和停用账号能立即让令牌失效。
@@ -44,7 +46,7 @@ import static com.rbac2.unified.service.shared.AuthenticationFailure.Reason.UNAU
 @RequiredArgsConstructor
 public class StructuredSessionService implements SessionUseCase {
 
-  private final com.rbac2.unified.infrastructure.security.DataProtection protection;
+  private final ProfileProtection<UserAccount> protection;
 
   private static final Duration SESSION_LIFETIME = Duration.ofHours(2);
 
@@ -57,6 +59,7 @@ public class StructuredSessionService implements SessionUseCase {
   private final PasswordHasher passwords;
 
   private final LoginAttemptGuard loginAttempts;
+  private final TokenDigest digests;
   private final LoginSessionWriter sessionWriter;
 
   private final TokenIssuer tokenIssuer;
@@ -64,7 +67,7 @@ public class StructuredSessionService implements SessionUseCase {
 
   private final ApplicationMapper applications;
   private final StructuredPermissionCheckService access;
-  private final AuthorizationIntegrity integrity;
+  private final UserRoleIntegrity<UserAccount> integrity;
 
   /**
    * 登录并签发访问令牌。
@@ -120,7 +123,7 @@ public class StructuredSessionService implements SessionUseCase {
   @Override
   public AuthenticatedSessionResult authenticate(String token) {
     VerifiedToken jwt = tokenVerifier.verify(token);
-    UserAccount user = requireActiveSession(TokenHash.sha256(token));
+    UserAccount user = requireActiveSession(digests.digest(token));
     if (!Long.toString(user.getId()).equals(jwt.subject())) {
       throw new AuthenticationFailure(UNAUTHENTICATED);
     }
@@ -136,7 +139,7 @@ public class StructuredSessionService implements SessionUseCase {
   @Transactional
   @Override
   public void logout(String token) {
-    byte[] tokenHash = TokenHash.sha256(token);
+    byte[] tokenHash = digests.digest(token);
     if (sessions.revoke(tokenHash) == 0) {
       throw new AuthenticationFailure(UNAUTHENTICATED);
     }

@@ -1,7 +1,9 @@
 package com.rbac2.unified.infrastructure.fullpower.role;
 
-import com.rbac2.unified.infrastructure.persistence.JpaAuthorizationGraph;
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.DUPLICATE;
+
 import com.rbac2.unified.infrastructure.persistence.JpaAuthorizationGraph.Graph;
+import com.rbac2.unified.infrastructure.persistence.JpaAuthorizationGraph;
 import com.rbac2.unified.infrastructure.persistence.UniqueConstraints;
 import com.rbac2.unified.infrastructure.persistence.entity.Api;
 import com.rbac2.unified.infrastructure.persistence.entity.ApiPermission;
@@ -30,7 +32,6 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.DUPLICATE;
 
 /** 复用现有角色、继承关系和权限签名设施。 */
 @Repository
@@ -59,7 +60,7 @@ public class JpaRoleRepository implements RoleRepository {
       BusinessApplication app = data.applications().get(permission.getApplicationId());
       return new Permission(permission.getId(), permission.getName(), permission.getCode(),
           permission.getType(), permission.getParentId(), app.getId(), app.getCode(), app.getName(),
-          data.available(permission.getId()));
+          data.effective().available(permission.getId()));
     }).collect(Collectors.toMap(Permission::id, Function.identity()));
     return new Snapshot(states, catalog);
   }

@@ -1,15 +1,20 @@
 package com.rbac2.unified.service.structured.request;
 
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.CONFLICT;
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.FORBIDDEN;
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
+
 import com.rbac2.unified.infrastructure.persistence.JpaAuthorizationGraph.Graph;
 import com.rbac2.unified.infrastructure.persistence.entity.OperationLogTarget;
-import com.rbac2.unified.infrastructure.persistence.entity.Role;
 import com.rbac2.unified.infrastructure.persistence.entity.RoleCreationRequest;
 import com.rbac2.unified.infrastructure.persistence.entity.RoleCreationRequestInheritance;
 import com.rbac2.unified.infrastructure.persistence.entity.RoleCreationRequestPermission;
+import com.rbac2.unified.infrastructure.persistence.entity.UserAccount;
 import com.rbac2.unified.infrastructure.persistence.mapper.RoleCreationRequestInheritanceMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.RoleCreationRequestMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.RoleCreationRequestPermissionMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.UserMapper;
+import com.rbac2.unified.service.port.auth.gateway.ProfileProtection;
 import com.rbac2.unified.service.port.request.RoleCreationRequestUseCase;
 import com.rbac2.unified.service.port.request.command.ReviewRoleCreationCommand;
 import com.rbac2.unified.service.port.request.query.ListRoleCreationRequestsQuery;
@@ -19,13 +24,13 @@ import com.rbac2.unified.service.port.request.result.RoleCreationRequestResult;
 import com.rbac2.unified.service.port.role.command.ConfigureRoleCommand;
 import com.rbac2.unified.service.port.role.result.EffectivePermissionResult;
 import com.rbac2.unified.service.port.role.result.RoleDetailsResult;
-import com.rbac2.unified.service.port.role.result.RoleRefResult;
 import com.rbac2.unified.service.port.shared.result.PageResult;
+import com.rbac2.unified.service.port.shared.result.RoleRefResult;
 import com.rbac2.unified.service.shared.ManagementFailure;
 import com.rbac2.unified.service.shared.SessionUser;
 import com.rbac2.unified.service.structured.audit.StructuredOperationLogService;
 import com.rbac2.unified.service.structured.constraint.StructuredConstraintService;
-import com.rbac2.unified.service.structured.role.RolePermissionService;
+import com.rbac2.unified.service.structured.permission.RolePermissionService;
 import com.rbac2.unified.service.structured.role.StructuredRoleService;
 import jakarta.persistence.criteria.Predicate;
 import java.time.LocalDateTime;
@@ -42,12 +47,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.CONFLICT;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.FORBIDDEN;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
-import static com.rbac2.unified.service.structured.department.StructuredDepartmentService.isTotalAdmin;
-import static com.rbac2.unified.service.structured.department.StructuredDepartmentService.requireAdministrator;
-import static com.rbac2.unified.service.structured.department.StructuredDepartmentService.requireTotalAdmin;
 
 /**
  * 新建角色申请：部门管理员提交新业务角色的配置，由总管理员审核；批准时由总管理员确认的配置创建角色。
@@ -59,7 +58,7 @@ import static com.rbac2.unified.service.structured.department.StructuredDepartme
 @RequiredArgsConstructor
 public class StructuredRoleCreationRequestService implements RoleCreationRequestUseCase {
 
-  private final com.rbac2.unified.infrastructure.security.DataProtection protection;
+  private final ProfileProtection<UserAccount> protection;
 
   private final RoleCreationRequestMapper requests;
 
@@ -87,7 +86,7 @@ public class StructuredRoleCreationRequestService implements RoleCreationRequest
   @Transactional
   @Override
   public RoleCreationRequestResult submit(SessionUser actor, ConfigureRoleCommand input) {
-    if (!Role.DEPARTMENT_ADMIN.equals(actor.managementRole())) {
+    if (!actor.departmentAdmin()) {
       throw new ManagementFailure(FORBIDDEN, "仅部门管理员提交角色创建申请。");
     }
     List<RoleRefResult> selectedParents = roles.validateNew(input);
@@ -138,12 +137,12 @@ public class StructuredRoleCreationRequestService implements RoleCreationRequest
     String status = criteria.status();
     int page = criteria.page();
     int size = criteria.size();
-    requireAdministrator(actor);
+    actor.requireAdministrator();
     Page<RoleCreationRequest> found =
         requests.findAll(
             (root, query, cb) -> {
               List<Predicate> conditions = new ArrayList<>();
-              if (!isTotalAdmin(actor)) {
+              if (!actor.totalAdmin()) {
                 conditions.add(cb.equal(root.get("applicantUserId"), actor.id()));
               }
               if (status != null) {
@@ -170,7 +169,7 @@ public class StructuredRoleCreationRequestService implements RoleCreationRequest
   @Override
   public RoleCreationDetailsResult get(SessionUser actor, long id) {
     RoleCreationRequest request = requireRequest(id);
-    if (!isTotalAdmin(actor) && request.getApplicantUserId() != actor.id()) {
+    if (!actor.totalAdmin() && request.getApplicantUserId() != actor.id()) {
       throw new ManagementFailure(NOT_FOUND, "申请不存在。");
     }
     Graph graph = effective.load();
@@ -197,7 +196,7 @@ public class StructuredRoleCreationRequestService implements RoleCreationRequest
   @Transactional
   @Override
   public RoleCreationRequestResult review(SessionUser actor, long id, ReviewRoleCreationCommand input) {
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     constraints.lockForChange();
     RoleCreationRequest request = requireRequest(id);
     if (!RoleCreationRequest.PENDING.equals(request.getStatus())) {

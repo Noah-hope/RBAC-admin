@@ -16,8 +16,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 /** 用实际 HTTP 写入验证 FullPower 角色配置及用户授权。 */
 @ActiveProfiles(profiles = {"structured", "fullpower"}, inheritProfiles = false)
 @TestPropertySource(properties = {
-    "spring.datasource.url=jdbc:h2:mem:fp-authorization;MODE=MySQL;DB_CLOSE_DELAY=-1",
-    "rbac.constraint.fullpower.enabled=true"
+    "spring.datasource.url=jdbc:h2:mem:fp-authorization;MODE=MySQL;DB_CLOSE_DELAY=-1"
 })
 class FullPowerAuthorizationTest extends Rbac2StructuredTest {
   @MockitoSpyBean(name = "structuredUserAuthorizationService")

@@ -1,6 +1,6 @@
 package com.rbac2.unified.service.ddd.application.auth;
 
-import com.rbac2.unified.service.ddd.application.role.RoleRefResult;
+import com.rbac2.unified.service.ddd.application.permission.RoleReferences;
 import com.rbac2.unified.service.ddd.domain.app.BusinessApplication;
 import com.rbac2.unified.service.ddd.domain.app.BusinessApplicationRepository;
 import com.rbac2.unified.service.ddd.domain.permission.Permission;
@@ -51,7 +51,7 @@ public class MyPermissionQueryService {
             .map(application -> tree(application, sources, hierarchy, catalog))
             .toList();
     return new MyPermissionsResult(
-        RoleRefResult.listOf(hierarchy, user.businessRoleIds(hierarchy)), trees);
+        RoleReferences.listOf(hierarchy, user.businessRoleIds(hierarchy)), trees);
   }
 
   /** 组装一个应用中的已获菜单，每个菜单带上其下已获得的按钮。 */
@@ -68,7 +68,7 @@ public class MyPermissionQueryService {
                         menu.id(),
                         menu.name(),
                         menu.code(),
-                        RoleRefResult.listOf(hierarchy, sources.get(menu.id())),
+                        RoleReferences.listOf(hierarchy, sources.get(menu.id())),
                         catalog.buttonsOf(menu.id(), sources.keySet()).stream()
                             .map(button -> button(button, sources, hierarchy))
                             .toList()))
@@ -84,6 +84,6 @@ public class MyPermissionQueryService {
         button.id(),
         button.name(),
         button.code(),
-        RoleRefResult.listOf(hierarchy, sources.get(button.id())));
+        RoleReferences.listOf(hierarchy, sources.get(button.id())));
   }
 }

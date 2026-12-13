@@ -1,5 +1,6 @@
 package com.rbac2.unified.api.request.vo;
 
+import com.rbac2.unified.api.permission.vo.PermissionSummaryVO;
 import java.util.List;
 
 /**

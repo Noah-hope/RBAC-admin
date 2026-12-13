@@ -2,8 +2,8 @@ package com.rbac2.unified.api.constraint.vo;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.rbac2.unified.api.shared.vo.PageVO;
-import com.rbac2.unified.service.port.constraint.ConstraintType.Relation;
-import com.rbac2.unified.service.port.constraint.ConstraintType.Type;
+import com.rbac2.unified.service.port.constraint.type.ConstraintType.Relation;
+import com.rbac2.unified.service.port.constraint.type.ConstraintType.Type;
 import java.util.List;
 
 /** 规则详情及错误响应共用的约束契约。 */

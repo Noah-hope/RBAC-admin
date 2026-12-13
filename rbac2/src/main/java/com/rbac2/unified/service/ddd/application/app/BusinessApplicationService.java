@@ -1,10 +1,11 @@
 package com.rbac2.unified.service.ddd.application.app;
 
+import static com.rbac2.unified.service.ddd.domain.shared.DomainException.Reason.NOT_FOUND;
+
 import com.rbac2.unified.service.ddd.application.auth.Operator;
 import com.rbac2.unified.service.ddd.application.constraint.ConstraintApplicationService;
 import com.rbac2.unified.service.ddd.application.shared.OperationRecorder;
 import com.rbac2.unified.service.ddd.application.shared.OperationTarget;
-import com.rbac2.unified.service.ddd.application.shared.PageResult;
 import com.rbac2.unified.service.ddd.domain.app.BusinessApplication;
 import com.rbac2.unified.service.ddd.domain.app.BusinessApplicationRepository;
 import com.rbac2.unified.service.ddd.domain.permission.PermissionDefinition;
@@ -12,11 +13,12 @@ import com.rbac2.unified.service.ddd.domain.permission.PermissionRepository;
 import com.rbac2.unified.service.ddd.domain.shared.DomainException;
 import com.rbac2.unified.service.ddd.domain.shared.DomainPage;
 import com.rbac2.unified.service.ddd.domain.shared.ResourceStatus;
+import com.rbac2.unified.service.port.app.result.ApplicationResult;
+import com.rbac2.unified.service.port.shared.result.PageResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import static com.rbac2.unified.service.ddd.domain.shared.DomainException.Reason.NOT_FOUND;
 
 /**
  * 应用服务：业务应用的查询、登记和改名，仅限总管理员。
@@ -40,7 +42,7 @@ public class BusinessApplicationService {
     operator.requireTotalAdmin();
     DomainPage<BusinessApplication> found = applications.findPage(page, pageSize);
     return new PageResult<>(
-        found.items().stream().map(ApplicationResult::of).toList(), page, pageSize, found.total());
+        found.items().stream().map(BusinessApplicationService::applicationResult).toList(), page, pageSize, found.total());
   }
 
   /** 登记应用，未填写编码时由应用聚合生成，写入全局操作记录。 */
@@ -55,7 +57,7 @@ public class BusinessApplicationService {
         "新增应用",
         "登记应用「" + application.getName() + "」",
         OperationTarget.application(application));
-    return ApplicationResult.of(application);
+    return applicationResult(application);
   }
 
   /** 修改应用名称，编码不变；名称有实际变化才写操作记录。 */
@@ -81,6 +83,11 @@ public class BusinessApplicationService {
           statusChanged ? status.name() : "名称从「" + oldName + "」改为「" + name + "」",
           OperationTarget.application(application));
     }
-    return ApplicationResult.of(application);
+    return applicationResult(application);
+  }
+
+  /** 由应用聚合逐字段转换。 */
+  private static ApplicationResult applicationResult(BusinessApplication application) {
+    return new ApplicationResult(application.getId(), application.getName(), application.getCode(), application.getStatus().name());
   }
 }

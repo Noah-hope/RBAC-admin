@@ -19,9 +19,14 @@ public interface ConstraintAuthorizationGateway {
   /** 只返回存在且适用于指定关系的成员。 */
   Map<Long, Member> members(Relation relation, List<Long> ids);
 
-  /** 返回用户角色的有效持有人或权限的直接配置角色。 */
-  List<Subject> holders(Relation relation, long memberId);
+  /** 仅供本轮校验使用，授权发生变更后须重新获取。 */
+  Snapshot snapshot();
 
-  /** 加载组规则需要检查的主体及成员。 */
-  List<Grant> grants(Relation relation, boolean includeConfiguredInheritance);
+  interface Snapshot {
+    /** 返回用户角色的有效持有人或权限的直接配置角色。 */
+    List<Subject> holders(Relation relation, long memberId);
+
+    /** 加载组规则需要检查的主体及成员。 */
+    List<Grant> grants(Relation relation, boolean includeConfiguredInheritance);
+  }
 }

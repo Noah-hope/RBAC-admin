@@ -1,11 +1,13 @@
 package com.rbac2.unified.service.ddd.application.role;
 
+import static com.rbac2.unified.service.ddd.domain.shared.DomainException.Reason.FORBIDDEN;
+import static com.rbac2.unified.service.ddd.domain.shared.DomainException.Reason.NOT_FOUND;
+
 import com.rbac2.unified.service.ddd.application.auth.Operator;
 import com.rbac2.unified.service.ddd.application.constraint.ConstraintApplicationService;
-import com.rbac2.unified.service.ddd.application.request.PermissionRequestSettlement;
+import com.rbac2.unified.service.ddd.application.permission.PermissionRequestSettlement;
 import com.rbac2.unified.service.ddd.application.shared.OperationRecorder;
 import com.rbac2.unified.service.ddd.application.shared.OperationTarget;
-import com.rbac2.unified.service.ddd.application.shared.PageResult;
 import com.rbac2.unified.service.ddd.domain.constraint.AuthorizationRuleRepository;
 import com.rbac2.unified.service.ddd.domain.permission.PermissionCatalog;
 import com.rbac2.unified.service.ddd.domain.permission.PermissionRepository;
@@ -18,6 +20,8 @@ import com.rbac2.unified.service.ddd.domain.shared.DomainException;
 import com.rbac2.unified.service.ddd.domain.shared.DomainPage;
 import com.rbac2.unified.service.ddd.domain.shared.ResourceStatus;
 import com.rbac2.unified.service.ddd.domain.user.UserRepository;
+import com.rbac2.unified.service.port.role.result.RoleSummaryResult;
+import com.rbac2.unified.service.port.shared.result.PageResult;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -28,8 +32,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import static com.rbac2.unified.service.ddd.domain.shared.DomainException.Reason.FORBIDDEN;
-import static com.rbac2.unified.service.ddd.domain.shared.DomainException.Reason.NOT_FOUND;
 
 /**
  * 应用服务：角色相关用例。

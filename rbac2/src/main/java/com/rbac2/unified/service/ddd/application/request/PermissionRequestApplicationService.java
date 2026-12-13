@@ -1,13 +1,16 @@
 package com.rbac2.unified.service.ddd.application.request;
 
+import static com.rbac2.unified.service.ddd.domain.shared.DomainException.Reason.NOT_FOUND;
+
 import com.rbac2.unified.service.ddd.application.auth.Operator;
 import com.rbac2.unified.service.ddd.application.constraint.ConstraintApplicationService;
+import com.rbac2.unified.service.ddd.application.permission.PermissionRequestSettlement;
 import com.rbac2.unified.service.ddd.application.role.RoleDetailsAssembler;
 import com.rbac2.unified.service.ddd.application.shared.OperationRecorder;
 import com.rbac2.unified.service.ddd.application.shared.OperationTarget;
-import com.rbac2.unified.service.ddd.application.shared.PageResult;
 import com.rbac2.unified.service.ddd.domain.app.BusinessApplicationRepository;
 import com.rbac2.unified.service.ddd.domain.department.DepartmentRepository;
+import com.rbac2.unified.service.ddd.domain.permission.Permission;
 import com.rbac2.unified.service.ddd.domain.permission.PermissionCatalog;
 import com.rbac2.unified.service.ddd.domain.permission.PermissionRepository;
 import com.rbac2.unified.service.ddd.domain.request.ApprovalCandidates;
@@ -24,6 +27,8 @@ import com.rbac2.unified.service.ddd.domain.shared.DomainPage;
 import com.rbac2.unified.service.ddd.domain.user.ManagementRole;
 import com.rbac2.unified.service.ddd.domain.user.User;
 import com.rbac2.unified.service.ddd.domain.user.UserRepository;
+import com.rbac2.unified.service.port.permission.result.PermissionSummaryResult;
+import com.rbac2.unified.service.port.shared.result.PageResult;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -36,7 +41,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import static com.rbac2.unified.service.ddd.domain.shared.DomainException.Reason.NOT_FOUND;
 
 /**
  * 应用服务：权限申请的目录、提交、查询、撤回和审核。
@@ -81,9 +85,9 @@ public class PermissionRequestApplicationService {
                             .map(
                                 group ->
                                     new RequestablePermissionsResult.Group(
-                                        PermissionSummaryResult.of(group.menu()),
+                                        permissionSummary(group.menu()),
                                         group.permissions().stream()
-                                            .map(PermissionSummaryResult::of)
+                                            .map(PermissionRequestApplicationService::permissionSummary)
                                             .toList()))
                             .toList()))
             .toList());
@@ -310,7 +314,7 @@ public class PermissionRequestApplicationService {
         request.getApplicantUserId(),
         applicant.getName(),
         applicant.getDepartmentId(),
-        PermissionSummaryResult.of(catalog.get(request.getPermissionId())),
+        permissionSummary(catalog.get(request.getPermissionId())),
         request.getReason(),
         request.getStatus().name(),
         request.getReviewerUserId(),
@@ -328,5 +332,16 @@ public class PermissionRequestApplicationService {
   /** 申请不存在或不可见。 */
   private DomainException notFound() {
     return new DomainException(NOT_FOUND, "申请不存在。");
+  }
+
+  /** 由权限目录中的权限转换。 */
+  private static PermissionSummaryResult permissionSummary(Permission permission) {
+    return new PermissionSummaryResult(
+        permission.id(),
+        permission.applicationId(),
+        permission.name(),
+        permission.code(),
+        permission.type().name(),
+        permission.parentId());
   }
 }

@@ -13,7 +13,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import static com.rbac2.unified.service.structured.department.StructuredDepartmentService.isTotalAdmin;
 
 /**
  * 操作记录查询：总管理员看全部记录，部门管理员只看涉及其管理部门用户的记录。
@@ -40,7 +39,7 @@ public class StructuredOperationLogQueryService implements OperationLogQueryUseC
   @Transactional(readOnly = true)
   @Override
   public PageResult<OperationLogResult> list(SessionUser actor, ListOperationLogsQuery query) {
-    if (isTotalAdmin(actor)) {
+    if (actor.totalAdmin()) {
       return logs.searchAll(query.keyword(), query.page(), query.pageSize());
     }
     Set<Long> departmentIds = departments.managedDepartments(actor, null).stream()

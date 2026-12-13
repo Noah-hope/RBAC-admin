@@ -1,7 +1,8 @@
 package com.rbac2.unified.service.ddd.application.user;
 
-import com.rbac2.unified.service.ddd.application.role.RoleRefResult;
 import com.rbac2.unified.service.ddd.domain.user.UserStatus;
+import com.rbac2.unified.service.port.department.result.DepartmentRefResult;
+import com.rbac2.unified.service.port.shared.result.RoleRefResult;
 import java.util.List;
 
 /**

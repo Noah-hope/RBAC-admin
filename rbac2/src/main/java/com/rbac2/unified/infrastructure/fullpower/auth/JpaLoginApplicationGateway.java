@@ -1,7 +1,10 @@
 package com.rbac2.unified.infrastructure.fullpower.auth;
 
-import com.rbac2.unified.infrastructure.persistence.JpaAuthorizationGraph;
+import static com.rbac2.unified.infrastructure.persistence.entity.Permission.LOGIN_CODE;
+import static com.rbac2.unified.infrastructure.persistence.entity.UserAccount.ACTIVE;
+
 import com.rbac2.unified.infrastructure.persistence.JpaAuthorizationGraph.Graph;
+import com.rbac2.unified.infrastructure.persistence.JpaAuthorizationGraph;
 import com.rbac2.unified.infrastructure.persistence.entity.Permission;
 import com.rbac2.unified.infrastructure.persistence.mapper.ApplicationMapper;
 import com.rbac2.unified.service.fullpower.domain.auth.LoginApplicationGateway;
@@ -10,12 +13,12 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
-import static com.rbac2.unified.infrastructure.persistence.entity.Permission.LOGIN_CODE;
-import static com.rbac2.unified.infrastructure.persistence.entity.UserAccount.ACTIVE;
 
 /** 使用共享应用登记和有效授权图支持登录准入。 */
 @Repository
+@Profile("fullpower")
 @RequiredArgsConstructor
 public class JpaLoginApplicationGateway implements LoginApplicationGateway {
   private final ApplicationMapper applications;
@@ -31,7 +34,7 @@ public class JpaLoginApplicationGateway implements LoginApplicationGateway {
   @Override
   public Set<Long> allowedApplicationIds(List<Long> roleIds) {
     Graph graph = authorization.load();
-    return graph.sources(roleIds).keySet().stream().map(graph.permissions()::get)
+    return graph.effective().sources(roleIds).keySet().stream().map(graph.permissions()::get)
         .filter(permission -> LOGIN_CODE.equals(permission.getCode()))
         .map(Permission::getApplicationId).collect(Collectors.toSet());
   }

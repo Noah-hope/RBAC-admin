@@ -1,6 +1,6 @@
 package com.rbac2.unified.service.ddd.application.request;
 
-import com.rbac2.unified.service.ddd.application.role.EffectivePermissionResult;
+import com.rbac2.unified.service.port.role.result.EffectivePermissionResult;
 import java.util.List;
 
 /**

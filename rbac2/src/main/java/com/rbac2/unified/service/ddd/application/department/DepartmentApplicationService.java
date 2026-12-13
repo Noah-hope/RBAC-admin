@@ -1,5 +1,8 @@
 package com.rbac2.unified.service.ddd.application.department;
 
+import static com.rbac2.unified.service.ddd.domain.shared.DomainException.Reason.INVALID_REQUEST;
+import static com.rbac2.unified.service.ddd.domain.shared.DomainException.Reason.NOT_FOUND;
+
 import com.rbac2.unified.service.ddd.application.auth.Operator;
 import com.rbac2.unified.service.ddd.application.shared.OperationRecorder;
 import com.rbac2.unified.service.ddd.application.shared.OperationTarget;
@@ -7,6 +10,8 @@ import com.rbac2.unified.service.ddd.domain.department.Department;
 import com.rbac2.unified.service.ddd.domain.department.DepartmentRepository;
 import com.rbac2.unified.service.ddd.domain.department.DepartmentTree;
 import com.rbac2.unified.service.ddd.domain.shared.DomainException;
+import com.rbac2.unified.service.port.department.result.DepartmentNodeResult;
+import com.rbac2.unified.service.port.department.result.DepartmentResult;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -15,8 +20,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import static com.rbac2.unified.service.ddd.domain.shared.DomainException.Reason.INVALID_REQUEST;
-import static com.rbac2.unified.service.ddd.domain.shared.DomainException.Reason.NOT_FOUND;
 
 /**
  * 应用服务：部门树查询、新增和修改部门。
@@ -56,7 +59,7 @@ public class DepartmentApplicationService {
     departments.save(department);
     recorder.recordGlobal(
         operator, "新增部门", "上级为" + label(parent), OperationTarget.department(department));
-    return DepartmentResult.of(department);
+    return departmentResult(department);
   }
 
   /**
@@ -83,7 +86,7 @@ public class DepartmentApplicationService {
     if (!changes.isEmpty())
       recorder.recordGlobal(
           operator, "修改部门", String.join("，", changes), OperationTarget.department(department));
-    return DepartmentResult.of(department);
+    return departmentResult(department);
   }
 
   /** 读取部门，不存在时拒绝。 */
@@ -111,5 +114,10 @@ public class DepartmentApplicationService {
   /** 按 ID 在部门树中取上级部门名称。 */
   private static String label(DepartmentTree tree, Long parentId) {
     return label(parentId == null ? null : tree.find(parentId).orElse(null));
+  }
+
+  /** 由部门聚合逐字段转换。 */
+  private static DepartmentResult departmentResult(Department department) {
+    return new DepartmentResult(department.getId(), department.getName(), department.getParentId());
   }
 }

@@ -1,12 +1,17 @@
 package com.rbac2.unified.service.ddd.app;
 
+import static com.rbac2.unified.service.ddd.shared.DddBoundary.call;
+import static com.rbac2.unified.service.ddd.shared.DddBoundary.operator;
+import static com.rbac2.unified.service.ddd.shared.DddResponses.applicationPermissions;
+import static com.rbac2.unified.service.ddd.shared.DddResponses.page;
+import static com.rbac2.unified.service.ddd.shared.DddResponses.permission;
+
 import com.rbac2.unified.service.ddd.application.app.BusinessApplicationService;
 import com.rbac2.unified.service.ddd.application.app.PermissionApplicationService;
 import com.rbac2.unified.service.ddd.application.app.PermissionCreateCommand;
 import com.rbac2.unified.service.ddd.application.app.PermissionUpdateCommand;
 import com.rbac2.unified.service.ddd.domain.permission.PermissionType;
 import com.rbac2.unified.service.ddd.domain.shared.ResourceStatus;
-import com.rbac2.unified.service.ddd.shared.DddResponses;
 import com.rbac2.unified.service.port.app.ApplicationUseCase;
 import com.rbac2.unified.service.port.app.command.CreateApplicationCommand;
 import com.rbac2.unified.service.port.app.command.UpdateApplicationCommand;
@@ -22,12 +27,6 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
-import static com.rbac2.unified.service.ddd.shared.DddBoundary.call;
-import static com.rbac2.unified.service.ddd.shared.DddBoundary.operator;
-import static com.rbac2.unified.service.ddd.shared.DddResponses.application;
-import static com.rbac2.unified.service.ddd.shared.DddResponses.applicationPermissions;
-import static com.rbac2.unified.service.ddd.shared.DddResponses.page;
-import static com.rbac2.unified.service.ddd.shared.DddResponses.permission;
 
 /** 接入 DDD 业务用例，保持 ApplicationUseCase 的共用接口契约。 */
 @Service
@@ -43,20 +42,20 @@ public class DddApplicationService implements ApplicationUseCase {
   public PageResult<ApplicationResult> list(SessionUser actor, ListApplicationsQuery query) {
     int page = query.page();
     int pageSize = query.pageSize();
-    return call(() -> page(applications.list(operator(actor), page, pageSize), DddResponses::application));
+    return call(() -> applications.list(operator(actor), page, pageSize));
   }
 
   /** {@inheritDoc} */
   @Override
   public ApplicationResult create(SessionUser actor, CreateApplicationCommand request) {
-    return call(() -> application(applications.create(operator(actor), request.getName(), request.getCode())));
+    return call(() -> applications.create(operator(actor), request.getName(), request.getCode()));
   }
 
   /** {@inheritDoc} */
   @Override
   public ApplicationResult rename(SessionUser actor, long applicationId, UpdateApplicationCommand request) {
-    return call(() -> application(applications.rename(operator(actor), applicationId, request.name(),
-        request.status() == null ? null : ResourceStatus.valueOf(request.status()))));
+    return call(() -> applications.rename(operator(actor), applicationId, request.name(),
+        request.status() == null ? null : ResourceStatus.valueOf(request.status())));
   }
 
   /** {@inheritDoc} */

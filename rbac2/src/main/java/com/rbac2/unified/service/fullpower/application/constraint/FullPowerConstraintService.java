@@ -7,37 +7,35 @@ import com.rbac2.unified.service.fullpower.domain.constraint.AuthorizationRule.S
 import com.rbac2.unified.service.fullpower.domain.constraint.AuthorizationRule.Type;
 import com.rbac2.unified.service.fullpower.domain.constraint.AuthorizationRuleRepository.RulePage;
 import com.rbac2.unified.service.fullpower.domain.constraint.ConstraintAuthorizationGateway.Member;
-import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter;
 import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter.Target;
-import com.rbac2.unified.service.port.constraint.ConstraintType;
+import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter;
+import com.rbac2.unified.service.port.constraint.ConstraintFailure;
 import com.rbac2.unified.service.port.constraint.ConstraintUseCase;
 import com.rbac2.unified.service.port.constraint.command.SaveConstraintCommand;
 import com.rbac2.unified.service.port.constraint.query.GetConstraintQuery;
 import com.rbac2.unified.service.port.constraint.query.ListConstraintsQuery;
-import com.rbac2.unified.service.port.constraint.result.ConstraintResult;
 import com.rbac2.unified.service.port.constraint.result.ConstraintResult.Subject;
 import com.rbac2.unified.service.port.constraint.result.ConstraintResult.Summary;
 import com.rbac2.unified.service.port.constraint.result.ConstraintResult.Usage;
 import com.rbac2.unified.service.port.constraint.result.ConstraintResult.Violation;
+import com.rbac2.unified.service.port.constraint.result.ConstraintResult;
+import com.rbac2.unified.service.port.constraint.type.ConstraintType;
 import com.rbac2.unified.service.port.shared.result.PageResult;
-import com.rbac2.unified.service.shared.ConstraintFailure;
-import com.rbac2.unified.service.shared.ManagementFailure;
 import com.rbac2.unified.service.shared.SessionUser;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Profile;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.FORBIDDEN;
 
 /** 授权约束管理的事务入口，转换共享契约并与成功操作一起提交审计。 */
 @Service
 @Primary
 @RequiredArgsConstructor
-@ConditionalOnProperty(name = "rbac.constraint.fullpower.enabled", havingValue = "true")
+@Profile("fullpower")
 public class FullPowerConstraintService implements ConstraintUseCase {
   private static final String ACTIVE = "ACTIVE";
   private static final String DISABLED = "DISABLED";
@@ -50,7 +48,7 @@ public class FullPowerConstraintService implements ConstraintUseCase {
   @Override
   @Transactional(readOnly = true)
   public PageResult<Summary> list(SessionUser actor, ListConstraintsQuery query) {
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     RulePage result = catalog.search(query.type() == null ? null : Type.valueOf(query.type().name()),
         query.relation() == null ? null : Relation.valueOf(query.relation().name()),
         query.status() == null ? null : ACTIVE.equals(query.status()), query.page(), query.pageSize());
@@ -62,7 +60,7 @@ public class FullPowerConstraintService implements ConstraintUseCase {
   @Override
   @Transactional(readOnly = true)
   public ConstraintResult get(SessionUser actor, GetConstraintQuery query) {
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     return toResult(catalog.find(query.id()).details(), query.page(), query.pageSize());
   }
 
@@ -70,7 +68,7 @@ public class FullPowerConstraintService implements ConstraintUseCase {
   @Override
   @Transactional
   public ConstraintResult save(SessionUser actor, Long id, SaveConstraintCommand input) {
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     State draft = new State(id, input.name(), Type.valueOf(input.type().name()), Relation.valueOf(input.relation().name()),
         ACTIVE.equals(input.status()), input.memberIds(), input.limit(), input.dependency());
     Details saved = execute(() -> catalog.forChange(id, draft).configure(draft));
@@ -84,7 +82,7 @@ public class FullPowerConstraintService implements ConstraintUseCase {
   @Override
   @Transactional
   public ConstraintResult changeStatus(SessionUser actor, long id, String status) {
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     Details updated = execute(() -> catalog.forChange(id, null).changeStatus(ACTIVE.equals(status)));
     audit.recordGlobal(actor, "修改约束状态", status, new Target("CONSTRAINT", id, updated.state().name()));
     return toResult(updated, 1, DEFAULT_PAGE_SIZE);
@@ -94,7 +92,7 @@ public class FullPowerConstraintService implements ConstraintUseCase {
   @Override
   @Transactional
   public void delete(SessionUser actor, long id) {
-    requireTotalAdmin(actor);
+    actor.requireTotalAdmin();
     String removedName = catalog.forChange(id, null).remove();
     audit.recordGlobal(actor, "删除约束", removedName, new Target("CONSTRAINT", id, removedName));
   }
@@ -142,12 +140,6 @@ public class FullPowerConstraintService implements ConstraintUseCase {
       List<Violation> violations = conflict.getViolations().stream()
           .map(violation -> AuthorizationConstraintChecks.toResult(rule, violation, null)).toList();
       throw new ConstraintFailure(violations);
-    }
-  }
-
-  private void requireTotalAdmin(SessionUser actor) {
-    if (!"TOTAL_ADMIN".equals(actor.managementRole())) {
-      throw new ManagementFailure(FORBIDDEN, "当前操作仅限总管理员。");
     }
   }
 
