@@ -1,6 +1,5 @@
 package com.rbac2.unified.infrastructure.fullpower.request;
 
-import com.rbac2.unified.infrastructure.persistence.entity.PermissionRequest;
 import com.rbac2.unified.infrastructure.persistence.entity.UserAccount;
 import com.rbac2.unified.infrastructure.persistence.entity.UserRole;
 import com.rbac2.unified.infrastructure.persistence.mapper.ApplicationMapper;
@@ -9,7 +8,12 @@ import com.rbac2.unified.infrastructure.persistence.mapper.UserMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.UserRoleMapper;
 import com.rbac2.unified.infrastructure.security.AuthorizationIntegrity;
 import com.rbac2.unified.infrastructure.security.DataProtection;
-import com.rbac2.unified.service.fullpower.domain.request.PermissionRequestRepository;
+import com.rbac2.unified.service.fullpower.domain.model.PermissionRequest;
+import com.rbac2.unified.service.fullpower.domain.model.PermissionRequest.App;
+import com.rbac2.unified.service.fullpower.domain.model.PermissionRequest.Applicant;
+import com.rbac2.unified.service.fullpower.domain.model.PermissionRequest.Selection;
+import com.rbac2.unified.service.fullpower.domain.model.RequestStatus;
+import com.rbac2.unified.service.fullpower.domain.repository.PermissionRequestRepository;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -38,7 +42,7 @@ public class JpaPermissionRequestRepository implements PermissionRequestReposito
 
   /** 读取完整申请状态。 */
   @Override
-  public Optional<Request> find(long id) {
+  public Optional<PermissionRequest> find(long id) {
     return requests.findById(id).map(this::view);
   }
 
@@ -46,7 +50,7 @@ public class JpaPermissionRequestRepository implements PermissionRequestReposito
   @Override
   public Selection search(Long applicant, Set<Long> departments, String status, int page, int size) {
     PageRequest paging = PageRequest.of(page - 1, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
-    Page<PermissionRequest> result;
+    Page<com.rbac2.unified.infrastructure.persistence.entity.PermissionRequest> result;
     if (applicant != null) {
       result = requests.searchByApplicant(applicant, status, paging);
     } else if (departments != null) {
@@ -74,26 +78,26 @@ public class JpaPermissionRequestRepository implements PermissionRequestReposito
   /** 查询尚未处理的同权限申请。 */
   @Override
   public boolean pendingExists(long applicant, long permission) {
-    return requests.existsByApplicantUserIdAndPermissionIdAndStatus(applicant, permission, PermissionRequest.PENDING);
+    return requests.existsByApplicantUserIdAndPermissionIdAndStatus(applicant, permission, com.rbac2.unified.infrastructure.persistence.entity.PermissionRequest.PENDING);
   }
 
   /** 保存初始申请状态及时间。 */
   @Override
-  public Request submit(long applicant, long permission, String reason) {
-    PermissionRequest row = new PermissionRequest();
-    row.setApplicantUserId(applicant);
-    row.setPermissionId(permission);
-    row.setReason(reason);
-    row.setStatus(PermissionRequest.PENDING);
-    row.setCreatedAt(LocalDateTime.now(ZoneOffset.UTC));
+  public PermissionRequest submit(PermissionRequest request) {
+    com.rbac2.unified.infrastructure.persistence.entity.PermissionRequest row = new com.rbac2.unified.infrastructure.persistence.entity.PermissionRequest();
+    row.setApplicantUserId(request.applicantUserId());
+    row.setPermissionId(request.permissionId());
+    row.setReason(request.reason());
+    row.setStatus(request.status().name());
+    row.setCreatedAt(request.createdAt());
     return view(requests.save(row));
   }
 
   /** 更新处理结果。 */
   @Override
-  public Request finish(long id, String status, Long reviewer, Long approvedRole) {
-    PermissionRequest row = requests.findById(id).orElseThrow();
-    row.setStatus(status);
+  public PermissionRequest finish(long id, RequestStatus status, Long reviewer, Long approvedRole) {
+    com.rbac2.unified.infrastructure.persistence.entity.PermissionRequest row = requests.findById(id).orElseThrow();
+    row.setStatus(status.name());
     if (reviewer != null) {
       row.setReviewerUserId(reviewer);
       row.setReviewedAt(LocalDateTime.now(ZoneOffset.UTC));
@@ -114,9 +118,9 @@ public class JpaPermissionRequestRepository implements PermissionRequestReposito
     integrity.signUser(user);
   }
 
-  private Request view(PermissionRequest row) {
-    return new Request(row.getId(), row.getApplicantUserId(), row.getPermissionId(), row.getReason(),
-        row.getStatus(), row.getReviewerUserId(), row.getApprovedRoleId(), row.getCreatedAt().toInstant(ZoneOffset.UTC),
-        row.getReviewedAt() == null ? null : row.getReviewedAt().toInstant(ZoneOffset.UTC));
+  private PermissionRequest view(com.rbac2.unified.infrastructure.persistence.entity.PermissionRequest row) {
+    return PermissionRequest.restore(row.getId(), row.getApplicantUserId(), row.getPermissionId(), row.getReason(),
+        RequestStatus.valueOf(row.getStatus()), row.getReviewerUserId(), row.getApprovedRoleId(), row.getCreatedAt(),
+        row.getReviewedAt(), null);
   }
 }

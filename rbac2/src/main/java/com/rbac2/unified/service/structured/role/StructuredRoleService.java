@@ -6,6 +6,7 @@ import static com.rbac2.unified.service.shared.ManagementFailure.Reason.INVALID_
 import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
 
 import cn.edu.xmu.clonefactory.util.CloneFactory;
+import com.rbac2.unified.infrastructure.persistence.UniqueConstraints;
 import com.rbac2.unified.infrastructure.persistence.JpaAuthorizationGraph.Graph;
 import com.rbac2.unified.infrastructure.persistence.entity.OperationLogTarget;
 import com.rbac2.unified.infrastructure.persistence.entity.Permission;
@@ -28,10 +29,9 @@ import com.rbac2.unified.service.shared.ManagementFailure;
 import com.rbac2.unified.service.shared.SessionUser;
 import com.rbac2.unified.service.structured.audit.StructuredOperationLogService;
 import com.rbac2.unified.service.structured.constraint.StructuredConstraintService;
-import com.rbac2.unified.service.structured.permission.RequestStatusService;
-import com.rbac2.unified.service.structured.permission.RolePermissionService;
+import com.rbac2.unified.service.structured.permission.StructuredPermissionRequestSettlementService;
+import com.rbac2.unified.service.structured.permission.StructuredRolePermissionService;
 import com.rbac2.unified.service.structured.permission.StructuredAuthorizationQueryService;
-import com.rbac2.unified.service.structured.shared.DuplicateKeys;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -72,9 +72,9 @@ public class StructuredRoleService implements RoleUseCase {
 
   private final UserRoleMapper assignments;
 
-  private final RolePermissionService effective;
+  private final StructuredRolePermissionService effective;
 
-  private final RequestStatusService statuses;
+  private final StructuredPermissionRequestSettlementService statuses;
 
   private final StructuredOperationLogService logs;
 
@@ -148,7 +148,7 @@ public class StructuredRoleService implements RoleUseCase {
     List<RoleRefResult> selectedParents = validateNew(input);
     Role role = CloneFactory.copy(new Role(), input);
     role.setRoleType(Role.BUSINESS);
-    DuplicateKeys.saveAndFlush(roles, role, ROLE_NAME_UNIQUE, ROLE_NAME_TAKEN);
+    UniqueConstraints.saveAndFlush(roles, role, ROLE_NAME_UNIQUE, ROLE_NAME_TAKEN);
     savePermissions(role.getId(), input.getPermissionIds());
     saveParents(role.getId(), input.getInheritedRoleIds());
     integrity.signRole(role);
@@ -242,7 +242,7 @@ public class StructuredRoleService implements RoleUseCase {
     role.setName(input.getName());
     role.setDescription(input.getDescription());
     if (renamed) {
-      DuplicateKeys.saveAndFlush(roles, role, ROLE_NAME_UNIQUE, ROLE_NAME_TAKEN);
+      UniqueConstraints.saveAndFlush(roles, role, ROLE_NAME_UNIQUE, ROLE_NAME_TAKEN);
     }
     if (!changes.isEmpty()) {
       logs.recordGlobalChange(

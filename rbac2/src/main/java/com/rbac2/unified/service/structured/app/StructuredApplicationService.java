@@ -4,6 +4,7 @@ import static com.rbac2.unified.service.shared.ManagementFailure.Reason.INVALID_
 import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
 
 import cn.edu.xmu.clonefactory.util.CloneFactory;
+import com.rbac2.unified.infrastructure.persistence.UniqueConstraints;
 import com.rbac2.unified.infrastructure.persistence.entity.BusinessApplication;
 import com.rbac2.unified.infrastructure.persistence.entity.OperationLogTarget;
 import com.rbac2.unified.infrastructure.persistence.entity.Permission;
@@ -31,8 +32,7 @@ import com.rbac2.unified.service.shared.SessionUser;
 import com.rbac2.unified.service.structured.api.StructuredApiService;
 import com.rbac2.unified.service.structured.audit.StructuredOperationLogService;
 import com.rbac2.unified.service.structured.constraint.StructuredConstraintService;
-import com.rbac2.unified.service.structured.permission.RolePermissionService;
-import com.rbac2.unified.service.structured.shared.DuplicateKeys;
+import com.rbac2.unified.service.structured.permission.StructuredRolePermissionService;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -64,7 +64,7 @@ public class StructuredApplicationService implements ApplicationUseCase {
 
   private final ApplicationMapper applications;
   private final StructuredConstraintService constraints;
-  private final RolePermissionService effective;
+  private final StructuredRolePermissionService effective;
   private final RolePermissionIntegrity<Role> integrity;
 
   private final PermissionMapper permissions;
@@ -114,7 +114,7 @@ public class StructuredApplicationService implements ApplicationUseCase {
     actor.requireTotalAdmin();
     BusinessApplication app = CloneFactory.copy(new BusinessApplication(), request);
     app.setCode(request.getCode() == null ? "app-" + UUID.randomUUID() : request.getCode());
-    DuplicateKeys.saveAndFlush(applications, app, APPLICATION_NAME_UNIQUE, APPLICATION_NAME_TAKEN);
+    UniqueConstraints.saveAndFlush(applications, app, APPLICATION_NAME_UNIQUE, APPLICATION_NAME_TAKEN);
     Permission login = new Permission();
     login.setApplicationId(app.getId());
     login.setType(Permission.LOGIN);
@@ -158,7 +158,7 @@ public class StructuredApplicationService implements ApplicationUseCase {
     if (request.name() != null && !request.name().equals(app.getName())) {
       String detail = "名称从「" + app.getName() + "」改为「" + request.name() + "」";
       app.setName(request.name());
-      DuplicateKeys.saveAndFlush(applications, app, APPLICATION_NAME_UNIQUE, APPLICATION_NAME_TAKEN);
+      UniqueConstraints.saveAndFlush(applications, app, APPLICATION_NAME_UNIQUE, APPLICATION_NAME_TAKEN);
       operationLogs.recordGlobalChange(
           actor, "修改应用", detail, OperationLogTarget.APPLICATION, app.getId(), app.getName());
     }
@@ -251,7 +251,7 @@ public class StructuredApplicationService implements ApplicationUseCase {
 
     Permission permission = CloneFactory.copy(new Permission(), request);
     permission.setApplicationId(applicationId);
-    DuplicateKeys.saveAndFlush(
+    UniqueConstraints.saveAndFlush(
         permissions, permission, PERMISSION_CODE_UNIQUE, PERMISSION_CODE_TAKEN);
     if (BusinessApplication.PERMISSION_CENTER.equals(app.getCode())) {
       RolePermission grant = new RolePermission();
@@ -324,7 +324,7 @@ public class StructuredApplicationService implements ApplicationUseCase {
     if (request.getCode() != null && !request.getCode().equals(permission.getCode())) {
       changes.add("标识从 " + permission.getCode() + " 改为 " + request.getCode());
       permission.setCode(request.getCode());
-      DuplicateKeys.saveAndFlush(
+      UniqueConstraints.saveAndFlush(
           permissions, permission, PERMISSION_CODE_UNIQUE, PERMISSION_CODE_TAKEN);
     }
     if (!changes.isEmpty()) {

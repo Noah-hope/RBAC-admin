@@ -3,7 +3,7 @@ package com.rbac2.unified.infrastructure.ddd;
 import com.rbac2.unified.infrastructure.persistence.entity.LoginSession;
 import com.rbac2.unified.infrastructure.persistence.mapper.SessionMapper;
 import com.rbac2.unified.infrastructure.security.TokenHash;
-import com.rbac2.unified.service.ddd.application.auth.SessionStore;
+import com.rbac2.unified.service.ddd.domain.repository.SessionStore;
 import com.rbac2.unified.service.port.auth.gateway.LoginSessionWriter;
 import java.time.Instant;
 import java.time.LocalDateTime;

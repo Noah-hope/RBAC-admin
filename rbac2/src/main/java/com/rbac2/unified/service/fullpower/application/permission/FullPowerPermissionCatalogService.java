@@ -1,8 +1,8 @@
 package com.rbac2.unified.service.fullpower.application.permission;
 
+import com.rbac2.unified.service.fullpower.domain.model.PermissionCatalog;
 import com.rbac2.unified.service.port.permission.PermissionCatalogUseCase;
 import com.rbac2.unified.service.port.permission.result.PermissionCatalogResult;
-import com.rbac2.unified.service.shared.ManagementFailure;
 import com.rbac2.unified.service.shared.SessionUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Primary;
@@ -16,13 +16,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Profile("fullpower")
 @RequiredArgsConstructor
 public class FullPowerPermissionCatalogService implements PermissionCatalogUseCase {
-  private final PermissionCatalogReader reader;
+  private final PermissionDirectoryCatalogService catalog;
 
   /** 总管理员与部门管理员均可查看完整目录。 */
   @Override
   @Transactional(readOnly = true)
   public PermissionCatalogResult catalog(SessionUser actor) {
-    actor.requireAdministrator();
-    return reader.read();
+    PermissionCatalog.requireAccess(actor);
+    return catalog.permissions();
   }
 }

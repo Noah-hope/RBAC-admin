@@ -1,16 +1,17 @@
 package com.rbac2.unified.infrastructure.ddd;
 
+import static java.util.stream.Collectors.toSet;
+
 import com.rbac2.unified.infrastructure.persistence.entity.Api;
 import com.rbac2.unified.infrastructure.persistence.entity.ApiPermission;
 import com.rbac2.unified.infrastructure.persistence.mapper.ApiMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.ApiPermissionMapper;
-import com.rbac2.unified.service.ddd.domain.permission.ManagementApi;
-import com.rbac2.unified.service.ddd.domain.permission.ManagementApiRepository;
+import com.rbac2.unified.service.ddd.domain.model.ManagementApi;
+import com.rbac2.unified.service.ddd.domain.repository.ManagementApiRepository;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
-import static java.util.stream.Collectors.toSet;
 
 /** 管理接口仓储的 JPA 实现：一个管理接口对应 sys_api 的一行及其 sys_api_permission 关联。 */
 @Component

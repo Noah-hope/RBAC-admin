@@ -2,11 +2,11 @@ package com.rbac2.unified.infrastructure.ddd;
 
 import com.rbac2.unified.infrastructure.persistence.UniqueConstraints;
 import com.rbac2.unified.infrastructure.persistence.mapper.ApplicationMapper;
-import com.rbac2.unified.service.ddd.domain.app.BusinessApplication;
-import com.rbac2.unified.service.ddd.domain.app.BusinessApplicationRepository;
-import com.rbac2.unified.service.ddd.domain.shared.DomainException;
-import com.rbac2.unified.service.ddd.domain.shared.DomainPage;
-import com.rbac2.unified.service.ddd.domain.shared.ResourceStatus;
+import com.rbac2.unified.service.ddd.domain.model.BusinessApplication;
+import com.rbac2.unified.service.ddd.domain.model.DomainPage;
+import com.rbac2.unified.service.ddd.domain.model.ResourceStatus;
+import com.rbac2.unified.service.ddd.domain.repository.BusinessApplicationRepository;
+import com.rbac2.unified.service.shared.ManagementFailure;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -75,11 +75,11 @@ public class BusinessApplicationData implements BusinessApplicationRepository {
       applications.saveAndFlush(po);
     } catch (DataIntegrityViolationException error) {
       if (UniqueConstraints.violated(error, NAME_CONSTRAINT)) {
-        throw new DomainException(DomainException.Reason.DUPLICATE, "该应用名称已存在。");
+        throw new ManagementFailure(ManagementFailure.Reason.DUPLICATE, "该应用名称已存在。");
       }
       if (UniqueConstraints.violated(error, CODE_CONSTRAINT)) {
-        throw new DomainException(
-            DomainException.Reason.DUPLICATE, UniqueConstraints.GENERIC_DUPLICATE);
+        throw new ManagementFailure(
+            ManagementFailure.Reason.DUPLICATE, UniqueConstraints.GENERIC_DUPLICATE);
       }
       throw error;
     }

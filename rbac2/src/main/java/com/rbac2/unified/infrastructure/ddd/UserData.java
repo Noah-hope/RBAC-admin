@@ -1,16 +1,18 @@
 package com.rbac2.unified.infrastructure.ddd;
 
+import static java.util.stream.Collectors.*;
+
 import com.rbac2.unified.infrastructure.persistence.entity.UserAccount;
 import com.rbac2.unified.infrastructure.persistence.entity.UserRole;
 import com.rbac2.unified.infrastructure.persistence.mapper.UserMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.UserRoleMapper;
 import com.rbac2.unified.infrastructure.security.AuthorizationIntegrity;
 import com.rbac2.unified.infrastructure.security.DataProtection;
-import com.rbac2.unified.service.ddd.domain.shared.DomainException;
-import com.rbac2.unified.service.ddd.domain.shared.DomainPage;
-import com.rbac2.unified.service.ddd.domain.user.User;
-import com.rbac2.unified.service.ddd.domain.user.UserRepository;
-import com.rbac2.unified.service.ddd.domain.user.UserStatus;
+import com.rbac2.unified.service.ddd.domain.model.DomainPage;
+import com.rbac2.unified.service.ddd.domain.model.User;
+import com.rbac2.unified.service.ddd.domain.model.UserStatus;
+import com.rbac2.unified.service.ddd.domain.repository.UserRepository;
+import com.rbac2.unified.service.shared.ManagementFailure;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
@@ -24,7 +26,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
-import static java.util.stream.Collectors.*;
 
 /** 用户聚合的数据组装：一个用户聚合对应 sys_user 和 sys_user_role 两张表。 */
 @Component
@@ -170,7 +171,7 @@ public class UserData implements UserRepository {
     } catch (DataIntegrityViolationException error) {
       String message = String.valueOf(error.getMostSpecificCause().getMessage());
       if (message.toLowerCase(Locale.ROOT).contains(USERNAME_CONSTRAINT)) {
-        throw new DomainException(DomainException.Reason.DUPLICATE, "该用户名已存在。");
+        throw new ManagementFailure(ManagementFailure.Reason.DUPLICATE, "该用户名已存在。");
       }
       throw error;
     }

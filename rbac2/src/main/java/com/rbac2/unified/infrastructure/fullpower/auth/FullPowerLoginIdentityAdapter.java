@@ -1,6 +1,6 @@
 package com.rbac2.unified.infrastructure.fullpower.auth;
 
-import com.rbac2.unified.service.fullpower.domain.auth.LoginIdentityGateway;
+import com.rbac2.unified.service.fullpower.domain.gateway.LoginIdentityGateway;
 import com.rbac2.unified.service.port.auth.gateway.LoginSessionWriter;
 import com.rbac2.unified.service.port.auth.gateway.PasswordHasher;
 import com.rbac2.unified.service.port.auth.gateway.TokenIssuer;

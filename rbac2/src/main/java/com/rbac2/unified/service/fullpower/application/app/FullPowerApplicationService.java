@@ -1,25 +1,14 @@
 package com.rbac2.unified.service.fullpower.application.app;
 
-import com.rbac2.unified.service.fullpower.domain.app.ApplicationRepository;
-import com.rbac2.unified.service.fullpower.domain.app.ApplicationRepository.Listing;
-import com.rbac2.unified.service.fullpower.domain.app.ApplicationRepository.State;
-import com.rbac2.unified.service.fullpower.domain.app.ManagedApplication;
-import com.rbac2.unified.service.fullpower.domain.app.ManagedApplication.PermissionView;
-import com.rbac2.unified.service.fullpower.domain.app.ManagedApplication.Tree;
-import com.rbac2.unified.service.fullpower.domain.constraint.AuthorizationChanges;
-import com.rbac2.unified.service.port.api.result.ApiResult;
+import com.rbac2.unified.service.fullpower.domain.model.BusinessApplication;
 import com.rbac2.unified.service.port.app.ApplicationUseCase;
 import com.rbac2.unified.service.port.app.command.CreateApplicationCommand;
 import com.rbac2.unified.service.port.app.command.UpdateApplicationCommand;
 import com.rbac2.unified.service.port.app.query.ListApplicationsQuery;
 import com.rbac2.unified.service.port.app.result.ApplicationPermissionsResult;
 import com.rbac2.unified.service.port.app.result.ApplicationResult;
-import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter;
 import com.rbac2.unified.service.port.permission.command.CreatePermissionCommand;
 import com.rbac2.unified.service.port.permission.command.UpdatePermissionCommand;
-import com.rbac2.unified.service.port.permission.result.AuthorizationResult.Endpoint;
-import com.rbac2.unified.service.port.permission.result.MenuNodeResult;
-import com.rbac2.unified.service.port.permission.result.PermissionRefResult;
 import com.rbac2.unified.service.port.permission.result.PermissionResult;
 import com.rbac2.unified.service.port.shared.result.PageResult;
 import com.rbac2.unified.service.shared.SessionUser;
@@ -36,85 +25,60 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class FullPowerApplicationService implements ApplicationUseCase {
-  private final ApplicationRepository applications;
   private final ApplicationCatalogService catalog;
-  private final AuthorizationChanges constraints;
-  private final OperationLogWriter audit;
 
+  /** 分页读取应用。 */
   @Override
   public PageResult<ApplicationResult> list(SessionUser actor, ListApplicationsQuery query) {
-    actor.requireTotalAdmin();
-    Listing applicationsPage = applications.list(query.page(), query.pageSize());
-    return new PageResult<>(applicationsPage.applications().stream().map(this::view).toList(),
-        query.page(), query.pageSize(), applicationsPage.total());
+    BusinessApplication.requireManagement(actor);
+    return catalog.list(query);
   }
 
+  /** 登记应用和固定登录权限。 */
   @Override
   @Transactional
   public ApplicationResult create(SessionUser actor, CreateApplicationCommand request) {
-    actor.requireTotalAdmin();
-    return view(ManagedApplication.register(actor, request.getName(), request.getCode(), applications, audit));
+    return catalog.toResult(catalog.draft(request.getName(), request.getCode()).register(actor));
   }
 
+  /** 修改应用名称或状态。 */
   @Override
   @Transactional
   public ApplicationResult rename(SessionUser actor, long id, UpdateApplicationCommand request) {
-    actor.requireTotalAdmin();
-    constraints.lockChanges();
-    return view(catalog.load(id, "应用不存在。").update(actor, request.name(), request.status()));
+    BusinessApplication.requireManagement(actor);
+    return catalog.toResult(catalog.forChange(id).update(actor, request.name(), request.status()));
   }
 
+  /** 读取应用权限树。 */
   @Override
   public ApplicationPermissionsResult permissionTree(SessionUser actor, long id) {
-    actor.requireTotalAdmin();
-    Tree tree = catalog.load(id, "应用不存在。").tree();
-    return new ApplicationPermissionsResult(id, tree.app().name(), tree.menus().stream().map(menu -> {
-      PermissionView item = menu.permission();
-      return new MenuNodeResult(item.permission().id(), item.permission().name(), item.permission().code(),
-          menu.buttons().stream().map(this::permissionRef).toList(), item.permission().status(), item.available());
-    }).toList(), tree.app().status(), tree.login() == null ? null : permissionView(id, tree.login()));
+    BusinessApplication.requireManagement(actor);
+    return catalog.toResult(id, catalog.load(id, "应用不存在。").tree());
   }
 
+  /** 登记菜单或按钮权限。 */
   @Override
   @Transactional
   public PermissionResult createPermission(SessionUser actor, long id, CreatePermissionCommand request) {
-    actor.requireTotalAdmin();
-    constraints.lockChanges();
-    return permissionView(id, catalog.load(id, "应用不存在。").addPermission(actor, request.getName(),
-        request.getCode(), request.getType(), request.getParentId(), request.getApiIds()));
+    BusinessApplication.requireManagement(actor);
+    return catalog.permissionView(id, catalog.forChange(id).addPermission(actor, catalog.permission(id,
+        request.getName(), request.getCode(), request.getType(), request.getParentId(), request.getApiIds())));
   }
 
+  /** 修改权限和接口关联。 */
   @Override
   @Transactional
   public PermissionResult updatePermission(SessionUser actor, long id, long permission,
       UpdatePermissionCommand request) {
-    actor.requireTotalAdmin();
-    constraints.lockChanges();
-    return permissionView(id, catalog.load(id, "应用不存在。").updatePermission(actor, permission,
-        request.getName(), request.getCode(), request.getStatus(), request.getApiIds()));
+    BusinessApplication.requireManagement(actor);
+    return catalog.permissionView(id, catalog.forChange(id).updatePermission(actor, catalog.permissions(id),
+        permission, request.getName(), request.getCode(), request.getStatus(), request.getApiIds()));
   }
 
+  /** 查询应用内的权限详情。 */
   @Override
   public PermissionResult getPermission(SessionUser actor, long id, long permission) {
-    actor.requireTotalAdmin();
-    return permissionView(id, catalog.load(id, "权限不存在。").permission(permission));
-  }
-
-  private ApplicationResult view(State application) {
-    return new ApplicationResult(application.id(), application.name(), application.code(), application.status());
-  }
-
-  private PermissionRefResult permissionRef(PermissionView view) {
-    ApplicationRepository.Permission permission = view.permission();
-    return new PermissionRefResult(permission.id(), permission.name(), permission.code(),
-        permission.status(), view.available());
-  }
-
-  private PermissionResult permissionView(long app, PermissionView view) {
-    ApplicationRepository.Permission permission = view.permission();
-    return new PermissionResult(permission.id(), app, permission.name(), permission.code(), permission.type(),
-        permission.parentId(), view.routes().stream().map(route -> new ApiResult(
-            route.id(), app, route.operationId(), route.method(), route.path(), route.permissionIds())).toList(),
-        permission.status(), view.available(), "LOGIN".equals(permission.type()) ? Endpoint.login() : null);
+    BusinessApplication.requireManagement(actor);
+    return catalog.permissionView(id, catalog.load(id, "权限不存在。").permission(permission));
   }
 }

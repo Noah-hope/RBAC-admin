@@ -9,7 +9,10 @@ import com.rbac2.unified.infrastructure.persistence.mapper.ResourceReferenceMapp
 import com.rbac2.unified.infrastructure.persistence.mapper.SessionMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.UserMapper;
 import com.rbac2.unified.infrastructure.security.DataProtection;
-import com.rbac2.unified.service.fullpower.domain.lifecycle.ResourceRemovalRepository;
+import com.rbac2.unified.service.fullpower.domain.model.ResourceRemoval.App;
+import com.rbac2.unified.service.fullpower.domain.model.ResourceRemoval.Permission;
+import com.rbac2.unified.service.fullpower.domain.model.ResourceRemoval.User;
+import com.rbac2.unified.service.fullpower.domain.repository.ResourceRemovalRepository;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Comparator;

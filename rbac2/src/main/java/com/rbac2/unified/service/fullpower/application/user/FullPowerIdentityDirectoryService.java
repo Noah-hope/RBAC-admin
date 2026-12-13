@@ -1,11 +1,8 @@
 package com.rbac2.unified.service.fullpower.application.user;
 
-import com.rbac2.unified.service.fullpower.application.auth.AccessCatalogService;
-import com.rbac2.unified.service.fullpower.domain.user.IdentityDirectory;
-import com.rbac2.unified.service.fullpower.domain.user.IdentityDirectory.DepartmentPeople;
-import com.rbac2.unified.service.fullpower.domain.user.IdentityDirectoryRepository;
-import com.rbac2.unified.service.fullpower.domain.user.IdentityDirectoryRepository.Departments;
-import com.rbac2.unified.service.fullpower.domain.user.IdentityDirectoryRepository.Person;
+import com.rbac2.unified.service.fullpower.domain.model.IdentityDirectory.DepartmentPeople;
+import com.rbac2.unified.service.fullpower.domain.model.IdentityDirectory.Departments;
+import com.rbac2.unified.service.fullpower.domain.model.IdentityDirectory.Person;
 import com.rbac2.unified.service.port.shared.result.PageResult;
 import com.rbac2.unified.service.port.user.IdentityDirectoryUseCase;
 import com.rbac2.unified.service.port.user.query.ListIdentityDepartmentUsersQuery;
@@ -26,34 +23,28 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class FullPowerIdentityDirectoryService implements IdentityDirectoryUseCase {
-  private final IdentityDirectoryRepository directory;
-  private final AccessCatalogService access;
+  private final UserCatalogService catalog;
 
+  /** 按上级查询部门目录。 */
   @Override
   public PageResult<IdentityDepartmentResult> departments(long actor, ListIdentityDepartmentsQuery query) {
-    Departments result = directory(actor).departments(query.application(), query.parentId(),
-        query.keyword(), query.page(), query.pageSize());
-    return new PageResult<>(result.items().stream().map(row -> new IdentityDepartmentResult(row.id(),
-        Long.toString(row.id()), row.name(), row.parentId(), row.hasChildren())).toList(),
-        query.page(), query.pageSize(), result.total());
+    Departments result = catalog.identity(actor).departments(
+        query.application(), query.parentId(), query.keyword(), query.page(), query.pageSize());
+    return catalog.toResult(result, query);
   }
 
+  /** 列出部门内可用的账号。 */
   @Override
   public PageResult<IdentityDepartmentUserResult> departmentUsers(long actor, ListIdentityDepartmentUsersQuery query) {
-    DepartmentPeople result = directory(actor).people(query.application(), query.departmentId(),
-        query.keyword(), query.page(), query.pageSize());
-    return new PageResult<>(result.items().stream().map(row -> new IdentityDepartmentUserResult(
-        Long.toString(row.id()), row.username(), row.name(), result.department().id(), result.department().name()))
-        .toList(), query.page(), query.pageSize(), result.total());
+    DepartmentPeople result = catalog.identity(actor).people(
+        query.application(), query.departmentId(), query.keyword(), query.page(), query.pageSize());
+    return catalog.toResult(result, query);
   }
 
+  /** 按标识查询目录中的用户。 */
   @Override
   public IdentityUserResult user(long actor, String application, long id) {
-    Person person = directory(actor).person(application, id);
-    return new IdentityUserResult(Long.toString(person.id()), person.username(), person.name());
-  }
-
-  private IdentityDirectory directory(long actor) {
-    return new IdentityDirectory(directory, access.access(actor));
+    Person person = catalog.identity(actor).person(application, id);
+    return catalog.toResult(person);
   }
 }

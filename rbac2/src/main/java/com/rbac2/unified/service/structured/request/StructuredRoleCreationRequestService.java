@@ -30,7 +30,7 @@ import com.rbac2.unified.service.shared.ManagementFailure;
 import com.rbac2.unified.service.shared.SessionUser;
 import com.rbac2.unified.service.structured.audit.StructuredOperationLogService;
 import com.rbac2.unified.service.structured.constraint.StructuredConstraintService;
-import com.rbac2.unified.service.structured.permission.RolePermissionService;
+import com.rbac2.unified.service.structured.permission.StructuredRolePermissionService;
 import com.rbac2.unified.service.structured.role.StructuredRoleService;
 import jakarta.persistence.criteria.Predicate;
 import java.time.LocalDateTime;
@@ -69,7 +69,7 @@ public class StructuredRoleCreationRequestService implements RoleCreationRequest
 
   private final RoleCreationRequestInheritanceMapper parents;
 
-  private final RolePermissionService effective;
+  private final StructuredRolePermissionService effective;
 
   private final UserMapper users;
 

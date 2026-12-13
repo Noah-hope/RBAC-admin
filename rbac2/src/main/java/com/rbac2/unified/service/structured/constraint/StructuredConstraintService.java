@@ -42,7 +42,7 @@ import com.rbac2.unified.service.shared.ManagementFailure;
 import com.rbac2.unified.service.shared.SessionUser;
 import com.rbac2.unified.service.structured.audit.StructuredOperationLogService;
 import com.rbac2.unified.service.structured.department.StructuredDepartmentService;
-import com.rbac2.unified.service.structured.permission.RolePermissionService;
+import com.rbac2.unified.service.structured.permission.StructuredRolePermissionService;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -74,7 +74,7 @@ public class StructuredConstraintService implements ConstraintUseCase {
   private final ApplicationMapper applications;
   private final ConstraintRuleMapper rules;
   private final ConstraintMemberStore members;
-  private final RolePermissionService permissions;
+  private final StructuredRolePermissionService permissions;
   private final UserMapper users;
   private final UserRoleMapper assignments;
   private final StructuredDepartmentService departments;

@@ -4,6 +4,8 @@ import com.rbac2.unified.infrastructure.reactive.ReactiveAuthorizationRows;
 import com.rbac2.unified.infrastructure.reactive.ReactiveAuthorizationRows.Account;
 import com.rbac2.unified.infrastructure.reactive.ReactiveAuthorizationRows.App;
 import com.rbac2.unified.infrastructure.reactive.ReactiveAuthorizationRows.Permission;
+import com.rbac2.unified.service.fullpower.domain.model.ReactiveAccountAccess.Access;
+import com.rbac2.unified.service.fullpower.domain.model.TokenAudience;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -23,7 +25,7 @@ class ReactivePermissionStateTest {
       "ACTIVE,ACTIVE,DISABLED,false"
   })
   void buttonDependsOnMenuAndApplication(String app, String menu, String button, boolean available) {
-    var rows = mock(ReactiveAuthorizationRows.class);
+    ReactiveAuthorizationRows rows = mock(ReactiveAuthorizationRows.class);
     when(rows.account("token", "1")).thenReturn(Mono.just(new Account(1, "user", "用户", 1L, "", Set.of())));
     when(rows.application("course")).thenReturn(Mono.just(new App(1, "course", "课程", false, app)));
     when(rows.roles()).thenReturn(Mono.just(List.of()));
@@ -32,7 +34,7 @@ class ReactivePermissionStateTest {
         new Permission(11, 10L, "编辑", "course:edit", "BUTTON", 1, button))));
     when(rows.revision()).thenReturn(Mono.just(1L));
 
-    var access = new R2dbcAccessDirectory(rows).read("token", "1", () -> "course").block();
+    Access access = new R2dbcAccessDirectory(rows).read("token", "1", new TokenAudience(List.of("course")), "course").block();
     assertThat(access.graph().permissions().get(11L).available()).isEqualTo(available);
   }
 }

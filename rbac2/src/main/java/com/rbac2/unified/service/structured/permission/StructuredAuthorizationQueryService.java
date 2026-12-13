@@ -33,7 +33,7 @@ public class StructuredAuthorizationQueryService implements AuthorizationQueryUs
   private final UserMapper users;
   private final UserRoleMapper assignments;
   private final StructuredDepartmentService departments;
-  private final RolePermissionService permissions;
+  private final StructuredRolePermissionService permissions;
   private final StructuredApiService apis;
   private final ProfileProtection<UserAccount> protection;
   private final UserRoleIntegrity<UserAccount> integrity;

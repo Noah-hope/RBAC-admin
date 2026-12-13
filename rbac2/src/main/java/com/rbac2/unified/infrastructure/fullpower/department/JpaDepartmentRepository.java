@@ -1,7 +1,8 @@
 package com.rbac2.unified.infrastructure.fullpower.department;
 
 import com.rbac2.unified.infrastructure.persistence.mapper.DepartmentMapper;
-import com.rbac2.unified.service.fullpower.domain.department.DepartmentRepository;
+import com.rbac2.unified.service.fullpower.domain.model.Department;
+import com.rbac2.unified.service.fullpower.domain.repository.DepartmentRepository;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -39,6 +40,6 @@ public class JpaDepartmentRepository implements DepartmentRepository {
   }
 
   private Department toDomain(com.rbac2.unified.infrastructure.persistence.entity.Department row) {
-    return new Department(row.getId(), row.getName(), row.getParentId());
+    return Department.restore(row.getId(), row.getName(), row.getParentId(), null);
   }
 }

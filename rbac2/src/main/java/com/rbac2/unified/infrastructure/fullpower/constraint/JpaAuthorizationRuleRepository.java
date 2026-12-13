@@ -3,25 +3,27 @@ package com.rbac2.unified.infrastructure.fullpower.constraint;
 import static com.rbac2.unified.infrastructure.persistence.entity.UserAccount.ACTIVE;
 import static com.rbac2.unified.infrastructure.persistence.entity.UserAccount.DISABLED;
 
-import com.rbac2.unified.infrastructure.persistence.ConstraintMemberStore.Selection;
 import com.rbac2.unified.infrastructure.persistence.ConstraintMemberStore;
+import com.rbac2.unified.infrastructure.persistence.ConstraintMemberStore.Selection;
 import com.rbac2.unified.infrastructure.persistence.entity.BusinessApplication;
 import com.rbac2.unified.infrastructure.persistence.entity.ConstraintRule;
 import com.rbac2.unified.infrastructure.persistence.mapper.ApplicationMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.ConstraintRuleMapper;
-import com.rbac2.unified.service.fullpower.domain.constraint.AuthorizationRule.Relation;
-import com.rbac2.unified.service.fullpower.domain.constraint.AuthorizationRule.State;
-import com.rbac2.unified.service.fullpower.domain.constraint.AuthorizationRule.Type;
-import com.rbac2.unified.service.fullpower.domain.constraint.AuthorizationRuleRepository;
+import com.rbac2.unified.service.fullpower.domain.model.AuthorizationConstraints.RulePage;
+import com.rbac2.unified.service.fullpower.domain.model.AuthorizationRule;
+import com.rbac2.unified.service.fullpower.domain.model.AuthorizationRule.Relation;
+import com.rbac2.unified.service.fullpower.domain.model.AuthorizationRule.Type;
+import com.rbac2.unified.service.fullpower.domain.model.ResourceStatus;
+import com.rbac2.unified.service.fullpower.domain.repository.AuthorizationRuleRepository;
 import com.rbac2.unified.service.port.constraint.type.ConstraintType;
 import com.rbac2.unified.service.shared.Cooccurrence;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Profile;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 
 /** 使用共享 JPA 规则和成员表保存 FullPower 规则。 */
@@ -41,13 +43,13 @@ public class JpaAuthorizationRuleRepository implements AuthorizationRuleReposito
 
   /** 从两张规则表恢复状态。 */
   @Override
-  public Optional<State> findById(long id) {
+  public Optional<AuthorizationRule> findById(long id) {
     return rules.findById(id).map(rule -> toState(rule, members.get(id)));
   }
 
   /** 批量加载启用规则和成员，供授权事务校验。 */
   @Override
-  public List<State> enabled(Relation relation) {
+  public List<AuthorizationRule> enabled(Relation relation) {
     List<ConstraintRule> selected = rules.findByStatusOrderByIdAsc(ACTIVE).stream()
         .filter(row -> relation == null || row.getRelation() == storedRelation(relation)).toList();
     Map<Long, Selection> selections = members.getAll(selected.stream().map(ConstraintRule::getId).toList());
@@ -76,7 +78,7 @@ public class JpaAuthorizationRuleRepository implements AuthorizationRuleReposito
 
   /** 用共享成员存储同步成员和依赖方向。 */
   @Override
-  public State save(State state) {
+  public AuthorizationRule save(AuthorizationRule state) {
     ConstraintRule row = state.id() == null ? new ConstraintRule() : rules.findById(state.id()).orElseThrow();
     row.setName(state.name());
     row.setType(ConstraintType.Type.valueOf(state.type().name()));
@@ -110,9 +112,9 @@ public class JpaAuthorizationRuleRepository implements AuthorizationRuleReposito
     return enabled ? ACTIVE : DISABLED;
   }
 
-  private State toState(ConstraintRule row, Selection selection) {
-    return new State(row.getId(), row.getName(), Type.valueOf(row.getType().name()),
-        Relation.valueOf(row.getRelation().name()), ACTIVE.equals(row.getStatus()), selection.memberIds(),
-        row.getLimit(), selection.dependency());
+  private AuthorizationRule toState(ConstraintRule row, Selection selection) {
+    return AuthorizationRule.restore(row.getId(), row.getName(), Type.valueOf(row.getType().name()),
+        Relation.valueOf(row.getRelation().name()), ResourceStatus.valueOf(row.getStatus()), selection.memberIds(),
+        row.getLimit(), selection.dependency(), null);
   }
 }

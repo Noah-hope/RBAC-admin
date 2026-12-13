@@ -38,8 +38,8 @@ import com.rbac2.unified.service.shared.SessionUser;
 import com.rbac2.unified.service.structured.audit.StructuredOperationLogService;
 import com.rbac2.unified.service.structured.constraint.StructuredConstraintService;
 import com.rbac2.unified.service.structured.department.StructuredDepartmentService;
-import com.rbac2.unified.service.structured.permission.RequestStatusService;
-import com.rbac2.unified.service.structured.permission.RolePermissionService;
+import com.rbac2.unified.service.structured.permission.StructuredPermissionRequestSettlementService;
+import com.rbac2.unified.service.structured.permission.StructuredRolePermissionService;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
@@ -84,13 +84,13 @@ public class StructuredPermissionRequestService implements PermissionRequestUseC
 
   private final UserRoleMapper assignments;
 
-  private final RolePermissionService effective;
+  private final StructuredRolePermissionService effective;
 
   private final StructuredDepartmentService departments;
 
   private final StructuredOperationLogService logs;
 
-  private final RequestStatusService statuses;
+  private final StructuredPermissionRequestSettlementService statuses;
 
   /**
    * 列出当前用户可以申请的权限，按应用和菜单分组。
@@ -343,7 +343,7 @@ public class StructuredPermissionRequestService implements PermissionRequestUseC
    */
   private List<ApprovalOptionResult> options(PermissionRequest request) {
     Permission permission = permissions.findById(request.getPermissionId()).orElseThrow();
-    RolePermissionService.UserPermissions user = effective.forUser(request.getApplicantUserId());
+    StructuredRolePermissionService.UserPermissions user = effective.forUser(request.getApplicantUserId());
     Graph graph = user.graph();
     Map<Long, Long> counts =
         assignments.countRoleUsers().stream()
@@ -362,7 +362,7 @@ public class StructuredPermissionRequestService implements PermissionRequestUseC
         continue;
       }
       List<Long> extra =
-          ApprovalRules.extraPermissions(
+          extraPermissions(
               rights, user.sources().keySet(), permission.getId(), permission.getParentId());
       candidates.add(
           new ApprovalOptionResult(
@@ -466,5 +466,25 @@ public class StructuredPermissionRequestService implements PermissionRequestUseC
         OperationLogTarget.PERMISSION_REQUEST,
         request.getId(),
         "权限申请#" + request.getId());
+  }
+
+  /**
+   * 计算批准某个角色时申请人会额外获得的权限。
+   *
+   * <p>被申请的权限本身、它的父菜单以及申请人已经拥有的权限都不算「额外」，结果按 ID 升序返回，
+   * 让审核人看到稳定的顺序。
+   *
+   * @param selected 候选角色的全部有效权限 ID
+   * @param owned 申请人当前已拥有的权限 ID
+   * @param requested 被申请的权限 ID
+   * @param parent 被申请权限的父菜单 ID，菜单权限本身为 {@code null}
+   * @return 额外获得的权限 ID，升序
+   */
+  public static List<Long> extraPermissions(
+      Set<Long> selected, Set<Long> owned, long requested, Long parent) {
+    return selected.stream()
+        .filter(id -> id != requested && !id.equals(parent) && !owned.contains(id))
+        .sorted()
+        .toList();
   }
 }

@@ -1,7 +1,7 @@
 package com.rbac2.unified.infrastructure.fullpower.request;
 
-import com.rbac2.unified.infrastructure.persistence.JpaAuthorizationGraph.Graph;
 import com.rbac2.unified.infrastructure.persistence.JpaAuthorizationGraph;
+import com.rbac2.unified.infrastructure.persistence.JpaAuthorizationGraph.Graph;
 import com.rbac2.unified.infrastructure.persistence.entity.PermissionRequest;
 import com.rbac2.unified.infrastructure.persistence.entity.UserAccount;
 import com.rbac2.unified.infrastructure.persistence.entity.UserRole;
@@ -9,7 +9,8 @@ import com.rbac2.unified.infrastructure.persistence.mapper.PermissionRequestMapp
 import com.rbac2.unified.infrastructure.persistence.mapper.UserMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.UserRoleMapper;
 import com.rbac2.unified.infrastructure.security.AuthorizationIntegrity;
-import com.rbac2.unified.service.fullpower.domain.permission.PendingPermissionRequests;
+import com.rbac2.unified.service.fullpower.domain.gateway.PendingPermissionRequests;
+import com.rbac2.unified.service.fullpower.domain.model.PermissionSettlement.Pending;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;

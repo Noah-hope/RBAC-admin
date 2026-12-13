@@ -1,10 +1,10 @@
 package com.rbac2.unified.infrastructure.ddd;
 
 import com.rbac2.unified.infrastructure.persistence.mapper.PermissionRequestMapper;
-import com.rbac2.unified.service.ddd.domain.request.PermissionRequest;
-import com.rbac2.unified.service.ddd.domain.request.PermissionRequestRepository;
-import com.rbac2.unified.service.ddd.domain.request.RequestStatus;
-import com.rbac2.unified.service.ddd.domain.shared.DomainPage;
+import com.rbac2.unified.service.ddd.domain.model.DomainPage;
+import com.rbac2.unified.service.ddd.domain.model.PermissionRequest;
+import com.rbac2.unified.service.ddd.domain.model.RequestStatus;
+import com.rbac2.unified.service.ddd.domain.repository.PermissionRequestRepository;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;

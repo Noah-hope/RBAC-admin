@@ -24,7 +24,7 @@ import com.rbac2.unified.service.shared.SessionUser;
 import com.rbac2.unified.service.structured.api.StructuredApiService;
 import com.rbac2.unified.service.structured.audit.StructuredOperationLogService;
 import com.rbac2.unified.service.structured.auth.StructuredPermissionCheckService;
-import com.rbac2.unified.service.structured.permission.RolePermissionService;
+import com.rbac2.unified.service.structured.permission.StructuredRolePermissionService;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -51,9 +51,10 @@ import org.springframework.context.annotation.Import;
   com.rbac2.unified.service.structured.department.StructuredDepartmentService.class,
   StructuredApiService.class,
   StructuredOperationLogService.class,
+  com.rbac2.unified.infrastructure.audit.OperationLogReaderAdapter.class,
   com.rbac2.unified.infrastructure.audit.JpaOperationLogWriter.class,
   StructuredPermissionCheckService.class,
-  RolePermissionService.class
+  StructuredRolePermissionService.class
 })
 class ApiPersistenceTest {
 

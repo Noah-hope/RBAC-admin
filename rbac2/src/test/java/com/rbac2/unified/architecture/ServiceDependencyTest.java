@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.rbac2.unified.service.port.auth.ReactivePermissionCheckUseCase;
 import com.rbac2.unified.service.shared.SessionUser;
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaMethodCall;
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -29,6 +30,30 @@ import org.springframework.stereotype.Service;
     importOptions = ImportOption.DoNotIncludeTests.class)
 class ServiceDependencyTest {
 
+  /** 结构化实现的顶层类型统一使用 Structured 前缀和 Service 后缀。 */
+  @ArchTest
+  static void structuredTopLevelTypesAreServices(JavaClasses classes) {
+    assertThat(classes.stream()
+        .filter(JavaClass.Predicates.resideInAPackage("..service.structured.."))
+        .filter(type -> !type.isNestedClass())
+        .map(JavaClass::getSimpleName)
+        .toList()).isNotEmpty().allSatisfy(name -> assertThat(name).startsWith("Structured").endsWith("Service"));
+  }
+
+  /** DDD 共享用例由应用服务直接实现。 */
+  @ArchTest
+  static void dddUseCasesBelongToApplicationServices(JavaClasses classes) {
+    List<JavaClass> implementations = classes.stream()
+        .filter(type -> type.getPackageName().contains(".service.ddd."))
+        .filter(type -> type.getRawInterfaces().stream().anyMatch(contract ->
+            contract.getPackageName().contains(".service.port.") && contract.getSimpleName().endsWith("UseCase")))
+        .toList();
+    assertThat(implementations).isNotEmpty().allSatisfy(type -> {
+      assertThat(type.getPackageName()).as(type.getSimpleName()).contains(".service.ddd.application.");
+      assertThat(type.getSimpleName()).startsWith("Ddd").endsWith("Service");
+    });
+  }
+
   /** 管理身份由共享操作人判断，业务模块不向部门服务借用静态权限守卫。 */
   @ArchTest
   static void managementGuardsBelongToActor(JavaClasses classes) {
@@ -36,6 +61,7 @@ class ServiceDependencyTest {
         "requireTotal", "isTotalAdmin", "total");
     assertThat(classes.stream()
         .filter(type -> type.getPackageName().contains(".service.structured.")
+            || type.getPackageName().contains(".service.ddd.")
             || type.getPackageName().contains(".service.fullpower."))
         .flatMap(type -> type.getMethods().stream())
         .filter(method -> guards.contains(method.getName()))
@@ -47,8 +73,8 @@ class ServiceDependencyTest {
   /** DDD 响应式入口不引用同步应用服务的内部类型。 */
   @ArchTest
   static final ArchRule DDD_REACTIVE_AUTH_IS_INDEPENDENT =
-      noClasses().that().haveSimpleName("DddReactivePermissionChecks")
-          .should().dependOnClassesThat().haveNameMatching(".*[.]AccessApplicationService.*");
+      noClasses().that().haveSimpleName("DddReactivePermissionCheckService")
+          .should().dependOnClassesThat().haveNameMatching(".*[.]DddPermissionCheckService.*");
 
 
   /** 响应式鉴权不依赖同步服务及其内部类型。 */
@@ -67,7 +93,7 @@ class ServiceDependencyTest {
             || type.isAnnotatedWith(Service.class)
             || type.isAnnotatedWith(Repository.class))
         .forEach(type -> {
-          var profile = type.reflect().getAnnotation(Profile.class);
+          Profile profile = type.reflect().getAnnotation(Profile.class);
           assertThat(profile).as(type.getName()).isNotNull();
           assertThat(profile.value()).as(type.getName()).containsExactly("fullpower");
         });
@@ -169,7 +195,7 @@ class ServiceDependencyTest {
               "..infrastructure.cache..", "..infrastructure.ddd..", "..infrastructure.fullpower..",
               "..service.ddd..", "..service.fullpower..");
 
-  /** DDD 边界转换和应用服务均不得依赖持久化实现或另外两套业务实现。 */
+  /** DDD 领域模型和应用服务均不得依赖持久化实现或另外两套业务实现。 */
   @ArchTest
   static final ArchRule DDD_IS_INDEPENDENT =
       noClasses().that().resideInAPackage("..service.ddd..")
@@ -194,19 +220,20 @@ class ServiceDependencyTest {
   static void fullPowerWritesStayInDomain(JavaClasses classes) {
     // 只允许已审查的读取和事务锁。新增端口调用必须先确认其职责。
     Set<String> allowed = Set.of(
-        "AccessDirectory.applications", "AccessDirectory.routes", "ApiRegistry.find", "ApiRegistry.list",
-        "ApplicationRepository.find", "ApplicationRepository.list", "AuthorizationAccountRepository.account",
-        "AuthorizationAccountRepository.department", "AuthorizationAccountRepository.directRoles",
-        "AuthorizationChanges.lockChanges", "AuthorizationRuleRepository.enabled", "AuthorizationRuleRepository.findById",
-        "AuthorizationRuleRepository.lockChanges", "AuthorizationRuleRepository.search",
-        "ConstraintAuthorizationGateway.members", "ConstraintAuthorizationGateway.snapshot",
-        "PermissionRequestRepository.applicants", "PermissionRequestRepository.applications",
-        "RoleRepository.assignedCount", "RoleRepository.endpoints", "RoleRepository.search",
-        "RoleRepository.snapshot", "RoleRequestRepository.search");
+        "ApiRepository.find", "ApiRepository.list",
+        "ApplicationRepository.find", "ApplicationRepository.list", "ApplicationRepository.permissions",
+        "AuthorizationChanges.lockChanges", "AuthorizationRuleRepository.lockChanges",
+        "AuthorizationRuleRepository.findById",
+        "DepartmentRepository.find", "ManagedUserRepository.assignments", "ManagedUserRepository.find",
+        "ManagedUserRepository.lock", "PermissionCatalogReader.read", "PermissionRequestRepository.find",
+        "RoleRepository.search", "RoleRepository.snapshot", "RoleRequestRepository.find",
+        "RoleRequestRepository.applicantNames", "UserRoleRepository.lockUsers",
+        "OperationLogReader.searchAll", "OperationLogReader.searchInDepartments");
     List<JavaMethodCall> bypasses = classes.stream()
         .filter(type -> type.getPackageName().contains(".service.fullpower.application."))
         .flatMap(type -> type.getMethodCallsFromSelf().stream())
-        .filter(call -> call.getTargetOwner().getPackageName().contains(".service.fullpower.domain."))
+        .filter(call -> call.getTargetOwner().getPackageName().contains(".service.fullpower.domain.")
+            || call.getTargetOwner().getPackageName().endsWith(".gateway"))
         .filter(call -> call.getTargetOwner().isInterface())
         .filter(call -> !allowed.contains(call.getTargetOwner().getSimpleName() + "." + call.getName())).toList();
     assertThat(bypasses).as("应用层存在未经审查的领域端口调用").isEmpty();
@@ -244,10 +271,13 @@ class ServiceDependencyTest {
   static final ArchRule DDD_DOMAIN_MODULES_ARE_ACYCLIC =
       slices().matching("com.rbac2.unified.service.ddd.domain.(*)..").should().beFreeOfCycles();
 
-  /** 角色与申请通过独立的授权结算能力协作。 */
+  /** FullPower 领域层按 model / repository / gateway / collaboration 分层，gateway 端口不反向依赖其他领域分层。 */
   @ArchTest
-  static final ArchRule FULLPOWER_MODULES_ARE_ACYCLIC =
-      slices().matching("com.rbac2.unified.service.fullpower.domain.(*)..").should().beFreeOfCycles();
+  static final ArchRule FULLPOWER_GATEWAYS_ARE_INDEPENDENT =
+      noClasses().that().resideInAPackage("..service.fullpower.domain.gateway..")
+          .should().dependOnClassesThat().resideInAnyPackage(
+              "..service.fullpower.domain.collaboration..",
+              "..service.fullpower.domain.repository..");
 
   /** 三套同步实现都应提供各项共享业务操作，响应式入口按需求独立装配。 */
   @ArchTest

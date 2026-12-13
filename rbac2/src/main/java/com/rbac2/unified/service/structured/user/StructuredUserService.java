@@ -5,6 +5,7 @@ import static com.rbac2.unified.service.shared.ManagementFailure.Reason.INVALID_
 import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
 
 import cn.edu.xmu.clonefactory.util.CloneFactory;
+import com.rbac2.unified.infrastructure.persistence.UniqueConstraints;
 import com.rbac2.unified.infrastructure.persistence.entity.Department;
 import com.rbac2.unified.infrastructure.persistence.entity.OperationLogTarget;
 import com.rbac2.unified.infrastructure.persistence.entity.Role;
@@ -31,7 +32,6 @@ import com.rbac2.unified.service.shared.SessionUser;
 import com.rbac2.unified.service.structured.audit.StructuredOperationLogService;
 import com.rbac2.unified.service.structured.constraint.StructuredConstraintService;
 import com.rbac2.unified.service.structured.department.StructuredDepartmentService;
-import com.rbac2.unified.service.structured.shared.DuplicateKeys;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -159,7 +159,7 @@ public class StructuredUserService implements com.rbac2.unified.service.port.use
     UserAccount user = CloneFactory.copy(new UserAccount(), request);
     user.setPasswordHash(passwords.hash(request.getInitialPassword()));
     protection.protect(user, request.getName(), request.getPhone());
-    DuplicateKeys.saveAndFlush(users, user, USERNAME_UNIQUE, USERNAME_TAKEN);
+    UniqueConstraints.saveAndFlush(users, user, USERNAME_UNIQUE, USERNAME_TAKEN);
     integrity.signUser(user);
 
     operationLogs.recordUserChange(
@@ -215,7 +215,7 @@ public class StructuredUserService implements com.rbac2.unified.service.port.use
     if (request.getUsername() != null && !request.getUsername().equals(user.getUsername())) {
       changes.add("用户名从「" + user.getUsername() + "」改为「" + request.getUsername() + "」");
       user.setUsername(request.getUsername());
-      DuplicateKeys.saveAndFlush(users, user, USERNAME_UNIQUE, USERNAME_TAKEN);
+      UniqueConstraints.saveAndFlush(users, user, USERNAME_UNIQUE, USERNAME_TAKEN);
     }
     String name = request.getName() == null ? oldName : request.getName();
     String phone = request.isPhoneProvided() ? request.getPhone() : oldPhone;

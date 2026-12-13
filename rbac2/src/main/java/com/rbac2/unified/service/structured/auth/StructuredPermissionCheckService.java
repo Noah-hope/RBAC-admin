@@ -23,7 +23,7 @@ import com.rbac2.unified.service.port.shared.result.PermissionCheckResult;
 import com.rbac2.unified.service.port.shared.result.RoleRefResult;
 import com.rbac2.unified.service.shared.ManagementFailure;
 import com.rbac2.unified.service.shared.SessionUser;
-import com.rbac2.unified.service.structured.permission.RolePermissionService;
+import com.rbac2.unified.service.structured.permission.StructuredRolePermissionService;
 import com.rbac2.unified.service.structured.permission.StructuredAuthorizationQueryService;
 import java.util.Comparator;
 import java.util.List;
@@ -57,7 +57,7 @@ public class StructuredPermissionCheckService implements PermissionCheckUseCase 
   private final AuthorizationCache cache;
   private final StructuredAuthorizationQueryService authorization;
 
-  private final RolePermissionService effective;
+  private final StructuredRolePermissionService effective;
 
   private final ApiMapper apis;
 
@@ -72,7 +72,7 @@ public class StructuredPermissionCheckService implements PermissionCheckUseCase 
   @Transactional(readOnly = true)
   @Override
   public MyPermissionsResult mine(long userId) {
-    RolePermissionService.UserPermissions user = effective.forUser(userId);
+    StructuredRolePermissionService.UserPermissions user = effective.forUser(userId);
     Graph graph = user.graph();
     List<RoleRefResult> assigned =
         effective.references(
@@ -130,7 +130,7 @@ public class StructuredPermissionCheckService implements PermissionCheckUseCase 
   @Override
   public CurrentUserResult current(SessionUser actor, String code) {
     BusinessApplication app = requireApplication(code);
-    RolePermissionService.UserPermissions user = effective.forUser(actor.id());
+    StructuredRolePermissionService.UserPermissions user = effective.forUser(actor.id());
     requireApplicationLogin(app, user);
     Graph graph = user.graph();
     List<String> granted = cache.read("current-permissions", GrantedCodes.class,
@@ -153,7 +153,7 @@ public class StructuredPermissionCheckService implements PermissionCheckUseCase 
 
   /** 映射模式识别直接及继承业务角色；原模式按目标应用的有效权限筛选直接角色。 */
   private List<String> currentRoles(
-      BusinessApplication app, RolePermissionService.UserPermissions user) {
+      BusinessApplication app, StructuredRolePermissionService.UserPermissions user) {
     Graph graph = user.graph();
     if (app.isRoleCodesEnabled()) {
       List<Long> businessRoles =
@@ -188,7 +188,7 @@ public class StructuredPermissionCheckService implements PermissionCheckUseCase 
   @Override
   public PermissionCheckResult checkPermission(long user, String app, String code) {
     BusinessApplication application = requireApplication(app);
-    RolePermissionService.UserPermissions granted = effective.forUser(user);
+    StructuredRolePermissionService.UserPermissions granted = effective.forUser(user);
     if (!loginAllowed(application, granted)) {
       return new PermissionCheckResult(false);
     }
@@ -216,7 +216,7 @@ public class StructuredPermissionCheckService implements PermissionCheckUseCase 
     BusinessApplication application = requireApplication(app);
     Api api = apis.findByApplicationIdAndOperationId(application.getId(), operation)
         .orElseThrow(() -> new ManagementFailure(ManagementFailure.Reason.NOT_FOUND, "API未登记。"));
-    RolePermissionService.UserPermissions granted = effective.forUser(user);
+    StructuredRolePermissionService.UserPermissions granted = effective.forUser(user);
     if (!loginAllowed(application, granted)) {
       return new ApiCheckResult(operation, false);
     }
@@ -240,13 +240,13 @@ public class StructuredPermissionCheckService implements PermissionCheckUseCase 
 
   /** 根据接口的关联权限判断授权，权限中心的自助接口沿用登录即用规则。 */
   private boolean allowsApi(long user, String app, Api api) {
-    RolePermissionService.UserPermissions userPermissions = effective.forUser(user);
+    StructuredRolePermissionService.UserPermissions userPermissions = effective.forUser(user);
     BusinessApplication application = requireApplication(app);
     return loginAllowed(application, userPermissions) && allowsApi(application, api, userPermissions);
   }
 
   private boolean allowsApi(BusinessApplication application, Api api,
-                            RolePermissionService.UserPermissions userPermissions) {
+                            StructuredRolePermissionService.UserPermissions userPermissions) {
     if (BusinessApplication.PERMISSION_CENTER.equals(application.getCode())
         && (SELF_SERVICE.contains(api.getOperationId()) || "getMyApplicationAccess".equals(api.getOperationId()))) {
       return true;
@@ -285,7 +285,7 @@ public class StructuredPermissionCheckService implements PermissionCheckUseCase 
   }
 
   /** 应用停用与未授权分别返回契约规定的错误码。 */
-  private void requireApplicationLogin(BusinessApplication app, RolePermissionService.UserPermissions user) {
+  private void requireApplicationLogin(BusinessApplication app, StructuredRolePermissionService.UserPermissions user) {
     if (!"ACTIVE".equals(app.getStatus())) {
       throw new ManagementFailure(ManagementFailure.Reason.APPLICATION_DISABLED, "目标应用已停用。");
     }
@@ -295,7 +295,7 @@ public class StructuredPermissionCheckService implements PermissionCheckUseCase 
   }
 
   /** 通过实际有效角色权限检查任何应用的固定登录权。 */
-  public boolean loginAllowed(BusinessApplication app, RolePermissionService.UserPermissions user) {
+  public boolean loginAllowed(BusinessApplication app, StructuredRolePermissionService.UserPermissions user) {
     if (!"ACTIVE".equals(app.getStatus())) {
       return false;
     }
@@ -313,7 +313,7 @@ public class StructuredPermissionCheckService implements PermissionCheckUseCase 
     int page = query.page();
     int pageSize = query.pageSize();
     BusinessApplication app = requireApplication(code);
-    RolePermissionService.UserPermissions user = effective.forUser(userId);
+    StructuredRolePermissionService.UserPermissions user = effective.forUser(userId);
     boolean allowed = loginAllowed(app, user);
     if (operationId != null) {
       Api api = apis.findByApplicationIdAndOperationId(app.getId(), operationId)

@@ -20,7 +20,7 @@ import com.rbac2.unified.service.shared.SessionUser;
 import com.rbac2.unified.service.structured.audit.StructuredOperationLogService;
 import com.rbac2.unified.service.structured.constraint.StructuredConstraintService;
 import com.rbac2.unified.service.structured.department.StructuredDepartmentService;
-import com.rbac2.unified.service.structured.permission.RequestStatusService;
+import com.rbac2.unified.service.structured.permission.StructuredPermissionRequestSettlementService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -51,7 +51,7 @@ public class StructuredUserAuthorizationService implements UserAuthorizationUseC
 
   private final StructuredOperationLogService operationLogs;
 
-  private final RequestStatusService statuses;
+  private final StructuredPermissionRequestSettlementService statuses;
 
   private final StructuredConstraintService constraints;
   private final UserRoleIntegrity<UserAccount> integrity;

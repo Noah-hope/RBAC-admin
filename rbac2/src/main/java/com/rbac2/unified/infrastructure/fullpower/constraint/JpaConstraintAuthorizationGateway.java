@@ -2,8 +2,8 @@ package com.rbac2.unified.infrastructure.fullpower.constraint;
 
 import static com.rbac2.unified.infrastructure.persistence.entity.UserAccount.ACTIVE;
 
-import com.rbac2.unified.infrastructure.persistence.JpaAuthorizationGraph.Graph;
 import com.rbac2.unified.infrastructure.persistence.JpaAuthorizationGraph;
+import com.rbac2.unified.infrastructure.persistence.JpaAuthorizationGraph.Graph;
 import com.rbac2.unified.infrastructure.persistence.entity.BusinessApplication;
 import com.rbac2.unified.infrastructure.persistence.entity.Permission;
 import com.rbac2.unified.infrastructure.persistence.entity.Role;
@@ -16,14 +16,16 @@ import com.rbac2.unified.infrastructure.persistence.mapper.UserMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.UserRoleMapper;
 import com.rbac2.unified.infrastructure.security.AuthorizationIntegrity;
 import com.rbac2.unified.infrastructure.security.DataProtection;
-import com.rbac2.unified.service.fullpower.domain.constraint.AuthorizationRule.Relation;
-import com.rbac2.unified.service.fullpower.domain.constraint.ConstraintAuthorizationGateway;
+import com.rbac2.unified.service.fullpower.domain.gateway.ConstraintAuthorizationGateway;
+import com.rbac2.unified.service.fullpower.domain.model.AuthorizationConstraints.Grant;
+import com.rbac2.unified.service.fullpower.domain.model.AuthorizationConstraints.Member;
+import com.rbac2.unified.service.fullpower.domain.model.AuthorizationConstraints.Subject;
+import com.rbac2.unified.service.fullpower.domain.model.AuthorizationRule.Relation;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
@@ -49,7 +51,7 @@ public class JpaConstraintAuthorizationGateway implements ConstraintAuthorizatio
     if (relation == Relation.USER_ROLE) {
       return roles.findAllById(ids).stream().filter(role -> Role.BUSINESS.equals(role.getRoleType()))
           .map(role -> new Member(role.getId(), role.getName(), null, null))
-          .collect(Collectors.toMap(Member::id, Function.identity()));
+          .collect(Collectors.toMap(Member::id, item -> item));
     }
     List<Permission> entries = permissions.findAllById(ids);
     Map<Long, String> applicationNames = applications.findAllById(
@@ -57,9 +59,10 @@ public class JpaConstraintAuthorizationGateway implements ConstraintAuthorizatio
         .collect(Collectors.toMap(BusinessApplication::getId, BusinessApplication::getName));
     return entries.stream().map(permission -> new Member(permission.getId(), permission.getName(),
             permission.getApplicationId(), applicationNames.get(permission.getApplicationId())))
-        .collect(Collectors.toMap(Member::id, Function.identity()));
+        .collect(Collectors.toMap(Member::id, item -> item));
   }
 
+  /** 在本轮校验中复用同一授权图。 */
   @Override
   public Snapshot snapshot() {
     return new ValidationSnapshot(authorizationGraph.load());

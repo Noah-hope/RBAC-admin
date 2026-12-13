@@ -1,13 +1,10 @@
 package com.rbac2.unified.infrastructure.fullpower.permission;
 
-import com.rbac2.unified.infrastructure.persistence.PermissionSummaryMapper;
 import com.rbac2.unified.infrastructure.persistence.entity.Permission;
 import com.rbac2.unified.infrastructure.persistence.mapper.ApplicationMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.PermissionMapper;
-import com.rbac2.unified.service.fullpower.application.permission.PermissionCatalogReader;
-import com.rbac2.unified.service.port.permission.result.CatalogApplicationResult;
-import com.rbac2.unified.service.port.permission.result.PermissionCatalogResult;
-import com.rbac2.unified.service.port.permission.result.PermissionSummaryResult;
+import com.rbac2.unified.service.fullpower.domain.gateway.PermissionCatalogReader;
+import com.rbac2.unified.service.fullpower.domain.model.PermissionCatalog;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -26,13 +23,14 @@ public class JpaPermissionCatalogReader implements PermissionCatalogReader {
 
   /** 列出各应用登记的权限，包括登录权限。 */
   @Override
-  public PermissionCatalogResult read() {
+  public List<PermissionCatalog.Application> read() {
     Sort byId = Sort.by("id");
-    Map<Long, List<PermissionSummaryResult>> entries = permissions.findAll(byId).stream()
+    Map<Long, List<PermissionCatalog.Item>> entries = permissions.findAll(byId).stream()
         .collect(Collectors.groupingBy(Permission::getApplicationId,
-            Collectors.mapping(PermissionSummaryMapper::toResult, Collectors.toList())));
-    return new PermissionCatalogResult(applications.findAll(byId).stream()
-        .map(app -> new CatalogApplicationResult(app.getId(), app.getName(), app.getCode(),
-            entries.getOrDefault(app.getId(), List.of()))).toList());
+            Collectors.mapping(row -> new PermissionCatalog.Item(row.getId(), row.getApplicationId(),
+                row.getName(), row.getCode(), row.getType(), row.getParentId()), Collectors.toList())));
+    return applications.findAll(byId).stream()
+        .map(app -> new PermissionCatalog.Application(app.getId(), app.getName(), app.getCode(),
+            entries.getOrDefault(app.getId(), List.of()))).toList();
   }
 }

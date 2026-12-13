@@ -2,10 +2,10 @@ package com.rbac2.unified.infrastructure.ddd;
 
 import com.rbac2.unified.infrastructure.persistence.UniqueConstraints;
 import com.rbac2.unified.infrastructure.persistence.mapper.ApiMapper;
-import com.rbac2.unified.service.ddd.domain.api.Api;
-import com.rbac2.unified.service.ddd.domain.api.ApiRepository;
-import com.rbac2.unified.service.ddd.domain.shared.DomainException;
-import com.rbac2.unified.service.ddd.domain.shared.DomainPage;
+import com.rbac2.unified.service.ddd.domain.model.Api;
+import com.rbac2.unified.service.ddd.domain.model.DomainPage;
+import com.rbac2.unified.service.ddd.domain.repository.ApiRepository;
+import com.rbac2.unified.service.shared.ManagementFailure;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
@@ -72,8 +72,8 @@ public class ApiData implements ApiRepository {
     } catch (DataIntegrityViolationException error) {
       if (UniqueConstraints.violated(error, OPERATION_CONSTRAINT)
           || UniqueConstraints.violated(error, ROUTE_CONSTRAINT)) {
-        throw new DomainException(
-            DomainException.Reason.DUPLICATE, UniqueConstraints.GENERIC_DUPLICATE);
+        throw new ManagementFailure(
+            ManagementFailure.Reason.DUPLICATE, UniqueConstraints.GENERIC_DUPLICATE);
       }
       throw error;
     }

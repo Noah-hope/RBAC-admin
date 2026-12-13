@@ -27,11 +27,10 @@ import com.rbac2.unified.service.port.role.command.ConfigureRoleCommand;
 import com.rbac2.unified.service.port.role.result.RoleDetailsResult;
 import com.rbac2.unified.service.port.shared.result.PageResult;
 import com.rbac2.unified.service.shared.SessionUser;
-import com.rbac2.unified.service.structured.audit.StructuredOperationLogQueryService;
 import com.rbac2.unified.service.structured.audit.StructuredOperationLogService;
 import com.rbac2.unified.service.structured.department.StructuredDepartmentService;
-import com.rbac2.unified.service.structured.permission.RequestStatusService;
-import com.rbac2.unified.service.structured.permission.RolePermissionService;
+import com.rbac2.unified.service.structured.permission.StructuredPermissionRequestSettlementService;
+import com.rbac2.unified.service.structured.permission.StructuredRolePermissionService;
 import com.rbac2.unified.service.structured.request.StructuredPermissionRequestService;
 import com.rbac2.unified.service.structured.request.StructuredRoleCreationRequestService;
 import com.rbac2.unified.service.structured.role.StructuredRoleService;
@@ -59,15 +58,14 @@ import org.springframework.test.context.jdbc.Sql;
   com.rbac2.unified.infrastructure.persistence.JpaAuthorizationGraph.class,
   com.rbac2.unified.service.structured.api.StructuredApiService.class,
   StructuredRoleService.class,
-  RolePermissionService.class,
-  RequestStatusService.class,
+  StructuredRolePermissionService.class,
+  StructuredPermissionRequestSettlementService.class,
   StructuredPermissionRequestService.class,
   StructuredRoleCreationRequestService.class,
   StructuredDepartmentService.class,
   StructuredOperationLogService.class,
   com.rbac2.unified.infrastructure.audit.JpaOperationLogWriter.class,
-  OperationLogReaderAdapter.class,
-  StructuredOperationLogQueryService.class
+  OperationLogReaderAdapter.class
 })
 class RequestWorkflowTest {
 
@@ -76,9 +74,6 @@ class RequestWorkflowTest {
 
   @Autowired
   com.rbac2.unified.infrastructure.security.AuthorizationIntegrity integrity;
-
-  @Autowired
-  StructuredOperationLogQueryService queryLogs;
 
   @Autowired
   StructuredOperationLogService operationLogs;
@@ -186,10 +181,10 @@ class RequestWorkflowTest {
     users.flush();
     SessionUser manager =
         new SessionUser(3, "manager", "部门管理员", first.getId(), "DEPARTMENT_ADMIN");
-    PageResult<OperationLogResult> visible = queryLogs.list(manager, new ListOperationLogsQuery(1, 20, ""));
+    PageResult<OperationLogResult> visible = operationLogs.list(manager, new ListOperationLogsQuery(1, 20, ""));
     assertThat(visible.items()).hasSize(1);
     assertThat(visible.items().getFirst().targetNames()).containsExactly("甲员工");
-    assertThat(queryLogs.list(manager, new ListOperationLogsQuery(1, 20, "乙员工")).total()).isZero();
+    assertThat(operationLogs.list(manager, new ListOperationLogsQuery(1, 20, "乙员工")).total()).isZero();
   }
 
   /** 创建启用的普通用户（无管理身份），返回对应的会话用户。 */

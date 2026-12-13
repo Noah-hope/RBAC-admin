@@ -1,16 +1,20 @@
 package com.rbac2.unified.infrastructure.ddd;
 
+import static java.util.stream.Collectors.groupingBy;
+import static java.util.stream.Collectors.mapping;
+import static java.util.stream.Collectors.toSet;
+
 import com.rbac2.unified.infrastructure.persistence.UniqueConstraints;
 import com.rbac2.unified.infrastructure.persistence.entity.ApiPermission;
 import com.rbac2.unified.infrastructure.persistence.mapper.ApiPermissionMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.PermissionMapper;
-import com.rbac2.unified.service.ddd.domain.permission.Permission;
-import com.rbac2.unified.service.ddd.domain.permission.PermissionCatalog;
-import com.rbac2.unified.service.ddd.domain.permission.PermissionDefinition;
-import com.rbac2.unified.service.ddd.domain.permission.PermissionRepository;
-import com.rbac2.unified.service.ddd.domain.permission.PermissionType;
-import com.rbac2.unified.service.ddd.domain.shared.DomainException;
-import com.rbac2.unified.service.ddd.domain.shared.ResourceStatus;
+import com.rbac2.unified.service.ddd.domain.model.Permission;
+import com.rbac2.unified.service.ddd.domain.model.PermissionCatalog;
+import com.rbac2.unified.service.ddd.domain.model.PermissionDefinition;
+import com.rbac2.unified.service.ddd.domain.model.PermissionType;
+import com.rbac2.unified.service.ddd.domain.model.ResourceStatus;
+import com.rbac2.unified.service.ddd.domain.repository.PermissionRepository;
+import com.rbac2.unified.service.shared.ManagementFailure;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
@@ -21,9 +25,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
-import static java.util.stream.Collectors.groupingBy;
-import static java.util.stream.Collectors.mapping;
-import static java.util.stream.Collectors.toSet;
 
 /**
  * 权限仓储的 JPA 实现：权限目录读取 sys_permission；权限聚合对应 sys_permission 的一行及其 sys_api_permission 关联。
@@ -107,7 +108,7 @@ public class PermissionData implements PermissionRepository {
       permissions.saveAndFlush(po);
     } catch (DataIntegrityViolationException error) {
       if (UniqueConstraints.violated(error, CODE_CONSTRAINT)) {
-        throw new DomainException(DomainException.Reason.DUPLICATE, "该应用内已存在相同的权限标识。");
+        throw new ManagementFailure(ManagementFailure.Reason.DUPLICATE, "该应用内已存在相同的权限标识。");
       }
       throw error;
     }

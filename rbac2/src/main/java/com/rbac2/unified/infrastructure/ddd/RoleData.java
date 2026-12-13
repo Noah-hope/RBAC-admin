@@ -1,18 +1,20 @@
 package com.rbac2.unified.infrastructure.ddd;
 
+import static java.util.stream.Collectors.*;
+
 import com.rbac2.unified.infrastructure.persistence.entity.RoleInheritance;
 import com.rbac2.unified.infrastructure.persistence.entity.RolePermission;
 import com.rbac2.unified.infrastructure.persistence.mapper.RoleInheritanceMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.RoleMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.RolePermissionMapper;
 import com.rbac2.unified.infrastructure.security.AuthorizationIntegrity;
-import com.rbac2.unified.service.ddd.domain.role.Role;
-import com.rbac2.unified.service.ddd.domain.role.RoleHierarchy;
-import com.rbac2.unified.service.ddd.domain.role.RoleRepository;
-import com.rbac2.unified.service.ddd.domain.role.RoleType;
-import com.rbac2.unified.service.ddd.domain.shared.DomainException;
-import com.rbac2.unified.service.ddd.domain.shared.DomainPage;
-import com.rbac2.unified.service.ddd.domain.shared.ResourceStatus;
+import com.rbac2.unified.service.ddd.domain.model.DomainPage;
+import com.rbac2.unified.service.ddd.domain.model.ResourceStatus;
+import com.rbac2.unified.service.ddd.domain.model.Role;
+import com.rbac2.unified.service.ddd.domain.model.RoleHierarchy;
+import com.rbac2.unified.service.ddd.domain.model.RoleType;
+import com.rbac2.unified.service.ddd.domain.repository.RoleRepository;
+import com.rbac2.unified.service.shared.ManagementFailure;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
@@ -25,7 +27,6 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
-import static java.util.stream.Collectors.*;
 
 /**
  * 角色聚合的数据组装：一个角色聚合对应 sys_role、sys_role_permission、sys_role_inheritance 三张表。
@@ -165,7 +166,7 @@ public class RoleData implements RoleRepository {
     } catch (DataIntegrityViolationException error) {
       String message = String.valueOf(error.getMostSpecificCause().getMessage());
       if (message.toLowerCase(Locale.ROOT).contains(ROLE_NAME_CONSTRAINT)) {
-        throw new DomainException(DomainException.Reason.DUPLICATE, "该角色名称已存在。");
+        throw new ManagementFailure(ManagementFailure.Reason.DUPLICATE, "该角色名称已存在。");
       }
       throw error;
     }

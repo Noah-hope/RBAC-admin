@@ -23,7 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
  * <p>已有总管理员时什么也不做，因此重复启动不会覆盖已修改的密码。
  */
 @Service
-@Profile({"structured", "fullpower & !ddd"})
+@Profile({"structured", "ddd", "fullpower"})
 @Order(10)
 public class InitialAdminBootstrap implements ApplicationRunner {
 

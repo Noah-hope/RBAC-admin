@@ -3,11 +3,12 @@ package com.rbac2.unified.infrastructure.fullpower.auth;
 import static com.rbac2.unified.infrastructure.persistence.entity.Permission.LOGIN_CODE;
 import static com.rbac2.unified.infrastructure.persistence.entity.UserAccount.ACTIVE;
 
-import com.rbac2.unified.infrastructure.persistence.JpaAuthorizationGraph.Graph;
 import com.rbac2.unified.infrastructure.persistence.JpaAuthorizationGraph;
+import com.rbac2.unified.infrastructure.persistence.JpaAuthorizationGraph.Graph;
 import com.rbac2.unified.infrastructure.persistence.entity.Permission;
 import com.rbac2.unified.infrastructure.persistence.mapper.ApplicationMapper;
-import com.rbac2.unified.service.fullpower.domain.auth.LoginApplicationGateway;
+import com.rbac2.unified.service.fullpower.domain.gateway.LoginApplicationGateway;
+import com.rbac2.unified.service.fullpower.domain.model.ApplicationAdmission.Application;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;

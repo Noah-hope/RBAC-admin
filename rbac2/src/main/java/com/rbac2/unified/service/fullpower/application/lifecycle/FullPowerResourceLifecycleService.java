@@ -1,24 +1,11 @@
 package com.rbac2.unified.service.fullpower.application.lifecycle;
 
-import com.rbac2.unified.service.fullpower.application.department.DepartmentCatalogService;
 import com.rbac2.unified.service.fullpower.application.role.RoleCatalogService;
-import com.rbac2.unified.service.fullpower.application.role.RoleViews;
-import com.rbac2.unified.service.fullpower.domain.constraint.AuthorizationChanges;
-import com.rbac2.unified.service.fullpower.domain.lifecycle.ResourceRemoval;
-import com.rbac2.unified.service.fullpower.domain.lifecycle.ResourceRemovalRepository.App;
-import com.rbac2.unified.service.fullpower.domain.lifecycle.ResourceRemovalRepository.Permission;
-import com.rbac2.unified.service.fullpower.domain.lifecycle.ResourceRemovalRepository.User;
-import com.rbac2.unified.service.fullpower.domain.lifecycle.ResourceRemovalRepository;
-import com.rbac2.unified.service.fullpower.domain.role.RoleHierarchy;
-import com.rbac2.unified.service.fullpower.domain.role.RoleRepository;
-import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter.Target;
-import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter.UserTarget;
-import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter;
+import com.rbac2.unified.service.fullpower.domain.model.Role;
+import com.rbac2.unified.service.fullpower.domain.model.RoleHierarchy;
 import com.rbac2.unified.service.port.lifecycle.ResourceLifecycleUseCase;
 import com.rbac2.unified.service.port.role.result.RoleDetailsResult;
 import com.rbac2.unified.service.shared.SessionUser;
-import java.util.List;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Primary;
 import org.springframework.context.annotation.Profile;
@@ -31,50 +18,36 @@ import org.springframework.transaction.annotation.Transactional;
 @Profile("fullpower")
 @RequiredArgsConstructor
 public class FullPowerResourceLifecycleService implements ResourceLifecycleUseCase {
-  private final ResourceRemovalRepository repository;
-  private final DepartmentCatalogService departments;
-  private final RoleRepository roles;
-  private final AuthorizationChanges constraints;
-  private final RoleCatalogService catalog;
-  private final OperationLogWriter audit;
+  private final LifecycleCatalogService catalog;
+  private final RoleCatalogService roles;
 
   /** 退出组织并记录事件发生时的部门。 */
   @Override
   @Transactional
   public void deleteUser(SessionUser actor, long id) {
-    constraints.lockChanges();
-    Set<Long> scope = actor.totalAdmin() ? null : departments.directory().managedDepartmentIds(actor);
-    User user = new ResourceRemoval(repository).removeUser(id, scope);
-    audit.recordUserScope(actor, "删除用户", "已从组织和授权查询中移除。",
-        List.of(new UserTarget(id, user.name(), user.departmentId())));
+    catalog.removal().removeUser(actor, id);
   }
 
   /** 删除无人引用的应用和目录。 */
   @Override
   @Transactional
   public void deleteApplication(SessionUser actor, long id) {
-    actor.requireTotalAdmin();
-    constraints.lockChanges();
-    App app = new ResourceRemoval(repository).removeApplication(id);
-    audit.recordGlobal(actor, "删除应用", app.name(), new Target("APPLICATION", id, app.name()));
+    catalog.removal().removeApplication(actor, id);
   }
 
   /** 删除无人引用的权限。 */
   @Override
   @Transactional
   public void deletePermission(SessionUser actor, long appId, long id) {
-    actor.requireTotalAdmin();
-    constraints.lockChanges();
-    Permission permission = new ResourceRemoval(repository).removePermission(appId, id);
-    audit.recordGlobal(actor, "删除权限", permission.name(), new Target("PERMISSION", id, permission.name()));
+    catalog.removal().removePermission(actor, appId, id);
   }
 
   /** 状态变更影响有效角色及权限，校验失败时回滚。 */
   @Override
   @Transactional
   public RoleDetailsResult changeRoleStatus(SessionUser actor, long id, String status) {
-    actor.requireTotalAdmin();
-    RoleHierarchy graph = catalog.forChange().changeStatus(actor, id, status);
-    return new RoleViews(roles, graph).details(graph.require(id));
+    Role.requireManagement(actor);
+    RoleHierarchy graph = roles.lockHierarchy();
+    return roles.toResult(roles.load(graph, id).changeStatus(actor, status, graph));
   }
 }

@@ -11,7 +11,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 @ActiveProfiles(profiles = {"ddd", "fullpower"}, inheritProfiles = false)
 @TestPropertySource(properties = "spring.datasource.url=jdbc:h2:mem:fp-audit;MODE=MySQL;DB_CLOSE_DELAY=-1")
 class FullPowerAuditApiTest extends PermissionViewAndLogApiTest {
-  @MockitoSpyBean(name = "dddOperationLogQueryService")
+  @MockitoSpyBean(name = "dddOperationLogService")
   private OperationLogQueryUseCase baseQueries;
 
   /** 审计对象的可见范围按事件发生时的部门判断。 */

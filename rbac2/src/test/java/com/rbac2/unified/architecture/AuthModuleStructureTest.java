@@ -1,6 +1,6 @@
 package com.rbac2.unified.architecture;
 
-import com.rbac2.unified.service.ddd.auth.DddSessionService;
+import com.rbac2.unified.service.ddd.application.auth.DddSessionService;
 import com.rbac2.unified.service.fullpower.application.auth.FullPowerSessionService;
 import com.rbac2.unified.service.port.auth.PermissionCheckUseCase;
 import com.rbac2.unified.service.port.auth.SessionUseCase;

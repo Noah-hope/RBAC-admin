@@ -2,8 +2,8 @@ package com.rbac2.unified.infrastructure.ddd;
 
 import com.rbac2.unified.infrastructure.persistence.entity.BusinessApplication;
 import com.rbac2.unified.infrastructure.persistence.mapper.ApplicationMapper;
-import com.rbac2.unified.service.ddd.application.role.ApplicationDirectory;
-import com.rbac2.unified.service.ddd.application.auth.ApplicationRoleCodeReader;
+import com.rbac2.unified.service.ddd.domain.repository.ApplicationDirectory;
+import com.rbac2.unified.service.ddd.domain.repository.ApplicationRoleCodeReader;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;

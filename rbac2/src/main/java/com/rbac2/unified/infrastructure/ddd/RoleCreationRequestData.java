@@ -1,15 +1,20 @@
 package com.rbac2.unified.infrastructure.ddd;
 
+import static java.util.stream.Collectors.groupingBy;
+import static java.util.stream.Collectors.mapping;
+import static java.util.stream.Collectors.toList;
+import static java.util.stream.Collectors.toSet;
+
 import com.rbac2.unified.infrastructure.persistence.entity.RoleCreationRequestInheritance;
 import com.rbac2.unified.infrastructure.persistence.entity.RoleCreationRequestPermission;
 import com.rbac2.unified.infrastructure.persistence.mapper.RoleCreationRequestInheritanceMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.RoleCreationRequestMapper;
 import com.rbac2.unified.infrastructure.persistence.mapper.RoleCreationRequestPermissionMapper;
-import com.rbac2.unified.service.ddd.domain.request.ParentRoleSnapshot;
-import com.rbac2.unified.service.ddd.domain.request.RequestStatus;
-import com.rbac2.unified.service.ddd.domain.request.RoleCreationRequest;
-import com.rbac2.unified.service.ddd.domain.request.RoleCreationRequestRepository;
-import com.rbac2.unified.service.ddd.domain.shared.DomainPage;
+import com.rbac2.unified.service.ddd.domain.model.DomainPage;
+import com.rbac2.unified.service.ddd.domain.model.ParentRoleSnapshot;
+import com.rbac2.unified.service.ddd.domain.model.RequestStatus;
+import com.rbac2.unified.service.ddd.domain.model.RoleCreationRequest;
+import com.rbac2.unified.service.ddd.domain.repository.RoleCreationRequestRepository;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -21,10 +26,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
-import static java.util.stream.Collectors.groupingBy;
-import static java.util.stream.Collectors.mapping;
-import static java.util.stream.Collectors.toList;
-import static java.util.stream.Collectors.toSet;
 
 /**
  * 角色创建申请仓储的 JPA 实现：一个申请聚合对应 sys_role_create_request、

@@ -1,9 +1,9 @@
 package com.rbac2.unified.infrastructure.ddd;
 
 import com.rbac2.unified.infrastructure.persistence.mapper.DepartmentMapper;
-import com.rbac2.unified.service.ddd.domain.department.Department;
-import com.rbac2.unified.service.ddd.domain.department.DepartmentRepository;
-import com.rbac2.unified.service.ddd.domain.department.DepartmentTree;
+import com.rbac2.unified.service.ddd.domain.model.Department;
+import com.rbac2.unified.service.ddd.domain.model.DepartmentTree;
+import com.rbac2.unified.service.ddd.domain.repository.DepartmentRepository;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;

@@ -3,8 +3,8 @@ package com.rbac2.unified.architecture;
 import com.rbac2.unified.RbacUnifiedApplication;
 import com.rbac2.unified.api.user.UserController;
 import com.rbac2.unified.infrastructure.persistence.entity.UserAccount;
-import com.rbac2.unified.service.ddd.auth.DddSessionService;
-import com.rbac2.unified.service.ddd.user.DddUserService;
+import com.rbac2.unified.service.ddd.application.auth.DddSessionService;
+import com.rbac2.unified.service.ddd.application.user.DddUserService;
 import com.rbac2.unified.service.port.auth.SessionUseCase;
 import com.rbac2.unified.service.port.user.UserUseCase;
 import com.rbac2.unified.service.structured.auth.StructuredSessionService;
@@ -24,11 +24,11 @@ class LayeredModuleStructureTest {
     Class<?> sessionUseCase = Class.forName("com.rbac2.unified.service.port.auth.SessionUseCase");
     Class<?> structuredSession = Class.forName(
         "com.rbac2.unified.service.structured.auth.StructuredSessionService");
-    Class<?> dddSession = Class.forName("com.rbac2.unified.service.ddd.auth.DddSessionService");
+    Class<?> dddSession = Class.forName("com.rbac2.unified.service.ddd.application.auth.DddSessionService");
     Class<?> userUseCase = Class.forName("com.rbac2.unified.service.port.user.UserUseCase");
     Class<?> structuredUser = Class.forName(
         "com.rbac2.unified.service.structured.user.StructuredUserService");
-    Class<?> dddUser = Class.forName("com.rbac2.unified.service.ddd.user.DddUserService");
+    Class<?> dddUser = Class.forName("com.rbac2.unified.service.ddd.application.user.DddUserService");
     Class<?> userController = Class.forName("com.rbac2.unified.api.user.UserController");
     Class<?> userEntity = Class.forName("com.rbac2.unified.infrastructure.persistence.entity.UserAccount");
 

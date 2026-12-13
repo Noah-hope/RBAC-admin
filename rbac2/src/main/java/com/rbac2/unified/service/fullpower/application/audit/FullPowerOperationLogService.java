@@ -1,10 +1,7 @@
 package com.rbac2.unified.service.fullpower.application.audit;
 
-import com.rbac2.unified.service.fullpower.application.department.DepartmentCatalogService;
 import com.rbac2.unified.service.port.audit.OperationLogQueryUseCase;
 import com.rbac2.unified.service.port.audit.OperationLogUseCase;
-import com.rbac2.unified.service.port.audit.gateway.OperationLogReader;
-import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter;
 import com.rbac2.unified.service.port.audit.query.ListOperationLogsQuery;
 import com.rbac2.unified.service.port.audit.result.OperationLogResult;
 import com.rbac2.unified.service.port.shared.result.PageResult;
@@ -21,24 +18,18 @@ import org.springframework.transaction.annotation.Transactional;
 @Profile("fullpower")
 @RequiredArgsConstructor
 public class FullPowerOperationLogService implements OperationLogQueryUseCase, OperationLogUseCase {
-  private final DepartmentCatalogService departments;
-  private final OperationLogReader reader;
-  private final OperationLogWriter writer;
+  private final OperationLogCatalogService catalog;
 
   /** 总管理员读全局记录，部门管理员只读范围内的用户记录。 */
   @Override
   @Transactional(readOnly = true)
   public PageResult<OperationLogResult> list(SessionUser actor, ListOperationLogsQuery query) {
-    if (actor.totalAdmin()) {
-      return reader.searchAll(query.keyword(), query.page(), query.pageSize());
-    }
-    return reader.searchInDepartments(departments.directory().managedDepartmentIds(actor), query.keyword(),
-        query.page(), query.pageSize());
+    return catalog.list(catalog.journal(actor).visibleDepartments(), query);
   }
 
   /** 保存业务失败审计。 */
   @Override
   public void recordFailure(SessionUser actor, String method, String path, String reason) {
-    writer.recordFailure(actor, method, path, reason);
+    catalog.journal(actor).recordFailure(method, path, reason);
   }
 }

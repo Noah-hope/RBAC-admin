@@ -1,7 +1,7 @@
 package com.rbac2.unified.acceptance.role;
 
 import com.rbac2.unified.acceptance.support.ManagementApiTestSupport;
-import com.rbac2.unified.service.ddd.application.auth.AuthorizationDetailsQuery;
+import com.rbac2.unified.service.ddd.application.permission.DddAuthorizationQueryService;
 import com.rbac2.unified.service.port.lifecycle.ResourceLifecycleUseCase;
 import com.rbac2.unified.service.port.role.RoleUseCase;
 import com.rbac2.unified.service.port.role.command.ConfigureRoleCommand;
@@ -18,17 +18,20 @@ import static org.mockito.Mockito.doThrow;
 /** 角色状态、成功审计与授权详情必须在同一次用例中提交。 */
 @TestPropertySource(properties = "spring.datasource.url=jdbc:h2:mem:role-status-tx;MODE=MySQL;DB_CLOSE_DELAY=-1")
 class RoleStatusTransactionTest extends ManagementApiTestSupport {
-  @Autowired private RoleUseCase roles;
-  @Autowired private ResourceLifecycleUseCase lifecycle;
-  @MockitoSpyBean private AuthorizationDetailsQuery authorization;
+  @Autowired
+  private RoleUseCase roles;
+  @Autowired
+  private ResourceLifecycleUseCase lifecycle;
+  @MockitoSpyBean
+  private DddAuthorizationQueryService authorization;
 
   @Test
   void rollsBackStatusWhenAuthorizationDetailsFail() {
-    var actor = new SessionUser(id("select id from sys_user where username='admin'"),
+    SessionUser actor = new SessionUser(id("select id from sys_user where username='admin'"),
         "admin", "总管理员", null, "TOTAL_ADMIN");
     long role = roles.create(actor, new ConfigureRoleCommand("事务验证角色", "事务验证", List.of(), List.of())).id();
     long before = count("select count(*) from sys_operation_log");
-    var failure = new IllegalStateException("读取授权详情失败");
+    IllegalStateException failure = new IllegalStateException("读取授权详情失败");
     doThrow(failure).when(authorization).role(role);
 
     assertThatThrownBy(() -> lifecycle.changeRoleStatus(actor, role, "DISABLED")).isSameAs(failure);

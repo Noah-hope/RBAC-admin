@@ -25,8 +25,8 @@ import com.rbac2.unified.service.structured.api.StructuredApiService;
 import com.rbac2.unified.service.structured.audit.StructuredOperationLogService;
 import com.rbac2.unified.service.structured.auth.StructuredPermissionCheckService;
 import com.rbac2.unified.service.structured.department.StructuredDepartmentService;
-import com.rbac2.unified.service.structured.permission.RequestStatusService;
-import com.rbac2.unified.service.structured.permission.RolePermissionService;
+import com.rbac2.unified.service.structured.permission.StructuredPermissionRequestSettlementService;
+import com.rbac2.unified.service.structured.permission.StructuredRolePermissionService;
 import com.rbac2.unified.service.structured.request.StructuredPermissionRequestService;
 import com.rbac2.unified.service.structured.request.StructuredRoleCreationRequestService;
 import com.rbac2.unified.service.structured.role.StructuredRoleService;
@@ -57,9 +57,10 @@ import org.springframework.test.context.jdbc.Sql;
   com.rbac2.unified.infrastructure.persistence.ConstraintMemberStore.class,
   com.rbac2.unified.infrastructure.persistence.JpaAuthorizationGraph.class,
   StructuredRoleService.class,
-  RolePermissionService.class,
-  RequestStatusService.class,
+  StructuredRolePermissionService.class,
+  StructuredPermissionRequestSettlementService.class,
   StructuredOperationLogService.class,
+  com.rbac2.unified.infrastructure.audit.OperationLogReaderAdapter.class,
   com.rbac2.unified.infrastructure.audit.JpaOperationLogWriter.class,
   StructuredDepartmentService.class,
   StructuredUserAuthorizationService.class,
