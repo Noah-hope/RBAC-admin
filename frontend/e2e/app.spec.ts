@@ -204,7 +204,15 @@ async function backend(page: Page, managementRole = 'TOTAL_ADMIN', granted = per
     else if (path === '/api/v1/constraints')
       data =
         method === 'POST'
-          ? { ...quota, ...body }
+          ? {
+              id: 7,
+              name: body?.name,
+              type: body?.type,
+              relation: body?.relation,
+              status: body?.status,
+              dependentMember: { id: button.id, name: button.name, applicationName: '课程系统' },
+              prerequisiteMembers: [{ id: menu.id, name: menu.name, applicationName: '课程系统' }],
+            }
           : list(new URL(req.url()).searchParams.get('type') === 'CARDINALITY' ? [quota] : [])
     else if (path === '/api/v1/constraints/6') data = { ...quota, ...body }
     else if (path === '/api/v1/me/application-access')
@@ -651,7 +659,7 @@ test('permission directory collapses menu buttons and keeps API totals visible',
   await expect(page.getByRole('cell', { name: /新增课程/ })).toBeVisible()
 })
 
-test('constraint tabs isolate rules and cardinality details show actual usage', async ({
+test('constraint tabs show cardinality usage and submit directional co-occurrence rules', async ({
   page,
 }) => {
   const writes = await backend(page)
@@ -670,9 +678,10 @@ test('constraint tabs isolate rules and cardinality details show actual usage', 
   const editor = page.getByRole('dialog', { name: '新增共现约束' })
   await editor.getByLabel('约束名称').fill('课程权限共现')
   await editor.getByLabel('约束关系').selectOption('ROLE_PERMISSION')
-  await editor.getByRole('checkbox', { name: /课程管理/ }).check()
+  await editor.getByRole('combobox', { name: '依赖项', exact: true }).selectOption('11')
+  await expect(editor.getByRole('checkbox', { name: '课程管理 / 新增课程' })).toBeDisabled()
   await expect(editor.getByRole('button', { name: '保存约束' })).toBeDisabled()
-  await editor.getByRole('checkbox', { name: /新增课程/ }).check()
+  await editor.getByRole('checkbox', { name: '课程管理', exact: true }).check()
   await editor.getByRole('button', { name: '保存约束' }).click()
   await expect(editor).not.toBeVisible()
   expect(writes.find((item) => item.path === '/api/v1/constraints')?.body).toEqual({
@@ -680,7 +689,8 @@ test('constraint tabs isolate rules and cardinality details show actual usage', 
     type: 'CO_OCCURRENCE',
     relation: 'ROLE_PERMISSION',
     status: 'ACTIVE',
-    memberIds: [10, 11],
+    dependentMemberId: 11,
+    prerequisiteMemberIds: [10],
   })
 })
 

@@ -28,7 +28,7 @@
   .brand, .identity, .crumb, .person { display: flex; align-items: center; gap: 10px; }
   .brand { padding-inline: 7px; }
   .brand strong { display: block; font-size: 17px; letter-spacing: .035em; }
-  .brand small, .nav-label, .sidebar-foot { color: #b9c9da; font-size: 12px; }
+  .brand small, .nav-label { color: #b9c9da; font-size: 12px; }
   .brand-mark, .avatar, .app-mark {
     display: inline-grid; place-items: center; flex: none; font-weight: 700;
     color: var(--accent); background: var(--soft);
@@ -44,7 +44,6 @@
   .nav button:hover { background: #213c54; }
   .nav button[aria-current="page"] { color: #f3fffa; background: #24455a; border-color: #3c5a6c; font-weight: 700; }
   .nav button[aria-current="page"] .icon { color: #a8e6d7; }
-  .sidebar-foot { margin-top: auto; padding: 14px 7px 0; border-top: 1px solid #3c5269; }
   .workspace { min-width: 0; }
   .topbar {
     display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 64px;
@@ -277,7 +276,7 @@
     .shell { display: block; }
     .sidebar { position: static; height: auto; padding: 11px 11px 8px; }
     .brand-mark { width: 34px; height: 34px; }
-    .brand small, .nav-label, .sidebar-foot, .identity .avatar, .identity small { display: none; }
+    .brand small, .nav-label, .identity .avatar, .identity small { display: none; }
     .nav { display: flex; margin-top: 9px; }
     .nav button { flex: 1; justify-content: center; min-height: 36px; padding: 4px; gap: 4px; font-size: 12px; white-space: nowrap; }
     .nav button .icon { width: 15px; height: 15px; }
@@ -347,7 +346,6 @@
   .nav { gap:3px; margin-top:26px; }
   .nav button { min-height:40px; }
   .sidebar { overflow:auto; }
-  .sidebar-foot { margin-top:24px; }
   .toolbar-tabs { display:flex; gap:6px; padding:0 0 15px; flex-wrap:wrap; }
   .toolbar-tabs button[aria-pressed=true] { background:var(--soft); color:var(--accent); border-color:#9dcdbf; }
   .table-wrap { overflow:auto; }
@@ -442,6 +440,101 @@
   .permission-origin { overflow-wrap: anywhere; }
   .tag.combined { color: #785328; background: #fff2d8; }
   @media(max-width:690px) { .inheritance-choices { grid-template-columns: minmax(0,1fr); } .role-dialog .dialog-foot { align-items: flex-start; } }
+  /* 统一工作区、表格与弹窗的视觉层级 */
+  :root {
+    --ink:#19233d; --muted:#65728b; --line:#e3e8f2; --canvas:#f5f7fc;
+    --nav:#fff; --accent:#4856db; --soft:#edf0ff;
+    font-family:"Segoe UI","Microsoft YaHei",sans-serif;
+  }
+  .sidebar { color:var(--ink); border-right:1px solid var(--line); }
+  .brand-mark { color:white; background:linear-gradient(135deg,#7584ff,#3945cf); box-shadow:0 4px 10px #3a47c526; }
+  .nav button { color:#47546c; gap:12px; }
+  .nav button .icon { color:#75829b; }
+  .nav button:hover { background:#f4f6fc; }
+  .nav button[aria-current=page] { background:var(--soft); color:var(--accent); border-color:transparent; }
+  .nav button[aria-current=page] .icon { color:inherit; }
+  .nav-label { color:#77849a; font-size:12px; }
+  .nav-label:not(:first-child) { margin-top:14px; border-top:1px solid var(--line); padding-top:18px; }
+  #identity-context { display:none; }
+  .avatar { background:#e6ebff; color:#4453cb; }
+  .top-actions #login-entry { color:#53617b; padding:6px 12px; }
+  .page-head { align-items:center; }
+  h1 { font-size:clamp(22px,2vw,28px); letter-spacing:0; }
+  h2 { font-size:16px; }
+  .button,.link-button,.nav button { transition:background-color .15s,color .15s,box-shadow .15s; }
+  .button,.link-button { font-weight:500; }
+  .button.primary:not(.danger) { background:var(--accent); box-shadow:0 2px 4px #3541b41f; }
+  .button.primary:not(.danger):hover { background:#3643c7; }
+  .button.primary:not(.danger):disabled { box-shadow:none; }
+  .link-button:hover { background:var(--soft); }
+  .link-button.danger { color:#cd4054; }
+  .link-button.danger:hover { background:#fff0f3; }
+  :is(button,input,select,textarea):focus-visible { outline:2px solid #7581ff; outline-offset:2px; }
+  input,select,textarea { accent-color:var(--accent); }
+  .panel { border-radius:12px; box-shadow:0 3px 10px #27396906; }
+  th { font-size:13px; font-weight:500; color:#52607a; background:#f8f9fd; }
+  td { color:#3e4b64; }
+  td strong { color:var(--ink); font-weight:600; }
+  tbody tr:hover td { background:#f8faff; }
+  .tag.positive { color:#087b57; background:#e6f8f0; }
+  .tag.inactive { color:#626e85; background:#eef1f6; }
+  .tag:is(.positive,.inactive) { border-radius:20px; padding:3px 10px; }
+  .tag:is(.positive,.inactive)::before { content:""; display:inline-block; width:6px; height:6px; background:currentColor; border-radius:50%; margin:0 6px 2px 0; }
+  dialog::backdrop { background:#15204259; backdrop-filter:blur(3px); }
+  .toolbar-tabs button[aria-pressed=true] { border-color:#bcc5ff; }
+  #constraint-modules { gap:clamp(10px,2vw,30px); padding:0; border-bottom:1px solid var(--line); margin-bottom:20px; }
+  #constraint-modules button { padding:0 2px 12px; gap:8px; color:var(--muted); border:0; border-bottom:3px solid transparent; background:none; border-radius:0; }
+  #constraint-modules button:hover { color:var(--accent); }
+  #constraint-modules button[aria-pressed=true] { color:var(--accent); font-weight:600; border-color:currentColor; }
+  #constraint-modules span { background:#e8ecf4; border-radius:7px; font:600 12px/20px "Segoe UI",sans-serif; min-width:22px; padding:0 5px; }
+  #constraint-modules [aria-pressed=true] span { background:#e0e5ff; }
+  .rule-icon { display:inline-grid; place-items:center; background:var(--soft); color:var(--accent); width:34px; height:34px; margin-right:12px; border-radius:9px; vertical-align:middle; }
+  .rule-icon.permission { color:#087e83; background:#e0f6f6; }
+  @media(min-width:691px) {
+    .sidebar { padding:20px 15px; }
+    .brand-mark { width:36px; height:36px; }
+    .nav { gap:4px; margin-top:32px; }
+    .nav button { padding-left:13px; min-height:42px; }
+    .content { padding:32px 3vw; }
+    .topbar { padding-inline:3vw; }
+    #constraint-module-panel td { height:74px; }
+    #constraint-module-panel th { border-top:none; height:46px; }
+    #constraint-module-panel :is(th,td):first-child,#constraint-count { padding-left:22px; }
+    #constraint-module-panel :is(th,td):last-child { padding-right:22px; }
+  }
+  @media(max-width:690px) {
+    .nav-label,.rule-icon { display:none; }
+    .nav button { gap:4px; }
+    #constraint-modules { justify-content:space-between; gap:4px; }
+    #constraint-modules button { font-size:13px; gap:4px; }
+  }
+  /* 登录页的图案和表单均离线可用 */
+  .login-page { background:radial-gradient(ellipse at 15% 20%,#e0e6ff,transparent 56%),radial-gradient(ellipse at 95% 90%,#dceffe,transparent 55%),#f4f6ff; }
+  .login-page .login-card { border:0; box-shadow:0 24px 85px #283d851a; border-radius:22px; }
+  .login-page .login-form { gap:22px; }
+  .login-form .primary { letter-spacing:.15em; }
+  .login-samples button { background:#f8f9fd; border-radius:9px; }
+  .login-samples button:hover { border-color:#aab4ff; }
+  .login-samples small { font-size:12px; margin-top:3px; }
+  .login-art { display:none; }
+  @media(min-width:900px) {
+    .login-page .login-card { width:min(980px,94%); display:grid; grid-template-columns:1fr 1fr; }
+    .login-art { display:grid; place-items:center; background:linear-gradient(150deg,#303fbd,#5767ed 52%,#839ffe); }
+    .login-art svg { width:100%; }
+    .login-page .login-form { padding:52px 48px; }
+    .login-heading { display:flex; gap:14px; }
+    .login-heading .quiet { display:none; }
+  }
+  .login-demo { position:relative; }
+  .login-demo [data-reset-demo] { position:absolute; right:0; top:12px; font-size:12px; }
+  #roles-page .person small:empty { display:none; }
+  #constraint-module-panel .scroll-table { border-radius:12px 12px 0 0; }
+  @media(min-width:560px) {
+    #roles-page .filter-panel { display:flex; align-items:center; padding:16px; gap:10px; }
+    #roles-page .filter-fields { flex:0 1 380px; grid-template-columns:1fr; padding:0; }
+    #roles-page .filter-fields label { display:flex; align-items:center; gap:14px; white-space:nowrap; font-size:14px; font-weight:500; }
+    #roles-page .filter-actions { padding:0; }
+  }
 </style>
 </head>
 <body>
@@ -461,21 +554,24 @@
     <aside class="sidebar">
       <div class="brand">
         <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg></span>
-        <div><strong>权限管理系统</strong><small>统一管理应用与权限</small></div>
+        <div><strong>权限管理系统</strong></div>
       </div>
       <nav class="nav" aria-label="系统导航">
-                <button type="button" data-page="catalog"><svg class="icon" aria-hidden="true"><use href="#i-grid"></use></svg>应用与权限</button>
+                <span class="nav-label">权限配置</span>
+        <button type="button" data-page="catalog"><svg class="icon" aria-hidden="true"><use href="#i-grid"></use></svg>应用与权限</button>
         <button type="button" data-page="roles" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-layers"></use></svg>角色管理</button>
-        <button type="button" data-page="org"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg>用户与部门</button>
+        <button type="button" data-page="org"><svg class="icon" aria-hidden="true"><path d="M9 3h6v5H9zM12 8v5M5 16v-3h14v3M2 16h6v5H2zM16 16h6v5h-6z"/></svg>用户与部门</button>
         <button type="button" data-page="users"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg>用户授权</button>
         <button type="button" data-page="constraints"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>约束管理</button>
+        <span class="nav-label">个人中心</span>
         <button type="button" data-page="mine"><svg class="icon" aria-hidden="true"><use href="#i-key"></use></svg>我的权限</button>
-        <button type="button" data-page="requests"><svg class="icon" aria-hidden="true"><use href="#i-key"></use></svg>我的申请</button>
-        <button type="button" data-page="review"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>权限申请审核</button>
+        <button type="button" data-page="requests"><svg class="icon" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM9 11h6M9 15h4"/></svg>我的申请</button>
+        <span class="nav-label">审批与审计</span>
+        <button type="button" data-page="review"><svg class="icon" aria-hidden="true"><path d="M8 5H4v16h16V5h-4M8 3h8v4H8zM8 14l3 3 5-6"/></svg>权限申请审核</button>
         <button type="button" data-page="roleRequests"><svg class="icon" aria-hidden="true"><use href="#i-layers"></use></svg>角色创建申请</button>
-        <button type="button" data-page="audit"><svg class="icon" aria-hidden="true"><use href="#i-layers"></use></svg>操作记录</button>
+        <button type="button" data-page="audit"><svg class="icon" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v6l3 2"/></svg>操作记录</button>
       </nav>
-      <p class="sidebar-foot">RBAC2 界面原型 · 刷新后重置</p>
+      <!-- 原型演示数据保存在内存中，刷新页面后重置。 -->
     </aside>
 
     <div class="workspace">
@@ -489,13 +585,13 @@
       <main class="content">
         <section id="constraints-page" aria-labelledby="constraints-title" hidden>
           <div class="page-head">
-            <div><h1 id="constraints-title">约束管理</h1><p>管理角色分配和权限配置的基数、互斥与共现规则。</p></div>
+            <h1 id="constraints-title">约束管理</h1>
             <button class="button primary" id="add-constraint" type="button"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg><span id="constraint-add-label">新增基数约束</span></button>
           </div>
           <div class="toolbar-tabs" id="constraint-modules" role="group" aria-label="约束类型">
-            <button class="button" type="button" data-constraint-type="cardinality" aria-controls="constraint-module-panel" aria-pressed="true">基数约束</button>
-            <button class="button" type="button" data-constraint-type="mutual" aria-controls="constraint-module-panel" aria-pressed="false">互斥约束</button>
-            <button class="button" type="button" data-constraint-type="cooccurrence" aria-controls="constraint-module-panel" aria-pressed="false">共现约束</button>
+            <button class="button" type="button" data-constraint-type="cardinality" aria-controls="constraint-module-panel" aria-pressed="true">基数约束<span></span></button>
+            <button class="button" type="button" data-constraint-type="mutual" aria-controls="constraint-module-panel" aria-pressed="false">互斥约束<span></span></button>
+            <button class="button" type="button" data-constraint-type="cooccurrence" aria-controls="constraint-module-panel" aria-pressed="false">共现约束<span></span></button>
           </div>
           <section class="panel" id="constraint-module-panel" aria-label="基数约束列表">
             <div class="scroll-table">
@@ -509,7 +605,7 @@
         </section>
         <section id="catalog-page" aria-labelledby="catalog-title" hidden>
           <div class="page-head">
-            <div><h1 id="catalog-title">应用与权限</h1><p>统一配置本系统和课程系统的菜单、按钮及关联接口。</p></div>
+            <div><h1 id="catalog-title">应用与权限</h1><!-- 统一配置本系统和课程系统的菜单、按钮及关联接口。 --></div>
             <button class="button primary" id="add-app" data-requires="rbac.applications.create" type="button"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>新增应用</button>
           </div>
           <div class="toolbar-tabs"><button type="button" class="button" data-catalog-tab="permissions" aria-pressed="true">权限目录</button><button type="button" class="button" data-catalog-tab="apis" aria-pressed="false">API 接口清单</button></div>
@@ -542,7 +638,7 @@
 
         <section id="roles-page" aria-labelledby="roles-title">
           <div class="page-head">
-            <div><h1 id="roles-title">角色管理</h1><p>配置直接权限与继承角色，查看有效权限和配置来源。</p></div>
+            <div><h1 id="roles-title">角色管理</h1><!-- 配置直接权限与继承角色，查看有效权限和配置来源。 --></div>
             <button class="button primary" id="add-role" data-requires="rbac.roles.create" type="button"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>新增角色</button>
           </div>
           <section class="panel filter-panel" aria-label="角色查询条件">
@@ -569,7 +665,7 @@
 
         <section id="org-page" aria-labelledby="org-title" hidden>
           <div class="page-head">
-            <div><h1 id="org-title">用户与部门</h1><p>维护部门、用户和账号状态。</p></div>
+            <div><h1 id="org-title">用户与部门</h1><!-- 维护部门、用户和账号状态。 --></div>
             <button class="button primary" id="add-user" data-requires="rbac.users.create" type="button"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>新增用户</button>
           </div>
           <div class="org-toolbar">
@@ -603,7 +699,7 @@
         </section>
 
         <section id="users-page" aria-labelledby="users-title" hidden>
-          <div class="page-head"><div><h1 id="users-title">用户授权</h1><p>为管理范围内的用户分配或撤销已有角色。</p></div></div>
+          <div class="page-head"><div><h1 id="users-title">用户授权</h1><!-- 为管理范围内的用户分配或撤销已有角色。 --></div></div>
           <div class="scope"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg><span><strong>管理范围</strong><span id="user-scope"></span></span></div>
           <section class="panel" aria-labelledby="user-list-title">
             <div class="panel-head">
@@ -643,25 +739,25 @@
         </section>
 
         <section id="requests-page" hidden>
-          <div class="page-head"><div><h1>我的申请</h1><p>申请需要的菜单或按钮，查看处理结果。</p></div><button class="button primary" id="new-permission-request">申请权限</button></div>
+          <div class="page-head"><div><h1>我的申请</h1><!-- 申请需要的菜单或按钮，查看处理结果。 --></div><button class="button primary" id="new-permission-request">申请权限</button></div>
           <div class="toolbar-tabs"><button class="button" data-request-tab="history" aria-pressed="true">申请记录</button><button class="button" data-request-tab="directory" aria-pressed="false">可申请权限</button></div>
           <div class="panel" id="request-history"><div class="request-filters"><label>申请状态 <select id="my-request-status"><option value="">全部状态</option><option value="pending">待审核</option><option value="approved">已通过</option><option value="rejected">已拒绝</option><option value="satisfied">已满足</option><option value="withdrawn">已撤回</option></select></label><span id="request-total" class="quiet"></span></div><div class="table-wrap"><table><thead><tr><th>申请权限</th><th>申请理由</th><th>状态</th><th>处理结果</th><th>操作</th></tr></thead><tbody id="request-rows"></tbody></table></div></div>
           <div class="panel permission-directory" id="request-directory" hidden></div>
         </section>
         <section id="review-page" hidden>
-          <div class="page-head"><div><h1>权限申请审核</h1><p>通过分配已有业务角色满足申请，不直接授予单项权限。</p></div></div>
+          <div class="page-head"><div><h1>权限申请审核</h1><!-- 通过分配已有业务角色满足申请，不直接授予单项权限。 --></div></div>
           <div class="scope"><strong>审核范围</strong><span id="review-scope"></span></div>
           <div class="panel"><div class="request-filters"><label>申请状态 <select id="review-status"><option value="pending">待审核</option><option value="">全部状态</option><option value="approved">已通过</option><option value="rejected">已拒绝</option><option value="satisfied">已满足</option><option value="withdrawn">已撤回</option></select></label><span id="review-total" class="quiet"></span></div><div class="table-wrap"><table><thead><tr><th>申请人</th><th>申请权限</th><th>理由</th><th>状态</th><th>操作</th></tr></thead><tbody id="review-rows"></tbody></table></div></div>
         </section>
         <section id="roleRequests-page" hidden>
-          <div class="page-head"><div><h1>角色创建申请</h1><p>现有角色不能满足需求时，申请创建合适的业务角色。</p></div><button class="button primary" id="new-role-request">提交角色创建申请</button></div>
+          <div class="page-head"><div><h1>角色创建申请</h1><!-- 现有角色不能满足需求时，申请创建合适的业务角色。 --></div><button class="button primary" id="new-role-request">提交角色创建申请</button></div>
           <div class="scope" id="role-request-help"></div>
           <div class="panel"><div class="request-filters"><label>申请状态 <select id="role-request-status"><option value="">全部状态</option><option value="pending">待审核</option><option value="approved">已通过</option><option value="rejected">已拒绝</option></select></label><span class="quiet" id="role-request-total"></span></div><div class="table-wrap"><table><thead><tr><th>拟建角色</th><th>申请人</th><th>申请权限</th><th>状态</th><th>操作</th></tr></thead><tbody id="role-request-rows"></tbody></table></div></div>
         </section>
         <section id="denied-page" class="panel denied" hidden><div class="denied-mark"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg></div><h1>暂时无法访问</h1><p id="denied-message"></p><button class="button primary" id="denied-apply">申请此权限</button><button class="button" id="denied-back">返回我的权限</button></section>
 
         <section id="audit-page" aria-labelledby="audit-title" hidden>
-          <div class="page-head"><div><h1 id="audit-title">操作记录</h1><p>查看管理操作的时间、对象和结果。</p></div></div>
+          <div class="page-head"><div><h1 id="audit-title">操作记录</h1><!-- 查看管理操作的时间、对象和结果。 --></div></div>
           <div class="scope"><strong>查看范围</strong><span id="audit-scope"></span></div>
           <section class="panel" aria-labelledby="audit-list-title">
             <div class="panel-head">
@@ -683,6 +779,36 @@
 
   <main class="login-page" id="login-page" aria-labelledby="login-title">
       <section class="login-card">
+        <div class="login-art" aria-hidden="true">
+          <svg viewBox="0 0 500 560" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="glass" x2=".8" y2="1"><stop stop-color="#fff" stop-opacity=".65"/><stop offset="1" stop-color="#aacaff" stop-opacity=".12"/></linearGradient>
+              <linearGradient id="face" x2=".7" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#b3dfff"/></linearGradient>
+              <path id="tile" d="M95 328 230 256Q250 246 270 256L405 328Q425 340 405 352L270 424Q250 434 230 424L95 352Q75 340 95 328Z"/>
+              <path id="crest" d="M250 111Q291 144 346 156V233Q346 313 250 362Q154 313 154 233V156Q209 144 250 111Z"/>
+            </defs>
+            <g stroke="#d0e6ff" stroke-opacity=".4">
+              <circle cx="250" cy="270" r="214" stroke-dasharray="3 6"/><circle cx="250" cy="270" r="177"/>
+              <path d="M0 217H75L143 285H385L445 225H500M0 364H57L132 439H367L447 359H500M250 0V93M250 480V560"/>
+            </g>
+            <g fill="#d4fcff"><circle cx="75" cy="217" r="4"/><circle cx="445" cy="225" r="4"/><circle cx="132" cy="439" r="4"/><circle cx="447" cy="359" r="4"/><circle cx="250" cy="93" r="4"/></g>
+            <use href="#tile" y="54" fill="#2337c1" opacity=".35"/>
+            <use href="#tile" y="36" fill="url(#glass)" stroke="#cedbff"/>
+            <use href="#tile" fill="url(#glass)" stroke="#fff" stroke-width="2"/>
+            <use href="#crest" x="-12" y="9" fill="#94aaff" stroke="#dbf3ff"/>
+            <use href="#crest" fill="url(#face)" stroke="white" stroke-width="3"/>
+            <use href="#crest" transform="translate(45 42) scale(.82)" fill="#5768ed" stroke="#9dafff" stroke-width="3"/>
+            <path d="m211 231 28 28 53-59" stroke="white" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+            <g stroke="white" fill="url(#glass)">
+              <rect x="55" y="108" width="64" height="64" rx="18"/>
+              <rect x="380" y="272" width="64" height="64" rx="18"/>
+            </g>
+            <g stroke="white" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+              <circle cx="87" cy="133" r="7"/><path d="M73 154Q75 137 87 144Q99 137 101 154"/>
+              <circle cx="407" cy="299" r="8"/><path d="m413 305 13 13m-4-4 4-4m-9-1 3-3"/>
+            </g>
+          </svg>
+        </div>
         <form class="login-form" id="login-form">
           <div class="login-heading">
             <span class="brand-mark" aria-hidden="true"><svg class="icon"><use href="#i-shield"></use></svg></span>
@@ -702,11 +828,10 @@
           </p>
           <button type="submit" class="button primary">登录</button>
           <div class="login-demo">
-            <strong class="quiet">选择演示身份，自动填入账号</strong>
+            <strong class="quiet">演示账号</strong>
             <div class="login-samples" id="login-samples" role="group" aria-label="演示账号">
             </div>
-            <p class="quiet">演示密码 <code>demo1234</code>。刷新后数据重置。</p>
-            <button type="button" class="link-button" id="return-demo">填入总管理员账号</button>
+            <!-- 选择演示账号会自动填写密码，刷新后数据重置。 -->
             <button type="button" class="link-button" data-reset-demo>重置演示数据</button>
           </div>
         </form>
@@ -892,6 +1017,10 @@
         <section class="role-section" aria-labelledby="constraint-detail-members-title">
           <div class="section-head"><h3 id="constraint-detail-members-title">约束对象</h3></div>
           <div class="tags" id="constraint-detail-members"></div>
+          <dl class="role-relations" id="constraint-detail-direction" hidden>
+            <div><dt>依赖项</dt><dd id="constraint-detail-dependent"></dd></div>
+            <div><dt>前置项</dt><dd class="tags" id="constraint-detail-prerequisite"></dd></div>
+          </dl>
         </section>
         <section class="role-section" id="constraint-detail-quota" aria-labelledby="constraint-detail-quota-title" hidden>
           <h3 id="constraint-detail-quota-title">名额</h3>
@@ -915,10 +1044,13 @@
       </header>
       <div class="dialog-body">
         <div class="fields">
-          <label for="constraint-name" class="span-2">约束名称<input id="constraint-name" required maxlength="40" autocomplete="off" placeholder="例如 课程申请与审核分离"></label>
+          <label for="constraint-name" class="span-2">约束名称<input id="constraint-name" required maxlength="24" autocomplete="off" placeholder="例如 课程申请与审核分离"></label>
           <label for="constraint-scope">约束关系<select id="constraint-scope"><option value="role">用户与角色</option><option value="permission">角色与权限</option></select></label>
           <label for="constraint-limit" id="constraint-limit-field"><span id="constraint-limit-label">有效角色人数上限</span><input id="constraint-limit" type="number" min="0" step="1" value="1" required></label>
           <label class="check-field span-2" for="constraint-enabled"><input id="constraint-enabled" type="checkbox" checked>启用规则</label>
+        </div>
+        <div id="constraint-direction-fields" class="fields" hidden>
+          <label for="constraint-dependent" class="span-2">依赖项<select id="constraint-dependent"></select></label>
         </div>
         <div class="section-head"><h3 id="constraint-members-title">约束对象</h3><span class="quiet" id="constraint-member-count" aria-live="polite"></span></div>
         <div id="constraint-members" class="constraint-members" role="group" aria-labelledby="constraint-members-title"></div>
@@ -1637,7 +1769,7 @@
     const constraintTypes = {
       cardinality: { label: '基数', violates: (rule, count) => count > rule.limit },
       mutual: { label: '互斥', violates: (_rule, count) => count > 1 },
-      cooccurrence: { label: '共现', violates: (rule, count) => count > 0 && count < rule.members.length },
+      cooccurrence: { label: '共现' },
     };
     const constraints = [
       { id: '1', name: '课程管理员人数上限', scope: 'role', type: 'cardinality', members: ['course-admin'], limit: 1, enabled: true },
@@ -1869,6 +2001,11 @@
       return permission ? permission.app.name + ' / ' + permission.name : id;
     }
 
+    // 原型将依赖项存于数组末尾。拥有依赖项时须满足全部前置项，前置项可单独拥有。
+    function cooccurrenceParts(rule) {
+      return { prerequisites: rule.members.slice(0, -1), dependent: rule.members.at(-1) };
+    }
+
     function constraintSummary(rule) {
       if (rule.type === 'cardinality') {
         return rule.scope === 'role'
@@ -1876,8 +2013,7 @@
           : '该权限最多直接配置给 ' + rule.limit + ' 个角色。';
       }
       const subject = rule.scope === 'role' ? '用户的有效角色' : '角色的有效权限';
-      return subject + (rule.type === 'cooccurrence'
-        ? '必须包含整组或整组都没有。' : '最多包含组内一项。');
+      return subject + '最多包含组内一项。';
     }
 
     function cardinalitySubjects(rule, roleState, assignmentState, activatingUser) {
@@ -1911,13 +2047,18 @@
         for (const [id, role] of business) subjects.push(['角色「' + role.name + '」的继承关系', businessRoleSets([id], roleState, true)]);
       }
       for (const [subject, values] of subjects) {
+        if (rule.type === 'cooccurrence') {
+          const { prerequisites, dependent } = cooccurrenceParts(rule);
+          if (!values.has(dependent)) continue;
+          const missing = prerequisites.filter(id => !values.has(id));
+          if (!missing.length) continue;
+          const names = missing.map(id => `「${constraintMemberName(rule.scope, id)}」`).join('、');
+          return `${label}：${subject}拥有「${constraintMemberName(rule.scope, dependent)}」，缺少前置项${names}。`;
+        }
         const present = rule.members.filter(member => values.has(member));
         if (!violates(present.length)) continue;
-        const names = ids => ids.map(id => constraintMemberName(rule.scope, id)).join('、');
-        const detail = rule.type === 'cooccurrence'
-          ? '已有' + names(present) + '，请补齐' + names(rule.members.filter(id => !values.has(id))) + '，或撤销整组。'
-          : '同时拥有' + names(present) + '。';
-        return label + '：' + subject + detail;
+        const names = present.map(id => constraintMemberName(rule.scope, id)).join('、');
+        return label + '：' + subject + '同时拥有' + names + '。';
       }
       return '';
     }
@@ -1936,7 +2077,33 @@
       return validateConstraints(roles, new Map(), rules, user);
     }
 
+    function cooccurrenceConfigurationError(rule) {
+      const { prerequisites, dependent } = cooccurrenceParts(rule);
+      if (!dependent || !prerequisites.length) return '请选择依赖项，并至少勾选一个前置项。';
+      if (prerequisites.includes(dependent)) return '依赖项不能同时作为自己的前置项。';
+      const dependencies = new Map();
+      for (const other of constraints) {
+        if (other.id === rule.id || other.type !== 'cooccurrence' || other.scope !== rule.scope) continue;
+        const { prerequisites: previous, dependent: item } = cooccurrenceParts(other);
+        dependencies.set(item, [...(dependencies.get(item) ?? []), ...previous]);
+      }
+      const visited = new Set();
+      const pending = [...prerequisites];
+      while (pending.length) {
+        const current = pending.pop();
+        if (current === dependent) return '该配置会形成循环依赖，请调整前置项或依赖项。';
+        if (visited.has(current)) continue;
+        visited.add(current);
+        pending.push(...(dependencies.get(current) ?? []));
+      }
+      return '';
+    }
+
     function saveConstraint(rule) {
+      if (rule.type === 'cooccurrence') {
+        const error = cooccurrenceConfigurationError(rule);
+        if (error) return error;
+      }
       const conflict = validateConstraints(roles, new Map(), [rule]);
       if (conflict) return conflict;
       if (rule.id) constraints[constraints.findIndex(item => item.id === rule.id)] = rule;
@@ -1978,8 +2145,11 @@
       $('constraint-module-panel').setAttribute('aria-label', moduleName + '列表');
       for (const button of $('constraint-modules').querySelectorAll('button')) {
         button.setAttribute('aria-pressed', String(button.dataset.constraintType === activeConstraintType));
+        button.querySelector('span').textContent = constraints.filter(rule => rule.type === button.dataset.constraintType).length;
       }
-      $('constraint-rows').innerHTML = visible.map(rule => `<tr><td><strong>${escapeText(rule.name)}</strong></td>
+      // 约束详情展示依赖项和前置项。
+      $('constraint-rows').innerHTML = visible.map(rule =>
+        `<tr><td><span class="rule-icon ${rule.scope}" aria-hidden="true"><svg class="icon"><use href="#i-${rule.scope === 'role' ? 'users' : 'key'}"></use></svg></span><strong>${escapeText(rule.name)}</strong></td>
           <td>${constraintScopes[rule.scope]}</td>
           <td>${statusTag(rule.enabled ? '已启用' : '已停用', rule.enabled)}</td>
           <td><div class="constraint-row-actions">
@@ -1993,14 +2163,23 @@
 
     function openConstraintDetails(rule) {
       const hasQuota = rule.type === 'cardinality';
+      const directional = rule.type === 'cooccurrence';
       const names = rule.members.map(id => constraintMemberName(rule.scope, id));
       $('constraint-detail-name').textContent = rule.name;
       $('constraint-detail-type').textContent = constraintTypes[rule.type].label + '约束';
       $('constraint-detail-status').innerHTML = statusTag(rule.enabled ? '已启用' : '已停用', rule.enabled);
-      $('constraint-detail-summary').textContent = constraintSummary(rule);
+      $('constraint-detail-summary').hidden = directional;
+      $('constraint-detail-summary').textContent = directional ? '' : constraintSummary(rule);
       $('constraint-detail-scope').textContent = constraintScopes[rule.scope];
-      $('constraint-detail-members-title').textContent = hasQuota ? '约束对象' : '组内成员';
-      $('constraint-detail-members').innerHTML = tags(names);
+      $('constraint-detail-members-title').textContent = directional ? '依赖关系' : hasQuota ? '约束对象' : '组内成员';
+      $('constraint-detail-direction').hidden = !directional;
+      $('constraint-detail-members').hidden = directional;
+      if (directional) {
+        $('constraint-detail-prerequisite').innerHTML = tags(names.slice(0, -1));
+        $('constraint-detail-dependent').textContent = names.at(-1);
+      } else {
+        $('constraint-detail-members').innerHTML = tags(names);
+      }
       $('constraint-detail-quota').hidden = !hasQuota;
       if (hasQuota) {
         const holders = cardinalitySubjects(rule, roles, new Map());
@@ -2013,39 +2192,69 @@
     }
 
     function renderConstraintMembers(scope, selected) {
+      const directional = activeConstraintType === 'cooccurrence';
+      $('constraint-direction-fields').hidden = !directional;
+      const object = scope === 'role' ? '角色' : '权限';
+      let memberSelection = selected;
+      if (directional) {
+        const option = (id, name) => `<option value="${escapeText(id)}">${escapeText(name)}</option>`;
+        const options = scope === 'role'
+          ? [...roles].filter(([, role]) => !role.management).map(([id, role]) => option(id, role.name)).join('')
+          : applications.map(app => `<optgroup label="${escapeText(app.name)}">${app.groups.map(menu =>
+              option(menu.key, menu.name) + menu.actions.map(action => option(action.key, menu.name + ' / ' + action.name)).join('')
+            ).join('')}</optgroup>`).join('');
+        $('constraint-dependent').innerHTML = `<option value="">请选择${object}</option>${options}`;
+        $('constraint-dependent').value = selected.at(-1) ?? '';
+        memberSelection = selected.slice(0, -1);
+      }
       const single = activeConstraintType === 'cardinality';
-      const member = (id, name) => `<label class="choice"><input type="${single ? 'radio' : 'checkbox'}" name="constraint-member" value="${escapeText(id)}" ${selected.includes(id) ? 'checked' : ''}><span>${escapeText(name)}</span></label>`;
+      const member = (id, name) => `<label class="choice"><input type="${single ? 'radio' : 'checkbox'}" name="constraint-member" value="${escapeText(id)}" ${memberSelection.includes(id) ? 'checked' : ''}><span>${escapeText(name)}</span></label>`;
       $('constraint-members').innerHTML = scope === 'role'
         ? [...roles].filter(([, role]) => !role.management).map(([id, role]) => member(id, role.name)).join('')
         : applications.map(app => `<details open><summary>${escapeText(app.name)}</summary>
             ${app.groups.map(menu => `${member(menu.key, menu.name)}
               <div class="constraint-children">${menu.actions.map(action => member(action.key, action.name)).join('')}</div>`).join('')}
           </details>`).join('');
-      $('constraint-members-title').textContent = (single ? '选择一个' : '选择一组') + (scope === 'role' ? '角色' : '权限');
+      $('constraint-members-title').textContent = directional ? '前置项' : (single ? '选择一个' : '选择一组') + object;
     }
 
     function readConstraintForm() {
+      const members = [...$('constraint-members').querySelectorAll('input:checked')].map(input => input.value);
+      if (activeConstraintType === 'cooccurrence') members.push($('constraint-dependent').value);
       return {
         id: editingConstraintId,
         name: $('constraint-name').value.trim(),
         scope: $('constraint-scope').value,
         type: activeConstraintType,
-        members: [...$('constraint-members').querySelectorAll('input:checked')].map(input => input.value),
+        members,
         limit: Number($('constraint-limit').value),
         enabled: $('constraint-enabled').checked,
       };
     }
 
-    function updateConstraintPreview() {
+    function updateConstraintForm() {
+      const cardinality = activeConstraintType === 'cardinality';
+      const directional = activeConstraintType === 'cooccurrence';
+      if (directional) {
+        const dependent = $('constraint-dependent').value;
+        for (const input of $('constraint-members').querySelectorAll('input')) {
+          input.disabled = input.value === dependent;
+          if (input.disabled) input.checked = false;
+        }
+      }
       const rule = readConstraintForm();
-      const cardinality = rule.type === 'cardinality';
       $('constraint-limit-field').hidden = !cardinality;
       $('constraint-limit').disabled = !cardinality;
       $('constraint-limit-label').textContent = rule.scope === 'role' ? '有效角色人数上限' : '直接配置角色数上限';
-      const count = rule.members.length;
-      $('constraint-member-count').textContent = '已选 ' + count + ' 项' + (!cardinality && count < 2 ? '，至少选 2 项' : '');
-      $('constraint-preview').textContent = count ? constraintSummary(rule) : '';
-      $('constraint-preview').parentElement.hidden = count < (cardinality ? 1 : 2);
+      const count = directional ? cooccurrenceParts(rule).prerequisites.length : rule.members.length;
+      const minimum = cardinality || directional ? 1 : 2;
+      $('constraint-member-count').textContent = '已选 ' + count + ' 项' + (count < minimum ? '，至少选 ' + minimum + ' 项' : '');
+      $('constraint-name').placeholder = directional
+        ? (rule.scope === 'role' ? '例如 课程教师依赖课程查看员' : '例如 新建学期依赖学期管理')
+        : '例如 课程申请与审核分离';
+      const showPreview = !directional && count >= minimum;
+      $('constraint-preview').textContent = showPreview ? constraintSummary(rule) : '';
+      $('constraint-preview').parentElement.hidden = !showPreview;
     }
 
     function openConstraint(rule) {
@@ -2058,7 +2267,7 @@
       $('constraint-enabled').checked = rule?.enabled ?? true;
       renderConstraintMembers($('constraint-scope').value, rule?.members ?? []);
       reportConstraintError('constraint-error');
-      updateConstraintPreview();
+      updateConstraintForm();
       $('constraint-dialog').showModal();
     }
 
@@ -2089,18 +2298,18 @@
       const verb = rule.enabled ? '停用' : '启用';
       confirmOperation(verb + '约束', rule.name, rule.enabled ? '' : '检查通过后启用。', () => {
         const conflict = saveConstraint({ ...rule, enabled: !rule.enabled });
-        if (conflict) return conflict;
+        if (conflict) return rule.enabled ? conflict : conflict + '规则仍为停用。';
         recordOperation(verb + '约束', rule.name, verb, sessionUser.name);
         renderConstraints();
       });
     });
     $('constraint-scope').addEventListener('change', event => {
       renderConstraintMembers(event.target.value, []);
-      updateConstraintPreview();
+      updateConstraintForm();
     });
     $('constraint-form').addEventListener('input', () => {
       reportConstraintError('constraint-error');
-      updateConstraintPreview();
+      updateConstraintForm();
     });
     $('constraint-form').addEventListener('submit', event => {
       event.preventDefault();
@@ -2110,7 +2319,7 @@
       if (!rule.name) error = '请输入约束名称。';
       else if (rule.type === 'cardinality' && (rule.members.length !== 1 || !Number.isSafeInteger(rule.limit) || rule.limit < 0)) {
         error = '请选择一个约束对象，并填写非负整数上限。';
-      } else if (rule.type !== 'cardinality' && rule.members.length < 2) {
+      } else if (rule.type === 'mutual' && rule.members.length < 2) {
         error = '请至少选择两个成员。';
       } else {
         error = saveConstraint(rule);
@@ -2197,7 +2406,7 @@
 
     function updateInheritanceState() {
       const error = roleConfigurationError();
-      inheritanceError.textContent = error;
+      inheritanceError.textContent = error && roleEditor.mode === 'approve' ? error + '申请仍为待审核。' : error;
       inheritanceError.hidden = !error;
       $('role-save').disabled = roleEditor.readOnly || Boolean(error);
       updatePermissionCount();
@@ -2226,7 +2435,7 @@
     function renderRoles() {
       const search = $('role-search').value.trim().toLowerCase();
       const found = [...roles].filter(([, role]) => role.name.toLowerCase().includes(search));
-      roleRows.innerHTML = found.map(([id, role]) => `<tr><td>${person(role.name, role.description)}</td>
+      roleRows.innerHTML = found.map(([id, role]) => `<tr><td>${person(role.name, '')}</td>
           <td>${statusTag(role.active === false ? '已停用' : '已启用', role.active !== false)}</td>
           <td><div class="constraint-row-actions">
           <button class="link-button" type="button" data-role-detail="${id}">详情</button>
@@ -2707,7 +2916,6 @@
     }
 
     $('login-entry').addEventListener('click', () => openLogin());
-    $('return-demo').addEventListener('click', () => { loginAccount.value = 'admin'; loginPassword.value = demoPassword; loginAccount.focus(); });
     $('login-samples').addEventListener('click', event => {
       const button = event.target.closest('[data-example]');
       if (!button) return;
@@ -3213,7 +3421,7 @@
       const changes = targets.map(user => [user, proposedRoles(user, chosen, mode)]);
       const problem = validateConstraints(roles, new Map(changes));
       if (problem) {
-        reportConstraintError('assignment-error', problem);
+        reportConstraintError('assignment-error', problem + (mode === 'single' ? '原授权不变。' : '整批授权不变。'));
         return;
       }
       let message = `${first.name}的角色已更新`;
@@ -3541,7 +3749,7 @@
         const finalRoles = proposedRoles(user, [roleId], 'grant');
         const problem = validateConstraints(roles, new Map([[user, finalRoles]]));
         if (problem) {
-          reportConstraintError('review-error', problem);
+          reportConstraintError('review-error', problem + '申请仍为待审核。');
           return;
         }
         user.roles = finalRoles;

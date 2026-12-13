@@ -3,8 +3,8 @@ info:
   title: RBAC2 权限中心 API
   version: 2.0.0-draft
   description: >-
-    本文档描述 RBAC2 后端当前公开的 HTTP API 契约，供 Apifox 导入与接口联调使用。
-    需求和接口契约仍在确认中，因此版本暂标记为 draft。
+    RBAC2 HTTP API 契约草案，供 Apifox 导入与接口联调使用。
+    共现约束按最新版需求定义，结构化与 DDD 实现后续同步。
 servers:
 - url: /
   description: 权限中心部署域名
@@ -642,7 +642,7 @@ paths:
       summary: 新增业务角色及继承配置
       description: 仅总管理员。permissionIds 为最终直接权限，inheritedRoleIds 为最终直接父角色，两者必须提交，可同时为空。创建前按全部父角色的有效权限合并、去重；禁止在创建时将已继承的权限重复配置为直接权限。按钮所属菜单可由最终直接或继承权限满足。校验父角色存在、均为
         BUSINESS，且关系无自继承或循环；无效配置返回 400。角色、直接授权和继承关联一起提交，成功后记录日志。返回有效权限与全部配置来源；不为用户自动分配角色。 返回的 roleType、父子关系、权限数量和 assignedUserCount
-        均为服务端计算字段，不接受客户端提交。 按拟保存结果校验已启用的授权约束。冲突返回 409，原配置保持不变。
+        均为服务端计算字段，不接受客户端提交。按拟保存结果校验已启用的授权约束。有效权限包含共现依赖项时，必须具备全部前置权限。冲突返回 409，不创建角色。
       requestBody:
         required: true
         content:
@@ -707,7 +707,7 @@ paths:
       description: 仅总管理员。提交名称、说明、最终直接权限 permissionIds 和最终直接父角色 inheritedRoleIds，一次替换该角色在所有应用中的配置；[] 清空相应关联，省略必需列表返回 400。新增直接权限按本次最终继承关系判断，不允许重复配置已继承权限。保存前已经存在的直接权限，即使本次与继承重叠，也允许保留；取消直接勾选只移除直接关联，其他来源仍在则权限继续有效。按钮所属菜单按本次最终有效权限判断，菜单已继承时不要求加入直接权限。校验全部业务父角色及自继承、循环继承，失败整次回滚。成功时同步保存直接授权、继承关系和日志；所有受影响角色、用户下次查询或检查反映结果，不保存继承权限副本。
         返回的 roleType、父子关系、权限数量和 assignedUserCount 均为服务端计算字段，不接受客户端提交。 预置管理角色仅可查看，对其提交修改返回 403。 修改权限或继承关系时，按拟保存的配置检查当前角色及全部直接、间接子角色。若修改后某个角色仍拥有按钮，却不再拥有其所属菜单，返回
         400，提示受影响角色、按钮和菜单，整次修改不保存。其他直接或继承来源仍提供菜单时，不因该菜单依赖拒绝修改。前端预览用于提示，后端保存时执行同一校验。 同一授权变更流程按受影响角色及其后代所关联用户的当前有效权限检查待审核申请，权限已满足则转
-        SATISFIED，已结束申请状态不变。 按拟保存结果校验已启用的授权约束。冲突返回 409，原配置保持不变。
+        SATISFIED，已结束申请状态不变。按拟保存结果校验本角色及后代的有效权限、受影响用户的有效角色。共现依赖项缺少任一前置项时返回 409，原配置保持不变。
       requestBody:
         required: true
         content:
@@ -765,7 +765,7 @@ paths:
       tags:
       - 角色管理
       summary: 启用或停用角色
-      description: 仅总管理员可变更 BUSINESS 角色状态。停用后该角色及经其传递的授权停止生效，保留已有角色、权限和继承关联。启用前检查受影响的用户、祖先和子角色约束。预置管理角色状态不可修改。
+      description: 仅总管理员可变更 BUSINESS 角色状态。停用后该角色及经其传递的授权停止生效，保留已有角色、权限和继承关联。启停前按变更后的有效授权校验约束，冲突返回 409，保留原状态。预置管理角色状态不可修改。
       requestBody:
         required: true
         content:
@@ -1055,7 +1055,7 @@ paths:
       summary: 保存单个用户的业务角色
       description: "管理员提交管理范围内该用户最终应拥有的业务角色 ID 列表。空列表表示撤销全部业务角色。\n管理角色不在本接口的修改范围。保存成功后直接生效，记录发生的分配和撤销。\n 获得新权限后，将该用户同权限的待审核申请标记\
         \ SATISFIED；仅处理 PENDING，保留其他历史状态，不因撤销角色恢复已结束申请。授权、状态变更及成功记录一起保存。 RBAC1 用户关联只保存显式选择的业务角色，祖先权限由继承计算，不自动添加祖先用户角色关联。\
-        \ 申请是否已满足按受影响用户全部有效权限计算，包含角色继承来源；仅更新 PENDING，其他历史状态保持不变。 按拟保存结果校验已启用的授权约束。冲突返回 409，原配置保持不变。"
+        \ 申请是否已满足按受影响用户全部有效权限计算，包含角色继承来源；仅更新 PENDING，其他历史状态保持不变。按拟保存的有效角色校验已启用的授权约束，共现前置角色可由直接分配或继承获得。冲突返回 409，原配置保持不变。"
       requestBody:
         required: true
         content:
@@ -1089,7 +1089,7 @@ paths:
       summary: 批量分配或撤销业务角色
       description: "管理员提交所选用户、所选业务角色，以及分配或撤销动作。所有用户都必须位于管理范围。\n先校验整批，成功后一起保存并立即生效。用户的其他角色保留。\n同一角色已分配时重复分配、未分配时重复撤销，均保持该用户现状。\n\
         \ 获得新权限后，将该用户同权限的待审核申请标记 SATISFIED；仅处理 PENDING，保留其他历史状态，不因撤销角色恢复已结束申请。授权、状态变更及成功记录一起保存。 RBAC1 用户关联只保存显式选择的业务角色，祖先权限由继承计算，不自动添加祖先用户角色关联。\
-        \ 申请是否已满足按受影响用户全部有效权限计算，包含角色继承来源；仅更新 PENDING，其他历史状态保持不变。 按拟保存结果校验已启用的授权约束。冲突返回 409，原配置保持不变。 RBAC2 整批校验、整批提交；任一项失败则所有用户角色保持原状。"
+        \ 申请是否已满足按受影响用户全部有效权限计算，包含角色继承来源；仅更新 PENDING，其他历史状态保持不变。按每名用户变更后的有效角色校验约束。任一用户缺少共现前置角色或违反其他约束时返回 409，整批授权保持不变。"
       requestBody:
         required: true
         content:
@@ -1529,7 +1529,7 @@ paths:
       summary: 审核权限申请并分配业务角色
       description: 仅管理范围内管理员审核 PENDING；越界返回 404，已处理返回 409。APPROVE 仅提交 roleId，服务端按申请人及候选角色当前全部有效权限重新校验，包含所有应用中的直接和继承权限；候选角色须包含申请权限，且不附带无关权限。通过时仅建立用户与选中角色的关联，祖先权限由继承计算，原有其他角色保留。用户角色关联、APPROVED
         及审批人/时间/角色和成功日志在同一事务保存。REJECT 不分配角色。待审核期间若权限已由直接或继承来源满足，则转 SATISFIED，不重复审批或分配。 按拟保存结果校验已启用的授权约束。冲突返回 409，原配置保持不变。
-        角色分配校验失败时，申请保持待审核。
+        缺少共现前置角色或违反其他约束时，原授权不变，申请保持待审核。
       requestBody:
         required: true
         content:
@@ -1661,7 +1661,7 @@ paths:
       description: 仅总管理员处理 PENDING，已处理返回 409。APPROVE 在 role 中提交审核调整后的完整 RoleConfigurationInput，含直接权限和父角色完整列表；可以改选父角色。按父角色最新配置重新计算有效权限，执行正常新建角色的业务角色、重复直接权限、菜单依赖和继承规则校验。父角色已删除、配置失效等返回
         400；重名等冲突返回 409，整次回滚，申请保持 PENDING。校验通过后，角色、直接授权、正式继承关系、申请 APPROVED 及审批人/时间/createdRoleId 和成功日志在同一事务保存。申请原直接权限和父角色快照保留，不被审批调整覆盖；通过
         createdRoleId 读取实际创建配置。REJECT 只更新申请和成功日志，不创建角色。创建成功后按正常流程另行给员工分配角色。读取、打开或取消编辑均不改变申请状态，无独立受理状态。 按拟保存结果校验已启用的授权约束。冲突返回
-        409，原配置保持不变。 创建角色校验失败时，申请保持待审核。
+        409。拟创建角色缺少共现前置权限或违反其他约束时，不创建角色，申请保持待审核。
       requestBody:
         required: true
         content:
@@ -1829,7 +1829,7 @@ paths:
       tags:
       - 约束管理
       summary: 查询约束规则列表
-      description: 仅总管理员。分页返回列表摘要，成员与名额在详情查询。
+      description: 仅总管理员。分页返回规则摘要，共现摘要附依赖项与全部前置项。其他约束的成员与基数名额在详情查询。
       parameters:
       - $ref: '#/components/parameters/Page'
       - $ref: '#/components/parameters/PageSize'
@@ -1850,9 +1850,22 @@ paths:
                   type: CARDINALITY
                   relation: USER_ROLE
                   status: ACTIVE
+                - id: 8
+                  name: 课程负责人前置角色
+                  type: CO_OCCURRENCE
+                  relation: USER_ROLE
+                  status: ACTIVE
+                  dependentMember:
+                    id: 22
+                    name: 课程负责人
+                  prerequisiteMembers:
+                  - id: 11
+                    name: 课程教师
+                  - id: 33
+                    name: 材料复核员
                 page: 1
                 pageSize: 20
-                total: 1
+                total: 2
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -1866,7 +1879,7 @@ paths:
       tags:
       - 约束管理
       summary: 创建约束规则
-      description: 仅总管理员。创建为 ACTIVE 时，先按拟保存规则校验已有授权。
+      description: 仅总管理员。共现指定一个依赖项和至少一个前置项，自依赖或循环依赖返回 400。创建为 ACTIVE 时先校验已有授权，冲突返回 409，不创建规则。
       requestBody:
         required: true
         content:
@@ -1874,13 +1887,14 @@ paths:
             schema:
               $ref: '#/components/schemas/ConstraintInput'
             example:
-              name: 课程管理员人数上限
-              type: CARDINALITY
+              name: 课程负责人前置角色
+              type: CO_OCCURRENCE
               relation: USER_ROLE
               status: ACTIVE
-              memberIds:
-              - 41
-              limit: 1
+              dependentMemberId: 22
+              prerequisiteMemberIds:
+              - 11
+              - 33
       responses:
         '201':
           description: 资源已创建
@@ -1889,24 +1903,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/ConstraintDetail'
               example:
-                id: 7
-                name: 课程管理员人数上限
-                type: CARDINALITY
+                id: 8
+                name: 课程负责人前置角色
+                type: CO_OCCURRENCE
                 relation: USER_ROLE
                 status: ACTIVE
-                members:
-                - id: 41
-                  name: 课程管理员
-                usage:
-                  limit: 1
-                  used: 1
-                  holders:
-                    page: 1
-                    pageSize: 20
-                    total: 1
-                    items:
-                    - id: 15
-                      name: 何雨桐
+                dependentMember:
+                  id: 22
+                  name: 课程负责人
+                prerequisiteMembers:
+                - id: 11
+                  name: 课程教师
+                - id: 33
+                  name: 材料复核员
           headers:
             Location:
               description: 新规则的资源 URI。
@@ -1933,7 +1942,7 @@ paths:
       tags:
       - 约束管理
       summary: 查看约束详情
-      description: 仅总管理员。基数返回占用总数和当前页明细；page、pageSize 仅作用于 holders。互斥和共现完整返回组成员，不返回 usage。
+      description: 仅总管理员。基数返回占用总数和当前页明细，page 和 pageSize 仅作用于 holders。互斥返回完整成员，共现返回依赖项和全部前置项。
       parameters:
       - $ref: '#/components/parameters/Page'
       - $ref: '#/components/parameters/PageSize'
@@ -1984,7 +1993,7 @@ paths:
       tags:
       - 约束管理
       summary: 编辑约束规则
-      description: 仅总管理员。提交完整规则，类型保持不变，可调整关系、成员、上限和状态。保存为 ACTIVE 时先检查已有授权。
+      description: 仅总管理员。提交完整规则，类型保持不变。共现可替换依赖项和全部前置项，自依赖或循环依赖返回 400。保存为 ACTIVE 时先校验已有授权，冲突返回 409，保留原规则。
       requestBody:
         required: true
         content:
@@ -2023,7 +2032,7 @@ paths:
       tags:
       - 约束管理
       summary: 启用或停用约束规则
-      description: 仅总管理员。启用前检查已有授权。停用后保留配置并停止检查该条规则。
+      description: 仅总管理员。启用前检查已有授权。共现启用时，拥有依赖项的对象须具备全部前置项，冲突返回 409，规则保持停用。停用后保留配置并停止校验。
       requestBody:
         required: true
         content:
@@ -2312,6 +2321,24 @@ components:
                     name: 何雨桐
                   actual: 2
                   limit: 1
+            missingPrerequisites:
+              value:
+                type: urn:rbac:problem:constraint-violation
+                title: 违反授权约束
+                status: 409
+                code: CONSTRAINT_VIOLATION
+                detail: 林晓有效拥有课程负责人角色，缺少前置角色材料复核员。
+                violations:
+                - constraintId: 8
+                  constraintName: 课程负责人前置角色
+                  type: CO_OCCURRENCE
+                  relation: USER_ROLE
+                  dependentMemberId: 22
+                  missingPrerequisiteMemberIds:
+                  - 33
+                  subjects:
+                  - id: 12
+                    name: 林晓
             existingReferences:
               value:
                 type: urn:rbac:problem:reference-conflict
@@ -3804,7 +3831,6 @@ components:
       - constraintName
       - type
       - relation
-      - memberIds
       - subjects
       properties:
         constraintId:
@@ -3819,8 +3845,10 @@ components:
           $ref: '#/components/schemas/IdList'
         presentMemberIds:
           $ref: '#/components/schemas/IdList'
-        missingMemberIds:
-          $ref: '#/components/schemas/IdList'
+        dependentMemberId:
+          $ref: '#/components/schemas/Id'
+        missingPrerequisiteMemberIds:
+          $ref: '#/components/schemas/RequiredIdList'
         subjects:
           type: array
           items:
@@ -3834,8 +3862,22 @@ components:
         actual:
           type: integer
           minimum: 0
-      description: 基数返回 limit 和 actual，互斥返回冲突成员，共现返回已有与缺少的成员。尚未保存的规则无 constraintId。部门管理员只收到范围内的用户信息，其余用户只计入数量。 detail
-        也不得包含范围外的用户信息。
+      oneOf:
+      - required:
+        - memberIds
+        properties:
+          type:
+            enum: [CARDINALITY, MUTUAL_EXCLUSION]
+      - required:
+        - dependentMemberId
+        - missingPrerequisiteMemberIds
+        properties:
+          type:
+            const: CO_OCCURRENCE
+      description: >-
+        基数说明限额和用量，互斥说明冲突成员，共现返回依赖项 ID 和受影响对象缺少的前置项 ID。
+        若对象缺少的前置项不同，分别返回冲突明细。
+        尚未保存的规则无 constraintId。部门管理员只收到范围内的用户明细，其余用户只计入数量。
     ConstraintViolationProblem:
       allOf:
       - $ref: '#/components/schemas/Problem'
@@ -4101,9 +4143,7 @@ components:
             $ref: '#/components/schemas/AccountStatus'
           type:
             type: string
-            enum:
-            - MUTUAL_EXCLUSION
-            - CO_OCCURRENCE
+            const: MUTUAL_EXCLUSION
           memberIds:
             type: array
             items:
@@ -4111,15 +4151,71 @@ components:
             minItems: 2
             uniqueItems: true
         additionalProperties: false
-      description: USER_ROLE 成员使用业务角色 ID，ROLE_PERMISSION 成员使用权限 ID。组成员顺序不影响校验。
+      - title: 共现约束
+        type: object
+        additionalProperties: false
+        required:
+        - name
+        - type
+        - relation
+        - status
+        - dependentMemberId
+        - prerequisiteMemberIds
+        properties:
+          name:
+            $ref: '#/components/schemas/Name'
+          relation:
+            $ref: '#/components/schemas/ConstraintRelation'
+          status:
+            $ref: '#/components/schemas/AccountStatus'
+          type:
+            type: string
+            const: CO_OCCURRENCE
+          dependentMemberId:
+            $ref: '#/components/schemas/Id'
+            description: 有效授权包含此项时，必须具备全部前置项。
+          prerequisiteMemberIds:
+            $ref: '#/components/schemas/RequiredIdList'
+            description: 至少一个且不得重复。前置项可单独拥有，直接授予和通过继承获得均计入。
+      description: >-
+        USER_ROLE 使用业务角色 ID，ROLE_PERMISSION 使用权限 ID。
+        共现前置项不能包含依赖项本身，同一关系下的共现规则不能形成循环依赖。
+        成员及前置项数组的顺序不影响校验。
     ConstraintSummary:
+      oneOf:
+      - title: 基数或互斥约束摘要
+        type: object
+        required:
+        - id
+        - name
+        - type
+        - relation
+        - status
+        properties:
+          id:
+            $ref: '#/components/schemas/Id'
+          name:
+            $ref: '#/components/schemas/Name'
+          relation:
+            $ref: '#/components/schemas/ConstraintRelation'
+          status:
+            $ref: '#/components/schemas/AccountStatus'
+          type:
+            type: string
+            enum: [CARDINALITY, MUTUAL_EXCLUSION]
+      - $ref: '#/components/schemas/CooccurrenceConstraintView'
+    CooccurrenceConstraintView:
+      title: 共现约束
       type: object
+      additionalProperties: false
       required:
       - id
       - name
       - type
       - relation
       - status
+      - dependentMember
+      - prerequisiteMembers
       properties:
         id:
           $ref: '#/components/schemas/Id'
@@ -4130,7 +4226,16 @@ components:
         status:
           $ref: '#/components/schemas/AccountStatus'
         type:
-          $ref: '#/components/schemas/ConstraintType'
+          type: string
+          const: CO_OCCURRENCE
+        dependentMember:
+          $ref: '#/components/schemas/ConstraintMember'
+        prerequisiteMembers:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/ConstraintMember'
     ConstraintPage:
       allOf:
       - $ref: '#/components/schemas/PageMetadata'
@@ -4201,7 +4306,7 @@ components:
             minItems: 1
           usage:
             $ref: '#/components/schemas/ConstraintUsage'
-      - title: 互斥或共现约束详情
+      - title: 互斥约束详情
         type: object
         additionalProperties: false
         required:
@@ -4222,14 +4327,13 @@ components:
             $ref: '#/components/schemas/AccountStatus'
           type:
             type: string
-            enum:
-            - MUTUAL_EXCLUSION
-            - CO_OCCURRENCE
+            const: MUTUAL_EXCLUSION
           members:
             type: array
             items:
               $ref: '#/components/schemas/ConstraintMember'
-            minItems: 1
+            minItems: 2
+      - $ref: '#/components/schemas/CooccurrenceConstraintView'
     ConstraintStatusUpdate:
       type: object
       required:

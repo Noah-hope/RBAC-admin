@@ -208,19 +208,27 @@ export interface UserAuthorization {
 }
 export type ConstraintType = 'CARDINALITY' | 'MUTUAL_EXCLUSION' | 'CO_OCCURRENCE'
 export type ConstraintRelation = 'USER_ROLE' | 'ROLE_PERMISSION'
+export interface ConstraintMember extends Ref {
+  applicationId?: number
+  applicationName?: string
+}
 export interface ConstraintSummary extends Ref {
   type: ConstraintType
   relation: ConstraintRelation
   status: Status
+  dependentMember?: ConstraintMember
+  prerequisiteMembers?: ConstraintMember[]
 }
 export interface ConstraintDetail extends ConstraintSummary {
-  members: (Ref & { applicationId?: number; applicationName?: string })[]
+  members?: ConstraintMember[]
   usage?: { limit: number; used: number; holders: Page<Ref> } | null
 }
-export type ConstraintInput = Omit<ConstraintSummary, 'id'> & {
-  memberIds: number[]
-  limit?: number
-}
+export type ConstraintInput = Pick<ConstraintSummary, 'name' | 'relation' | 'status'> &
+  (
+    | { type: 'CARDINALITY'; memberIds: [number]; limit: number }
+    | { type: 'MUTUAL_EXCLUSION'; memberIds: number[] }
+    | { type: 'CO_OCCURRENCE'; dependentMemberId: number; prerequisiteMemberIds: number[] }
+  )
 export interface ApiOption {
   operationId: string
   httpMethod: string
