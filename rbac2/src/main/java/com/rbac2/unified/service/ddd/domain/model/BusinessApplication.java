@@ -10,7 +10,7 @@ import lombok.Getter;
  * <p>应用自己决定登记时的编码和能否改名（GRASP 信息专家）。编码创建后固定，不随显示名称变化；
  * 应用名称和编码的全局唯一由数据库约束保证，保存时由仓储翻译为业务错误。
  *
- * <p>字段不设 final（CloneFactory 不拷贝 final 字段），但只提供 getter，外部只能通过业务方法改变应用。
+ * <p>只提供 getter，外部只能通过业务方法改变状态。
  */
 @Getter
 public class BusinessApplication {

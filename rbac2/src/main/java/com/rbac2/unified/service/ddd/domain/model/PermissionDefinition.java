@@ -19,7 +19,7 @@ import lombok.Getter;
  * <p>权限 ID、所属应用、类型和所属菜单登记后固定，只能修改名称、标识和关联接口。同一应用内权限标识唯一由数据库约束
  * 保证（权限标识区分大小写，与数据库排序规则一致），保存时由仓储翻译为业务错误。
  *
- * <p>字段不设 final（CloneFactory 不拷贝 final 字段），但只提供 getter，外部只能通过业务方法修改。
+ * <p>只提供 getter，外部只能通过业务方法改变状态。
  */
 public class PermissionDefinition {
   @Getter

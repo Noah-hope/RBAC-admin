@@ -3,21 +3,23 @@ package com.rbac2.unified.service.ddd.domain.model;
 import com.rbac2.unified.service.shared.Cooccurrence;
 import com.rbac2.unified.service.shared.ManagementFailure;
 import java.util.List;
-import lombok.Value;
-import lombok.experimental.Accessors;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.ToString;
 
 /** 授权约束聚合，成员通过角色或权限 ID 引用。 */
-@Value
-@Accessors(fluent = true)
+@Getter
+@EqualsAndHashCode
+@ToString
 public final class AuthorizationRule {
-  Long id;
-  String name;
-  Type type;
-  Relation relation;
-  ResourceStatus status;
-  List<Long> memberIds;
-  Integer limit;
-  Cooccurrence dependency;
+  private final Long id;
+  private final String name;
+  private final Type type;
+  private final Relation relation;
+  private final ResourceStatus status;
+  private final List<Long> memberIds;
+  private final Integer limit;
+  private final Cooccurrence dependency;
 
   /** 固定成员列表，避免调用方修改已校验的配置。 */
   public AuthorizationRule(Long id, String name, Type type, Relation relation,
@@ -57,7 +59,7 @@ public final class AuthorizationRule {
 
   /** 编辑规则时保留已有类型，避免改变成员和上限的含义。 */
   public void requireSameType(AuthorizationRule proposed) {
-    if (type != proposed.type()) {
+    if (type != proposed.getType()) {
       throw new ManagementFailure(ManagementFailure.Reason.INVALID_REQUEST, "约束类型不能修改。");
     }
   }

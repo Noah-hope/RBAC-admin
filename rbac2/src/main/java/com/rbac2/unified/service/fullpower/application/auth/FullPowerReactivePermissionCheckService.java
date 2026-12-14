@@ -7,12 +7,14 @@ import com.rbac2.unified.service.port.shared.result.ApiCheckResult;
 import com.rbac2.unified.service.port.shared.result.PermissionCheckResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Primary;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
 /** 在响应式只读事务中执行与 MVC 一致的领域授权判断。 */
 @Service
+@Primary
 @Profile("fullpower")
 @ConditionalOnProperty(name = "rbac.authorization.reactive.enabled", havingValue = "true")
 @RequiredArgsConstructor

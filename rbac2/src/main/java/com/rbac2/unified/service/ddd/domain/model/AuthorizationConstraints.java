@@ -26,26 +26,26 @@ public final class AuthorizationConstraints {
 
   /** 角色约束只允许业务角色，权限约束只允许已登记权限。 */
   public void validateConfiguration(AuthorizationRule rule, Snapshot state, List<AuthorizationRule> dependencies) {
-    boolean valid = rule.relation() == Relation.USER_ROLE
+    boolean valid = rule.getRelation() == Relation.USER_ROLE
         ? rule.referencedIds().stream().allMatch(state.hierarchy()::isBusinessRole)
         : rule.referencedIds().stream().allMatch(id -> state.catalog().get(id) != null);
     if (!valid) {
       throw new ManagementFailure(ManagementFailure.Reason.INVALID_REQUEST, "成员不存在或不适用于该约束关系。");
     }
-    if (rule.dependency() != null && createsCycle(rule, dependencies)) {
+    if (rule.getDependency() != null && createsCycle(rule, dependencies)) {
       throw new ManagementFailure(ManagementFailure.Reason.INVALID_REQUEST, "共现约束不能形成循环依赖。");
     }
   }
 
   /** 用新配置替换原规则后检查同一关系下的依赖图。 */
   public boolean createsCycle(AuthorizationRule candidate, List<AuthorizationRule> configured) {
-    return candidate.dependency().createsCycle(configured.stream()
-        .filter(rule -> !Objects.equals(rule.id(), candidate.id())).map(AuthorizationRule::dependency).toList());
+    return candidate.getDependency().createsCycle(configured.stream()
+        .filter(rule -> !Objects.equals(rule.getId(), candidate.getId())).map(AuthorizationRule::getDependency).toList());
   }
 
   /** 保存或启用规则时，总管理员可查看全部冲突主体。 */
   public List<ScopedViolation> evaluateEnabled(AuthorizationRule rule, Snapshot snapshot) {
-    if (rule.status() != ResourceStatus.ACTIVE) {
+    if (rule.getStatus() != ResourceStatus.ACTIVE) {
       return List.of();
     }
     return evaluateVisible(List.of(rule), snapshot, false, null);
@@ -58,7 +58,7 @@ public final class AuthorizationConstraints {
 
   /** 仅变更用户角色分配时，角色与权限的关联不受影响。 */
   private boolean applies(AuthorizationRule rule, boolean assignmentsOnly) {
-    return !assignmentsOnly || rule.relation() == Relation.USER_ROLE;
+    return !assignmentsOnly || rule.getRelation() == Relation.USER_ROLE;
   }
 
   /** 只裁剪用户主体，部门范围为空集时仍保留冲突，范围为 null 时全部可见。 */
@@ -85,17 +85,17 @@ public final class AuthorizationConstraints {
 
   /** 返回当前规则的所有冲突，单纯授权变更时无需再次检查角色继承组合。 */
   public List<Violation> evaluate(AuthorizationRule rule, Snapshot snapshot, boolean assignmentsOnly) {
-    boolean userRule = rule.relation() == Relation.USER_ROLE;
-    if (rule.type().countsHolders()) {
+    boolean userRule = rule.getRelation() == Relation.USER_ROLE;
+    if (rule.getType().countsHolders()) {
       List<Subject> holders = holders(rule, snapshot);
-      return holders.size() > rule.limit()
+      return holders.size() > rule.getLimit()
           ? List.of(new Violation(rule, holders, userRule, null, null, holders.size())) : List.of();
     }
     List<Violation> conflicts = new ArrayList<>();
     if (userRule) {
       snapshot.users().forEach(user -> checkGroup(rule, user.effectiveBusinessRoleIds(snapshot.hierarchy()),
           userSubject(user), true, conflicts));
-      if (assignmentsOnly || !rule.type().checksRoleHierarchy()) {
+      if (assignmentsOnly || !rule.getType().checksRoleHierarchy()) {
         return conflicts;
       }
     }
@@ -112,8 +112,8 @@ public final class AuthorizationConstraints {
 
   /** 用户按有效角色去重，权限配置名额只按直接关联统计。 */
   public List<Subject> holders(AuthorizationRule rule, Snapshot snapshot) {
-    long member = rule.memberIds().getFirst();
-    if (rule.relation() == Relation.USER_ROLE) {
+    long member = rule.getMemberIds().getFirst();
+    if (rule.getRelation() == Relation.USER_ROLE) {
       return snapshot.users().stream().filter(user -> user.effectiveBusinessRoleIds(snapshot.hierarchy()).contains(member))
           .map(AuthorizationConstraints::userSubject).sorted(Comparator.comparingLong(Subject::id)).toList();
     }
@@ -124,14 +124,14 @@ public final class AuthorizationConstraints {
   /** 按主体检查组内互斥和共现条件。 */
   private void checkGroup(AuthorizationRule rule, Collection<Long> effective, Subject subject,
       boolean userSubject, List<Violation> conflicts) {
-    if (rule.dependency() != null) {
-      List<Long> missing = rule.dependency().missingFrom(effective);
+    if (rule.getDependency() != null) {
+      List<Long> missing = rule.getDependency().missingFrom(effective);
       if (!missing.isEmpty()) {
         conflicts.add(new Violation(rule, List.of(subject), userSubject, null, missing, null));
       }
       return;
     }
-    List<Long> present = rule.memberIds().stream().filter(effective::contains).toList();
+    List<Long> present = rule.getMemberIds().stream().filter(effective::contains).toList();
     if (present.size() > 1) {
       conflicts.add(new Violation(rule, List.of(subject), userSubject, present, null, null));
     }

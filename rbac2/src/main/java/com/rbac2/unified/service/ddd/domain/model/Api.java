@@ -13,7 +13,7 @@ import lombok.Getter;
  * 删除接口登记时由应用服务先让关联它的权限解除关联。同一应用内 operationId 唯一、请求方法与路由的组合唯一，
  * 由数据库约束保证，保存时由仓储翻译为业务错误。
  *
- * <p>字段不设 final（CloneFactory 不拷贝 final 字段），但只提供 getter，外部只能通过业务方法修改。
+ * <p>只提供 getter，外部只能通过业务方法改变状态。
  */
 @Getter
 public class Api {

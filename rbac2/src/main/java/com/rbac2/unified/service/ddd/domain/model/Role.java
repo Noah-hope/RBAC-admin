@@ -17,7 +17,7 @@ import lombok.Getter;
  * 并自己负责"能否创建""能否这样修改""能否删除"等规则（GRASP 信息专家、创建者）。
  * 外部只能通过下面的业务方法改变角色，不能直接改字段。
  *
- * <p>getter 采用 getXxx 命名，供基础设施层的 CloneFactory 生成拷贝代码。
+ * <p>只提供 getter，外部只能通过业务方法改变状态。
  */
 public class Role {
   @Getter

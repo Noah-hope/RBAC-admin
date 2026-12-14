@@ -26,7 +26,7 @@ import reactor.core.publisher.Mono;
 
 /** 在 R2DBC 快照上重建 DDD 所需的授权对象。 */
 @Repository
-@Profile("ddd & !fullpower")
+@Profile("ddd")
 @ConditionalOnProperty(name = "rbac.authorization.reactive.enabled", havingValue = "true")
 @RequiredArgsConstructor
 public class DddR2dbcAuthorizationReader implements DddReactiveAccessReader {

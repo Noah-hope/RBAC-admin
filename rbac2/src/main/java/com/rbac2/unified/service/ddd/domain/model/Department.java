@@ -12,7 +12,7 @@ import lombok.Getter;
  * <p>部门自己完成改名和调整上级（GRASP 信息专家）；"上级不能是本部门或其下级部门"需要整棵树，
  * 由调用方传入 {@link DepartmentTree} 判断。
  *
- * <p>字段不设 final（CloneFactory 不拷贝 final 字段），但只提供 getter，外部只能通过业务方法改变部门。
+ * <p>只提供 getter，外部只能通过业务方法改变状态。
  */
 @Getter
 public class Department {

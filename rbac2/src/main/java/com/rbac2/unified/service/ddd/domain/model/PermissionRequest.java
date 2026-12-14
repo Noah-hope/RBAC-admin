@@ -18,7 +18,7 @@ import lombok.Getter;
  *
  * <p>申请自己负责状态流转（GRASP 信息专家）：待审核 → 已通过 / 已拒绝 / 已满足 / 已撤回，终态不再改变。
  * 能否提交由 {@link RequestCatalog} 判断，审批时能否选择某个角色由 {@link ApprovalCandidates} 判断。
- * 字段不设 final（CloneFactory 不拷贝 final 字段），但只提供 getter，状态只能通过业务方法改变。
+ * <p>只提供 getter，外部只能通过业务方法改变状态。
  */
 @Getter
 public class PermissionRequest {

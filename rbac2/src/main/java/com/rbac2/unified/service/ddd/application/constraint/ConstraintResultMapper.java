@@ -20,12 +20,12 @@ public class ConstraintResultMapper {
       throw new ConstraintFailure(failures.stream().map(scoped -> {
         Violation failure = scoped.violation();
         AuthorizationRule rule = failure.rule();
-        Long dependent = rule.dependency() == null ? null : rule.dependency().dependentMemberId();
-        return new ConstraintResult.Violation(rule.id(), rule.name(), ConstraintType.Type.valueOf(rule.type().name()),
-            ConstraintType.Relation.valueOf(rule.relation().name()), dependent == null ? rule.memberIds() : null,
+        Long dependent = rule.getDependency() == null ? null : rule.getDependency().dependentMemberId();
+        return new ConstraintResult.Violation(rule.getId(), rule.getName(), ConstraintType.Type.valueOf(rule.getType().name()),
+            ConstraintType.Relation.valueOf(rule.getRelation().name()), dependent == null ? rule.getMemberIds() : null,
             failure.present(), dependent, failure.missing(), scoped.visibleSubjects().stream()
                 .map(subject -> new ConstraintResult.Subject(subject.id(), subject.name())).toList(),
-            scoped.omittedCount(), rule.limit(), failure.actual());
+            scoped.omittedCount(), rule.getLimit(), failure.actual());
       }).toList());
     }
   }

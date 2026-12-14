@@ -68,14 +68,14 @@ class AuthorizationRuleData implements AuthorizationRuleRepository {
   /** 保存规则及其成员关系。 */
   @Override
   public AuthorizationRule save(AuthorizationRule rule) {
-    ConstraintRule row = rule.id() == null ? new ConstraintRule() : rules.findById(rule.id()).orElseThrow();
-    row.setType(ConstraintType.Type.valueOf(rule.type().name()));
-    row.setRelation(ConstraintType.Relation.valueOf(rule.relation().name()));
-    row.setName(rule.name());
-    row.setStatus(rule.status().name());
-    row.setLimit(rule.limit());
+    ConstraintRule row = rule.getId() == null ? new ConstraintRule() : rules.findById(rule.getId()).orElseThrow();
+    row.setType(ConstraintType.Type.valueOf(rule.getType().name()));
+    row.setRelation(ConstraintType.Relation.valueOf(rule.getRelation().name()));
+    row.setName(rule.getName());
+    row.setStatus(rule.getStatus().name());
+    row.setLimit(rule.getLimit());
     rules.save(row);
-    Selection selection = new Selection(rule.memberIds(), rule.dependency());
+    Selection selection = new Selection(rule.getMemberIds(), rule.getDependency());
     members.replace(row.getId(), row.getRelation(), selection);
     return toDomain(row, selection);
   }
@@ -83,8 +83,8 @@ class AuthorizationRuleData implements AuthorizationRuleRepository {
   /** 删除规则及其成员关系。 */
   @Override
   public void delete(AuthorizationRule rule) {
-    members.delete(rule.id());
-    rules.deleteById(rule.id());
+    members.delete(rule.getId());
+    rules.deleteById(rule.getId());
   }
 
   /** 批量加载规则成员并还原约束聚合。 */

@@ -6,15 +6,14 @@ import com.rbac2.unified.service.ddd.domain.model.AuthorizationConstraints.Subje
 import com.rbac2.unified.service.ddd.domain.model.AuthorizationRule;
 import com.rbac2.unified.service.ddd.domain.model.AuthorizationRule.Relation;
 import com.rbac2.unified.service.ddd.domain.model.AuthorizationRule.Type;
-import com.rbac2.unified.service.ddd.domain.model.BusinessApplication;
 import com.rbac2.unified.service.ddd.domain.model.DomainPage;
 import com.rbac2.unified.service.ddd.domain.model.Permission;
 import com.rbac2.unified.service.ddd.domain.model.PermissionCatalog;
 import com.rbac2.unified.service.ddd.domain.model.ResourceStatus;
 import com.rbac2.unified.service.ddd.domain.model.Role;
 import com.rbac2.unified.service.ddd.domain.model.RoleHierarchy;
+import com.rbac2.unified.service.ddd.domain.repository.ApplicationDirectory;
 import com.rbac2.unified.service.ddd.domain.repository.AuthorizationRuleRepository;
-import com.rbac2.unified.service.ddd.domain.repository.BusinessApplicationRepository;
 import com.rbac2.unified.service.ddd.domain.repository.DepartmentRepository;
 import com.rbac2.unified.service.ddd.domain.repository.PermissionRepository;
 import com.rbac2.unified.service.ddd.domain.repository.RoleRepository;
@@ -33,6 +32,7 @@ import com.rbac2.unified.service.port.shared.result.PageResult;
 import com.rbac2.unified.service.shared.ManagementFailure;
 import com.rbac2.unified.service.shared.SessionUser;
 import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
@@ -49,7 +49,7 @@ public class DddConstraintService implements ConstraintUseCase {
   private final UserRepository users;
   private final PermissionRepository permissions;
   private final DepartmentRepository departments;
-  private final BusinessApplicationRepository applications;
+  private final ApplicationDirectory applications;
   private final OperationLogWriter recorder;
   private final AuthorizationConstraints policy = new AuthorizationConstraints();
 
@@ -64,11 +64,13 @@ public class DddConstraintService implements ConstraintUseCase {
     int pageSize = query.pageSize();
     actor.requireTotalAdmin();
     DomainPage<AuthorizationRule> found = rules.search(type, relation, status, page, pageSize);
-    boolean describeDirection = found.items().stream().anyMatch(rule -> rule.dependency() != null);
+    boolean describeDirection = found.items().stream().anyMatch(rule -> rule.getDependency() != null);
     RoleHierarchy hierarchy = describeDirection ? RoleHierarchy.of(roles.findAll()) : null;
     PermissionCatalog catalog = describeDirection ? permissions.loadCatalog() : null;
+    Map<Long, String> applicationNames = describeDirection ? applications.namesById() : Map.of();
     return new PageResult<>(found.items().stream()
-        .map(rule -> summary(rule, hierarchy, catalog)).toList(), page, pageSize, found.total());
+        .map(rule -> summary(rule, hierarchy, catalog, applicationNames)).toList(),
+        page, pageSize, found.total());
   }
 
   /** 查询成员和当前名额占用。 */
@@ -91,15 +93,15 @@ public class DddConstraintService implements ConstraintUseCase {
         input.memberIds(), input.limit(), input.dependency());
     actor.requireTotalAdmin();
     rules.lockChanges();
-    if (rule.id() != null) {
-      require(rule.id()).requireSameType(rule);
+    if (rule.getId() != null) {
+      require(rule.getId()).requireSameType(rule);
     }
     Snapshot state = snapshot();
     policy.validateConfiguration(rule, state,
-        rule.dependency() == null ? List.of() : rules.findCooccurrences(rule.relation()));
+        rule.getDependency() == null ? List.of() : rules.findCooccurrences(rule.getRelation()));
     constraintMapper.rejectIfAny(policy.evaluateEnabled(rule, state));
     AuthorizationRule saved = rules.save(rule);
-    record(actor, saved, rule.id() == null ? "新增约束" : "编辑约束");
+    record(actor, saved, rule.getId() == null ? "新增约束" : "编辑约束");
     return details(saved, state, 1, 20);
   }
 
@@ -129,15 +131,17 @@ public class DddConstraintService implements ConstraintUseCase {
 
   /** 仅对基数约束统计持有人，并按请求页返回。 */
   private ConstraintResult details(AuthorizationRule rule, Snapshot state, int page, int pageSize) {
-    Summary summary = summary(rule, state.hierarchy(), state.catalog());
-    List<Member> entries = rule.dependency() == null ? rule.memberIds().stream()
-        .map(id -> describeMember(rule.relation(), id, state.hierarchy(), state.catalog())).toList() : null;
+    Map<Long, String> applicationNames = applications.namesById();
+    Summary summary = summary(rule, state.hierarchy(), state.catalog(), applicationNames);
+    List<Member> entries = rule.getDependency() == null ? rule.getMemberIds().stream()
+        .map(id -> describeMember(rule.getRelation(), id, state.hierarchy(), state.catalog(), applicationNames))
+        .toList() : null;
     ConstraintResult.Usage usage = null;
-    if (rule.type().countsHolders()) {
+    if (rule.getType().countsHolders()) {
       List<Subject> all = policy.holders(rule, state);
       List<ConstraintResult.Subject> holders = all.stream().skip((long) (page - 1) * pageSize).limit(pageSize)
           .map(subject -> new ConstraintResult.Subject(subject.id(), subject.name())).toList();
-      usage = new ConstraintResult.Usage(rule.limit(), all.size(),
+      usage = new ConstraintResult.Usage(rule.getLimit(), all.size(),
           new PageResult<>(holders, page, pageSize, all.size()));
     }
     return new ConstraintResult(summary.id(), summary.name(), summary.type(), summary.relation(), summary.status(),
@@ -145,26 +149,28 @@ public class DddConstraintService implements ConstraintUseCase {
   }
 
   /** 共现规则的列表和详情使用相同的依赖方向。 */
-  private Summary summary(AuthorizationRule rule, RoleHierarchy hierarchy, PermissionCatalog catalog) {
+  private Summary summary(AuthorizationRule rule, RoleHierarchy hierarchy, PermissionCatalog catalog,
+      Map<Long, String> applicationNames) {
     Member dependent = null;
     List<Member> prerequisites = null;
-    if (rule.dependency() != null) {
-      dependent = describeMember(rule.relation(), rule.dependency().dependentMemberId(), hierarchy, catalog);
-      prerequisites = rule.dependency().prerequisiteMemberIds().stream()
-          .map(id -> describeMember(rule.relation(), id, hierarchy, catalog)).toList();
+    if (rule.getDependency() != null) {
+      dependent = describeMember(rule.getRelation(), rule.getDependency().dependentMemberId(),
+          hierarchy, catalog, applicationNames);
+      prerequisites = rule.getDependency().prerequisiteMemberIds().stream()
+          .map(id -> describeMember(rule.getRelation(), id, hierarchy, catalog, applicationNames)).toList();
     }
-    return new Summary(rule.id(), rule.name(), ConstraintType.Type.valueOf(rule.type().name()),
-        ConstraintType.Relation.valueOf(rule.relation().name()), rule.status().name(), dependent, prerequisites);
+    return new Summary(rule.getId(), rule.getName(), ConstraintType.Type.valueOf(rule.getType().name()),
+        ConstraintType.Relation.valueOf(rule.getRelation().name()), rule.getStatus().name(), dependent, prerequisites);
   }
 
   /** 将角色名称或带应用信息的权限名称填入可读结果。 */
-  private Member describeMember(Relation relation, long id, RoleHierarchy hierarchy, PermissionCatalog catalog) {
+  private Member describeMember(Relation relation, long id, RoleHierarchy hierarchy, PermissionCatalog catalog,
+      Map<Long, String> applicationNames) {
     if (relation == Relation.USER_ROLE) {
       return new Member(id, hierarchy.nameOf(id), null, null);
     }
     Permission permission = catalog.get(id);
-    BusinessApplication application = applications.findById(permission.applicationId()).orElseThrow();
-    return new Member(id, permission.name(), application.getId(), application.getName());
+    return new Member(id, permission.name(), permission.applicationId(), applicationNames.get(permission.applicationId()));
   }
 
   private AuthorizationRule require(long id) {
@@ -179,6 +185,6 @@ public class DddConstraintService implements ConstraintUseCase {
   }
 
   private void record(SessionUser actor, AuthorizationRule rule, String action) {
-    recorder.recordGlobal(actor, action, rule.name(), new Target("CONSTRAINT", rule.id(), rule.name()));
+    recorder.recordGlobal(actor, action, rule.getName(), new Target("CONSTRAINT", rule.getId(), rule.getName()));
   }
 }

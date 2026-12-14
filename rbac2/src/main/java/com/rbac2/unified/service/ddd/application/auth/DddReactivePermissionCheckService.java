@@ -25,7 +25,7 @@ import reactor.core.scheduler.Schedulers;
 
 /** 组织 DDD 响应式鉴权读取，调用领域规则并返回共享用例结果。 */
 @Service
-@Profile("ddd & !fullpower")
+@Profile("ddd")
 @ConditionalOnProperty(name = "rbac.authorization.reactive.enabled", havingValue = "true")
 @RequiredArgsConstructor
 public class DddReactivePermissionCheckService implements ReactivePermissionCheckUseCase {
