@@ -1,5 +1,8 @@
 package com.rbac2.unified.service.ddd.domain.model;
 
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.INVALID_REQUEST;
+
+import com.rbac2.unified.service.shared.ManagementFailure;
 import java.util.Objects;
 import lombok.Getter;
 
@@ -13,6 +16,14 @@ import lombok.Getter;
  */
 @Getter
 public class Department {
+
+  /** 显式清空上级部门也算一次修改。 */
+  public static void requireUpdateFields(String name, boolean parentProvided) {
+    if (name == null && !parentProvided) {
+      throw new ManagementFailure(INVALID_REQUEST, "请填写部门名称或上级部门。");
+    }
+  }
+
   private Long id;
   private String name;
   private Long parentId;

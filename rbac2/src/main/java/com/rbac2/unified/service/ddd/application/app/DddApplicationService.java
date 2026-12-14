@@ -3,27 +3,35 @@ package com.rbac2.unified.service.ddd.application.app;
 import static com.rbac2.unified.service.shared.ManagementFailure.Reason.INVALID_REQUEST;
 import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
 
-import com.rbac2.unified.service.ddd.application.api.DddApiService;
-import com.rbac2.unified.service.ddd.application.constraint.DddConstraintService;
+import com.rbac2.unified.service.ddd.application.constraint.ConstraintResultMapper;
+import com.rbac2.unified.service.ddd.domain.model.Api;
+import com.rbac2.unified.service.ddd.domain.model.AuthorizationConstraints;
+import com.rbac2.unified.service.ddd.domain.model.AuthorizationConstraints.Snapshot;
+import com.rbac2.unified.service.ddd.domain.model.AuthorizationRule;
 import com.rbac2.unified.service.ddd.domain.model.BusinessApplication;
 import com.rbac2.unified.service.ddd.domain.model.DomainPage;
 import com.rbac2.unified.service.ddd.domain.model.PermissionDefinition;
 import com.rbac2.unified.service.ddd.domain.model.PermissionType;
 import com.rbac2.unified.service.ddd.domain.model.ResourceStatus;
 import com.rbac2.unified.service.ddd.domain.model.Role;
+import com.rbac2.unified.service.ddd.domain.model.RoleHierarchy;
 import com.rbac2.unified.service.ddd.domain.model.RoleType;
 import com.rbac2.unified.service.ddd.domain.repository.ApiRepository;
+import com.rbac2.unified.service.ddd.domain.repository.AuthorizationRuleRepository;
 import com.rbac2.unified.service.ddd.domain.repository.BusinessApplicationRepository;
+import com.rbac2.unified.service.ddd.domain.repository.DepartmentRepository;
 import com.rbac2.unified.service.ddd.domain.repository.PermissionRepository;
 import com.rbac2.unified.service.ddd.domain.repository.RoleRepository;
+import com.rbac2.unified.service.ddd.domain.repository.UserRepository;
+import com.rbac2.unified.service.port.api.result.ApiResult;
 import com.rbac2.unified.service.port.app.ApplicationUseCase;
 import com.rbac2.unified.service.port.app.command.CreateApplicationCommand;
 import com.rbac2.unified.service.port.app.command.UpdateApplicationCommand;
 import com.rbac2.unified.service.port.app.query.ListApplicationsQuery;
 import com.rbac2.unified.service.port.app.result.ApplicationPermissionsResult;
 import com.rbac2.unified.service.port.app.result.ApplicationResult;
-import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter.Target;
 import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter;
+import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter.Target;
 import com.rbac2.unified.service.port.permission.command.CreatePermissionCommand;
 import com.rbac2.unified.service.port.permission.command.UpdatePermissionCommand;
 import com.rbac2.unified.service.port.permission.result.AuthorizationResult;
@@ -34,9 +42,11 @@ import com.rbac2.unified.service.port.shared.result.PageResult;
 import com.rbac2.unified.service.shared.ManagementFailure;
 import com.rbac2.unified.service.shared.SessionUser;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
@@ -53,13 +63,16 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class DddApplicationService implements ApplicationUseCase {
 
+  private final DepartmentRepository departments;
+  private final UserRepository users;
   private final ApiRepository apis;
   private final RoleRepository roles;
-  private final DddApiService apiResults;
   private final BusinessApplicationRepository applications;
   private final PermissionRepository permissions;
   private final OperationLogWriter recorder;
-  private final DddConstraintService constraints;
+  private final AuthorizationRuleRepository rules;
+  private final ConstraintResultMapper constraintMapper;
+  private final AuthorizationConstraints policy = new AuthorizationConstraints();
 
   /** 按 ID 升序分页查询应用。 */
   @Override
@@ -98,7 +111,7 @@ public class DddApplicationService implements ApplicationUseCase {
     String name = request.name();
     ResourceStatus status = request.status() == null ? null : ResourceStatus.valueOf(request.status());
     actor.requireTotalAdmin();
-    constraints.lockChanges();
+    rules.lockChanges();
     BusinessApplication application =
         applications
             .findById(applicationId)
@@ -109,7 +122,7 @@ public class DddApplicationService implements ApplicationUseCase {
     if (statusChanged || renamed) {
       applications.save(application);
       if (statusChanged) {
-        constraints.validate(actor, false);
+        validateConstraints(actor, false);
       }
       recorder.recordGlobal(
           actor,
@@ -209,7 +222,7 @@ public class DddApplicationService implements ApplicationUseCase {
       SessionUser actor, long applicationId, long permissionId, UpdatePermissionCommand request) {
     ResourceStatus status = request.getStatus() == null ? null : ResourceStatus.valueOf(request.getStatus());
     actor.requireTotalAdmin();
-    constraints.lockChanges();
+    rules.lockChanges();
     BusinessApplication application = requireApplication(applicationId);
     PermissionDefinition permission =
         permissions
@@ -238,7 +251,7 @@ public class DddApplicationService implements ApplicationUseCase {
     }
     permissions.save(permission);
     if (statusChanged) {
-      constraints.validate(actor, false);
+      validateConstraints(actor, false);
     }
     if (!changes.isEmpty())
       recorder.recordGlobal(
@@ -275,8 +288,46 @@ public class DddApplicationService implements ApplicationUseCase {
         permission.getCode(),
         permission.getType().name(),
         permission.getParentId(),
-        apiResults.results(apis.findAllById(permission.getApiIds())), permission.getStatus().name(),
+        apiResults(apis.findAllById(permission.getApiIds())), permission.getStatus().name(),
         application.isActive() && permission.getStatus() == ResourceStatus.ACTIVE,
         permission.getType() == PermissionType.LOGIN ? AuthorizationResult.Endpoint.login() : null);
+  }
+
+  /** 批量查询接口关联的权限。 */
+  private List<ApiResult> apiResults(Collection<Api> apis) {
+    List<Long> apiIds = apis.stream().map(Api::getId).toList();
+    Map<Long, List<Long>> permissionIds = new HashMap<>();
+    for (PermissionDefinition permission : permissions.findLinkedToApis(apiIds)) {
+      for (Long apiId : permission.getApiIds()) {
+        permissionIds.computeIfAbsent(apiId, key -> new ArrayList<>()).add(permission.getId());
+      }
+    }
+    return apis.stream()
+        .map(api -> result(api, permissionIds.getOrDefault(api.getId(), List.of())))
+        .toList();
+  }
+
+  /** 接口聚合 → 结果；权限仓储按 ID 升序返回，因此关联权限 ID 已是升序。 */
+  private static ApiResult result(Api api, List<Long> permissionIds) {
+    return new ApiResult(
+        api.getId(),
+        api.getApplicationId(),
+        api.getOperationId(),
+        api.getHttpMethod(),
+        api.getPath(),
+        List.copyOf(permissionIds));
+  }
+
+  /** 使用事务中的授权结果检查所有受影响规则。 */
+  private void validateConstraints(SessionUser actor, boolean assignmentsOnly) {
+    List<AuthorizationRule> active = rules.findActive();
+    if (!policy.hasApplicableRules(active, assignmentsOnly)) {
+      return;
+    }
+    List<Role> currentRoles = roles.findAll();
+    Snapshot state = new Snapshot(currentRoles, RoleHierarchy.of(currentRoles),
+        users.findAll(), permissions.loadCatalog());
+    Set<Long> scope = actor.totalAdmin() ? null : departments.loadTree().scopeOf(actor);
+    constraintMapper.rejectIfAny(policy.evaluateVisible(active, state, assignmentsOnly, scope));
   }
 }

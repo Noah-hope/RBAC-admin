@@ -1,5 +1,11 @@
 package com.rbac2.unified.service.ddd.domain.model;
 
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.INVALID_REQUEST;
+
+import com.rbac2.unified.service.shared.AuthenticationFailure;
+import com.rbac2.unified.service.shared.ManagementFailure;
+import com.rbac2.unified.service.shared.SessionUser;
+import java.time.Duration;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -18,6 +24,9 @@ import lombok.Getter;
  * <p>字段不设 final（CloneFactory 不拷贝 final 字段），但只提供 getter，外部仍只能通过业务方法改变用户。
  */
 public class User {
+  /** 访问令牌与登录会话共用的有效期。 */
+  public static final Duration SESSION_LIFETIME = Duration.ofHours(2);
+
   /** 首次启动创建的总管理员使用的姓名，与 rbac1-structured 相同。 */
   public static final String FIRST_TOTAL_ADMIN_NAME = "总管理员";
 
@@ -160,6 +169,21 @@ public class User {
     return status == UserStatus.ACTIVE;
   }
 
+  /** 凭据验证通过后，停用账号仍不能登录。 */
+  public void requireActiveForLogin() {
+    if (!isActive()) {
+      throw new AuthenticationFailure(AuthenticationFailure.Reason.ACCOUNT_DISABLED);
+    }
+  }
+
+  /** 仅为主体匹配的启用账号生成当前会话身份。 */
+  public SessionUser authenticatedSession(String tokenSubject, RoleHierarchy hierarchy) {
+    if (!isActive() || !Long.toString(id).equals(tokenSubject)) {
+      throw new AuthenticationFailure(AuthenticationFailure.Reason.UNAUTHENTICATED);
+    }
+    return new SessionUser(id, username, name, departmentId, managementRole(hierarchy).name());
+  }
+
   /**
    * 用户持有的业务角色，不含预置管理员角色。
    *
@@ -233,6 +257,12 @@ public class User {
         .toList();
   }
 
+  /** 返回为目标应用提供权限的本地角色标识，保留角色顺序。 */
+  public List<String> contributingRoleIds(
+      long applicationId, RoleHierarchy hierarchy, PermissionCatalog catalog) {
+    return rolesGrantingPermissionsIn(applicationId, hierarchy, catalog).stream().map(String::valueOf).toList();
+  }
+
   /**
    * 用最终的业务角色列表替换现有业务角色，只新增或解除发生变化的关联；管理员角色保持不变。
    *
@@ -276,6 +306,15 @@ public class User {
     removed.retainAll(roleIds);
     roleIds.removeAll(removed);
     return new RoleAssignmentChange(Set.of(), removed);
+  }
+
+  /** 用户修改至少提供一项，显式清空电话也算修改。 */
+  public static void requireUpdateFields(String username, String name, String status, Long departmentId,
+      Boolean departmentAdministrator, boolean phoneProvided) {
+    if (username == null && name == null && status == null && departmentId == null
+        && departmentAdministrator == null && !phoneProvided) {
+      throw new ManagementFailure(INVALID_REQUEST, "请填写要修改的用户信息。");
+    }
   }
 
   /**

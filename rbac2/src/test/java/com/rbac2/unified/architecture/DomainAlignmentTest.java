@@ -31,7 +31,7 @@ class DomainAlignmentTest {
     List<JavaClass> services = types.stream()
         .filter(type -> type.getPackageName().startsWith(root + "application.")).toList();
 
-    assertThat(models.stream().filter(type -> !type.getName().contains("$")).toList()).hasSize(34);
+    assertThat(models.stream().filter(type -> !type.getName().contains("$")).toList()).hasSize(35);
     assertThat(models).noneMatch(JavaClass::isInterface)
         .noneMatch(type -> type.isAssignableTo(Throwable.class));
     assertThat(models).extracting(JavaClass::getSimpleName)
@@ -40,7 +40,17 @@ class DomainAlignmentTest {
     assertThat(services).hasSize(19).noneMatch(JavaClass::isInterface)
         .noneMatch(type -> type.isEnum() || type.isRecord() || type.isAssignableTo(Throwable.class))
         .allMatch(type -> type.getSimpleName().endsWith("Service")
-            || type.getSimpleName().equals("RoleResultMapper"));
+            || type.getSimpleName().endsWith("ResultMapper"));
+    assertThat(services).filteredOn(type -> type.getSimpleName().endsWith("ResultMapper"))
+        .extracting(JavaClass::getSimpleName)
+        .containsExactlyInAnyOrder("RoleResultMapper", "ConstraintResultMapper");
+    services.stream().filter(type -> type.getSimpleName().endsWith("ResultMapper")).forEach(mapper ->
+        assertThat(mapper.getDirectDependenciesFromSelf()).as(mapper.getName())
+            .noneMatch(dependency -> {
+              JavaClass target = dependency.getTargetClass();
+              return target.getPackageName().startsWith(root + "domain.repository")
+                  || target.getSimpleName().matches("Ddd.*Service");
+            }));
     assertThat(services.stream().map(type -> type.getPackageName().substring((root + "application.").length()))
         .distinct().toList()).containsExactlyInAnyOrder("api", "app", "audit", "auth", "constraint", "department",
             "lifecycle", "permission", "request", "role", "user");
@@ -154,7 +164,7 @@ class DomainAlignmentTest {
         .hasSize(11).allMatch(type -> type.isRecord() && type.getSimpleName().endsWith("Dependencies"));
     List<String> expected = new java.util.ArrayList<>(List.of("AccountAccess", "AccountAuthorization",
         "ApplicationPrivileges", "IdentityDirectory", "PermissionSettlement", "ReactiveAccountAccess",
-        "SessionAccess", "TokenAudience"));
+        "SessionAccess"));
     classes.stream().filter(type -> type.getPackageName().equals(ROOT + "ddd.domain.model"))
         .filter(type -> !type.getName().contains("$")).map(JavaClass::getSimpleName).forEach(expected::add);
     assertThat(top.stream().filter(type -> type.getPackageName().equals(root + "model"))

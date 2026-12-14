@@ -2,6 +2,7 @@ package com.rbac2.unified.service.ddd.application.auth;
 
 import com.rbac2.unified.service.ddd.domain.model.ApplicationAdmission.Snapshot;
 import com.rbac2.unified.service.ddd.domain.model.ApplicationAdmission;
+import com.rbac2.unified.service.ddd.domain.model.TokenAudience;
 import com.rbac2.unified.service.ddd.domain.model.User;
 import com.rbac2.unified.service.ddd.domain.repository.DddReactiveAccessReader;
 import com.rbac2.unified.service.port.auth.ReactivePermissionCheckUseCase;
@@ -79,8 +80,7 @@ public class DddReactivePermissionCheckService implements ReactivePermissionChec
     if (snapshot.app().isRoleCodesEnabled()) {
       return data.roleCodes(appId, user.effectiveBusinessRoleIds(snapshot.hierarchy()));
     }
-    return Mono.just(user.rolesGrantingPermissionsIn(appId, snapshot.hierarchy(), snapshot.catalog())
-        .stream().map(String::valueOf).toList());
+    return Mono.just(user.contributingRoleIds(appId, snapshot.hierarchy(), snapshot.catalog()));
   }
 
   private <T> Mono<T> cached(Snapshot snapshot, String name, Class<T> type, Supplier<T> load, Object... extra) {
@@ -90,7 +90,7 @@ public class DddReactivePermissionCheckService implements ReactivePermissionChec
 
   private <T> Mono<T> secured(SessionAccessQuery query, BiFunction<Snapshot, Set<Long>, Mono<T>> read) {
     return data.consistent(data.read(query.token(), query.subject(), () ->
-        DddSessionService.selectApplication(query.audiences(), query.applicationCode())).flatMap(snapshot -> {
+        new TokenAudience(query.audiences()).application(query.applicationCode())).flatMap(snapshot -> {
           Set<Long> grants = snapshot.catalog().activeIds(snapshot.user().effectivePermissionIds(snapshot.hierarchy()));
           return read.apply(snapshot, grants);
         }));

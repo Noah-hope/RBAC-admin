@@ -21,6 +21,9 @@ public final class AuthorizationConstraints {
   public record Violation(AuthorizationRule rule, List<Subject> subjects, boolean userSubjects,
                           List<Long> present, List<Long> missing, Integer actual) {}
 
+  /** 保留冲突事实，并单独列出管理范围内可展示的主体和省略数量。 */
+  public record ScopedViolation(Violation violation, List<Subject> visibleSubjects, int omittedCount) {}
+
   /** 角色约束只允许业务角色，权限约束只允许已登记权限。 */
   public void validateConfiguration(AuthorizationRule rule, Snapshot state, List<AuthorizationRule> dependencies) {
     boolean valid = rule.relation() == Relation.USER_ROLE
@@ -38,6 +41,46 @@ public final class AuthorizationConstraints {
   public boolean createsCycle(AuthorizationRule candidate, List<AuthorizationRule> configured) {
     return candidate.dependency().createsCycle(configured.stream()
         .filter(rule -> !Objects.equals(rule.id(), candidate.id())).map(AuthorizationRule::dependency).toList());
+  }
+
+  /** 保存或启用规则时，总管理员可查看全部冲突主体。 */
+  public List<ScopedViolation> evaluateEnabled(AuthorizationRule rule, Snapshot snapshot) {
+    if (rule.status() != ResourceStatus.ACTIVE) {
+      return List.of();
+    }
+    return evaluateVisible(List.of(rule), snapshot, false, null);
+  }
+
+  /** 在加载授权快照前判断本次变更是否涉及任何规则。 */
+  public boolean hasApplicableRules(List<AuthorizationRule> rules, boolean assignmentsOnly) {
+    return rules.stream().anyMatch(rule -> applies(rule, assignmentsOnly));
+  }
+
+  /** 仅变更用户角色分配时，角色与权限的关联不受影响。 */
+  private boolean applies(AuthorizationRule rule, boolean assignmentsOnly) {
+    return !assignmentsOnly || rule.relation() == Relation.USER_ROLE;
+  }
+
+  /** 只裁剪用户主体，部门范围为空集时仍保留冲突，范围为 null 时全部可见。 */
+  public List<ScopedViolation> evaluateVisible(List<AuthorizationRule> rules, Snapshot snapshot,
+      boolean assignmentsOnly, Set<Long> scope) {
+    return rules.stream()
+        .filter(rule -> applies(rule, assignmentsOnly))
+        .flatMap(rule -> evaluate(rule, snapshot, assignmentsOnly).stream())
+        .map(violation -> restrictToScope(violation, scope))
+        .toList();
+  }
+
+  /** 角色主体不属于部门，无部门的用户仅总管理员可见。 */
+  private ScopedViolation restrictToScope(Violation violation, Set<Long> scope) {
+    List<Subject> subjects = violation.subjects();
+    if (scope == null || !violation.userSubjects()) {
+      return new ScopedViolation(violation, subjects, 0);
+    }
+    List<Subject> visible = subjects.stream()
+        .filter(subject -> subject.departmentId() != null && scope.contains(subject.departmentId()))
+        .toList();
+    return new ScopedViolation(violation, visible, subjects.size() - visible.size());
   }
 
   /** 返回当前规则的所有冲突，单纯授权变更时无需再次检查角色继承组合。 */

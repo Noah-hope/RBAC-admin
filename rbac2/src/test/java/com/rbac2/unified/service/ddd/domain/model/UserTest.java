@@ -1,7 +1,11 @@
 package com.rbac2.unified.service.ddd.domain.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.rbac2.unified.service.shared.AuthenticationFailure;
+import com.rbac2.unified.service.shared.ManagementFailure;
+import com.rbac2.unified.service.shared.SessionUser;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -23,6 +27,41 @@ class UserTest {
   /** 创建部门 3 下指定状态、持有指定角色的用户。 */
   private static User user(UserStatus status, Long... roleIds) {
     return new User(7L, "zhang", "张三", 3L, "hash", status, Set.of(roleIds));
+  }
+
+  @Test
+  @DisplayName("RBAC0：停用用户登录与认证已有会话时返回不同错误")
+  void 停用账号不能登录或继续使用会话() {
+    User disabled = user(UserStatus.DISABLED);
+    assertThatThrownBy(disabled::requireActiveForLogin)
+        .isInstanceOfSatisfying(AuthenticationFailure.class,
+            error -> assertThat(error.reason).isEqualTo(AuthenticationFailure.Reason.ACCOUNT_DISABLED));
+    assertThatThrownBy(() -> disabled.authenticatedSession("7", hierarchy))
+        .isInstanceOfSatisfying(AuthenticationFailure.class,
+            error -> assertThat(error.reason).isEqualTo(AuthenticationFailure.Reason.UNAUTHENTICATED));
+  }
+
+  @Test
+  @DisplayName("RBAC0：令牌主体必须匹配账号，会话采用当前管理身份")
+  void 校验令牌主体并生成会话身份() {
+    User active = user(UserStatus.ACTIVE, 2L);
+    active.requireActiveForLogin();
+    assertThat(active.authenticatedSession("7", hierarchy))
+        .isEqualTo(new SessionUser(7L, "zhang", "张三", 3L, "DEPARTMENT_ADMIN"));
+    assertThatThrownBy(() -> active.authenticatedSession("8", hierarchy))
+        .isInstanceOfSatisfying(AuthenticationFailure.class,
+            error -> assertThat(error.reason).isEqualTo(AuthenticationFailure.Reason.UNAUTHENTICATED));
+  }
+
+  @Test
+  @DisplayName("RBAC0：空修改被拒绝，清空电话和撤销管理员身份均算修改")
+  void 用户修改至少提供一项() {
+    assertThatThrownBy(() -> User.requireUpdateFields(null, null, null, null, null, false))
+        .hasMessage("请填写要修改的用户信息。")
+        .isInstanceOfSatisfying(ManagementFailure.class,
+            error -> assertThat(error.reason()).isEqualTo(ManagementFailure.Reason.INVALID_REQUEST));
+    User.requireUpdateFields(null, null, null, null, null, true);
+    User.requireUpdateFields(null, null, null, null, false, false);
   }
 
   @Test
@@ -109,6 +148,8 @@ class UserTest {
                 new Permission(100, 1, null, "课程管理", "course:view", PermissionType.MENU),
                 new Permission(101, 2, null, "成绩管理", "score:view", PermissionType.MENU)));
     User user = user(UserStatus.ACTIVE, 1L, 11L);
+    assertThat(user.contributingRoleIds(1, hierarchy, catalog)).containsExactly("11");
+    assertThat(user.contributingRoleIds(3, hierarchy, catalog)).isEmpty();
     assertThat(user.rolesGrantingPermissionsIn(1, hierarchy, catalog)).containsExactly(11L);
     assertThat(user.rolesGrantingPermissionsIn(3, hierarchy, catalog)).isEmpty();
     assertThat(user(UserStatus.DISABLED, 11L).rolesGrantingPermissionsIn(1, hierarchy, catalog))

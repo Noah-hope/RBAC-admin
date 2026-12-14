@@ -3,7 +3,6 @@ package com.rbac2.unified.service.ddd.application.auth;
 import static com.rbac2.unified.service.shared.ManagementFailure.Reason.FORBIDDEN;
 import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
 
-import com.rbac2.unified.service.ddd.application.permission.DddAuthorizationQueryService;
 import com.rbac2.unified.service.ddd.application.role.RoleResultMapper;
 import com.rbac2.unified.service.ddd.domain.model.Api;
 import com.rbac2.unified.service.ddd.domain.model.ApplicationAdmission;
@@ -11,6 +10,7 @@ import com.rbac2.unified.service.ddd.domain.model.BusinessApplication;
 import com.rbac2.unified.service.ddd.domain.model.ManagementApi;
 import com.rbac2.unified.service.ddd.domain.model.Permission;
 import com.rbac2.unified.service.ddd.domain.model.PermissionCatalog;
+import com.rbac2.unified.service.ddd.domain.model.PermissionDefinition;
 import com.rbac2.unified.service.ddd.domain.model.RoleHierarchy;
 import com.rbac2.unified.service.ddd.domain.model.User;
 import com.rbac2.unified.service.ddd.domain.repository.ApiRepository;
@@ -23,8 +23,8 @@ import com.rbac2.unified.service.ddd.domain.repository.UserRepository;
 import com.rbac2.unified.service.port.auth.PermissionCheckUseCase;
 import com.rbac2.unified.service.port.auth.gateway.AuthorizationCache;
 import com.rbac2.unified.service.port.auth.query.ApplicationAccessQuery;
-import com.rbac2.unified.service.port.auth.result.ApplicationAccessResult.ApiOption;
 import com.rbac2.unified.service.port.auth.result.ApplicationAccessResult;
+import com.rbac2.unified.service.port.auth.result.ApplicationAccessResult.ApiOption;
 import com.rbac2.unified.service.port.auth.result.CurrentUserResult;
 import com.rbac2.unified.service.port.permission.result.MyApplicationPermissionsResult;
 import com.rbac2.unified.service.port.permission.result.MyMenuResult;
@@ -37,6 +37,7 @@ import com.rbac2.unified.service.shared.AuthenticationFailure;
 import com.rbac2.unified.service.shared.ManagementFailure;
 import com.rbac2.unified.service.shared.PermissionCodes;
 import com.rbac2.unified.service.shared.SessionUser;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -59,7 +60,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class DddPermissionCheckService implements PermissionCheckUseCase {
 
   private final ApiRepository directory;
-  private final DddAuthorizationQueryService details;
+  private final RoleResultMapper roleMapper;
   private final UserRepository users;
   private final RoleRepository roles;
   private final PermissionRepository permissions;
@@ -99,9 +100,7 @@ public class DddPermissionCheckService implements PermissionCheckUseCase {
     List<String> currentRoles =
         application.isRoleCodesEnabled()
             ? roleCodes.findCodes(application.getId(), user.effectiveBusinessRoleIds(hierarchy))
-            : user.rolesGrantingPermissionsIn(application.getId(), hierarchy, catalog).stream()
-                .map(String::valueOf)
-                .toList();
+            : user.contributingRoleIds(application.getId(), hierarchy, catalog);
     return new CurrentUserResult(
         Long.toString(actor.id()),
         currentRoles,
@@ -151,21 +150,6 @@ public class DddPermissionCheckService implements PermissionCheckUseCase {
         userId, application.getId(), operationId);
   }
 
-  /** 身份目录仅开放给目标应用中持有对应 API 有效权限的调用人。 */
-  @Transactional(readOnly = true)
-  public void requireIdentityDirectoryApi(
-      long userId, String applicationCode, String operationId) {
-    BusinessApplication application =
-        requireApplication(applicationCode);
-    boolean allowed =
-        apis.findByOperationId(application.getCode(), operationId)
-            .filter(api -> allowsApi(userId, application, api))
-            .isPresent();
-    if (!allowed) {
-      throw new ManagementFailure(FORBIDDEN, "没有该接口的调用权限。");
-    }
-  }
-
   /** 使用包含角色继承的有效权限执行 API 授权规则。 */
   private boolean allowsApi(long userId, BusinessApplication application, ManagementApi api) {
     PermissionCatalog catalog = permissions.loadCatalog();
@@ -194,10 +178,19 @@ public class DddPermissionCheckService implements PermissionCheckUseCase {
     RoleHierarchy hierarchy = roles.loadHierarchy();
     PermissionCatalog catalog = permissions.loadCatalog();
     Map<Long, Set<Long>> sources = user.permissionSources(hierarchy);
-    List<MyApplicationPermissionsResult> trees = applications.findAll().stream()
+    List<BusinessApplication> allApps = applications.findAll();
+    RoleHierarchy.Authorization authorization = hierarchy.userAuthorization(user, catalog, allApps, false);
+    Map<Long, List<PermissionDefinition>> definitionsByApp = new HashMap<>();
+    Map<Long, List<Api>> apisByApp = new HashMap<>();
+    for (RoleHierarchy.ApplicationGrants group : authorization.applications()) {
+      long appId = group.application().getId();
+      definitionsByApp.put(appId, permissions.findByApplication(appId));
+      apisByApp.put(appId, directory.findByApplication(appId));
+    }
+    List<MyApplicationPermissionsResult> trees = allApps.stream()
         .map(application -> tree(application, sources, hierarchy, catalog)).toList();
     return new MyPermissionsResult(RoleResultMapper.refs(hierarchy, user.businessRoleIds(hierarchy)),
-        trees, details.mine(userId));
+        trees, roleMapper.toAuthorizationResult(hierarchy, authorization, definitionsByApp, apisByApp));
   }
 
   /** 预览应用登录资格和接口权限。 */

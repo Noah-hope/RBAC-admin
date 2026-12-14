@@ -1,6 +1,5 @@
 package com.rbac2.unified.service.ddd.application.api;
 
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.INVALID_REQUEST;
 import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
 
 import com.rbac2.unified.service.ddd.domain.model.Api;
@@ -14,8 +13,8 @@ import com.rbac2.unified.service.port.api.command.RegisterApiCommand;
 import com.rbac2.unified.service.port.api.command.UpdateApiCommand;
 import com.rbac2.unified.service.port.api.query.ListApisQuery;
 import com.rbac2.unified.service.port.api.result.ApiResult;
-import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter.Target;
 import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter;
+import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter.Target;
 import com.rbac2.unified.service.port.shared.result.PageResult;
 import com.rbac2.unified.service.shared.ManagementFailure;
 import com.rbac2.unified.service.shared.SessionUser;
@@ -78,9 +77,6 @@ public class DddApiService implements ApiUseCase {
   public ApiResult update(SessionUser actor, long applicationId, long apiId, UpdateApiCommand input) {
     actor.requireTotalAdmin();
     Api api = requireApi(applicationId, apiId);
-    if (input.getOperationId() == null && input.getHttpMethod() == null && input.getPath() == null) {
-      throw new ManagementFailure(INVALID_REQUEST, "请填写要修改的接口资料。");
-    }
     api.revise(input.getOperationId(), input.getHttpMethod(), input.getPath());
     apis.save(api);
     recorder.recordGlobal(actor, "编辑API", api.route(), new Target("API", api.getId(), api.getOperationId()));
@@ -114,8 +110,8 @@ public class DddApiService implements ApiUseCase {
         .orElseThrow(() -> new ManagementFailure(NOT_FOUND, "API不存在。"));
   }
 
-  /** 批量查询接口关联的权限，供接口和应用详情共用。 */
-  public List<ApiResult> results(Collection<Api> apis) {
+  /** 批量查询接口关联的权限。 */
+  private List<ApiResult> results(Collection<Api> apis) {
     List<Long> apiIds = apis.stream().map(Api::getId).toList();
     Map<Long, List<Long>> permissionIds = new HashMap<>();
     for (PermissionDefinition permission : permissions.findLinkedToApis(apiIds)) {

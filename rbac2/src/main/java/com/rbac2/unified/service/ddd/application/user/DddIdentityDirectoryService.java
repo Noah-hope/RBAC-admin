@@ -1,15 +1,25 @@
 package com.rbac2.unified.service.ddd.application.user;
 
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.FORBIDDEN;
 import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
 
-import com.rbac2.unified.service.ddd.application.auth.DddPermissionCheckService;
-import com.rbac2.unified.service.ddd.domain.model.Department.DirectoryEntry;
+import com.rbac2.unified.service.ddd.domain.model.ApplicationAdmission;
+import com.rbac2.unified.service.ddd.domain.model.BusinessApplication;
 import com.rbac2.unified.service.ddd.domain.model.Department;
+import com.rbac2.unified.service.ddd.domain.model.Department.DirectoryEntry;
 import com.rbac2.unified.service.ddd.domain.model.DomainPage;
+import com.rbac2.unified.service.ddd.domain.model.ManagementApi;
+import com.rbac2.unified.service.ddd.domain.model.PermissionCatalog;
+import com.rbac2.unified.service.ddd.domain.model.User;
 import com.rbac2.unified.service.ddd.domain.model.User.DepartmentMember;
 import com.rbac2.unified.service.ddd.domain.model.User.Identity;
+import com.rbac2.unified.service.ddd.domain.repository.BusinessApplicationRepository;
 import com.rbac2.unified.service.ddd.domain.repository.DepartmentRepository;
 import com.rbac2.unified.service.ddd.domain.repository.IdentityDirectoryReader;
+import com.rbac2.unified.service.ddd.domain.repository.ManagementApiRepository;
+import com.rbac2.unified.service.ddd.domain.repository.PermissionRepository;
+import com.rbac2.unified.service.ddd.domain.repository.RoleRepository;
+import com.rbac2.unified.service.ddd.domain.repository.UserRepository;
 import com.rbac2.unified.service.port.shared.result.PageResult;
 import com.rbac2.unified.service.port.user.IdentityDirectoryUseCase;
 import com.rbac2.unified.service.port.user.query.ListIdentityDepartmentUsersQuery;
@@ -17,7 +27,9 @@ import com.rbac2.unified.service.port.user.query.ListIdentityDepartmentsQuery;
 import com.rbac2.unified.service.port.user.result.IdentityDepartmentResult;
 import com.rbac2.unified.service.port.user.result.IdentityDepartmentUserResult;
 import com.rbac2.unified.service.port.user.result.IdentityUserResult;
+import com.rbac2.unified.service.shared.AuthenticationFailure;
 import com.rbac2.unified.service.shared.ManagementFailure;
+import java.util.Set;
 import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
@@ -30,7 +42,11 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class DddIdentityDirectoryService implements IdentityDirectoryUseCase {
 
-  private final DddPermissionCheckService access;
+  private final BusinessApplicationRepository applications;
+  private final ManagementApiRepository apis;
+  private final UserRepository users;
+  private final RoleRepository roles;
+  private final PermissionRepository permissions;
   private final DepartmentRepository departments;
   private final IdentityDirectoryReader directory;
 
@@ -43,7 +59,7 @@ public class DddIdentityDirectoryService implements IdentityDirectoryUseCase {
     String keyword = query.keyword();
     int page = query.page();
     int pageSize = query.pageSize();
-    access.requireIdentityDirectoryApi(userId, application, "listIdentityDepartments");
+    requireIdentityDirectoryApi(userId, application, "listIdentityDepartments");
     if (parentId != null) {
       requireDepartment(parentId);
     }
@@ -60,7 +76,7 @@ public class DddIdentityDirectoryService implements IdentityDirectoryUseCase {
     String keyword = query.keyword();
     int page = query.page();
     int pageSize = query.pageSize();
-    access.requireIdentityDirectoryApi(userId, application, "listIdentityDepartmentUsers");
+    requireIdentityDirectoryApi(userId, application, "listIdentityDepartmentUsers");
     Department department = requireDepartment(departmentId);
     return page(directory.departmentUsers(departmentId, department.getName(), keyword.strip(), page, pageSize),
         page, pageSize, DddIdentityDirectoryService::identityDepartmentUser);
@@ -70,7 +86,7 @@ public class DddIdentityDirectoryService implements IdentityDirectoryUseCase {
   @Override
   @Transactional(readOnly = true)
   public IdentityUserResult user(long actorId, String application, long userId) {
-    access.requireIdentityDirectoryApi(actorId, application, "lookupIdentityUser");
+    requireIdentityDirectoryApi(actorId, application, "lookupIdentityUser");
     return identityUser(directory.user(userId).orElseThrow(() -> new ManagementFailure(NOT_FOUND, "用户不存在。")));
   }
 
@@ -100,5 +116,21 @@ public class DddIdentityDirectoryService implements IdentityDirectoryUseCase {
         page,
         pageSize,
         result.total());
+  }
+
+  /** 先确认应用与目录接口已登记，再检查调用人准入资格和有效权限。 */
+  private void requireIdentityDirectoryApi(long userId, String applicationCode, String operationId) {
+    BusinessApplication application = applications.findByCode(applicationCode)
+        .orElseThrow(() -> new ManagementFailure(NOT_FOUND, "应用不存在。"));
+    ManagementApi api = apis.findByOperationId(application.getCode(), operationId)
+        .orElseThrow(() -> new ManagementFailure(FORBIDDEN, "没有该接口的调用权限。"));
+    PermissionCatalog catalog = permissions.loadCatalog();
+    User user = users.findById(userId)
+        .orElseThrow(() -> new AuthenticationFailure(AuthenticationFailure.Reason.UNAUTHENTICATED));
+    Set<Long> grants = user.effectivePermissionIds(roles.loadHierarchy());
+    ApplicationAdmission.require(application, catalog, grants);
+    if (!api.allows(catalog.activeIds(grants))) {
+      throw new ManagementFailure(FORBIDDEN, "没有该接口的调用权限。");
+    }
   }
 }

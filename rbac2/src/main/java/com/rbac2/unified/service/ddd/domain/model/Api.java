@@ -1,5 +1,8 @@
 package com.rbac2.unified.service.ddd.domain.model;
 
+import static com.rbac2.unified.service.shared.ManagementFailure.Reason.INVALID_REQUEST;
+
+import com.rbac2.unified.service.shared.ManagementFailure;
 import lombok.Getter;
 
 /**
@@ -69,6 +72,9 @@ public class Api {
    * @param newPath 新的路由模板，null 表示不修改
    */
   public void revise(String newOperationId, String newHttpMethod, String newPath) {
+    if (newOperationId == null && newHttpMethod == null && newPath == null) {
+      throw new ManagementFailure(INVALID_REQUEST, "请填写要修改的接口资料。");
+    }
     if (newOperationId != null) operationId = newOperationId;
     if (newHttpMethod != null) httpMethod = newHttpMethod;
     if (newPath != null) path = newPath;

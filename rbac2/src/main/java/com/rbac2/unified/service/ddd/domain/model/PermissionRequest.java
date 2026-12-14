@@ -6,6 +6,10 @@ import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUN
 import com.rbac2.unified.service.shared.ManagementFailure;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import lombok.Getter;
 
@@ -184,5 +188,22 @@ public class PermissionRequest {
   private void markReviewed(long reviewerUserId) {
     this.reviewerUserId = reviewerUserId;
     this.reviewedAt = LocalDateTime.now(ZoneOffset.UTC);
+  }
+
+  /** 按申请人当前的有效权限结算申请，按原顺序返回状态实际发生变化的申请。 */
+  public static List<PermissionRequest> settleAll(
+      List<PermissionRequest> pending, List<User> applicants, RoleHierarchy hierarchy) {
+    Map<Long, User> byId = new HashMap<>();
+    for (User applicant : applicants) {
+      byId.put(applicant.getId(), applicant);
+    }
+    List<PermissionRequest> settled = new ArrayList<>();
+    for (PermissionRequest request : pending) {
+      User applicant = byId.get(request.getApplicantUserId());
+      if (request.settleWith(applicant.effectivePermissionIds(hierarchy))) {
+        settled.add(request);
+      }
+    }
+    return settled;
   }
 }

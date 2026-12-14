@@ -111,6 +111,26 @@ class PermissionRequestTest {
     assertThat(rejected.getStatus()).isEqualTo(RequestStatus.REJECTED);
   }
 
+  @Test
+  @DisplayName("验收10：按申请人匹配继承权限，批量结算只返回本次变更的申请")
+  void 批量结算按申请人匹配且不重复结算() {
+    RoleHierarchy hierarchy = RoleHierarchy.of(List.of(
+        new Role(10L, "审核", "", RoleType.BUSINESS, Set.of(11L), Set.of()),
+        new Role(20L, "主管", "", RoleType.BUSINESS, Set.of(), Set.of(10L))));
+    User manager = new User(APPLICANT, "manager", "主管", 1L, "hash", UserStatus.ACTIVE, Set.of(20L));
+    User member = new User(8L, "member", "成员", 1L, "hash", UserStatus.ACTIVE, Set.of());
+    PermissionRequest satisfied = pending();
+    PermissionRequest waiting = PermissionRequest.submit(
+        member.getId(), 11L, "申请审核", RequestCatalogTest.catalog(Set.of(10L), ManagementRole.NONE), false);
+    List<PermissionRequest> requests = List.of(satisfied, waiting);
+    List<User> applicants = List.of(member, manager);
+
+    assertThat(PermissionRequest.settleAll(requests, applicants, hierarchy)).containsExactly(satisfied);
+    assertThat(satisfied.getStatus()).isEqualTo(RequestStatus.SATISFIED);
+    assertThat(waiting.getStatus()).isEqualTo(RequestStatus.PENDING);
+    assertThat(PermissionRequest.settleAll(requests, applicants, hierarchy)).isEmpty();
+  }
+
   /** 断言操作被领域规则拒绝，并检查原因和提示。 */
   private static void assertRejected(Runnable action, Reason reason, String detail) {
     assertThatThrownBy(action::run)

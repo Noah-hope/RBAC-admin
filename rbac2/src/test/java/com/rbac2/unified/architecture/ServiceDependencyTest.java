@@ -70,6 +70,22 @@ class ServiceDependencyTest {
         .toList()).as("重复的管理身份守卫").isEmpty();
   }
 
+  /** 每个 DDD 用例独立编排，禁止注入或调用其他应用服务。 */
+  @ArchTest
+  static void dddServicesDoNotDependOnEachOther(JavaClasses classes) {
+    List<JavaClass> services = classes.stream()
+        .filter(JavaClass.Predicates.resideInAPackage("..service.ddd.application.."))
+        .filter(type -> type.getSimpleName().endsWith("Service"))
+        .toList();
+    for (JavaClass service : services) {
+      assertThat(service.getDirectDependenciesFromSelf())
+          .as(service.getName())
+          .filteredOn(dependency -> services.contains(dependency.getTargetClass()))
+          .isEmpty();
+    }
+    assertThat(services).hasSize(17);
+  }
+
   /** DDD 响应式入口不引用同步应用服务的内部类型。 */
   @ArchTest
   static final ArchRule DDD_REACTIVE_AUTH_IS_INDEPENDENT =
@@ -323,7 +339,7 @@ class ServiceDependencyTest {
   static final ArchRule STRUCTURED_MODULES_ARE_ACYCLIC =
       slices().matching("com.rbac2.unified.service.structured.(*)..").should().beFreeOfCycles();
 
-  /** DDD 应用服务之间通过独立的共享类型及结算组件协调。 */
+  /** DDD 应用模块共享结果映射器时不得形成循环依赖。 */
   @ArchTest
   static final ArchRule DDD_APPLICATION_MODULES_ARE_ACYCLIC =
       slices().matching("com.rbac2.unified.service.ddd.application.(*)..").should().beFreeOfCycles();

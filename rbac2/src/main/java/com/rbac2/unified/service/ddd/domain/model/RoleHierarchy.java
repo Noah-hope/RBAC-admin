@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 /**
  * 领域服务：角色继承图（有向无环图）。
@@ -21,6 +22,21 @@ import java.util.TreeSet;
  * 校验失败时原图不受影响。
  */
 public final class RoleHierarchy {
+  private static final Set<String> ACCOUNT_DEFAULTS = Set.of("permission:viewOwn", "request:submit", "request:withdraw");
+
+  /** 角色的直接分配、继承配置及当前生效情况。 */
+  public record Assignment(long roleId, String roleName, boolean direct, boolean inherited,
+      boolean effectiveInherited, boolean effective) {}
+
+  /** 单项权限的生效状态、来源角色与账号默认授权标记。 */
+  public record Grant(Permission permission, boolean effective, List<Long> directSourceRoleIds,
+      List<Long> inheritedSourceRoleIds, boolean accountDefault) {}
+
+  /** 一个应用在当前视图下可见的权限。 */
+  public record ApplicationGrants(BusinessApplication application, List<Grant> grants) {}
+
+  /** 按角色编号和应用输入顺序组织的授权详情。 */
+  public record Authorization(List<Assignment> roles, List<ApplicationGrants> applications) {}
 
   /**
    * 图中的一个角色节点，只保留继承计算需要的数据，与 {@link Role} 聚合解耦。
@@ -219,6 +235,61 @@ public final class RoleHierarchy {
     return visited;
   }
 
+  /** 计算账号授权，仅启用账号享有默认权限。管理视图可保留未生效配置。 */
+  public Authorization userAuthorization(User user, PermissionCatalog catalog,
+      List<BusinessApplication> applications, boolean includeInactive) {
+    return authorization(user.getRoleIds(), user.isActive(), user.isActive(), includeInactive, catalog, applications);
+  }
+
+  /** 展示角色的全部授权配置，不附加账号默认权限。 */
+  public Authorization roleAuthorization(long roleId, PermissionCatalog catalog, List<BusinessApplication> applications) {
+    return authorization(Set.of(roleId), true, false, true, catalog, applications);
+  }
+
+  /** 分别计算已配置和当前生效的角色与权限，排除没有可见权限的应用。 */
+  private Authorization authorization(Set<Long> direct, boolean active, boolean addDefaults, boolean includeInactive,
+      PermissionCatalog catalog, List<BusinessApplication> applications) {
+    Set<Long> configured = ancestorsIncluding(direct);
+    Set<Long> enabled = active ? effectiveRoles(direct) : Set.of();
+    Set<Long> inherited = inheritedRoles(direct, false);
+    Set<Long> effectiveInherited = inheritedRoles(enabled.stream().filter(direct::contains)
+        .collect(Collectors.toSet()), true);
+    List<Assignment> roleRows = (includeInactive ? configured : enabled).stream().map(id ->
+        new Assignment(id, nameOf(id), direct.contains(id), inherited.contains(id),
+            effectiveInherited.contains(id), enabled.contains(id))).toList();
+
+    Map<Long, Set<Long>> saved = sources(configured);
+    Map<Long, Set<Long>> live = sources(enabled);
+    List<ApplicationGrants> apps = applications.stream().map(app ->
+        grants(app, catalog, direct, saved, live, addDefaults, includeInactive))
+        .filter(app -> !app.grants().isEmpty()).toList();
+    return new Authorization(roleRows, apps);
+  }
+
+  /** 生效权限仅展示有效来源，未生效权限保留已配置的来源。 */
+  private ApplicationGrants grants(BusinessApplication app, PermissionCatalog catalog,
+      Set<Long> direct, Map<Long, Set<Long>> saved, Map<Long, Set<Long>> live, boolean defaults, boolean includeInactive) {
+    List<Permission> entries = catalog.permissionsIn(app.getId());
+    Set<Long> available = catalog.activeIds(entries.stream().map(Permission::id).toList());
+    List<Grant> grants = entries.stream().map(permission -> {
+      long id = permission.id();
+      boolean accountDefault = defaults && app.isPermissionCenter() && ACCOUNT_DEFAULTS.contains(permission.code());
+      boolean effective = available.contains(id) && (accountDefault || live.containsKey(id));
+      Set<Long> visible = effective ? live.getOrDefault(id, Set.of()) : saved.getOrDefault(id, Set.of());
+      return new Grant(permission, effective,
+          visible.stream().filter(direct::contains).sorted().toList(),
+          visible.stream().filter(source -> !direct.contains(source)).sorted().toList(),
+          accountDefault);
+    }).filter(grant -> grant.effective() || (includeInactive && saved.containsKey(grant.permission().id()))).toList();
+    return new ApplicationGrants(app, grants);
+  }
+
+  /** 从直接角色的父节点开始遍历，使直接分配与继承标记可以同时成立。 */
+  private Set<Long> inheritedRoles(Set<Long> direct, boolean enabled) {
+    return direct.stream().flatMap(id -> (enabled ? effectiveRoles(parentsOf(id))
+        : ancestorsIncluding(parentsOf(id))).stream()).collect(Collectors.toSet());
+  }
+
   /** 只沿启用的节点遍历角色祖先。 */
   public Set<Long> effectiveRoles(Collection<Long> roleIds) {
     TreeSet<Long> visited = new TreeSet<>();
@@ -240,8 +311,13 @@ public final class RoleHierarchy {
    * @return 按权限 ID 排序的映射
    */
   public Map<Long, Set<Long>> permissionSources(Collection<Long> roleIds) {
+    return sources(effectiveRoles(roleIds));
+  }
+
+  /** 按选定角色的直接权限汇总来源，不再扩展继承关系。 */
+  private Map<Long, Set<Long>> sources(Set<Long> selected) {
     TreeMap<Long, Set<Long>> result = new TreeMap<>();
-    for (Long roleId : effectiveRoles(roleIds)) {
+    for (Long roleId : selected) {
       for (Long permission : nodes.get(roleId).direct()) {
         result.computeIfAbsent(permission, id -> new TreeSet<>()).add(roleId);
       }

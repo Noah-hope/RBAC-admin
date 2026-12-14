@@ -3,6 +3,7 @@ package com.rbac2.unified.service.ddd.domain.model;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.rbac2.unified.service.shared.ManagementFailure;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -18,6 +19,17 @@ class DepartmentTest {
               new Department(2L, "研发部", 1L),
               new Department(3L, "前端组", 2L),
               new Department(4L, "财务部", 1L)));
+
+  @Test
+  @DisplayName("RBAC0：拒绝空的部门修改请求")
+  void 拒绝空修改() {
+    assertThatThrownBy(() -> Department.requireUpdateFields(null, false))
+        .hasMessage("请填写部门名称或上级部门。")
+        .isInstanceOfSatisfying(ManagementFailure.class,
+            error -> assertThat(error.reason()).isEqualTo(ManagementFailure.Reason.INVALID_REQUEST));
+    Department.requireUpdateFields(null, true);
+    Department.requireUpdateFields("研发部", false);
+  }
 
   @Test
   @DisplayName("RBAC0：新增部门保存后回填 ID")

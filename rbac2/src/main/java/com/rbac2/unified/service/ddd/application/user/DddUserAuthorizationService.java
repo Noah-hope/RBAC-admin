@@ -2,16 +2,23 @@ package com.rbac2.unified.service.ddd.application.user;
 
 import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
 
-import com.rbac2.unified.service.ddd.application.constraint.DddConstraintService;
-import com.rbac2.unified.service.ddd.application.permission.DddPermissionRequestSettlementService;
+import com.rbac2.unified.service.ddd.application.constraint.ConstraintResultMapper;
+import com.rbac2.unified.service.ddd.domain.model.AuthorizationConstraints;
+import com.rbac2.unified.service.ddd.domain.model.AuthorizationConstraints.Snapshot;
+import com.rbac2.unified.service.ddd.domain.model.AuthorizationRule;
+import com.rbac2.unified.service.ddd.domain.model.PermissionRequest;
+import com.rbac2.unified.service.ddd.domain.model.Role;
 import com.rbac2.unified.service.ddd.domain.model.RoleAssignmentChange;
 import com.rbac2.unified.service.ddd.domain.model.RoleHierarchy;
 import com.rbac2.unified.service.ddd.domain.model.User;
+import com.rbac2.unified.service.ddd.domain.repository.AuthorizationRuleRepository;
 import com.rbac2.unified.service.ddd.domain.repository.DepartmentRepository;
+import com.rbac2.unified.service.ddd.domain.repository.PermissionRepository;
+import com.rbac2.unified.service.ddd.domain.repository.PermissionRequestRepository;
 import com.rbac2.unified.service.ddd.domain.repository.RoleRepository;
 import com.rbac2.unified.service.ddd.domain.repository.UserRepository;
-import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter.UserTarget;
 import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter;
+import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter.UserTarget;
 import com.rbac2.unified.service.port.user.UserAuthorizationUseCase;
 import com.rbac2.unified.service.port.user.command.ChangeUserRolesCommand;
 import com.rbac2.unified.service.port.user.result.BatchRoleResult;
@@ -19,6 +26,7 @@ import com.rbac2.unified.service.port.user.result.UserRoleResult;
 import com.rbac2.unified.service.shared.ManagementFailure;
 import com.rbac2.unified.service.shared.SessionUser;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -31,12 +39,15 @@ import org.springframework.transaction.annotation.Transactional;
 @Profile("ddd")
 @RequiredArgsConstructor
 public class DddUserAuthorizationService implements UserAuthorizationUseCase {
+  private final PermissionRequestRepository requests;
+  private final PermissionRepository permissions;
   private final UserRepository users;
   private final RoleRepository roles;
   private final DepartmentRepository departments;
   private final OperationLogWriter recorder;
-  private final DddConstraintService constraints;
-  private final DddPermissionRequestSettlementService settlement;
+  private final AuthorizationRuleRepository rules;
+  private final ConstraintResultMapper constraintMapper;
+  private final AuthorizationConstraints policy = new AuthorizationConstraints();
 
   /**
    * 提交用户最终拥有的业务角色列表，只新增或解除发生变化的关联；空列表表示解除全部业务角色。
@@ -46,14 +57,14 @@ public class DddUserAuthorizationService implements UserAuthorizationUseCase {
   @Override
   @Transactional
   public UserRoleResult replace(SessionUser actor, long userId, List<Long> roleIds) {
-    constraints.lockChanges();
+    rules.lockChanges();
     User user = lockTargets(actor, List.of(userId)).getFirst();
     RoleHierarchy hierarchy = roles.loadHierarchy();
     RoleAssignmentChange change =
         user.replaceBusinessRoles(hierarchy.requireBusinessRoles(roleIds), hierarchy);
     if (!change.isEmpty()) {
       users.save(user);
-      constraints.validate(actor, true);
+      validateConstraints(actor, true);
       List<String> detail = new ArrayList<>();
       if (!change.added().isEmpty()) detail.add("分配角色 ID " + change.added());
       if (!change.removed().isEmpty()) detail.add("撤销角色 ID " + change.removed());
@@ -61,7 +72,7 @@ public class DddUserAuthorizationService implements UserAuthorizationUseCase {
           actor, "修改用户授权", String.join("，", detail),
           List.of(new UserTarget(user.getId(), user.getName(), user.getDepartmentId())));
     }
-    settlement.settle(List.of(userId));
+    settlePendingRequests(List.of(userId));
     return new UserRoleResult(userId, roleIds.stream().sorted().toList());
   }
 
@@ -76,7 +87,7 @@ public class DddUserAuthorizationService implements UserAuthorizationUseCase {
     boolean grant = "GRANT".equals(request.action());
     List<Long> userIds = request.userIds();
     List<Long> roleIds = request.roleIds();
-    constraints.lockChanges();
+    rules.lockChanges();
     List<User> targets = lockTargets(actor, userIds);
     RoleHierarchy hierarchy = roles.loadHierarchy();
     Set<Long> selected = hierarchy.requireBusinessRoles(roleIds);
@@ -92,7 +103,7 @@ public class DddUserAuthorizationService implements UserAuthorizationUseCase {
       }
     }
     if (!affected.isEmpty()) {
-      constraints.validate(actor, true);
+      validateConstraints(actor, true);
       recorder.recordUserScope(
           actor,
           grant ? "批量分配角色" : "批量撤销角色",
@@ -101,7 +112,7 @@ public class DddUserAuthorizationService implements UserAuthorizationUseCase {
                   "、", selected.stream().map(hierarchy::nameOf).sorted().toList()),
           affected.stream().map(user -> new UserTarget(user.getId(), user.getName(), user.getDepartmentId())).toList());
     }
-    settlement.settle(affected.stream().map(User::getId).toList());
+    settlePendingRequests(affected.stream().map(User::getId).toList());
     return new BatchRoleResult(request.action(), affected.size());
   }
 
@@ -117,5 +128,35 @@ public class DddUserAuthorizationService implements UserAuthorizationUseCase {
       throw new ManagementFailure(NOT_FOUND, "所选用户中有用户不存在。");
     departments.loadTree().ensureCovers(actor, targets);
     return targets;
+  }
+
+  /** 使用事务中的授权结果检查所有受影响规则。 */
+  private void validateConstraints(SessionUser actor, boolean assignmentsOnly) {
+    List<AuthorizationRule> active = rules.findActive();
+    if (!policy.hasApplicableRules(active, assignmentsOnly)) {
+      return;
+    }
+    List<Role> currentRoles = roles.findAll();
+    Snapshot state = new Snapshot(currentRoles, RoleHierarchy.of(currentRoles),
+        users.findAll(), permissions.loadCatalog());
+    Set<Long> scope = actor.totalAdmin() ? null : departments.loadTree().scopeOf(actor);
+    constraintMapper.rejectIfAny(policy.evaluateVisible(active, state, assignmentsOnly, scope));
+  }
+
+  /** 在授权变更事务中读取最新权限，只保存本次结算发生变化的申请。 */
+  private void settlePendingRequests(Collection<Long> userIds) {
+    if (userIds.isEmpty()) {
+      return;
+    }
+    List<PermissionRequest> pending = requests.findPendingByApplicants(userIds);
+    if (pending.isEmpty()) {
+      return;
+    }
+    List<User> applicants = users.findAllById(
+        pending.stream().map(PermissionRequest::getApplicantUserId).distinct().toList());
+    List<PermissionRequest> settled = PermissionRequest.settleAll(pending, applicants, roles.loadHierarchy());
+    if (!settled.isEmpty()) {
+      requests.saveStatuses(settled);
+    }
   }
 }

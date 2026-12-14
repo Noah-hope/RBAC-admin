@@ -2,10 +2,12 @@ package com.rbac2.unified.service.ddd.application.request;
 
 import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
 
-import com.rbac2.unified.service.ddd.application.constraint.DddConstraintService;
-import com.rbac2.unified.service.ddd.application.permission.DddPermissionRequestSettlementService;
+import com.rbac2.unified.service.ddd.application.constraint.ConstraintResultMapper;
 import com.rbac2.unified.service.ddd.application.role.RoleResultMapper;
 import com.rbac2.unified.service.ddd.domain.model.ApprovalCandidates;
+import com.rbac2.unified.service.ddd.domain.model.AuthorizationConstraints;
+import com.rbac2.unified.service.ddd.domain.model.AuthorizationConstraints.Snapshot;
+import com.rbac2.unified.service.ddd.domain.model.AuthorizationRule;
 import com.rbac2.unified.service.ddd.domain.model.DomainPage;
 import com.rbac2.unified.service.ddd.domain.model.ManagementRole;
 import com.rbac2.unified.service.ddd.domain.model.Permission;
@@ -18,14 +20,15 @@ import com.rbac2.unified.service.ddd.domain.model.Role;
 import com.rbac2.unified.service.ddd.domain.model.RoleHierarchy;
 import com.rbac2.unified.service.ddd.domain.model.User;
 import com.rbac2.unified.service.ddd.domain.repository.ApplicationDirectory;
+import com.rbac2.unified.service.ddd.domain.repository.AuthorizationRuleRepository;
 import com.rbac2.unified.service.ddd.domain.repository.BusinessApplicationRepository;
 import com.rbac2.unified.service.ddd.domain.repository.DepartmentRepository;
 import com.rbac2.unified.service.ddd.domain.repository.PermissionRepository;
 import com.rbac2.unified.service.ddd.domain.repository.PermissionRequestRepository;
 import com.rbac2.unified.service.ddd.domain.repository.RoleRepository;
 import com.rbac2.unified.service.ddd.domain.repository.UserRepository;
-import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter.Target;
 import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter;
+import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter.Target;
 import com.rbac2.unified.service.port.permission.result.PermissionSummaryResult;
 import com.rbac2.unified.service.port.request.PermissionRequestUseCase;
 import com.rbac2.unified.service.port.request.command.ReviewPermissionRequestCommand;
@@ -42,6 +45,7 @@ import com.rbac2.unified.service.shared.SessionUser;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -72,8 +76,9 @@ public class DddPermissionRequestService implements PermissionRequestUseCase {
   private final ApplicationDirectory applications;
   private final RoleResultMapper roleMapper;
   private final OperationLogWriter recorder;
-  private final DddConstraintService constraints;
-  private final DddPermissionRequestSettlementService settlement;
+  private final AuthorizationRuleRepository rules;
+  private final ConstraintResultMapper constraintMapper;
+  private final AuthorizationConstraints policy = new AuthorizationConstraints();
 
   /** 本人可申请的权限目录：按应用和菜单分组，已拥有（直接或继承）的权限不列出。 */
   @Override
@@ -190,7 +195,7 @@ public class DddPermissionRequestService implements PermissionRequestUseCase {
   public PermissionRequestResult review(SessionUser actor, long requestId, ReviewPermissionRequestCommand input) {
     ReviewDecision decision = ReviewDecision.valueOf(input.decision());
     Long roleId = input.roleId();
-    constraints.lockChanges();
+    rules.lockChanges();
     PermissionRequest request = requireVisible(actor, requestId, true);
     request.ensurePending();
     User applicant = applicantOf(request);
@@ -208,13 +213,13 @@ public class DddPermissionRequestService implements PermissionRequestUseCase {
           ApprovalCandidates.evaluate(catalog.get(request.getPermissionId()), owned, hierarchy));
       applicant.grantBusinessRoles(Set.of(roleId));
       users.save(applicant);
-      constraints.validate(actor, true);
+      validateConstraints(actor, true);
     } else {
       request.reject(actor.id());
     }
     requests.save(request);
     record(actor, request, "审核权限申请");
-    settlement.settle(List.of(applicant.getId()));
+    settlePendingRequests(List.of(applicant.getId()));
     return view(request, applicant, catalog, null);
   }
 
@@ -308,7 +313,7 @@ public class DddPermissionRequestService implements PermissionRequestUseCase {
   }
 
   /** 数据库中的 UTC 时间转换为时间点，null 保持 null。 */
-  static Instant utc(LocalDateTime time) {
+  private static Instant utc(LocalDateTime time) {
     return time == null ? null : time.toInstant(ZoneOffset.UTC);
   }
 
@@ -326,5 +331,35 @@ public class DddPermissionRequestService implements PermissionRequestUseCase {
         permission.code(),
         permission.type().name(),
         permission.parentId());
+  }
+
+  /** 使用事务中的授权结果检查所有受影响规则。 */
+  private void validateConstraints(SessionUser actor, boolean assignmentsOnly) {
+    List<AuthorizationRule> active = rules.findActive();
+    if (!policy.hasApplicableRules(active, assignmentsOnly)) {
+      return;
+    }
+    List<Role> currentRoles = roles.findAll();
+    Snapshot state = new Snapshot(currentRoles, RoleHierarchy.of(currentRoles),
+        users.findAll(), permissions.loadCatalog());
+    Set<Long> scope = actor.totalAdmin() ? null : departments.loadTree().scopeOf(actor);
+    constraintMapper.rejectIfAny(policy.evaluateVisible(active, state, assignmentsOnly, scope));
+  }
+
+  /** 在授权变更事务中读取最新权限，只保存本次结算发生变化的申请。 */
+  private void settlePendingRequests(Collection<Long> userIds) {
+    if (userIds.isEmpty()) {
+      return;
+    }
+    List<PermissionRequest> pending = requests.findPendingByApplicants(userIds);
+    if (pending.isEmpty()) {
+      return;
+    }
+    List<User> applicants = users.findAllById(
+        pending.stream().map(PermissionRequest::getApplicantUserId).distinct().toList());
+    List<PermissionRequest> settled = PermissionRequest.settleAll(pending, applicants, roles.loadHierarchy());
+    if (!settled.isEmpty()) {
+      requests.saveStatuses(settled);
+    }
   }
 }

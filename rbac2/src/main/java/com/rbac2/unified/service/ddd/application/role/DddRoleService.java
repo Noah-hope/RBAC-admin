@@ -2,23 +2,32 @@ package com.rbac2.unified.service.ddd.application.role;
 
 import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
 
-import com.rbac2.unified.service.ddd.application.constraint.DddConstraintService;
-import com.rbac2.unified.service.ddd.application.permission.DddAuthorizationQueryService;
-import com.rbac2.unified.service.ddd.application.permission.DddPermissionRequestSettlementService;
+import com.rbac2.unified.service.ddd.application.constraint.ConstraintResultMapper;
+import com.rbac2.unified.service.ddd.domain.model.Api;
+import com.rbac2.unified.service.ddd.domain.model.AuthorizationConstraints;
+import com.rbac2.unified.service.ddd.domain.model.AuthorizationConstraints.Snapshot;
+import com.rbac2.unified.service.ddd.domain.model.AuthorizationRule;
 import com.rbac2.unified.service.ddd.domain.model.DomainPage;
 import com.rbac2.unified.service.ddd.domain.model.PermissionCatalog;
-import com.rbac2.unified.service.ddd.domain.model.ResourceStatus;
+import com.rbac2.unified.service.ddd.domain.model.PermissionDefinition;
+import com.rbac2.unified.service.ddd.domain.model.PermissionRequest;
 import com.rbac2.unified.service.ddd.domain.model.Role;
 import com.rbac2.unified.service.ddd.domain.model.RoleChange;
 import com.rbac2.unified.service.ddd.domain.model.RoleConfiguration;
 import com.rbac2.unified.service.ddd.domain.model.RoleHierarchy;
 import com.rbac2.unified.service.ddd.domain.model.RoleType;
+import com.rbac2.unified.service.ddd.domain.model.User;
+import com.rbac2.unified.service.ddd.domain.repository.ApiRepository;
 import com.rbac2.unified.service.ddd.domain.repository.ApplicationDirectory;
+import com.rbac2.unified.service.ddd.domain.repository.AuthorizationRuleRepository;
+import com.rbac2.unified.service.ddd.domain.repository.BusinessApplicationRepository;
+import com.rbac2.unified.service.ddd.domain.repository.DepartmentRepository;
 import com.rbac2.unified.service.ddd.domain.repository.PermissionRepository;
+import com.rbac2.unified.service.ddd.domain.repository.PermissionRequestRepository;
 import com.rbac2.unified.service.ddd.domain.repository.RoleRepository;
 import com.rbac2.unified.service.ddd.domain.repository.UserRepository;
-import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter.Target;
 import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter;
+import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter.Target;
 import com.rbac2.unified.service.port.role.RoleUseCase;
 import com.rbac2.unified.service.port.role.command.ConfigureRoleCommand;
 import com.rbac2.unified.service.port.role.query.ListRolesQuery;
@@ -29,6 +38,7 @@ import com.rbac2.unified.service.shared.ManagementFailure;
 import com.rbac2.unified.service.shared.SessionUser;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -49,15 +59,19 @@ import org.springframework.transaction.annotation.Transactional;
 @Profile("ddd")
 @RequiredArgsConstructor
 public class DddRoleService implements RoleUseCase {
-  private final DddAuthorizationQueryService authorization;
+  private final PermissionRequestRepository requests;
+  private final DepartmentRepository departments;
+  private final BusinessApplicationRepository businessApplications;
+  private final ApiRepository apis;
   private final RoleRepository roles;
   private final PermissionRepository permissions;
   private final UserRepository users;
   private final ApplicationDirectory applications;
   private final RoleResultMapper roleMapper;
   private final OperationLogWriter recorder;
-  private final DddConstraintService constraints;
-  private final DddPermissionRequestSettlementService settlement;
+  private final AuthorizationRuleRepository rules;
+  private final ConstraintResultMapper constraintMapper;
+  private final AuthorizationConstraints policy = new AuthorizationConstraints();
 
   /** 分页查询角色。部门管理员只能查询业务角色。 */
   @Override
@@ -88,7 +102,21 @@ public class DddRoleService implements RoleUseCase {
     actor.requireAdministrator();
     Role role = roles.findById(roleId).orElseThrow(() -> notFound("角色不存在。"));
     Role.visibleType(role.getType(), actor.totalAdmin());
-    return details(role).withAuthorization(role.getStatus().name(), authorization.role(roleId));
+    RoleHierarchy hierarchy = roles.loadHierarchy();
+    PermissionCatalog catalog = permissions.loadCatalog();
+    RoleDetailsResult details = roleMapper.details(
+        role, hierarchy, catalog, users.countHolding(role.getId()), applications.namesById());
+    RoleHierarchy.Authorization authorization = hierarchy.roleAuthorization(
+        role.getId(), catalog, businessApplications.findAll());
+    Map<Long, List<PermissionDefinition>> definitionsByApp = new HashMap<>();
+    Map<Long, List<Api>> apisByApp = new HashMap<>();
+    for (RoleHierarchy.ApplicationGrants group : authorization.applications()) {
+      long appId = group.application().getId();
+      definitionsByApp.put(appId, permissions.findByApplication(appId));
+      apisByApp.put(appId, apis.findByApplication(appId));
+    }
+    return details.withAuthorization(role.getStatus().name(),
+        roleMapper.toAuthorizationResult(hierarchy, authorization, definitionsByApp, apisByApp).applications());
   }
 
   /** 总管理员新增业务角色，同时配置直接权限和继承角色，并写入全局操作记录。 */
@@ -98,12 +126,12 @@ public class DddRoleService implements RoleUseCase {
     actor.requireTotalAdmin();
     RoleConfiguration configuration = RoleConfiguration.of(input.getName(), input.getDescription(),
         input.getPermissionIds(), input.getInheritedRoleIds());
-    constraints.lockChanges();
+    rules.lockChanges();
     RoleHierarchy hierarchy = roles.loadHierarchy();
     Role role =
         Role.createBusiness(configuration, hierarchy, permissions.loadCatalog());
     roles.save(role);
-    constraints.validate(actor, false);
+    validateConstraints(actor, false);
     recorder.recordGlobal(
         actor,
         "新增角色",
@@ -127,18 +155,18 @@ public class DddRoleService implements RoleUseCase {
     actor.requireTotalAdmin();
     RoleConfiguration configuration = RoleConfiguration.of(input.getName(), input.getDescription(),
         input.getPermissionIds(), input.getInheritedRoleIds());
-    constraints.lockChanges();
+    rules.lockChanges();
     Role role = roles.findForUpdate(roleId).orElseThrow(() -> notFound("业务角色不存在。"));
     RoleHierarchy hierarchy = roles.loadHierarchy();
     Set<Long> affectedRoles = hierarchy.descendantsIncluding(roleId);
     RoleChange change =
         role.reconfigure(configuration, hierarchy, permissions.loadCatalog());
     roles.save(role);
-    constraints.validate(actor, false);
+    validateConstraints(actor, false);
     if (!change.isEmpty())
       recorder.recordGlobal(
           actor, "修改角色", describe(change, hierarchy), new Target("ROLE", role.getId(), role.getName()));
-    settlement.settle(users.findIdsHoldingAny(affectedRoles));
+    settlePendingRequests(users.findIdsHoldingAny(affectedRoles));
     return details(role);
   }
 
@@ -147,27 +175,13 @@ public class DddRoleService implements RoleUseCase {
   @Transactional
   public void delete(SessionUser actor, long roleId) {
     actor.requireTotalAdmin();
-    constraints.lockChanges();
+    rules.lockChanges();
     Role role = roles.findForUpdate(roleId).orElseThrow(() -> notFound("业务角色不存在。"));
     role.ensureDeletable(users.countHolding(roleId), roles.loadHierarchy());
     role.ensureUnreferenced(roles.referencedByRule(roleId));
     roles.delete(role);
     recorder.recordGlobal(
         actor, "删除角色", "删除无用户关联且无继承关系的业务角色", new Target("ROLE", role.getId(), role.getName()));
-  }
-
-  /** 启用或停用业务角色，保存后重新校验受影响的授权。 */
-  @Transactional
-  public RoleDetailsResult changeStatus(SessionUser actor, long roleId, ResourceStatus status) {
-    actor.requireTotalAdmin();
-    constraints.lockChanges();
-    Role role = roles.findForUpdate(roleId).orElseThrow(() -> notFound("角色不存在。"));
-    if (role.changeStatus(status)) {
-      roles.save(role);
-      constraints.validate(actor, false);
-      recorder.recordGlobal(actor, "修改角色状态", status.name(), new Target("ROLE", role.getId(), role.getName()));
-    }
-    return details(role);
   }
 
   /** 按保存后的最新继承关系组装角色详情。 */
@@ -211,5 +225,35 @@ public class DddRoleService implements RoleUseCase {
   /** 构造资源不存在的业务异常。 */
   private static ManagementFailure notFound(String detail) {
     return new ManagementFailure(NOT_FOUND, detail);
+  }
+
+  /** 使用事务中的授权结果检查所有受影响规则。 */
+  private void validateConstraints(SessionUser actor, boolean assignmentsOnly) {
+    List<AuthorizationRule> active = rules.findActive();
+    if (!policy.hasApplicableRules(active, assignmentsOnly)) {
+      return;
+    }
+    List<Role> currentRoles = roles.findAll();
+    Snapshot state = new Snapshot(currentRoles, RoleHierarchy.of(currentRoles),
+        users.findAll(), permissions.loadCatalog());
+    Set<Long> scope = actor.totalAdmin() ? null : departments.loadTree().scopeOf(actor);
+    constraintMapper.rejectIfAny(policy.evaluateVisible(active, state, assignmentsOnly, scope));
+  }
+
+  /** 在授权变更事务中读取最新权限，只保存本次结算发生变化的申请。 */
+  private void settlePendingRequests(Collection<Long> userIds) {
+    if (userIds.isEmpty()) {
+      return;
+    }
+    List<PermissionRequest> pending = requests.findPendingByApplicants(userIds);
+    if (pending.isEmpty()) {
+      return;
+    }
+    List<User> applicants = users.findAllById(
+        pending.stream().map(PermissionRequest::getApplicantUserId).distinct().toList());
+    List<PermissionRequest> settled = PermissionRequest.settleAll(pending, applicants, roles.loadHierarchy());
+    if (!settled.isEmpty()) {
+      requests.saveStatuses(settled);
+    }
   }
 }

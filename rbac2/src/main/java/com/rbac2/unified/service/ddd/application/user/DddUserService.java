@@ -1,23 +1,28 @@
 package com.rbac2.unified.service.ddd.application.user;
 
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.INVALID_REQUEST;
 import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
 
-import com.rbac2.unified.service.ddd.application.constraint.DddConstraintService;
+import com.rbac2.unified.service.ddd.application.constraint.ConstraintResultMapper;
+import com.rbac2.unified.service.ddd.domain.model.AuthorizationConstraints;
+import com.rbac2.unified.service.ddd.domain.model.AuthorizationConstraints.Snapshot;
+import com.rbac2.unified.service.ddd.domain.model.AuthorizationRule;
 import com.rbac2.unified.service.ddd.domain.model.Department;
 import com.rbac2.unified.service.ddd.domain.model.DepartmentTree;
 import com.rbac2.unified.service.ddd.domain.model.DomainPage;
+import com.rbac2.unified.service.ddd.domain.model.Role;
 import com.rbac2.unified.service.ddd.domain.model.RoleHierarchy;
 import com.rbac2.unified.service.ddd.domain.model.RoleType;
 import com.rbac2.unified.service.ddd.domain.model.User;
 import com.rbac2.unified.service.ddd.domain.model.UserStatus;
+import com.rbac2.unified.service.ddd.domain.repository.AuthorizationRuleRepository;
 import com.rbac2.unified.service.ddd.domain.repository.DepartmentRepository;
+import com.rbac2.unified.service.ddd.domain.repository.PermissionRepository;
 import com.rbac2.unified.service.ddd.domain.repository.RoleRepository;
 import com.rbac2.unified.service.ddd.domain.repository.SessionStore;
 import com.rbac2.unified.service.ddd.domain.repository.UserRepository;
+import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter;
 import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter.Target;
 import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter.UserTarget;
-import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter;
 import com.rbac2.unified.service.port.auth.gateway.PasswordHasher;
 import com.rbac2.unified.service.port.department.result.DepartmentRefResult;
 import com.rbac2.unified.service.port.shared.result.PageResult;
@@ -49,13 +54,16 @@ import org.springframework.transaction.annotation.Transactional;
 @Profile("ddd")
 @RequiredArgsConstructor
 public class DddUserService implements UserUseCase {
+  private final PermissionRepository permissions;
   private final UserRepository users;
   private final DepartmentRepository departments;
   private final RoleRepository roles;
   private final PasswordHasher passwords;
   private final SessionStore sessions;
   private final OperationLogWriter recorder;
-  private final DddConstraintService constraints;
+  private final AuthorizationRuleRepository rules;
+  private final ConstraintResultMapper constraintMapper;
+  private final AuthorizationConstraints policy = new AuthorizationConstraints();
 
   /** 分页查询管理范围内的用户；选择部门时包括其全部下级部门。 */
   @Override
@@ -132,7 +140,7 @@ public class DddUserService implements UserUseCase {
   @Override
   @Transactional
   public UserResult update(SessionUser actor, long userId, UpdateUserCommand request) {
-    constraints.lockChanges();
+    rules.lockChanges();
     actor.requireAdministrator();
     User user =
         users.findOrganizationUsersForUpdate(List.of(userId)).stream()
@@ -143,11 +151,8 @@ public class DddUserService implements UserUseCase {
     if (request.getDepartmentId() != null || request.getDepartmentAdministrator() != null) {
       DepartmentTree.requireOrganizationAuthority(actor);
     }
-    if (request.getUsername() == null && request.getName() == null && request.getStatus() == null
-        && request.getDepartmentId() == null && request.getDepartmentAdministrator() == null
-        && !request.isPhoneProvided()) {
-      throw new ManagementFailure(INVALID_REQUEST, "请填写要修改的用户信息。");
-    }
+    User.requireUpdateFields(request.getUsername(), request.getName(), request.getStatus(),
+        request.getDepartmentId(), request.getDepartmentAdministrator(), request.isPhoneProvided());
     Department target =
         request.getDepartmentId() == null || request.getDepartmentId().equals(original.getId())
             ? original
@@ -186,7 +191,7 @@ public class DddUserService implements UserUseCase {
     if (request.getDepartmentAdministrator() != null)
       changeDepartmentAdministrator(actor, user, request.getDepartmentAdministrator());
     users.save(user);
-    constraints.validate(actor, true);
+    validateConstraints(actor, true);
     return view(user, tree, roles.loadHierarchy());
   }
 
@@ -216,5 +221,18 @@ public class DddUserService implements UserUseCase {
   /** 用户不存在。 */
   private static ManagementFailure notFound() {
     return new ManagementFailure(NOT_FOUND, "用户不存在。");
+  }
+
+  /** 使用事务中的授权结果检查所有受影响规则。 */
+  private void validateConstraints(SessionUser actor, boolean assignmentsOnly) {
+    List<AuthorizationRule> active = rules.findActive();
+    if (!policy.hasApplicableRules(active, assignmentsOnly)) {
+      return;
+    }
+    List<Role> currentRoles = roles.findAll();
+    Snapshot state = new Snapshot(currentRoles, RoleHierarchy.of(currentRoles),
+        users.findAll(), permissions.loadCatalog());
+    Set<Long> scope = actor.totalAdmin() ? null : departments.loadTree().scopeOf(actor);
+    constraintMapper.rejectIfAny(policy.evaluateVisible(active, state, assignmentsOnly, scope));
   }
 }

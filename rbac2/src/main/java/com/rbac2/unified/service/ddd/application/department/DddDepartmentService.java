@@ -1,6 +1,5 @@
 package com.rbac2.unified.service.ddd.application.department;
 
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.INVALID_REQUEST;
 import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
 
 import com.rbac2.unified.service.ddd.domain.model.Department;
@@ -79,9 +78,7 @@ public class DddDepartmentService implements DepartmentUseCase {
   @Transactional
   public DepartmentResult update(SessionUser actor, long departmentId, UpdateDepartmentCommand request) {
     actor.requireTotalAdmin();
-    if (request.getName() == null && !request.isParentProvided()) {
-      throw new ManagementFailure(INVALID_REQUEST, "请填写部门名称或上级部门。");
-    }
+    Department.requireUpdateFields(request.getName(), request.isParentProvided());
     Department department = require(departmentId);
     List<String> changes = new ArrayList<>();
     String oldName = department.getName();

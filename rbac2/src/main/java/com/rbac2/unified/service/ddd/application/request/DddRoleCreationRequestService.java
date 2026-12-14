@@ -2,9 +2,11 @@ package com.rbac2.unified.service.ddd.application.request;
 
 import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
 
-import com.rbac2.unified.service.ddd.application.constraint.DddConstraintService;
-import com.rbac2.unified.service.ddd.application.role.DddRoleService;
+import com.rbac2.unified.service.ddd.application.constraint.ConstraintResultMapper;
 import com.rbac2.unified.service.ddd.application.role.RoleResultMapper;
+import com.rbac2.unified.service.ddd.domain.model.AuthorizationConstraints;
+import com.rbac2.unified.service.ddd.domain.model.AuthorizationConstraints.Snapshot;
+import com.rbac2.unified.service.ddd.domain.model.AuthorizationRule;
 import com.rbac2.unified.service.ddd.domain.model.DomainPage;
 import com.rbac2.unified.service.ddd.domain.model.ManagementRole;
 import com.rbac2.unified.service.ddd.domain.model.PermissionCatalog;
@@ -15,12 +17,14 @@ import com.rbac2.unified.service.ddd.domain.model.RoleConfiguration;
 import com.rbac2.unified.service.ddd.domain.model.RoleCreationRequest;
 import com.rbac2.unified.service.ddd.domain.model.RoleHierarchy;
 import com.rbac2.unified.service.ddd.domain.model.User;
+import com.rbac2.unified.service.ddd.domain.repository.AuthorizationRuleRepository;
+import com.rbac2.unified.service.ddd.domain.repository.DepartmentRepository;
 import com.rbac2.unified.service.ddd.domain.repository.PermissionRepository;
 import com.rbac2.unified.service.ddd.domain.repository.RoleCreationRequestRepository;
 import com.rbac2.unified.service.ddd.domain.repository.RoleRepository;
 import com.rbac2.unified.service.ddd.domain.repository.UserRepository;
-import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter.Target;
 import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter;
+import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter.Target;
 import com.rbac2.unified.service.port.request.RoleCreationRequestUseCase;
 import com.rbac2.unified.service.port.request.command.ReviewRoleCreationCommand;
 import com.rbac2.unified.service.port.request.query.ListRoleCreationRequestsQuery;
@@ -31,8 +35,14 @@ import com.rbac2.unified.service.port.role.command.ConfigureRoleCommand;
 import com.rbac2.unified.service.port.shared.result.PageResult;
 import com.rbac2.unified.service.shared.ManagementFailure;
 import com.rbac2.unified.service.shared.SessionUser;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
@@ -42,21 +52,22 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * 应用服务：角色创建申请的提交、查询和审核。
  *
- * <p>提交时的配置校验和状态流转在 {@link RoleCreationRequest} 中；审批通过时调用正常的新建角色用例
- * {@link DddRoleService#create}，按父角色最新配置执行与新建角色相同的规则（{@code Role.createBusiness}）
+ * <p>审批通过时，根据最新继承关系和权限目录创建业务角色，校验授权约束，
  * 并写入「新增角色」记录。角色、关联、审批结果和操作记录在同一事务中保存，创建失败时整个事务回滚，申请保持待审核。
  */
 @Service
 @Profile("ddd")
 @RequiredArgsConstructor
 public class DddRoleCreationRequestService implements RoleCreationRequestUseCase {
+  private final DepartmentRepository departments;
   private final RoleCreationRequestRepository requests;
   private final RoleRepository roles;
   private final PermissionRepository permissions;
   private final UserRepository users;
-  private final DddRoleService roleCreation;
   private final OperationLogWriter recorder;
-  private final DddConstraintService constraints;
+  private final AuthorizationRuleRepository rules;
+  private final ConstraintResultMapper constraintMapper;
+  private final AuthorizationConstraints policy = new AuthorizationConstraints();
 
   /** 部门管理员提交角色创建申请；提交不会创建角色，也不改变任何用户的权限。 */
   @Override
@@ -110,11 +121,26 @@ public class DddRoleCreationRequestService implements RoleCreationRequestUseCase
   public RoleCreationRequestResult review(SessionUser actor, long requestId, ReviewRoleCreationCommand input) {
     ReviewDecision decision = ReviewDecision.valueOf(input.decision());
     actor.requireTotalAdmin();
-    constraints.lockChanges();
+    rules.lockChanges();
     RoleCreationRequest request = require(requestId);
     request.ensurePending();
     if (decision == ReviewDecision.APPROVE) {
-      request.approve(roleCreation.create(actor, input.role()).id(), actor.id());
+      ConfigureRoleCommand approved = input.role();
+      RoleConfiguration configuration = RoleConfiguration.of(approved.getName(), approved.getDescription(),
+          approved.getPermissionIds(), approved.getInheritedRoleIds());
+      RoleHierarchy hierarchy = roles.loadHierarchy();
+      Role role = Role.createBusiness(configuration, hierarchy, permissions.loadCatalog());
+      roles.save(role);
+      validateConstraints(actor, false);
+      recorder.recordGlobal(
+          actor,
+          "新增角色",
+          "配置直接权限 ID "
+              + new TreeSet<>(approved.getPermissionIds())
+              + "，继承角色 "
+              + roleNames(hierarchy, approved.getInheritedRoleIds()),
+          new Target("ROLE", role.getId(), role.getName()));
+      request.approve(role.getId(), actor.id());
     } else {
       request.reject(actor.id());
     }
@@ -170,13 +196,42 @@ public class DddRoleCreationRequestService implements RoleCreationRequestUseCase
                     r.getStatus().name(),
                     r.getReviewerUserId(),
                     r.getCreatedRoleId(),
-                    DddPermissionRequestService.utc(r.getCreatedAt()),
-                    DddPermissionRequestService.utc(r.getReviewedAt())))
+                    utc(r.getCreatedAt()),
+                    utc(r.getReviewedAt())))
         .toList();
   }
 
   /** 申请不存在或不可见。 */
   private ManagementFailure notFound() {
     return new ManagementFailure(NOT_FOUND, "申请不存在。");
+  }
+
+  /** 按角色编号排序，保持新增角色审计的名称与编号格式。 */
+  private static String roleNames(RoleHierarchy hierarchy, Collection<Long> ids) {
+    return ids.isEmpty()
+        ? "无"
+        : RoleResultMapper.refs(hierarchy, ids).stream()
+            .map(role -> role.name() + "（ID=" + role.id() + "）")
+            .collect(Collectors.joining("、"));
+  }
+
+  /** 构造资源不存在的业务异常。 */
+
+  /** 将申请时间按 UTC 转为时间点，待审核时保留空值。 */
+  private static Instant utc(LocalDateTime time) {
+    return time == null ? null : time.toInstant(ZoneOffset.UTC);
+  }
+
+  /** 使用事务中的授权结果检查所有受影响规则。 */
+  private void validateConstraints(SessionUser actor, boolean assignmentsOnly) {
+    List<AuthorizationRule> active = rules.findActive();
+    if (!policy.hasApplicableRules(active, assignmentsOnly)) {
+      return;
+    }
+    List<Role> currentRoles = roles.findAll();
+    Snapshot state = new Snapshot(currentRoles, RoleHierarchy.of(currentRoles),
+        users.findAll(), permissions.loadCatalog());
+    Set<Long> scope = actor.totalAdmin() ? null : departments.loadTree().scopeOf(actor);
+    constraintMapper.rejectIfAny(policy.evaluateVisible(active, state, assignmentsOnly, scope));
   }
 }

@@ -1,11 +1,9 @@
 package com.rbac2.unified.service.ddd.application.auth;
 
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.APPLICATION_MISMATCH;
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.INVALID_REQUEST;
-
 import com.rbac2.unified.service.ddd.domain.model.ApplicationAdmission;
 import com.rbac2.unified.service.ddd.domain.model.BusinessApplication;
 import com.rbac2.unified.service.ddd.domain.model.PermissionCatalog;
+import com.rbac2.unified.service.ddd.domain.model.TokenAudience;
 import com.rbac2.unified.service.ddd.domain.model.User;
 import com.rbac2.unified.service.ddd.domain.repository.BusinessApplicationRepository;
 import com.rbac2.unified.service.ddd.domain.repository.PermissionRepository;
@@ -22,9 +20,7 @@ import com.rbac2.unified.service.port.auth.gateway.VerifiedToken;
 import com.rbac2.unified.service.port.auth.result.AuthenticatedSessionResult;
 import com.rbac2.unified.service.port.auth.result.LoginResult;
 import com.rbac2.unified.service.shared.AuthenticationFailure;
-import com.rbac2.unified.service.shared.ManagementFailure;
 import com.rbac2.unified.service.shared.SessionUser;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -44,9 +40,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Profile("ddd")
 @RequiredArgsConstructor
 public class DddSessionService implements SessionUseCase {
-
-  /** 令牌和会话的有效期。 */
-  private static final Duration SESSION_LIFETIME = Duration.ofHours(2);
 
   /** 返回给客户端的令牌类型。 */
   private static final String TOKEN_TYPE = "Bearer";
@@ -80,9 +73,7 @@ public class DddSessionService implements SessionUseCase {
       loginAttempts.recordFailure(address);
       throw new AuthenticationFailure(AuthenticationFailure.Reason.UNAUTHENTICATED);
     }
-    if (!user.isActive()) {
-      throw new AuthenticationFailure(AuthenticationFailure.Reason.ACCOUNT_DISABLED);
-    }
+    user.requireActiveForLogin();
     List<BusinessApplication> selected = command.systems().stream()
         .map(applications::findByCode).flatMap(Optional::stream).toList();
     ApplicationAdmission.requireSelection(command.systems(), selected);
@@ -95,11 +86,11 @@ public class DddSessionService implements SessionUseCase {
       user.upgradePassword(passwords.hash(command.password()));
       users.save(user);
     }
-    Instant expiresAt = Instant.now().plus(SESSION_LIFETIME);
+    Instant expiresAt = Instant.now().plus(User.SESSION_LIFETIME);
     String token = tokens.issue(user.getId(), command.systems(), expiresAt);
     sessions.open(token, user.getId(), expiresAt);
     loginAttempts.recordSuccess(address);
-    return new LoginResult(token, TOKEN_TYPE, SESSION_LIFETIME.toSeconds());
+    return new LoginResult(token, TOKEN_TYPE, User.SESSION_LIFETIME.toSeconds());
   }
 
   /** 退出：只撤销当前令牌对应的会话，同一用户的其他令牌继续有效。 */
@@ -118,35 +109,15 @@ public class DddSessionService implements SessionUseCase {
     VerifiedToken verified = verifier.verify(token);
     Long userId = sessions.findActiveUserId(token)
         .orElseThrow(() -> new AuthenticationFailure(AuthenticationFailure.Reason.UNAUTHENTICATED));
-    User user = users.findById(userId).filter(User::isActive)
+    User user = users.findById(userId)
         .orElseThrow(() -> new AuthenticationFailure(AuthenticationFailure.Reason.UNAUTHENTICATED));
-    if (!Long.toString(user.getId()).equals(verified.subject())) {
-      throw new AuthenticationFailure(AuthenticationFailure.Reason.UNAUTHENTICATED);
-    }
-    SessionUser actor = new SessionUser(
-        user.getId(),
-        user.getUsername(),
-        user.getName(),
-        user.getDepartmentId(),
-        user.managementRole(roles.loadHierarchy()).name());
+    SessionUser actor = user.authenticatedSession(verified.subject(), roles.loadHierarchy());
     return new AuthenticatedSessionResult(actor, verified.audience());
   }
 
   /** 解析令牌允许访问的目标应用。 */
   @Override
   public String applicationContext(List<String> audience, String applicationCode) {
-    return selectApplication(audience, applicationCode);
-  }
-
-  /** 同步和响应式鉴权按相同规则从令牌受众选择应用。 */
-  static String selectApplication(List<String> audience, String requestedCode) {
-    String code = requestedCode;
-    if (code == null) {
-      if (audience.size() != 1) throw new ManagementFailure(INVALID_REQUEST, "请指定目标应用。");
-      code = audience.getFirst();
-    }
-    if (!audience.contains(code))
-      throw new ManagementFailure(APPLICATION_MISMATCH, "令牌不适用于该应用。");
-    return code;
+    return new TokenAudience(audience).application(applicationCode);
   }
 }

@@ -3,11 +3,22 @@ package com.rbac2.unified.service.ddd.domain.model;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.rbac2.unified.service.shared.ManagementFailure;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /** 接口登记聚合单元测试：不启动 Spring，验证登记、部分修改和所属应用判断（沿用 RBAC0 规则）。 */
 class ApiTest {
+
+  @Test
+  @DisplayName("RBAC0：拒绝空的接口修改请求")
+  void 拒绝空修改() {
+    Api api = Api.register(2L, "listCourses", "GET", "/courses");
+    assertThatThrownBy(() -> api.revise(null, null, null))
+        .hasMessage("请填写要修改的接口资料。")
+        .isInstanceOfSatisfying(ManagementFailure.class,
+            error -> assertThat(error.reason()).isEqualTo(ManagementFailure.Reason.INVALID_REQUEST));
+  }
 
   @Test
   @DisplayName("RBAC0：登记接口后回填 ID，接口描述为「请求方法 路由」")

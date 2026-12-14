@@ -1,10 +1,18 @@
 package com.rbac2.unified.service.ddd.application.role;
 
+import com.rbac2.unified.service.ddd.domain.model.Api;
 import com.rbac2.unified.service.ddd.domain.model.EffectivePermission;
 import com.rbac2.unified.service.ddd.domain.model.Permission;
 import com.rbac2.unified.service.ddd.domain.model.PermissionCatalog;
+import com.rbac2.unified.service.ddd.domain.model.PermissionDefinition;
+import com.rbac2.unified.service.ddd.domain.model.PermissionType;
 import com.rbac2.unified.service.ddd.domain.model.Role;
 import com.rbac2.unified.service.ddd.domain.model.RoleHierarchy;
+import com.rbac2.unified.service.port.permission.result.AuthorizationResult;
+import com.rbac2.unified.service.port.permission.result.AuthorizationResult.Application;
+import com.rbac2.unified.service.port.permission.result.AuthorizationResult.AssignedRole;
+import com.rbac2.unified.service.port.permission.result.AuthorizationResult.Endpoint;
+import com.rbac2.unified.service.port.permission.result.AuthorizationResult.Grant;
 import com.rbac2.unified.service.port.role.result.EffectivePermissionResult;
 import com.rbac2.unified.service.port.role.result.RoleApplicationSummaryResult;
 import com.rbac2.unified.service.port.role.result.RoleDetailsResult;
@@ -15,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -119,5 +128,46 @@ public class RoleResultMapper {
   /** 把角色 ID 转换为按 ID 升序排列的角色引用。 */
   public static List<RoleRefResult> refs(RoleHierarchy hierarchy, Collection<Long> ids) {
     return ids.stream().sorted().map(id -> new RoleRefResult(id, hierarchy.nameOf(id))).toList();
+  }
+
+  /** 将领域授权详情转换为共享查询结果，保留领域计算顺序。 */
+  public AuthorizationResult toAuthorizationResult(
+      RoleHierarchy hierarchy, RoleHierarchy.Authorization authorization,
+      Map<Long, List<PermissionDefinition>> definitionsByApp, Map<Long, List<Api>> apisByApp) {
+    List<AssignedRole> assignments = authorization.roles().stream()
+        .map(role -> new AssignedRole(role.roleId(), role.roleName(), role.direct(), role.inherited(),
+            role.effectiveInherited(), role.effective())).toList();
+    List<Application> apps = authorization.applications().stream()
+        .map(group -> application(hierarchy, group,
+            definitionsByApp.get(group.application().getId()), apisByApp.get(group.application().getId()))).toList();
+    return new AuthorizationResult(assignments, apps);
+  }
+
+  /** 按应用组装接口绑定，登录权限绑定统一登录入口。 */
+  private Application application(
+      RoleHierarchy hierarchy, RoleHierarchy.ApplicationGrants group,
+      List<PermissionDefinition> permissions, List<Api> apis) {
+    long appId = group.application().getId();
+    Map<Long, PermissionDefinition> definitions = permissions.stream()
+        .collect(Collectors.toMap(PermissionDefinition::getId, Function.identity()));
+    Map<Long, Api> endpoints = apis.stream()
+        .collect(Collectors.toMap(Api::getId, Function.identity()));
+    List<Grant> grants = group.grants().stream().map(grant -> {
+      Permission permission = grant.permission();
+      List<Endpoint> bindings = permission.type() == PermissionType.LOGIN
+          ? List.of(Endpoint.login())
+          : definitions.get(permission.id()).getApiIds().stream().map(endpoints::get)
+              .map(api -> new Endpoint("BUSINESS", api.getOperationId(), api.getHttpMethod(), api.getPath(), api.getId()))
+              .toList();
+      return new Grant(permission.id(), permission.name(), permission.code(), permission.type().name(),
+          permission.parentId(), grant.effective(), roleRefs(hierarchy, grant.directSourceRoleIds()),
+          roleRefs(hierarchy, grant.inheritedSourceRoleIds()), grant.accountDefault(), bindings);
+    }).toList();
+    return new Application(appId, group.application().getCode(), group.application().getName(), grants);
+  }
+
+  /** 按领域返回的来源顺序补齐角色名称。 */
+  private List<RoleRefResult> roleRefs(RoleHierarchy hierarchy, List<Long> ids) {
+    return ids.stream().map(id -> new RoleRefResult(id, hierarchy.nameOf(id))).toList();
   }
 }

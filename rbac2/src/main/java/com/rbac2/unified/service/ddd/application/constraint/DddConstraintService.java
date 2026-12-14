@@ -1,12 +1,11 @@
 package com.rbac2.unified.service.ddd.application.constraint;
 
+import com.rbac2.unified.service.ddd.domain.model.AuthorizationConstraints;
 import com.rbac2.unified.service.ddd.domain.model.AuthorizationConstraints.Snapshot;
 import com.rbac2.unified.service.ddd.domain.model.AuthorizationConstraints.Subject;
-import com.rbac2.unified.service.ddd.domain.model.AuthorizationConstraints.Violation;
-import com.rbac2.unified.service.ddd.domain.model.AuthorizationConstraints;
+import com.rbac2.unified.service.ddd.domain.model.AuthorizationRule;
 import com.rbac2.unified.service.ddd.domain.model.AuthorizationRule.Relation;
 import com.rbac2.unified.service.ddd.domain.model.AuthorizationRule.Type;
-import com.rbac2.unified.service.ddd.domain.model.AuthorizationRule;
 import com.rbac2.unified.service.ddd.domain.model.BusinessApplication;
 import com.rbac2.unified.service.ddd.domain.model.DomainPage;
 import com.rbac2.unified.service.ddd.domain.model.Permission;
@@ -20,22 +19,20 @@ import com.rbac2.unified.service.ddd.domain.repository.DepartmentRepository;
 import com.rbac2.unified.service.ddd.domain.repository.PermissionRepository;
 import com.rbac2.unified.service.ddd.domain.repository.RoleRepository;
 import com.rbac2.unified.service.ddd.domain.repository.UserRepository;
-import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter.Target;
 import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter;
-import com.rbac2.unified.service.port.constraint.ConstraintFailure;
+import com.rbac2.unified.service.port.audit.gateway.OperationLogWriter.Target;
 import com.rbac2.unified.service.port.constraint.ConstraintUseCase;
 import com.rbac2.unified.service.port.constraint.command.SaveConstraintCommand;
 import com.rbac2.unified.service.port.constraint.query.GetConstraintQuery;
 import com.rbac2.unified.service.port.constraint.query.ListConstraintsQuery;
+import com.rbac2.unified.service.port.constraint.result.ConstraintResult;
 import com.rbac2.unified.service.port.constraint.result.ConstraintResult.Member;
 import com.rbac2.unified.service.port.constraint.result.ConstraintResult.Summary;
-import com.rbac2.unified.service.port.constraint.result.ConstraintResult;
 import com.rbac2.unified.service.port.constraint.type.ConstraintType;
 import com.rbac2.unified.service.port.shared.result.PageResult;
 import com.rbac2.unified.service.shared.ManagementFailure;
 import com.rbac2.unified.service.shared.SessionUser;
 import java.util.List;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
@@ -46,6 +43,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Profile("ddd")
 @RequiredArgsConstructor
 public class DddConstraintService implements ConstraintUseCase {
+  private final ConstraintResultMapper constraintMapper;
   private final AuthorizationRuleRepository rules;
   private final RoleRepository roles;
   private final UserRepository users;
@@ -92,14 +90,14 @@ public class DddConstraintService implements ConstraintUseCase {
         AuthorizationRule.Relation.valueOf(input.relation().name()), ResourceStatus.valueOf(input.status()),
         input.memberIds(), input.limit(), input.dependency());
     actor.requireTotalAdmin();
-    lockChanges();
+    rules.lockChanges();
     if (rule.id() != null) {
       require(rule.id()).requireSameType(rule);
     }
     Snapshot state = snapshot();
     policy.validateConfiguration(rule, state,
         rule.dependency() == null ? List.of() : rules.findCooccurrences(rule.relation()));
-    verifyEnabled(rule, state);
+    constraintMapper.rejectIfAny(policy.evaluateEnabled(rule, state));
     AuthorizationRule saved = rules.save(rule);
     record(actor, saved, rule.id() == null ? "新增约束" : "编辑约束");
     return details(saved, state, 1, 20);
@@ -110,10 +108,10 @@ public class DddConstraintService implements ConstraintUseCase {
   @Transactional
   public ConstraintResult changeStatus(SessionUser actor, long id, String status) {
     actor.requireTotalAdmin();
-    lockChanges();
+    rules.lockChanges();
     AuthorizationRule rule = require(id).withStatus(ResourceStatus.valueOf(status));
     Snapshot state = snapshot();
-    verifyEnabled(rule, state);
+    constraintMapper.rejectIfAny(policy.evaluateEnabled(rule, state));
     record(actor, rules.save(rule), "修改约束状态");
     return details(rule, state, 1, 20);
   }
@@ -123,52 +121,10 @@ public class DddConstraintService implements ConstraintUseCase {
   @Transactional
   public void delete(SessionUser actor, long id) {
     actor.requireTotalAdmin();
-    lockChanges();
+    rules.lockChanges();
     AuthorizationRule rule = require(id);
     rules.delete(rule);
     record(actor, rule, "删除约束");
-  }
-
-  /** 与结构化实现共用数据库写锁，防止并发占用同一名额。 */
-  public void lockChanges() {
-    rules.lockChanges();
-  }
-
-  /** 使用事务中的授权结果检查所有受影响规则。 */
-  public void validate(SessionUser actor, boolean assignmentsOnly) {
-    List<AuthorizationRule> active = rules.findActive().stream()
-        .filter(rule -> !assignmentsOnly || rule.relation() == Relation.USER_ROLE).toList();
-    if (active.isEmpty()) {
-      return;
-    }
-    Snapshot state = snapshot();
-    Set<Long> scope = actor.totalAdmin() ? null : departments.loadTree().scopeOf(actor);
-    reject(active.stream().flatMap(rule -> policy.evaluate(rule, state, assignmentsOnly).stream()).toList(), scope);
-  }
-
-  /** 启用规则前检查当前授权是否已违反该规则。 */
-  private void verifyEnabled(AuthorizationRule rule, Snapshot state) {
-    if (rule.status() == ResourceStatus.ACTIVE) {
-      reject(policy.evaluate(rule, state, false), null);
-    }
-  }
-
-  /** 隐藏范围外的冲突对象，同时保留省略数量。 */
-  private void reject(List<Violation> failures, Set<Long> scope) {
-    if (!failures.isEmpty()) {
-      throw new ConstraintFailure(failures.stream().map(failure -> {
-        List<Subject> visible = scope == null || !failure.userSubjects() ? failure.subjects()
-            : failure.subjects().stream().filter(subject -> subject.departmentId() != null
-                && scope.contains(subject.departmentId())).toList();
-        AuthorizationRule rule = failure.rule();
-        Long dependent = rule.dependency() == null ? null : rule.dependency().dependentMemberId();
-        return new ConstraintResult.Violation(rule.id(), rule.name(), ConstraintType.Type.valueOf(rule.type().name()),
-            ConstraintType.Relation.valueOf(rule.relation().name()), dependent == null ? rule.memberIds() : null,
-            failure.present(), dependent, failure.missing(), visible.stream()
-                .map(subject -> new ConstraintResult.Subject(subject.id(), subject.name())).toList(),
-            failure.subjects().size() - visible.size(), rule.limit(), failure.actual());
-      }).toList());
-    }
   }
 
   /** 仅对基数约束统计持有人，并按请求页返回。 */
