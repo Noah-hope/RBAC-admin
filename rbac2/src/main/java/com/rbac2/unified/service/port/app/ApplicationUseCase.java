@@ -34,15 +34,15 @@ public interface ApplicationUseCase {
   ApplicationResult create(SessionUser actor, CreateApplicationCommand request);
 
   /**
-   * 修改应用名称。名称未变化时不保存也不写操作记录。
+   * 修改应用名称或启停状态。
    *
    * @param actor 当前操作人，必须是总管理员
    * @param applicationId 应用 ID
-   * @param request 新名称
+   * @param request 新名称或启停状态
    * @return 修改后的应用
    * @throws ManagementFailure 应用不存在为 NOT_FOUND，名称重复为 DUPLICATE
    */
-  ApplicationResult rename(SessionUser actor, long applicationId, UpdateApplicationCommand request);
+  ApplicationResult update(SessionUser actor, long applicationId, UpdateApplicationCommand request);
 
   /**
    * 查询应用的权限树。

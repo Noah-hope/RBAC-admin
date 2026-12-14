@@ -1,7 +1,7 @@
 package com.rbac2.unified.api.app;
 
 import com.rbac2.unified.api.app.dto.ApplicationCreateDTO;
-import com.rbac2.unified.api.app.dto.ApplicationRenameDTO;
+import com.rbac2.unified.api.app.dto.ApplicationUpdateDTO;
 import com.rbac2.unified.api.app.vo.ApplicationPermissionsVO;
 import com.rbac2.unified.api.app.vo.ApplicationVO;
 import com.rbac2.unified.api.permission.PermissionApiMapper;
@@ -66,9 +66,9 @@ public class ApplicationController {
     return AppApiMapper.toVO(applications.create(actor, AppApiMapper.toCommand(request)));
   }
 
-  /** 修改应用名称；应用编码创建后不可修改。 */
+  /** 修改应用名称或启停状态。应用编码创建后不可修改。 */
   @PatchMapping("/{applicationId}")
-  public ApplicationVO rename(
+  public ApplicationVO update(
       @RequestAttribute(ACTOR)
       SessionUser actor,
       @PathVariable
@@ -77,8 +77,8 @@ public class ApplicationController {
       long applicationId,
       @Valid
       @RequestBody
-      ApplicationRenameDTO request) {
-    return AppApiMapper.toVO(applications.rename(actor, applicationId, AppApiMapper.toCommand(request)));
+      ApplicationUpdateDTO request) {
+    return AppApiMapper.toVO(applications.update(actor, applicationId, AppApiMapper.toCommand(request)));
   }
 
   /** 返回应用下完整的权限树，一次返回不分页。 */

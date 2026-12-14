@@ -131,6 +131,30 @@ class PermissionDefinitionTest {
     assertThat(button.getType()).isEqualTo(PermissionType.BUTTON);
   }
 
+  /** 按钮只有在所属应用、自身和指定的上级菜单都启用时才可用。 */
+  @Test
+  @DisplayName("RBAC2：权限可用性取决于应用、权限和上级菜单的状态")
+  void 判断权限可用性() {
+    List<PermissionDefinition> entries = List.of(menu, button);
+    assertThat(menu.available(true, entries)).isTrue();
+    assertThat(button.available(true, entries)).isTrue();
+    assertThat(button.available(false, entries)).isFalse();
+    assertThat(button.available(true, List.of(otherMenu, button))).isFalse();
+
+    menu.changeStatus(ResourceStatus.DISABLED);
+    assertThat(menu.available(true, entries)).isFalse();
+    assertThat(button.available(true, entries)).isFalse();
+  }
+
+  /** 空修改请求应由权限领域对象拒绝。 */
+  @Test
+  @DisplayName("RBAC2：修改权限时至少填写一项")
+  void 拒绝空权限修改() {
+    assertRejected(
+        () -> button.requireEditable(null, null, null, null, false),
+        "请填写要修改的权限名称或标识。");
+  }
+
   /** 断言操作被拒绝为 INVALID_REQUEST，并带有给定提示。 */
   private static void assertRejected(Runnable action, String detail) {
     assertThatThrownBy(action::run)

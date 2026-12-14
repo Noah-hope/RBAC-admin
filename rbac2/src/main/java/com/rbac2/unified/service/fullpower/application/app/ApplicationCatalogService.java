@@ -97,10 +97,4 @@ public class ApplicationCatalogService {
       Long parentId, List<Long> apiIds) {
     return PermissionDefinition.create(app, name, code, PermissionType.valueOf(type), parentId, apiIds, dependencies());
   }
-
-  /** 一次加载同一应用的权限，供编辑和可用性计算使用。 */
-  public List<PermissionDefinition> permissions(long app) {
-    ApplicationDependencies dependencies = dependencies();
-    return applications.permissions(app).stream().map(entry -> entry.attach(dependencies)).toList();
-  }
 }

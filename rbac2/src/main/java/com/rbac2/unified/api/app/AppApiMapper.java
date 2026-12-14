@@ -1,7 +1,7 @@
 package com.rbac2.unified.api.app;
 
 import com.rbac2.unified.api.app.dto.ApplicationCreateDTO;
-import com.rbac2.unified.api.app.dto.ApplicationRenameDTO;
+import com.rbac2.unified.api.app.dto.ApplicationUpdateDTO;
 import com.rbac2.unified.api.app.vo.ApplicationPermissionsVO;
 import com.rbac2.unified.api.app.vo.ApplicationVO;
 import com.rbac2.unified.api.permission.PermissionApiMapper;
@@ -25,7 +25,7 @@ public final class AppApiMapper {
   }
 
   /** 将已校验的请求转换为UpdateApplication用例命令。 */
-  public static UpdateApplicationCommand toCommand(ApplicationRenameDTO request) {
+  public static UpdateApplicationCommand toCommand(ApplicationUpdateDTO request) {
     return new UpdateApplicationCommand(
         request.name(),
         request.status());

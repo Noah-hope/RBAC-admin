@@ -217,8 +217,19 @@ public class PermissionDefinition {
     return new ManagementFailure(INVALID_REQUEST, detail);
   }
 
-  /** 登录权的编码和接口固定，权限中心的登录入口不能停用。 */
-  public void requireEditable(String code, Collection<Long> apiIds, ResourceStatus nextStatus, boolean center) {
+  /** 权限、所属应用及上级菜单均启用时，权限才可用。 */
+  public boolean available(boolean applicationActive, Collection<PermissionDefinition> entries) {
+    return applicationActive && status == ResourceStatus.ACTIVE
+        && (parentId == null || entries.stream().anyMatch(
+            entry -> parentId.equals(entry.getId()) && entry.getStatus() == ResourceStatus.ACTIVE));
+  }
+
+  /** 拒绝空修改，保护固定登录权限的编码、接口和权限中心的登录状态。 */
+  public void requireEditable(String name, String code, Collection<Long> apiIds,
+      ResourceStatus nextStatus, boolean center) {
+    if (name == null && code == null && apiIds == null && nextStatus == null) {
+      throw new ManagementFailure(INVALID_REQUEST, "请填写要修改的权限名称或标识。");
+    }
     if (type == PermissionType.LOGIN && (code != null || apiIds != null
         || center && nextStatus == ResourceStatus.DISABLED)) {
       throw new ManagementFailure(INVALID_REQUEST, "固定登录权限不允许修改编码、接口或受保护的状态。");

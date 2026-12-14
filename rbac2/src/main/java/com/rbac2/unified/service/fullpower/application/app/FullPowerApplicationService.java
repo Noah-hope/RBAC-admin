@@ -38,13 +38,14 @@ public class FullPowerApplicationService implements ApplicationUseCase {
   @Override
   @Transactional
   public ApplicationResult create(SessionUser actor, CreateApplicationCommand request) {
+    BusinessApplication.requireManagement(actor);
     return catalog.toResult(catalog.draft(request.getName(), request.getCode()).register(actor));
   }
 
   /** 修改应用名称或状态。 */
   @Override
   @Transactional
-  public ApplicationResult rename(SessionUser actor, long id, UpdateApplicationCommand request) {
+  public ApplicationResult update(SessionUser actor, long id, UpdateApplicationCommand request) {
     BusinessApplication.requireManagement(actor);
     return catalog.toResult(catalog.forChange(id).update(actor, request.name(), request.status()));
   }
@@ -71,8 +72,8 @@ public class FullPowerApplicationService implements ApplicationUseCase {
   public PermissionResult updatePermission(SessionUser actor, long id, long permission,
       UpdatePermissionCommand request) {
     BusinessApplication.requireManagement(actor);
-    return catalog.permissionView(id, catalog.forChange(id).updatePermission(actor, catalog.permissions(id),
-        permission, request.getName(), request.getCode(), request.getStatus(), request.getApiIds()));
+    return catalog.permissionView(id, catalog.forChange(id).updatePermission(actor, permission,
+        request.getName(), request.getCode(), request.getStatus(), request.getApiIds()));
   }
 
   /** 查询应用内的权限详情。 */

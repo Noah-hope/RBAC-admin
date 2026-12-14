@@ -1,6 +1,5 @@
 package com.rbac2.unified.service.ddd.application.app;
 
-import static com.rbac2.unified.service.shared.ManagementFailure.Reason.INVALID_REQUEST;
 import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
 
 import com.rbac2.unified.service.ddd.application.constraint.ConstraintResultMapper;
@@ -104,10 +103,10 @@ public class DddApplicationService implements ApplicationUseCase {
     return applicationResult(application);
   }
 
-  /** 修改应用名称，编码不变；名称有实际变化才写操作记录。 */
+  /** 修改应用名称或启停状态。仅记录实际发生的变更。 */
   @Override
   @Transactional
-  public ApplicationResult rename(SessionUser actor, long applicationId, UpdateApplicationCommand request) {
+  public ApplicationResult update(SessionUser actor, long applicationId, UpdateApplicationCommand request) {
     String name = request.name();
     ResourceStatus status = request.status() == null ? null : ResourceStatus.valueOf(request.status());
     actor.requireTotalAdmin();
@@ -121,14 +120,14 @@ public class DddApplicationService implements ApplicationUseCase {
     boolean statusChanged = application.changeStatus(status);
     if (statusChanged || renamed) {
       applications.save(application);
+      Target target = new Target("APPLICATION", application.getId(), application.getName());
       if (statusChanged) {
         validateConstraints(actor, false);
+        recorder.recordGlobal(actor, "修改应用状态", status.name(), target);
       }
-      recorder.recordGlobal(
-          actor,
-          statusChanged ? "修改应用状态" : "修改应用",
-          statusChanged ? status.name() : "名称从「" + oldName + "」改为「" + name + "」",
-          new Target("APPLICATION", application.getId(), application.getName()));
+      if (renamed) {
+        recorder.recordGlobal(actor, "修改应用", "名称从「" + oldName + "」改为「" + name + "」", target);
+      }
     }
     return applicationResult(application);
   }
@@ -146,13 +145,14 @@ public class DddApplicationService implements ApplicationUseCase {
     BusinessApplication application = requireApplication(applicationId);
     List<PermissionDefinition> entries = permissions.findByApplication(applicationId);
     PermissionResult login = entries.stream().filter(entry -> entry.getType() == PermissionType.LOGIN)
-        .findFirst().map(entry -> result(entry, application)).orElse(null);
+        .findFirst().map(entry -> result(entry, application, entries)).orElse(null);
     Map<Long, List<PermissionRefResult>> buttons = new HashMap<>();
     for (PermissionDefinition entry : entries) {
       if (entry.getParentId() != null) {
         buttons
             .computeIfAbsent(entry.getParentId(), key -> new ArrayList<>())
-            .add(new PermissionRefResult(entry.getId(), entry.getName(), entry.getCode()));
+            .add(new PermissionRefResult(entry.getId(), entry.getName(), entry.getCode(),
+                entry.getStatus().name(), entry.available(application.isActive(), entries)));
       }
     }
     return new ApplicationPermissionsResult(
@@ -166,7 +166,9 @@ public class DddApplicationService implements ApplicationUseCase {
                         menu.getId(),
                         menu.getName(),
                         menu.getCode(),
-                        buttons.getOrDefault(menu.getId(), List.of())))
+                        buttons.getOrDefault(menu.getId(), List.of()),
+                        menu.getStatus().name(),
+                        menu.available(application.isActive(), entries)))
             .toList(), application.getStatus().name(), login);
   }
 
@@ -208,7 +210,7 @@ public class DddApplicationService implements ApplicationUseCase {
         "新增权限",
         "应用「" + application.getName() + "」，权限标识 " + permission.getCode(),
         new Target("PERMISSION", permission.getId(), permission.getName()));
-    return result(permission, application);
+    return result(permission, application, permissions.findByApplication(applicationId));
   }
 
   /**
@@ -228,11 +230,9 @@ public class DddApplicationService implements ApplicationUseCase {
         permissions
             .findInApplication(applicationId, permissionId)
             .orElseThrow(() -> new ManagementFailure(NOT_FOUND, "该应用下不存在此权限。"));
-    if (request.getName() == null && request.getCode() == null && request.getApiIds() == null && status == null) {
-      throw new ManagementFailure(INVALID_REQUEST, "请填写要修改的权限名称或标识。");
-    }
 
-    permission.requireEditable(request.getCode(), request.getApiIds(), status, application.isPermissionCenter());
+    permission.requireEditable(request.getName(), request.getCode(), request.getApiIds(),
+        status, application.isPermissionCenter());
 
     List<String> changes = new ArrayList<>();
     if (request.getApiIds() != null) {
@@ -247,7 +247,7 @@ public class DddApplicationService implements ApplicationUseCase {
       changes.add("标识从 " + oldCode + " 改为 " + request.getCode());
     boolean statusChanged = permission.changeStatus(status);
     if (statusChanged) {
-      changes.add("修改权限状态");
+      changes.add("状态改为 " + status.name());
     }
     permissions.save(permission);
     if (statusChanged) {
@@ -259,7 +259,7 @@ public class DddApplicationService implements ApplicationUseCase {
           "修改权限",
           "应用「" + application.getName() + "」，" + String.join("，", changes),
           new Target("PERMISSION", permission.getId(), permission.getName()));
-    return result(permission, application);
+    return result(permission, application, permissions.findByApplication(applicationId));
   }
 
   /** 查看指定应用下的权限及其完整关联接口。应用不存在时同样提示权限不存在。 */
@@ -269,7 +269,7 @@ public class DddApplicationService implements ApplicationUseCase {
     actor.requireTotalAdmin();
     PermissionDefinition permission = permissions.findInApplication(applicationId, permissionId)
         .orElseThrow(() -> new ManagementFailure(NOT_FOUND, "权限不存在。"));
-    return result(permission, requireApplication(applicationId));
+    return result(permission, requireApplication(applicationId), permissions.findByApplication(applicationId));
   }
 
   /** 读取应用，不存在时拒绝。 */
@@ -280,7 +280,8 @@ public class DddApplicationService implements ApplicationUseCase {
   }
 
   /** 权限聚合 → 结果，关联接口按 ID 升序并带上各自的关联权限。 */
-  private PermissionResult result(PermissionDefinition permission, BusinessApplication application) {
+  private PermissionResult result(PermissionDefinition permission, BusinessApplication application,
+      Collection<PermissionDefinition> entries) {
     return new PermissionResult(
         permission.getId(),
         permission.getApplicationId(),
@@ -289,7 +290,7 @@ public class DddApplicationService implements ApplicationUseCase {
         permission.getType().name(),
         permission.getParentId(),
         apiResults(apis.findAllById(permission.getApiIds())), permission.getStatus().name(),
-        application.isActive() && permission.getStatus() == ResourceStatus.ACTIVE,
+        permission.available(application.isActive(), entries),
         permission.getType() == PermissionType.LOGIN ? AuthorizationResult.Endpoint.login() : null);
   }
 

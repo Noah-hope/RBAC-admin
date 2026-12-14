@@ -110,8 +110,9 @@ public final class BusinessApplication {
   }
 
   /** 修改权限资料，保护固定登录许可并审查变更后的授权。 */
-  public PermissionView updatePermission(SessionUser actor, List<PermissionDefinition> entries, long id,
+  public PermissionView updatePermission(SessionUser actor, long id,
       String name, String code, String status, List<Long> apiIds) {
+    List<PermissionDefinition> entries = dependencies.applications().permissions(this.id);
     PermissionDefinition before = find(entries, id, "该应用下不存在此权限。");
     before.requireEditable(name, code, status, apiIds, CENTER.equals(this.code));
     String nextName = name == null ? before.name() : name;
@@ -134,14 +135,16 @@ public final class BusinessApplication {
     if (changes.isEmpty()) {
       return detail(before, entries);
     }
-    PermissionDefinition saved = before.revise(nextName, nextCode, nextStatus, apiIds)
+    PermissionDefinition saved = before.attach(dependencies).revise(nextName, nextCode, nextStatus, apiIds)
         .update(apiIds != null);
     if (statusChanged) {
       dependencies.constraints().validateRoleConfiguration();
     }
     dependencies.audit().recordGlobal(actor, "修改权限", "应用「" + this.name + "」，" + String.join("，", changes),
         permissionTarget(saved));
-    return detail(saved, entries);
+    List<PermissionDefinition> updatedEntries = entries.stream()
+        .map(entry -> entry.id() == id ? saved : entry).toList();
+    return detail(saved, updatedEntries);
   }
 
   /** 读取菜单、按钮和独立登录权限，并计算当前可用状态。 */
