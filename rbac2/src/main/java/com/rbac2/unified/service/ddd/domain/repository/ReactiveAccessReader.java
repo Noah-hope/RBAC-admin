@@ -9,7 +9,7 @@ import java.util.function.Supplier;
 import reactor.core.publisher.Mono;
 
 /** 在同一个只读快照内查询 DDD 鉴权所用的数据。 */
-public interface DddReactiveAccessReader {
+public interface ReactiveAccessReader {
 
   /**
    * 按已验签令牌查找会话，并读取目标应用授权快照。

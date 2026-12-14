@@ -20,6 +20,7 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -73,6 +74,7 @@ public class StructuredOperationLogService implements OperationLogQueryUseCase, 
    * @param targetId 对象 ID
    * @param targetName 对象名称
    */
+  @Transactional(propagation = Propagation.MANDATORY)
   public void recordGlobalChange(
       SessionUser actor,
       String action,
@@ -92,6 +94,7 @@ public class StructuredOperationLogService implements OperationLogQueryUseCase, 
    * @param user 被操作的用户
    * @param departmentIdAtEvent 事件发生时用户所属部门；调部门时由调用方决定记旧部门还是新部门
    */
+  @Transactional(propagation = Propagation.MANDATORY)
   public void recordUserChange(
       SessionUser actor, String action, String detail, UserAccount user, long departmentIdAtEvent) {
     writer.recordUserScope(actor, action, detail,
@@ -106,6 +109,7 @@ public class StructuredOperationLogService implements OperationLogQueryUseCase, 
    * @param detail 变更详情
    * @param users 被操作的用户，快照取各自当前所属部门
    */
+  @Transactional(propagation = Propagation.MANDATORY)
   public void recordUserChanges(
       SessionUser actor, String action, String detail, List<UserAccount> users) {
     writer.recordUserScope(actor, action, detail, users.stream()

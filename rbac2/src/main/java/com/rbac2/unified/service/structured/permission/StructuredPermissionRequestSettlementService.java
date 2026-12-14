@@ -8,6 +8,7 @@ import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -29,7 +30,7 @@ public class StructuredPermissionRequestSettlementService {
    *
    * @param userIds 授权可能发生变化的用户 ID
    */
-  @Transactional
+  @Transactional(propagation = Propagation.MANDATORY)
   public void settleUsers(Collection<Long> userIds) {
     if (userIds.isEmpty()) {
       return;

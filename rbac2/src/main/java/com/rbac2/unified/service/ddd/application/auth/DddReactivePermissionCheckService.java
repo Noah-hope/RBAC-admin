@@ -4,7 +4,7 @@ import com.rbac2.unified.service.ddd.domain.model.ApplicationAdmission.Snapshot;
 import com.rbac2.unified.service.ddd.domain.model.ApplicationAdmission;
 import com.rbac2.unified.service.ddd.domain.model.TokenAudience;
 import com.rbac2.unified.service.ddd.domain.model.User;
-import com.rbac2.unified.service.ddd.domain.repository.DddReactiveAccessReader;
+import com.rbac2.unified.service.ddd.domain.repository.ReactiveAccessReader;
 import com.rbac2.unified.service.port.auth.ReactivePermissionCheckUseCase;
 import com.rbac2.unified.service.port.auth.gateway.AuthorizationCache;
 import com.rbac2.unified.service.port.auth.query.SessionAccessQuery;
@@ -29,7 +29,7 @@ import reactor.core.scheduler.Schedulers;
 @ConditionalOnProperty(name = "rbac.authorization.reactive.enabled", havingValue = "true")
 @RequiredArgsConstructor
 public class DddReactivePermissionCheckService implements ReactivePermissionCheckUseCase {
-  private final DddReactiveAccessReader data;
+  private final ReactiveAccessReader data;
   private final AuthorizationCache cache;
 
   /** 查询当前应用内的账号、角色和权限。 */

@@ -42,6 +42,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -299,7 +300,7 @@ public class StructuredRoleService implements RoleUseCase {
    * @return 继承的角色引用，升序
    * @throws ManagementFailure 权限或父角色不存在、重复配置已继承的权限或按钮缺少所属菜单时为 INVALID_REQUEST
    */
-  @Transactional(readOnly = true)
+  @Transactional(propagation = Propagation.MANDATORY)
   public List<RoleRefResult> validateNew(ConfigureRoleCommand input) {
     Graph graph = effective.load();
     validateSelection(graph, input, Set.of());
@@ -402,7 +403,8 @@ public class StructuredRoleService implements RoleUseCase {
   }
 
   /** 基于最新关系图组装角色详情。 */
-  private RoleDetailsResult details(Role role) {
+  @Transactional(propagation = Propagation.MANDATORY)
+  public RoleDetailsResult details(Role role) {
     Graph graph = effective.load();
     return effective.details(graph, role, assignments.countByRoleId(role.getId()))
         .withAuthorization(role.getStatus(), authorization.role(graph, role.getId()));

@@ -11,7 +11,9 @@ import com.rbac2.unified.service.port.auth.ReactivePermissionCheckUseCase;
 import com.rbac2.unified.service.shared.SessionUser;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.domain.JavaMethodCall;
+import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
@@ -23,6 +25,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Repository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /** 验证共用层不依赖具体实现，领域对象只通过端口协作。 */
 @AnalyzeClasses(
@@ -333,6 +336,28 @@ class ServiceDependencyTest {
   @ArchTest
   static final ArchRule API_MODULES_ARE_ACYCLIC =
       slices().matching("com.rbac2.unified.api.(*)..").should().beFreeOfCycles();
+
+  /** 结构化事务方法必须公开，写事务不得直接跨服务调用只读事务方法。 */
+  @ArchTest
+  static void structuredTransactionsRespectBoundaries(JavaClasses classes) {
+    List<JavaMethod> methods = classes.stream()
+        .filter(type -> type.getPackageName().contains(".service.structured."))
+        .flatMap(type -> type.getMethods().stream())
+        .filter(method -> method.isAnnotatedWith(Transactional.class)).toList();
+    for (JavaMethod method : methods) {
+      assertThat(method.getModifiers()).as(method.getFullName()).contains(JavaModifier.PUBLIC);
+      if (method.getAnnotationOfType(Transactional.class).readOnly()) {
+        continue;
+      }
+      assertThat(method.getMethodCallsFromSelf().stream()
+          .filter(call -> !call.getTargetOwner().equals(method.getOwner()))
+          .filter(call -> call.getTargetOwner().getSimpleName().matches("Structured.*Service"))
+          .filter(call -> call.getTarget().resolveMember()
+              .flatMap(target -> target.tryGetAnnotationOfType(Transactional.class))
+              .map(Transactional::readOnly).orElse(false)).toList())
+          .as("%s 跨服务调用了只读事务方法", method.getFullName()).isEmpty();
+    }
+  }
 
   /** 结构化服务共享授权读取，避免角色、审批和约束相互依赖。 */
   @ArchTest

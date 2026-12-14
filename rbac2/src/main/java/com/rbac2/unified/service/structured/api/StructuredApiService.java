@@ -24,6 +24,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import static com.rbac2.unified.service.shared.ManagementFailure.Reason.INVALID_REQUEST;
 import static com.rbac2.unified.service.shared.ManagementFailure.Reason.NOT_FOUND;
@@ -167,6 +168,7 @@ public class StructuredApiService implements ApiUseCase {
    * @param ids 新的 API ID 集合
    * @throws ManagementFailure 有 API 不存在或不属于该应用时为 INVALID_REQUEST
    */
+  @Transactional(propagation = Propagation.MANDATORY)
   public void replaceLinks(long app, long permission, List<Long> ids) {
     List<Api> selected = apis.findAllById(ids);
     if (selected.size() != ids.size() || selected.stream().anyMatch(a -> a.getApplicationId() != app)) {

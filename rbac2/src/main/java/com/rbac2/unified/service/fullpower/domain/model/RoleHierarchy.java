@@ -33,7 +33,7 @@ public final class RoleHierarchy {
 
   /** 将角色与同一份权限快照配对。 */
   public static RoleHierarchy from(Snapshot snapshot) {
-    return new RoleHierarchy(snapshot, new PermissionCatalog(snapshot.permissions()));
+    return new RoleHierarchy(snapshot, PermissionCatalog.of(snapshot.permissions()));
   }
 
   /** 取得指定角色。 */

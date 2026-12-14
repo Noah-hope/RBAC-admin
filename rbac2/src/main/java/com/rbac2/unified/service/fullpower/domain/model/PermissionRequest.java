@@ -95,14 +95,14 @@ public final class PermissionRequest {
   /** 尚未获得菜单时只能先申请菜单，已获得后才能申请其按钮。 */
   public static Choices available(SessionUser actor, PermissionRequestDependencies dependencies) {
     Set<Long> owned = owned(actor.id(), dependencies);
-    List<Group> groups = new RequestCatalog(actor.administrator()).groups(dependencies.roles().snapshot().permissions().values(), owned);
+    List<Group> groups = RequestCatalog.of(actor.administrator()).groups(dependencies.roles().snapshot().permissions().values(), owned);
     return new Choices(dependencies.requests().applications(), groups);
   }
 
   /** 校验申请资格和重复申请。 */
   public Details submit(SessionUser actor) {
     Permission target = permission(dependencies.roles().snapshot(), permissionId);
-    new RequestCatalog(actor.administrator()).requireSubmittable(target, owned(actor.id(), dependencies),
+    RequestCatalog.of(actor.administrator()).requireSubmittable(target, owned(actor.id(), dependencies),
         dependencies.requests().pendingExists(actor.id(), target.id()));
     PermissionRequest request = dependencies.requests().submit(this);
     record(actor, request, "提交权限申请");

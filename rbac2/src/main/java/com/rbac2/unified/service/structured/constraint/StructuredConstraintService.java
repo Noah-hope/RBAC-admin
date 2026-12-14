@@ -58,6 +58,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** 维护约束规则，并在已有业务事务中检查拟保存后的授权关系。 */
@@ -115,6 +116,7 @@ public class StructuredConstraintService implements ConstraintUseCase {
   }
 
   /** 在读取待变更关系前锁定权限中心，防止两个事务同时使用同一约束名额。 */
+  @Transactional(propagation = Propagation.MANDATORY)
   public void lockForChange() {
     applications.findByCodeForUpdate(BusinessApplication.PERMISSION_CENTER).orElseThrow();
   }
@@ -175,11 +177,13 @@ public class StructuredConstraintService implements ConstraintUseCase {
   }
 
   /** 角色、权限或继承修改后同时校验两类关系。 */
+  @Transactional(propagation = Propagation.MANDATORY)
   public void validate(SessionUser actor) {
     validateRules(actor, null);
   }
 
   /** 单人或批量的用户授权变动只影响用户与角色关系。 */
+  @Transactional(propagation = Propagation.MANDATORY)
   public void validateAssignments(SessionUser actor) {
     validateRules(actor, USER_ROLE);
   }

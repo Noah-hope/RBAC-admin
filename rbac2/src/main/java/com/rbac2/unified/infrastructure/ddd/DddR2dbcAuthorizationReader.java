@@ -13,7 +13,7 @@ import com.rbac2.unified.service.ddd.domain.model.RoleHierarchy;
 import com.rbac2.unified.service.ddd.domain.model.RoleType;
 import com.rbac2.unified.service.ddd.domain.model.User;
 import com.rbac2.unified.service.ddd.domain.model.UserStatus;
-import com.rbac2.unified.service.ddd.domain.repository.DddReactiveAccessReader;
+import com.rbac2.unified.service.ddd.domain.repository.ReactiveAccessReader;
 import com.rbac2.unified.service.shared.ManagementFailure;
 import java.util.List;
 import java.util.Set;
@@ -29,7 +29,7 @@ import reactor.core.publisher.Mono;
 @Profile("ddd")
 @ConditionalOnProperty(name = "rbac.authorization.reactive.enabled", havingValue = "true")
 @RequiredArgsConstructor
-public class DddR2dbcAuthorizationReader implements DddReactiveAccessReader {
+public class DddR2dbcAuthorizationReader implements ReactiveAccessReader {
   private final ReactiveAuthorizationRows rows;
 
   /** 在会话有效时读取目标应用的授权快照。 */

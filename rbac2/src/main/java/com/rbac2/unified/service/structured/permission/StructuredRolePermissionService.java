@@ -25,7 +25,6 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 角色继承与有效权限计算：一次操作加载一份关系图，在内存中沿继承链求有效权限和权限来源。
@@ -34,7 +33,6 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 @Profile("structured")
-@Transactional(readOnly = true)
 @RequiredArgsConstructor
 public class StructuredRolePermissionService {
 

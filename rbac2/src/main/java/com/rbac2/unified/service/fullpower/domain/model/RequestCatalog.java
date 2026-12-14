@@ -12,7 +12,18 @@ import java.util.Objects;
 import java.util.Set;
 
 /** 以同一套规则生成可申请目录并校验提交目标。 */
-public record RequestCatalog(boolean administrator) {
+public final class RequestCatalog {
+
+  private final boolean administrator;
+
+  private RequestCatalog(boolean administrator) {
+    this.administrator = administrator;
+  }
+
+  /** 根据申请人的管理员身份创建申请目录。 */
+  public static RequestCatalog of(boolean administrator) {
+    return new RequestCatalog(administrator);
+  }
 
   /** 按菜单分组，已持有菜单时只列出尚未持有的按钮。 */
   public List<Group> groups(Collection<Permission> permissions, Set<Long> owned) {

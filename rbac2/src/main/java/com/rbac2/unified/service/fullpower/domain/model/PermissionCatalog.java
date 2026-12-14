@@ -9,7 +9,18 @@ import java.util.Map;
 import java.util.Set;
 
 /** 本次授权快照中的权限目录，负责权限存在性和菜单完整性。 */
-public record PermissionCatalog(Map<Long, Permission> entries) {
+public final class PermissionCatalog {
+
+  private final Map<Long, Permission> entries;
+
+  private PermissionCatalog(Map<Long, Permission> entries) {
+    this.entries = entries;
+  }
+
+  /** 根据授权快照中的权限创建目录。 */
+  public static PermissionCatalog of(Map<Long, Permission> entries) {
+    return new PermissionCatalog(entries);
+  }
 
   /** 角色只能配置已登记的权限。 */
   public void ensureAllExist(Set<Long> selected) {

@@ -137,7 +137,7 @@ public class StructuredResourceLifecycleService implements ResourceLifecycleUseC
       constraints.validate(actor);
       logs.recordGlobalChange(actor, "修改角色状态", status, OperationLogTarget.ROLE, id, role.getName());
     }
-    return roleService.get(actor, id);
+    return roleService.details(role);
   }
 
   private void requireUnreferenced(List<Long> ids) {
