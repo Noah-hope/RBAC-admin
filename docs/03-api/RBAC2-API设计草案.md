@@ -1,6 +1,6 @@
 # RBAC2 API 设计草案
 
-依据 [RBAC2 界面原型](../02-ui-design/RBAC2界面原型.html)和 [RBAC2 需求草稿](../01-requirements/RBAC2需求草稿.md)，在 [RBAC1 API](RBAC1-api.yaml) 基础上调整。结构化与 DDD 使用同一份 [OpenAPI 契约](RBAC2-api.yaml)。新增行为为设计稿。
+依据 [RBAC2 界面原型](../02-ui-design/RBAC2界面原型.html)和 [RBAC2 需求草稿](../01-requirements/历史需求文档/RBAC2需求草稿.md)，在 [RBAC1 API](RBAC1-api.yaml) 基础上调整。结构化与 DDD 使用同一份 [OpenAPI 契约](RBAC2-api.yaml)。新增行为为设计稿。
 
 ## 1. 资源和关系
 

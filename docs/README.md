@@ -8,7 +8,7 @@
 
 | 顺序 | 资料 | 用途 |
 | --- | --- | --- |
-| 1 | [需求规格说明书](01-requirements/需求规格说明书.md)（整合 [RBAC0](01-requirements/RBAC0需求说明.md) · [RBAC1](01-requirements/RBAC1需求说明.md)） | 确认角色、管理范围、角色继承和统一身份规则 |
+| 1 | [RBAC2 需求文档](01-requirements/需求文档.md) · [历史需求文档](01-requirements/历史需求文档/) | 确认角色、管理范围、角色继承和统一身份规则 |
 | 2 | [数据库设计文档](design/数据库设计文档.adoc) | 查看数据库设计细节 |
 | 2 | [结构化设计图](design/旧版设计图/结构化设计图.drawio) · [DDD 设计图](design/旧版设计图/DDD设计图.drawio) · [数据库设计图](design/数据库设计图.drawio) · [其他设计图](design/旧版设计图/其他设计图.drawio) | 在 Draw.io 中打开各类别原图 |
 | 3 | [界面操作清单](02-ui-design/界面操作清单.md) | 按页面理解用户操作 |

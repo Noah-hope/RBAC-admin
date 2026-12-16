@@ -1,4 +1,4 @@
-- [需求规格说明书](docs/01-requirements/需求规格说明书.md)
+- [RBAC2 需求文档](docs/01-requirements/需求文档.md)
 - [权限管理系统](http://113.44.137.160:8088/) · [课程管理系统](http://120.46.76.13:8089/)
 - [详细设计文档](docs/design/详细设计文档.adoc) · [GitHub Pages 图册导航](https://noah-hope.github.io/RBAC-admin/#design)
 - [RBAC1 测试代码](rbac1-unified/src/test/java) · [角色码映射用例](rbac1-unified/src/test/java/com/rbac/rbac1unified/RbacApiTest.java#L600)

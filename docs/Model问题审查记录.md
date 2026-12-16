@@ -50,7 +50,7 @@
 
 **解决方案**　每次登录只校验一个目标应用，各系统可独立保持会话。将请求体中的 `systems` 数组改为单个字符串 `applicationCode`，JWT 的 `aud` 仅包含该应用编码。移除独立的 `TokenAudience` 模型，由 `LoginSession` 校验令牌与目标应用是否匹配。
 
-**须同步修改**　[RBAC2 需求草稿](01-requirements/RBAC2需求草稿.md)中的登录规则，以及 [RBAC2 API 文档](03-api/RBAC2-api.yaml)中的登录请求体、示例和令牌适用范围说明。
+**须同步修改**　[RBAC2 需求草稿](01-requirements/历史需求文档/RBAC2需求草稿.md)中的登录规则，以及 [RBAC2 API 文档](03-api/RBAC2-api.yaml)中的登录请求体、示例和令牌适用范围说明。
 
 ### 003 · DDD 与 FullPower 的会话职责分散，只有 FullPower 定义了 `SessionAccess`
 

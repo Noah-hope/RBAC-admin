@@ -512,9 +512,10 @@ paths:
           minimum: 1
       - name: includeChildren
         in: query
-        description: 包含下级部门
+        description: 指定 departmentId 时，默认仅查该部门直属用户，传 true 时包含全部下级部门。查询始终受管理范围限制。
         schema:
           type: boolean
+          default: false
       - name: roleId
         in: query
         description: 按直接角色筛选
@@ -2395,7 +2396,7 @@ paths:
       - 用户管理
       summary: 查看用户有效权限与来源
       operationId: getUserAuthorization
-      description: 合并直接与继承权限，按权限去重并列出来源。角色查询以目标角色作为起点。
+      description: 仅查询管理范围内的用户。区分直接、继承及生效情况，可展示未生效的授权。按 permissionId 去重，生效权限仅返回全部有效来源路径，并列出关联接口。
       servers:
       - url: http://localhost:8080
         description: 权限管理工程 · MVC + JPA
@@ -2405,7 +2406,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Authorization'
+                $ref: '#/components/schemas/UserAuthorization'
         '400':
           $ref: '#/components/responses/INVALID_INPUT'
         '401':
@@ -2439,7 +2440,7 @@ paths:
       - 角色与继承
       summary: 查看角色有效权限与来源
       operationId: getRoleAuthorization
-      description: 合并直接与继承权限，按权限去重并列出来源。角色查询以目标角色作为起点。
+      description: 以目标角色为起点，展示直接配置及继承的权限，可标记未生效项。按 permissionId 去重，生效权限仅返回全部有效来源路径，并列出关联接口。
       servers:
       - url: http://localhost:8080
         description: 权限管理工程 · MVC + JPA
@@ -2449,7 +2450,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Authorization'
+                $ref: '#/components/schemas/RoleAuthorization'
         '400':
           $ref: '#/components/responses/INVALID_INPUT'
         '401':
@@ -2483,7 +2484,7 @@ paths:
       - 我的权限
       summary: 查看本人有效权限与来源
       operationId: getMyAuthorization
-      description: 合并直接与继承权限，按权限去重并列出来源。角色查询以目标角色作为起点。
+      description: 仅查询当前用户，权限列表仅含本人有效权限。按 permissionId 去重，生效权限仅返回全部有效来源路径，并列出关联接口。
       servers:
       - url: http://localhost:8080
         description: 权限管理工程 · MVC + JPA
@@ -2493,7 +2494,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Authorization'
+                $ref: '#/components/schemas/UserAuthorization'
         '400':
           $ref: '#/components/responses/INVALID_INPUT'
         '401':
@@ -2519,7 +2520,7 @@ paths:
       - 我的权限
       summary: 预览本人应用访问资格
       operationId: previewMyAccess
-      description: 仅预览本人在目标应用的登录资格和获准调用的接口标识，不签发令牌。
+      description: 仅权限管理工程提供。根据本人账号状态、目标应用状态和该应用的 application:login 权限预览登录资格，返回本人可调用的 API 标识，不签发目标应用令牌。
       servers:
       - url: http://localhost:8080
         description: 权限管理工程 · MVC + JPA
@@ -3777,107 +3778,159 @@ components:
       - roleIds
       - action
       additionalProperties: false
-    Authorization:
+    UserAuthorization:
       type: object
       properties:
-        directRoleIds:
-          type: array
-          items:
-            type: integer
-            format: int64
-            minimum: 1
-          uniqueItems: true
-        effectiveRoleIds:
-          type: array
-          items:
-            type: integer
-            format: int64
-            minimum: 1
-          uniqueItems: true
-        permissions:
+        roles:
           type: array
           items:
             type: object
             properties:
-              permissionId:
+              roleId:
                 type: integer
                 format: int64
                 minimum: 1
-              applicationId:
-                type: integer
-                format: int64
-                minimum: 1
-              applicationCode:
-                type: string
-                minLength: 1
-                maxLength: 64
-                pattern: ^[a-z][a-z0-9-]*$
-              name:
+              roleName:
                 type: string
                 minLength: 1
                 maxLength: 24
                 pattern: \S
-              code:
+              direct:
+                type: boolean
+                description: 是否直接分配
+              inherited:
+                type: boolean
+                description: 是否通过继承获得，可与直接分配同时成立
+              effective:
+                type: boolean
+                description: 是否有任一途径生效
+              inheritedEffective:
+                type: boolean
+                description: 是否有生效的继承途径
+            required:
+            - roleId
+            - roleName
+            - direct
+            - inherited
+            - effective
+            - inheritedEffective
+            additionalProperties: false
+        permissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/PermissionGrant'
+      required:
+      - roles
+      - permissions
+      additionalProperties: false
+    RoleAuthorization:
+      type: object
+      properties:
+        permissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/PermissionGrant'
+      required:
+      - permissions
+      additionalProperties: false
+    PermissionGrant:
+      type: object
+      properties:
+        permissionId:
+          type: integer
+          format: int64
+          minimum: 1
+        applicationId:
+          type: integer
+          format: int64
+          minimum: 1
+        applicationName:
+          type: string
+          minLength: 1
+          maxLength: 64
+        name:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: \S
+        code:
+          type: string
+          minLength: 1
+          maxLength: 96
+          pattern: ^\S+$
+        effective:
+          type: boolean
+          description: 当前主体是否实际拥有该权限，未生效项只用于展示
+        sources:
+          description: 每条不同的来源路径对应一项。effective 为 true 时保留全部有效路径，排除失效路径。同一来源角色可出现多次。管理端展示 effective 为 false 的权限时返回全部原配置路径。本人查询只返回生效权限。
+          type: array
+          items:
+            type: object
+            properties:
+              roleId:
+                type: integer
+                format: int64
+                minimum: 1
+              roleName:
                 type: string
                 minLength: 1
-                maxLength: 96
-              type:
+                maxLength: 24
+                pattern: \S
+              rolePath:
+                type: array
+                items:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                description: 从起始角色到直接授权角色的有序 ID 列表，直接授权时仅含起始角色 ID
+                minItems: 1
+            required:
+            - roleId
+            - roleName
+            - rolePath
+            additionalProperties: false
+        apis:
+          type: array
+          items:
+            type: object
+            properties:
+              operationId:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: ^\S+$
+                examples:
+                - CV
+              httpMethod:
                 type: string
                 enum:
-                - MENU
-                - BUTTON
-              parentId:
-                type:
-                - integer
-                - 'null'
-                minimum: 1
-              sources:
-                type: array
-                items:
-                  type: object
-                  properties:
-                    roleId:
-                      type: integer
-                      format: int64
-                      minimum: 1
-                    roleName:
-                      type: string
-                      minLength: 1
-                      maxLength: 24
-                      pattern: \S
-                    rolePath:
-                      type: array
-                      items:
-                        type: integer
-                        format: int64
-                        minimum: 1
-                      description: 从起始角色至直接授权角色的继承路径
-                  required:
-                  - roleId
-                  - roleName
-                  - rolePath
-                  additionalProperties: false
-              operationIds:
-                type: array
-                items:
-                  type: string
-                  minLength: 1
-                  maxLength: 128
+                - GET
+                - POST
+                - PUT
+                - PATCH
+                - DELETE
+                - HEAD
+                - OPTIONS
+              path:
+                type: string
+                minLength: 1
+                maxLength: 512
+                pattern: ^/[^?# ]*$
+                description: 路由模板，不含域名和查询参数
             required:
-            - permissionId
-            - applicationId
-            - applicationCode
-            - name
-            - code
-            - type
-            - parentId
-            - sources
-            - operationIds
+            - operationId
+            - httpMethod
+            - path
             additionalProperties: false
       required:
-      - directRoleIds
-      - effectiveRoleIds
-      - permissions
+      - permissionId
+      - applicationId
+      - applicationName
+      - name
+      - code
+      - effective
+      - sources
+      - apis
       additionalProperties: false
     AccessPreview:
       type: object
