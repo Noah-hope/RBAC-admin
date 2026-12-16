@@ -56,8 +56,7 @@ public final class BusinessApplication {
 
   /** 新应用同时登记固定登录权限。 */
   public BusinessApplication register(SessionUser actor) {
-    actor.requireTotalAdmin();
-    BusinessApplication saved = dependencies.applications().save(this);
+    BusinessApplication saved = dependencies.applications().save(this).attach(dependencies);
     PermissionDefinition.create(saved.id, "登录应用", "application:login", PermissionType.LOGIN,
         null, List.of(), dependencies).register();
     dependencies.audit().recordGlobal(actor, "新增应用", "登记应用「" + name + "」", applicationTarget(saved));
@@ -85,7 +84,9 @@ public final class BusinessApplication {
     if (!statusChanged && !nameChanged) {
       return this;
     }
-    BusinessApplication updated = dependencies.applications().save(new BusinessApplication(id, code, nextName, roleCodesEnabled, nextStatus, dependencies));
+    BusinessApplication updated = dependencies.applications()
+        .save(new BusinessApplication(id, code, nextName, roleCodesEnabled, nextStatus, dependencies))
+        .attach(dependencies);
     if (statusChanged) {
       dependencies.constraints().validateRoleConfiguration();
       dependencies.audit().recordGlobal(actor, "修改应用状态", nextStatus.name(), applicationTarget(updated));

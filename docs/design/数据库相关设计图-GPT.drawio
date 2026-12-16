@@ -1,0 +1,1581 @@
+<mxfile host="Electron" pages="2">
+  <diagram id="rbac2-core" name="RBAC2-概念ER图-权限管理">
+    <mxGraphModel grid="0" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="3460" pageHeight="2360" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="t0" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=46;strokeColor=#17365D;strokeWidth=3;text;strokeColor=none;fillColor=none;fillColor=#17365D;fontColor=#FFFFFF;" value="RBAC2   权限管理系统概念 ER 图" vertex="1">
+          <mxGeometry height="60" width="3340" x="60" y="32" as="geometry" />
+        </mxCell>
+        <mxCell id="t1" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=25;strokeColor=#17365D;strokeWidth=3;text;strokeColor=none;fillColor=none;" value="矩形表示实体　　菱形表示联系　　椭圆表示属性　　下划线表示标识　　0..* 表示零个或多个　　1..* 表示至少一个" vertex="1">
+          <mxGeometry height="39" width="3300" x="80" y="123.5" as="geometry" />
+        </mxCell>
+        <mxCell id="Department" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=29;strokeColor=#17365D;strokeWidth=3;fillColor=#EAF4FC;" value="部门&lt;br&gt;Department" vertex="1">
+          <mxGeometry height="110" width="290" x="455" y="465" as="geometry" />
+        </mxCell>
+        <mxCell id="Department0" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="&lt;u&gt;部门编号&lt;/u&gt;" vertex="1">
+          <mxGeometry height="66" width="182" x="199" y="502" as="geometry" />
+        </mxCell>
+        <mxCell id="e0" edge="1" parent="1" source="Department" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;strokeWidth=2;strokeColor=#6689AA;" target="Department0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Department1" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="部门名称" vertex="1">
+          <mxGeometry height="66" width="182" x="819" y="502" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="Department" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;strokeWidth=2;strokeColor=#6689AA;" target="Department1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="User" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=29;strokeColor=#17365D;strokeWidth=3;fillColor=#CFE6FA;" value="用户&lt;br&gt;User" vertex="1">
+          <mxGeometry height="110" width="290" x="455" y="845" as="geometry" />
+        </mxCell>
+        <mxCell id="User0" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="&lt;u&gt;用户编号&lt;/u&gt;" vertex="1">
+          <mxGeometry height="66" width="182" x="79" y="677" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" edge="1" parent="1" source="User" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;strokeWidth=2;strokeColor=#6689AA;" target="User0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="User1" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="用户名" vertex="1">
+          <mxGeometry height="66" width="182" x="289" y="677" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" edge="1" parent="1" source="User" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;strokeWidth=2;strokeColor=#6689AA;" target="User1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="User2" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="姓名" vertex="1">
+          <mxGeometry height="66" width="182" x="729" y="627" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" edge="1" parent="1" source="User" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;strokeWidth=2;strokeColor=#6689AA;" target="User2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="User3" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="电话（选填）" vertex="1">
+          <mxGeometry height="66" width="182" x="949" y="672" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" edge="1" parent="1" source="User" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;strokeWidth=2;strokeColor=#6689AA;" target="User3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="User4" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="密码摘要" vertex="1">
+          <mxGeometry height="66" width="182" x="234" y="1057" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" edge="1" parent="1" source="User" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;strokeWidth=2;strokeColor=#6689AA;" target="User4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="User5" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="账号状态" vertex="1">
+          <mxGeometry height="66" width="182" x="724" y="1057" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" edge="1" parent="1" source="User" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;strokeWidth=2;strokeColor=#6689AA;" target="User5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Role" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=29;strokeColor=#17365D;strokeWidth=3;fillColor=#CFE6FA;" value="角色&lt;br&gt;Role" vertex="1">
+          <mxGeometry height="110" width="290" x="1255" y="845" as="geometry" />
+        </mxCell>
+        <mxCell id="Role0" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="&lt;u&gt;角色编号&lt;/u&gt;" vertex="1">
+          <mxGeometry height="66" width="182" x="1109" y="575" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" edge="1" parent="1" source="Role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;strokeWidth=2;strokeColor=#6689AA;exitX=0.25;exitY=0;exitDx=0;exitDy=0;" target="Role0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Role1" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="角色名称" vertex="1">
+          <mxGeometry height="66" width="182" x="1489" y="577" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" edge="1" parent="1" source="Role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;strokeWidth=2;strokeColor=#6689AA;exitX=0.75;exitY=0;exitDx=0;exitDy=0;" target="Role1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Role2" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="角色说明" vertex="1">
+          <mxGeometry height="66" width="182" x="1589" y="717" as="geometry" />
+        </mxCell>
+        <mxCell id="e10" edge="1" parent="1" source="Role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;strokeWidth=2;strokeColor=#6689AA;" target="Role2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Role3" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="角色状态" vertex="1">
+          <mxGeometry height="66" width="182" x="1059" y="1027" as="geometry" />
+        </mxCell>
+        <mxCell id="e11" edge="1" parent="1" source="Role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;strokeWidth=2;strokeColor=#6689AA;" target="Role3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Permission" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=29;strokeColor=#17365D;strokeWidth=3;fillColor=#CFE6FA;" value="权限&lt;br&gt;Permission" vertex="1">
+          <mxGeometry height="110" width="290" x="2055" y="845" as="geometry" />
+        </mxCell>
+        <mxCell id="Permission0" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="&lt;u&gt;权限编号&lt;/u&gt;" vertex="1">
+          <mxGeometry height="66" width="182" x="1789" y="702" as="geometry" />
+        </mxCell>
+        <mxCell id="e12" edge="1" parent="1" source="Permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;strokeWidth=2;strokeColor=#6689AA;" target="Permission0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Permission1" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="权限名称" vertex="1">
+          <mxGeometry height="66" width="182" x="1899" y="547" as="geometry" />
+        </mxCell>
+        <mxCell id="e13" edge="1" parent="1" source="Permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;strokeWidth=2;strokeColor=#6689AA;exitX=0.25;exitY=0;exitDx=0;exitDy=0;" target="Permission1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Permission2" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="权限标识" vertex="1">
+          <mxGeometry height="66" width="182" x="2319" y="547" as="geometry" />
+        </mxCell>
+        <mxCell id="e14" edge="1" parent="1" source="Permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;strokeWidth=2;strokeColor=#6689AA;exitX=0.75;exitY=0;exitDx=0;exitDy=0;" target="Permission2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Permission3" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="权限类型" vertex="1">
+          <mxGeometry height="66" width="182" x="2419" y="702" as="geometry" />
+        </mxCell>
+        <mxCell id="e15" edge="1" parent="1" source="Permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;strokeWidth=2;strokeColor=#6689AA;" target="Permission3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Permission4" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="权限状态" vertex="1">
+          <mxGeometry height="66" width="182" x="2339" y="1047" as="geometry" />
+        </mxCell>
+        <mxCell id="e16" edge="1" parent="1" source="Permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;strokeWidth=2;strokeColor=#6689AA;" target="Permission4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="API" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=29;strokeColor=#17365D;strokeWidth=3;fillColor=#EAF4FC;" value="接口&lt;br&gt;API" vertex="1">
+          <mxGeometry height="110" width="290" x="2855" y="845" as="geometry" />
+        </mxCell>
+        <mxCell id="API0" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="&lt;u&gt;接口编号&lt;/u&gt;" vertex="1">
+          <mxGeometry height="66" width="182" x="2599" y="652" as="geometry" />
+        </mxCell>
+        <mxCell id="e17" edge="1" parent="1" source="API" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;strokeWidth=2;strokeColor=#6689AA;" target="API0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="API1" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="请求方法" vertex="1">
+          <mxGeometry height="66" width="182" x="3014" y="577" as="geometry" />
+        </mxCell>
+        <mxCell id="e18" edge="1" parent="1" source="API" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;strokeWidth=2;strokeColor=#6689AA;" target="API1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="API2" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="请求路径" vertex="1">
+          <mxGeometry height="66" width="182" x="3219" y="652" as="geometry" />
+        </mxCell>
+        <mxCell id="e19" edge="1" parent="1" source="API" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;strokeWidth=2;strokeColor=#6689AA;" target="API2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ConstraintRule" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=29;strokeColor=#17365D;strokeWidth=3;fillColor=#EAF4FC;" value="授权约束&lt;br&gt;ConstraintRule" vertex="1">
+          <mxGeometry height="110" width="290" x="1405" y="1395" as="geometry" />
+        </mxCell>
+        <mxCell id="ConstraintRule0" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="&lt;u&gt;规则编号&lt;/u&gt;" vertex="1">
+          <mxGeometry height="66" width="182" x="1009" y="1307" as="geometry" />
+        </mxCell>
+        <mxCell id="e20" edge="1" parent="1" source="ConstraintRule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;strokeWidth=2;strokeColor=#6689AA;" target="ConstraintRule0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ConstraintRule1" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="约束类型" vertex="1">
+          <mxGeometry height="66" width="182" x="1009" y="1467" as="geometry" />
+        </mxCell>
+        <mxCell id="e21" edge="1" parent="1" source="ConstraintRule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;strokeWidth=2;strokeColor=#6689AA;" target="ConstraintRule1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ConstraintRule2" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="约束对象" vertex="1">
+          <mxGeometry height="66" width="182" x="1189" y="1617" as="geometry" />
+        </mxCell>
+        <mxCell id="e22" edge="1" parent="1" source="ConstraintRule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;strokeWidth=2;strokeColor=#6689AA;" target="ConstraintRule2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ConstraintRule3" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="基数上限" vertex="1">
+          <mxGeometry height="66" width="182" x="1439" y="1627" as="geometry" />
+        </mxCell>
+        <mxCell id="e23" edge="1" parent="1" source="ConstraintRule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;strokeWidth=2;strokeColor=#6689AA;" target="ConstraintRule3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ConstraintRule4" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="规则状态" vertex="1">
+          <mxGeometry height="66" width="182" x="1689" y="1617" as="geometry" />
+        </mxCell>
+        <mxCell id="e24" edge="1" parent="1" source="ConstraintRule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;strokeWidth=2;strokeColor=#6689AA;" target="ConstraintRule4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="LoginSession" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=29;strokeColor=#17365D;strokeWidth=3;fillColor=#EAF4FC;" value="登录会话&lt;br&gt;LoginSession" vertex="1">
+          <mxGeometry height="110" width="290" x="455" y="1845" as="geometry" />
+        </mxCell>
+        <mxCell id="LoginSession0" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="&lt;u&gt;会话编号&lt;/u&gt;" vertex="1">
+          <mxGeometry height="66" width="182" x="224" y="1707" as="geometry" />
+        </mxCell>
+        <mxCell id="e25" edge="1" parent="1" source="LoginSession" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;strokeWidth=2;strokeColor=#6689AA;" target="LoginSession0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="LoginSession1" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="令牌摘要" vertex="1">
+          <mxGeometry height="66" width="182" x="224" y="2017" as="geometry" />
+        </mxCell>
+        <mxCell id="e26" edge="1" parent="1" source="LoginSession" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;strokeWidth=2;strokeColor=#6689AA;" target="LoginSession1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="LoginSession2" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="过期时间" vertex="1">
+          <mxGeometry height="66" width="182" x="534" y="2067" as="geometry" />
+        </mxCell>
+        <mxCell id="e27" edge="1" parent="1" source="LoginSession" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;strokeWidth=2;strokeColor=#6689AA;" target="LoginSession2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="LoginSession3" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="注销时间" vertex="1">
+          <mxGeometry height="66" width="182" x="809" y="2017" as="geometry" />
+        </mxCell>
+        <mxCell id="e28" edge="1" parent="1" source="LoginSession" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;strokeWidth=2;strokeColor=#6689AA;" target="LoginSession3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Application" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=29;strokeColor=#17365D;strokeWidth=3;fillColor=#EAF4FC;" value="接入应用&lt;br&gt;Application" vertex="1">
+          <mxGeometry height="110" width="290" x="2055" y="1845" as="geometry" />
+        </mxCell>
+        <mxCell id="Application0" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="&lt;u&gt;应用编号&lt;/u&gt;" vertex="1">
+          <mxGeometry height="66" width="182" x="1839" y="2027" as="geometry" />
+        </mxCell>
+        <mxCell id="e29" edge="1" parent="1" source="Application" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;strokeWidth=2;strokeColor=#6689AA;" target="Application0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Application1" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="应用名称" vertex="1">
+          <mxGeometry height="66" width="182" x="2089" y="2077" as="geometry" />
+        </mxCell>
+        <mxCell id="e30" edge="1" parent="1" source="Application" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;strokeWidth=2;strokeColor=#6689AA;" target="Application1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Application2" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="应用编码" vertex="1">
+          <mxGeometry height="66" width="182" x="2339" y="2027" as="geometry" />
+        </mxCell>
+        <mxCell id="e31" edge="1" parent="1" source="Application" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;strokeWidth=2;strokeColor=#6689AA;" target="Application2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Application3" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="应用状态" vertex="1">
+          <mxGeometry height="66" width="182" x="2549" y="1897" as="geometry" />
+        </mxCell>
+        <mxCell id="e32" edge="1" parent="1" source="Application" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;strokeWidth=2;strokeColor=#6689AA;" target="Application3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="上下级" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=24;strokeColor=#17365D;strokeWidth=3;rhombus;fillColor=#FFF2CC;" value="上下级" vertex="1">
+          <mxGeometry height="108" width="202" x="499" y="196" as="geometry" />
+        </mxCell>
+        <mxCell id="e33" edge="1" parent="1" source="Department" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;exitX=0.29310344827586204;exitY=0;exitPerimeter=0;entryX=0.0;entryY=0.5;entryPerimeter=0;" target="上下级">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="540" y="350" />
+              <mxPoint x="455" y="350" />
+              <mxPoint x="455" y="250" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="t44" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=22;strokeColor=#17365D;strokeWidth=3;text;strokeColor=none;fillColor=none;" value="上级 0..1" vertex="1">
+          <mxGeometry height="36" width="200" x="318" y="387" as="geometry" />
+        </mxCell>
+        <mxCell id="e34" edge="1" parent="1" source="Department" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;exitX=0.7068965517241379;exitY=0;exitPerimeter=0;entryX=1.0;entryY=0.5;entryPerimeter=0;" target="上下级">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="660" y="350" />
+              <mxPoint x="745" y="350" />
+              <mxPoint x="745" y="250" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="t45" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=22;strokeColor=#17365D;strokeWidth=3;text;strokeColor=none;fillColor=none;" value="下级 0..*" vertex="1">
+          <mxGeometry height="36" width="200" x="682" y="387" as="geometry" />
+        </mxCell>
+        <mxCell id="继承" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=24;strokeColor=#17365D;strokeWidth=3;rhombus;fillColor=#FFF2CC;" value="继承" vertex="1">
+          <mxGeometry height="108" width="202" x="1299" y="286" as="geometry" />
+        </mxCell>
+        <mxCell id="e35" edge="1" parent="1" source="Role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;exitX=0.29310344827586204;exitY=0;exitPerimeter=0;entryX=0.0;entryY=0.5;entryPerimeter=0;" target="继承">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1340" y="440" />
+              <mxPoint x="1255" y="440" />
+              <mxPoint x="1255" y="340" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="t47" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=22;strokeColor=#17365D;strokeWidth=3;text;strokeColor=none;fillColor=none;" value="子角色 0..*" vertex="1">
+          <mxGeometry height="36" width="200" x="1118" y="477" as="geometry" />
+        </mxCell>
+        <mxCell id="e36" edge="1" parent="1" source="Role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;exitX=0.7068965517241379;exitY=0;exitPerimeter=0;entryX=1.0;entryY=0.5;entryPerimeter=0;" target="继承">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1460" y="440" />
+              <mxPoint x="1545" y="440" />
+              <mxPoint x="1545" y="340" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="t48" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=22;strokeColor=#17365D;strokeWidth=3;text;strokeColor=none;fillColor=none;" value="父角色 0..*" vertex="1">
+          <mxGeometry height="36" width="200" x="1482" y="477" as="geometry" />
+        </mxCell>
+        <mxCell id="归属菜单" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=24;strokeColor=#17365D;strokeWidth=3;rhombus;fillColor=#FFF2CC;" value="归属菜单" vertex="1">
+          <mxGeometry height="108" width="202" x="2099" y="286" as="geometry" />
+        </mxCell>
+        <mxCell id="e37" edge="1" parent="1" source="Permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;exitX=0.29310344827586204;exitY=0;exitPerimeter=0;entryX=0.0;entryY=0.5;entryPerimeter=0;" target="归属菜单">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2140" y="440" />
+              <mxPoint x="2055" y="440" />
+              <mxPoint x="2055" y="340" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="t50" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=22;strokeColor=#17365D;strokeWidth=3;text;strokeColor=none;fillColor=none;" value="菜单 0..1" vertex="1">
+          <mxGeometry height="36" width="200" x="1918" y="477" as="geometry" />
+        </mxCell>
+        <mxCell id="e38" edge="1" parent="1" source="Permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;exitX=0.7068965517241379;exitY=0;exitPerimeter=0;entryX=1.0;entryY=0.5;entryPerimeter=0;" target="归属菜单">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2260" y="440" />
+              <mxPoint x="2345" y="440" />
+              <mxPoint x="2345" y="340" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="t51" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=22;strokeColor=#17365D;strokeWidth=3;text;strokeColor=none;fillColor=none;" value="按钮 0..*" vertex="1">
+          <mxGeometry height="36" width="200" x="2282" y="477" as="geometry" />
+        </mxCell>
+        <mxCell id="隶属" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=24;strokeColor=#17365D;strokeWidth=3;rhombus;fillColor=#FFF2CC;" value="隶属" vertex="1">
+          <mxGeometry height="108" width="202" x="499" y="656" as="geometry" />
+        </mxCell>
+        <mxCell id="e39" edge="1" parent="1" source="Department" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;" target="隶属">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e40" edge="1" parent="1" source="隶属" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;" target="User">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t53" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;text;strokeColor=none;fillColor=none;fillColor=#FFFFFF;" value="1" vertex="1">
+          <mxGeometry height="37" width="96" x="497" y="611.7" as="geometry" />
+        </mxCell>
+        <mxCell id="t54" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;text;strokeColor=none;fillColor=none;fillColor=#FFFFFF;" value="0..*" vertex="1">
+          <mxGeometry height="37" width="96" x="497" y="771.3" as="geometry" />
+        </mxCell>
+        <mxCell id="分配" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=24;strokeColor=#17365D;strokeWidth=3;rhombus;fillColor=#FFF2CC;" value="分配" vertex="1">
+          <mxGeometry height="108" width="202" x="899" y="846" as="geometry" />
+        </mxCell>
+        <mxCell id="e41" edge="1" parent="1" source="User" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;" target="分配">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e42" edge="1" parent="1" source="分配" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;" target="Role">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t56" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;text;strokeColor=none;fillColor=none;fillColor=#FFFFFF;" value="0..*" vertex="1">
+          <mxGeometry height="37" width="96" x="784" y="849.5" as="geometry" />
+        </mxCell>
+        <mxCell id="t57" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;text;strokeColor=none;fillColor=none;fillColor=#FFFFFF;" value="0..*" vertex="1">
+          <mxGeometry height="37" width="96" x="1120" y="849.5" as="geometry" />
+        </mxCell>
+        <mxCell id="直接授予" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=24;strokeColor=#17365D;strokeWidth=3;rhombus;fillColor=#FFF2CC;" value="直接授予" vertex="1">
+          <mxGeometry height="108" width="202" x="1699" y="846" as="geometry" />
+        </mxCell>
+        <mxCell id="e43" edge="1" parent="1" source="Role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;" target="直接授予">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e44" edge="1" parent="1" source="直接授予" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;" target="Permission">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t59" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;text;strokeColor=none;fillColor=none;fillColor=#FFFFFF;" value="0..*" vertex="1">
+          <mxGeometry height="37" width="96" x="1584" y="849.5" as="geometry" />
+        </mxCell>
+        <mxCell id="t60" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;text;strokeColor=none;fillColor=none;fillColor=#FFFFFF;" value="0..*" vertex="1">
+          <mxGeometry height="37" width="96" x="1920" y="849.5" as="geometry" />
+        </mxCell>
+        <mxCell id="关联" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=24;strokeColor=#17365D;strokeWidth=3;rhombus;fillColor=#FFF2CC;" value="关联" vertex="1">
+          <mxGeometry height="108" width="202" x="2499" y="846" as="geometry" />
+        </mxCell>
+        <mxCell id="e45" edge="1" parent="1" source="Permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;" target="关联">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e46" edge="1" parent="1" source="关联" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;" target="API">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t62" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;text;strokeColor=none;fillColor=none;fillColor=#FFFFFF;" value="0..*" vertex="1">
+          <mxGeometry height="37" width="96" x="2384" y="849.5" as="geometry" />
+        </mxCell>
+        <mxCell id="t63" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;text;strokeColor=none;fillColor=none;fillColor=#FFFFFF;" value="0..*" vertex="1">
+          <mxGeometry height="37" width="96" x="2720" y="849.5" as="geometry" />
+        </mxCell>
+        <mxCell id="建立" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=24;strokeColor=#17365D;strokeWidth=3;rhombus;fillColor=#FFF2CC;" value="建立" vertex="1">
+          <mxGeometry height="108" width="202" x="499" y="1346" as="geometry" />
+        </mxCell>
+        <mxCell id="e47" edge="1" parent="1" source="User" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;" target="建立">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e48" edge="1" parent="1" source="建立" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;" target="LoginSession">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t65" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;text;strokeColor=none;fillColor=none;fillColor=#FFFFFF;" value="1" vertex="1">
+          <mxGeometry height="37" width="96" x="607" y="1171.5" as="geometry" />
+        </mxCell>
+        <mxCell id="t66" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;text;strokeColor=none;fillColor=none;fillColor=#FFFFFF;" value="0..*" vertex="1">
+          <mxGeometry height="37" width="96" x="607" y="1591.5" as="geometry" />
+        </mxCell>
+        <mxCell id="适用于" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=24;strokeColor=#17365D;strokeWidth=3;rhombus;fillColor=#FFF2CC;" value="适用于" vertex="1">
+          <mxGeometry height="108" width="202" x="1299" y="1846" as="geometry" />
+        </mxCell>
+        <mxCell id="e49" edge="1" parent="1" source="LoginSession" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;" target="适用于">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e50" edge="1" parent="1" source="适用于" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;" target="Application">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t68" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;text;strokeColor=none;fillColor=none;fillColor=#FFFFFF;" value="0..*" vertex="1">
+          <mxGeometry height="37" width="96" x="1016" y="1849.5" as="geometry" />
+        </mxCell>
+        <mxCell id="t69" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;text;strokeColor=none;fillColor=none;fillColor=#FFFFFF;" value="1" vertex="1">
+          <mxGeometry height="37" width="96" x="1688" y="1849.5" as="geometry" />
+        </mxCell>
+        <mxCell id="定义权限" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=24;strokeColor=#17365D;strokeWidth=3;rhombus;fillColor=#FFF2CC;" value="定义权限" vertex="1">
+          <mxGeometry height="108" width="202" x="2099" y="1346" as="geometry" />
+        </mxCell>
+        <mxCell id="e51" edge="1" parent="1" source="Permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;" target="定义权限">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e52" edge="1" parent="1" source="定义权限" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;" target="Application">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t71" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;text;strokeColor=none;fillColor=none;fillColor=#FFFFFF;" value="0..*" vertex="1">
+          <mxGeometry height="37" width="96" x="2207" y="1171.5" as="geometry" />
+        </mxCell>
+        <mxCell id="t72" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;text;strokeColor=none;fillColor=none;fillColor=#FFFFFF;" value="1" vertex="1">
+          <mxGeometry height="37" width="96" x="2207" y="1591.5" as="geometry" />
+        </mxCell>
+        <mxCell id="登记接口" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=24;strokeColor=#17365D;strokeWidth=3;rhombus;fillColor=#FFF2CC;" value="登记接口" vertex="1">
+          <mxGeometry height="108" width="202" x="2499" y="1346" as="geometry" />
+        </mxCell>
+        <mxCell id="e53" edge="1" parent="1" source="API" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;" target="登记接口">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e54" edge="1" parent="1" source="登记接口" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;" target="Application">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t74" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;text;strokeColor=none;fillColor=none;fillColor=#FFFFFF;" value="0..*" vertex="1">
+          <mxGeometry height="37" width="96" x="2796" y="1171.5" as="geometry" />
+        </mxCell>
+        <mxCell id="t75" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;text;strokeColor=none;fillColor=none;fillColor=#FFFFFF;" value="1" vertex="1">
+          <mxGeometry height="37" width="96" x="2460" y="1591.5" as="geometry" />
+        </mxCell>
+        <mxCell id="角色成员" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=24;strokeColor=#17365D;strokeWidth=3;rhombus;fillColor=#FFF2CC;" value="角色成员" vertex="1">
+          <mxGeometry height="108" width="202" x="1374" y="1121" as="geometry" />
+        </mxCell>
+        <mxCell id="e55" edge="1" parent="1" source="Role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;" target="角色成员">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e56" edge="1" parent="1" source="角色成员" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;" target="ConstraintRule">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t77" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;text;strokeColor=none;fillColor=none;fillColor=#FFFFFF;" value="0..*" vertex="1">
+          <mxGeometry height="37" width="96" x="1471.5" y="1041" as="geometry" />
+        </mxCell>
+        <mxCell id="t78" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;text;strokeColor=none;fillColor=none;fillColor=#FFFFFF;" value="0..*" vertex="1">
+          <mxGeometry height="37" width="96" x="1534.5" y="1272" as="geometry" />
+        </mxCell>
+        <mxCell id="权限成员" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=24;strokeColor=#17365D;strokeWidth=3;rhombus;fillColor=#FFF2CC;" value="权限成员" vertex="1">
+          <mxGeometry height="108" width="202" x="1774" y="1121" as="geometry" />
+        </mxCell>
+        <mxCell id="e57" edge="1" parent="1" source="Permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;" target="权限成员">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e58" edge="1" parent="1" source="权限成员" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;" target="ConstraintRule">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t80" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;text;strokeColor=none;fillColor=none;fillColor=#FFFFFF;" value="0..*" vertex="1">
+          <mxGeometry height="37" width="96" x="2039.5" y="1041" as="geometry" />
+        </mxCell>
+        <mxCell id="t81" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;text;strokeColor=none;fillColor=none;fillColor=#FFFFFF;" value="0..*" vertex="1">
+          <mxGeometry height="37" width="96" x="1766.5" y="1272" as="geometry" />
+        </mxCell>
+        <mxCell id="角色成员attr" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=22;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="成员用途" vertex="1">
+          <mxGeometry height="60" width="160" x="1100" y="1170" as="geometry" />
+        </mxCell>
+        <mxCell id="e59" edge="1" parent="1" source="角色成员" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;" target="角色成员attr">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="权限成员attr" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=22;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="成员用途" vertex="1">
+          <mxGeometry height="60" width="160" x="1890" y="1300" as="geometry" />
+        </mxCell>
+        <mxCell id="e60" edge="1" parent="1" source="权限成员" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;" target="权限成员attr">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t84" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=25;strokeColor=#17365D;strokeWidth=3;text;strokeColor=none;fillColor=none;align=left;" value="每条规则只选择一组角色或一组权限。" vertex="1">
+          <mxGeometry height="39" width="790" x="2565" y="1570.5" as="geometry" />
+        </mxCell>
+        <mxCell id="t85" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=25;strokeColor=#17365D;strokeWidth=3;text;strokeColor=none;fillColor=none;align=left;" value="基数限制角色持有人数或直接获权角色数。" vertex="1">
+          <mxGeometry height="39" width="790" x="2565" y="1623.5" as="geometry" />
+        </mxCell>
+        <mxCell id="t86" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=25;strokeColor=#17365D;strokeWidth=3;text;strokeColor=none;fillColor=none;align=left;" value="互斥组内最多拥有一项。共现规则区分" vertex="1">
+          <mxGeometry height="39" width="790" x="2565" y="1676.5" as="geometry" />
+        </mxCell>
+        <mxCell id="t87" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=25;strokeColor=#17365D;strokeWidth=3;text;strokeColor=none;fillColor=none;align=left;" value="一个依赖项和一个或多个前置项。" vertex="1">
+          <mxGeometry height="39" width="790" x="2565" y="1729.5" as="geometry" />
+        </mxCell>
+        <mxCell id="t88" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=24;strokeColor=#17365D;strokeWidth=3;text;strokeColor=none;fillColor=none;fillColor=#EAF4FC;" value="组织与授权　｜　唯一根部门，管理范围覆盖本部门及下级部门。角色允许多父继承，禁止成环。有效权限按直接授权和继承关系计算。" vertex="1">
+          <mxGeometry height="38" width="3320" x="70" y="2201" as="geometry" />
+        </mxCell>
+        <mxCell id="t89" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=24;strokeColor=#17365D;strokeWidth=3;text;strokeColor=none;fillColor=none;fillColor=#EAF4FC;" value="应用与会话　｜　一次登录对应一个应用。按钮可无所属菜单。接口关联的权限满足任意一项即可。操作日志独立写入 MongoDB。" vertex="1">
+          <mxGeometry height="38" width="3320" x="70" y="2261" as="geometry" />
+        </mxCell>
+      <mxCell id="API3" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="接口标识" vertex="1">
+          <mxGeometry height="66" width="182" x="2804" y="577" as="geometry" />
+        </mxCell>
+        <mxCell id="api-operation-id" edge="1" parent="1" source="API" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;strokeWidth=2;strokeColor=#6689AA;" target="API3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ConstraintRule5" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;fontSize=23;strokeColor=#17365D;strokeWidth=3;ellipse;fillColor=#F7FBFF;strokeColor=#6689AA;" value="约束名称" vertex="1">
+          <mxGeometry height="66" width="182" x="1869" y="1467" as="geometry" />
+        </mxCell>
+        <mxCell id="constraint-name-link" edge="1" parent="1" source="ConstraintRule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;edgeStyle=none;endArrow=none;startArrow=none;strokeWidth=3;strokeColor=#325575;rounded=0;strokeWidth=2;strokeColor=#6689AA;" target="ConstraintRule5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="rbac2-schema" name="RBAC2-数据库表结构">
+    <mxGraphModel dx="3017" dy="1710" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="6700" pageHeight="2430" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="text35" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=46;text;align=center;strokeColor=none;fillColor=#17365D;fontColor=#FFFFFF;" value="RBAC2    权限管理系统数据库表结构" vertex="1">
+          <mxGeometry height="84" width="6580" x="60" y="35" as="geometry" />
+        </mxCell>
+        <mxCell id="text128" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=26;text;align=center;strokeColor=none;fillColor=#EAF2F8;fontColor=#17365D;" value="PK 主键　　FK 外键　　UQ 唯一键　　IX 索引　　同表多个 PK 字段组成联合主键　　未标可空的字段均非空　　双竖线表示一，圆圈与叉脚表示零到多" vertex="1">
+          <mxGeometry height="56" width="6580" x="60" y="128" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_department" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=23;container=1;collapsible=0;fillColor=#FFFFFF;strokeWidth=3;strokeColor=#315F80;" value="" vertex="1">
+          <mxGeometry height="333" width="760" x="120" y="320.5" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_department-title" parent="sys_department" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=28;strokeColor=none;fillColor=#315F80;fontColor=#FFFFFF;align=center;" value="部门　sys_department" vertex="1">
+          <mxGeometry height="60" width="760" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_department-0-0" parent="sys_department" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="键" vertex="1">
+          <mxGeometry height="45" width="98" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_department-0-1" parent="sys_department" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="字段" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_department-0-2" parent="sys_department" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="类型" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_department-0-3" parent="sys_department" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="说明与约束" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_department-1-0" parent="sys_department" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="PK" vertex="1">
+          <mxGeometry height="45" width="98" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_department-1-1" parent="sys_department" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="id" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_department-1-2" parent="sys_department" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="BIGINT" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_department-1-3" parent="sys_department" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="自增" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_department-2-0" parent="sys_department" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="FK" vertex="1">
+          <mxGeometry height="45" width="98" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_department-2-1" parent="sys_department" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="parent_id" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_department-2-2" parent="sys_department" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="BIGINT" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_department-2-3" parent="sys_department" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="可空，上级部门" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_department-3-0" parent="sys_department" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="" vertex="1">
+          <mxGeometry height="45" width="98" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_department-3-1" parent="sys_department" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="name" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_department-3-2" parent="sys_department" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="VARCHAR(64)" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_department-3-3" parent="sys_department" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="部门名称" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_department-note" parent="sys_department" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=15;strokeColor=#91ABC0;fillColor=#E7F1F9;" value="parent_id 引用本表 id，仅根部门为空。&lt;br&gt;整棵树只有一个根，禁止循环。" vertex="1">
+          <mxGeometry height="93" width="760" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_session" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=23;container=1;collapsible=0;fillColor=#FFFFFF;strokeWidth=3;strokeColor=#315F80;" value="" vertex="1">
+          <mxGeometry height="378" width="760" x="2020" y="298" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_session-title" parent="sys_session" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=28;strokeColor=none;fillColor=#315F80;fontColor=#FFFFFF;align=center;" value="登录会话　sys_session" vertex="1">
+          <mxGeometry height="60" width="760" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_session-0-0" parent="sys_session" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="键" vertex="1">
+          <mxGeometry height="45" width="98" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_session-0-1" parent="sys_session" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="字段" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_session-0-2" parent="sys_session" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="类型" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_session-0-3" parent="sys_session" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="说明与约束" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_session-1-0" parent="sys_session" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="PK" vertex="1">
+          <mxGeometry height="45" width="98" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_session-1-1" parent="sys_session" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="token_hash" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_session-1-2" parent="sys_session" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="BINARY(32)" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_session-1-3" parent="sys_session" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="令牌 SHA-256 摘要" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_session-2-0" parent="sys_session" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="FK" vertex="1">
+          <mxGeometry height="45" width="98" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_session-2-1" parent="sys_session" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="user_id" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_session-2-2" parent="sys_session" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="BIGINT" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_session-2-3" parent="sys_session" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="登录用户" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_session-3-0" parent="sys_session" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="FK" vertex="1">
+          <mxGeometry height="45" width="98" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_session-3-1" parent="sys_session" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="application_id" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_session-3-2" parent="sys_session" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="BIGINT" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_session-3-3" parent="sys_session" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="目标应用" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_session-4-0" parent="sys_session" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="IX" vertex="1">
+          <mxGeometry height="45" width="98" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_session-4-1" parent="sys_session" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="expires_at" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_session-4-2" parent="sys_session" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="DATETIME(6)" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_session-4-3" parent="sys_session" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="过期时间" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_session-note" parent="sys_session" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=15;strokeColor=#91ABC0;fillColor=#E7F1F9;" value="每次登录只对应一个应用。退出时删除当前会话。&lt;br&gt;删除用户或应用时级联清除其会话。" vertex="1">
+          <mxGeometry height="93" width="760" y="285" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_application" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=23;container=1;collapsible=0;fillColor=#FFFFFF;strokeWidth=3;strokeColor=#315F80;" value="" vertex="1">
+          <mxGeometry height="344" width="760" x="4870" y="315" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_application-title" parent="sys_application" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=28;strokeColor=none;fillColor=#315F80;fontColor=#FFFFFF;align=center;" value="接入应用　sys_application" vertex="1">
+          <mxGeometry height="60" width="760" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_application-0-0" parent="sys_application" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="键" vertex="1">
+          <mxGeometry height="45" width="98" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_application-0-1" parent="sys_application" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="字段" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_application-0-2" parent="sys_application" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="类型" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_application-0-3" parent="sys_application" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="说明与约束" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_application-1-0" parent="sys_application" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="PK" vertex="1">
+          <mxGeometry height="45" width="98" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_application-1-1" parent="sys_application" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="id" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_application-1-2" parent="sys_application" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="BIGINT" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_application-1-3" parent="sys_application" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="自增" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_application-2-0" parent="sys_application" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="UQ" vertex="1">
+          <mxGeometry height="45" width="98" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_application-2-1" parent="sys_application" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="code" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_application-2-2" parent="sys_application" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="VARCHAR(64)" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_application-2-3" parent="sys_application" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="应用编码" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_application-3-0" parent="sys_application" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="" vertex="1">
+          <mxGeometry height="45" width="98" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_application-3-1" parent="sys_application" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="name" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_application-3-2" parent="sys_application" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="VARCHAR(64)" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_application-3-3" parent="sys_application" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="应用名称" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_application-4-0" parent="sys_application" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="" vertex="1">
+          <mxGeometry height="45" width="98" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_application-4-1" parent="sys_application" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="status" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_application-4-2" parent="sys_application" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="VARCHAR(8)" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_application-4-3" parent="sys_application" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="ACTIVE / DISABLED" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_application-note" parent="sys_application" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=15;strokeColor=#91ABC0;fillColor=#E7F1F9;" value="应用编码全局唯一。每个应用使用自己的登录按钮权限。" vertex="1">
+          <mxGeometry height="59" width="760" y="285" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=23;container=1;collapsible=0;fillColor=#FFFFFF;strokeWidth=3;strokeColor=#17365D;" value="" vertex="1">
+          <mxGeometry height="603" width="760" x="120" y="888.5" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-title" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=28;strokeColor=none;fillColor=#17365D;fontColor=#FFFFFF;align=center;" value="用户　sys_user" vertex="1">
+          <mxGeometry height="60" width="760" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-0-0" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#CDE3F5;" value="键" vertex="1">
+          <mxGeometry height="45" width="98" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-0-1" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#CDE3F5;" value="字段" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-0-2" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#CDE3F5;" value="类型" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-0-3" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#CDE3F5;" value="说明与约束" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-1-0" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="PK" vertex="1">
+          <mxGeometry height="45" width="98" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-1-1" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="id" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-1-2" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="BIGINT" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-1-3" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="自增" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-2-0" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="FK" vertex="1">
+          <mxGeometry height="45" width="98" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-2-1" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="department_id" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-2-2" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="BIGINT" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-2-3" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="所属部门" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-3-0" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="UQ" vertex="1">
+          <mxGeometry height="45" width="98" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-3-1" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="username" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-3-2" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="VARCHAR(32)" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-3-3" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="登录账号" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-4-0" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="" vertex="1">
+          <mxGeometry height="45" width="98" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-4-1" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="password_hash" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-4-2" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="CHAR(60)" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-4-3" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="BCrypt 摘要" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-5-0" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="" vertex="1">
+          <mxGeometry height="45" width="98" y="285" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-5-1" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="name_ciphertext" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="285" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-5-2" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="VARBINARY(255)" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="285" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-5-3" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="姓名 AES 密文" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="285" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-6-0" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="" vertex="1">
+          <mxGeometry height="45" width="98" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-6-1" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="phone_ciphertext" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-6-2" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="VARBINARY(255)" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-6-3" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="可空，电话 AES 密文" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-7-0" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="" vertex="1">
+          <mxGeometry height="45" width="98" y="375" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-7-1" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="status" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="375" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-7-2" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="VARCHAR(8)" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="375" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-7-3" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="ACTIVE / DISABLED" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="375" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-8-0" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="" vertex="1">
+          <mxGeometry height="45" width="98" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-8-1" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="profile_mac" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-8-2" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="BINARY(32)" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-8-3" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="用户信息 HMAC" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-9-0" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="" vertex="1">
+          <mxGeometry height="45" width="98" y="465" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-9-1" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="role_set_mac" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="465" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-9-2" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="BINARY(32)" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="465" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-9-3" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="直接角色集合 HMAC" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="465" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user-note" parent="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=15;strokeColor=#91ABC0;fillColor=#E7F1F9;" value="调动只变更所属部门，保留角色分配。&lt;br&gt;用户管理范围按当前部门及下级部门计算。" vertex="1">
+          <mxGeometry height="93" width="760" y="510" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user_role" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=23;container=1;collapsible=0;fillColor=#FFFFFF;strokeWidth=3;strokeColor=#315F80;" value="" vertex="1">
+          <mxGeometry height="254" width="760" x="1070" y="1063" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user_role-title" parent="sys_user_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=28;strokeColor=none;fillColor=#315F80;fontColor=#FFFFFF;align=center;" value="用户角色　sys_user_role" vertex="1">
+          <mxGeometry height="60" width="760" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user_role-0-0" parent="sys_user_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="键" vertex="1">
+          <mxGeometry height="45" width="98" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user_role-0-1" parent="sys_user_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="字段" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user_role-0-2" parent="sys_user_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="类型" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user_role-0-3" parent="sys_user_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="说明与约束" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user_role-1-0" parent="sys_user_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="PK/FK" vertex="1">
+          <mxGeometry height="45" width="98" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user_role-1-1" parent="sys_user_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="user_id" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user_role-1-2" parent="sys_user_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="BIGINT" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user_role-1-3" parent="sys_user_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="用户" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user_role-2-0" parent="sys_user_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="PK/FK" vertex="1">
+          <mxGeometry height="45" width="98" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user_role-2-1" parent="sys_user_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="role_id" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user_role-2-2" parent="sys_user_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="BIGINT" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user_role-2-3" parent="sys_user_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="直接分配的角色" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_user_role-note" parent="sys_user_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=15;strokeColor=#91ABC0;fillColor=#E7F1F9;" value="反向索引 (role_id)，仅存直接分配。" vertex="1">
+          <mxGeometry height="59" width="760" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=23;container=1;collapsible=0;fillColor=#FFFFFF;strokeWidth=3;strokeColor=#17365D;" value="" vertex="1">
+          <mxGeometry height="389" width="760" x="2020" y="995.5" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role-title" parent="sys_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=28;strokeColor=none;fillColor=#17365D;fontColor=#FFFFFF;align=center;" value="角色　sys_role" vertex="1">
+          <mxGeometry height="60" width="760" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role-0-0" parent="sys_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#CDE3F5;" value="键" vertex="1">
+          <mxGeometry height="45" width="98" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role-0-1" parent="sys_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#CDE3F5;" value="字段" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role-0-2" parent="sys_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#CDE3F5;" value="类型" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role-0-3" parent="sys_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#CDE3F5;" value="说明与约束" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role-1-0" parent="sys_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="PK" vertex="1">
+          <mxGeometry height="45" width="98" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role-1-1" parent="sys_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="id" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role-1-2" parent="sys_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="BIGINT" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role-1-3" parent="sys_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="自增" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role-2-0" parent="sys_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="" vertex="1">
+          <mxGeometry height="45" width="98" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role-2-1" parent="sys_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="name" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role-2-2" parent="sys_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="VARCHAR(64)" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role-2-3" parent="sys_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="角色名称" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role-3-0" parent="sys_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="" vertex="1">
+          <mxGeometry height="45" width="98" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role-3-1" parent="sys_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="description" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role-3-2" parent="sys_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="VARCHAR(255)" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role-3-3" parent="sys_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="可空，角色说明" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role-4-0" parent="sys_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="" vertex="1">
+          <mxGeometry height="45" width="98" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role-4-1" parent="sys_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="status" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role-4-2" parent="sys_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="VARCHAR(8)" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role-4-3" parent="sys_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="ACTIVE / DISABLED" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role-5-0" parent="sys_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="" vertex="1">
+          <mxGeometry height="45" width="98" y="285" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role-5-1" parent="sys_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="permission_set_mac" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="285" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role-5-2" parent="sys_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="BINARY(32)" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="285" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role-5-3" parent="sys_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="直接权限集合 HMAC" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="285" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role-note" parent="sys_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=15;strokeColor=#91ABC0;fillColor=#E7F1F9;" value="角色可跨应用授权，操作资格由有效权限决定。" vertex="1">
+          <mxGeometry height="59" width="760" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role_permission" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=23;container=1;collapsible=0;fillColor=#FFFFFF;strokeWidth=3;strokeColor=#315F80;" value="" vertex="1">
+          <mxGeometry height="254" width="760" x="2970" y="1063" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role_permission-title" parent="sys_role_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=28;strokeColor=none;fillColor=#315F80;fontColor=#FFFFFF;align=center;" value="角色权限　sys_role_permission" vertex="1">
+          <mxGeometry height="60" width="760" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role_permission-0-0" parent="sys_role_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="键" vertex="1">
+          <mxGeometry height="45" width="98" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role_permission-0-1" parent="sys_role_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="字段" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role_permission-0-2" parent="sys_role_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="类型" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role_permission-0-3" parent="sys_role_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="说明与约束" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role_permission-1-0" parent="sys_role_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="PK/FK" vertex="1">
+          <mxGeometry height="45" width="98" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role_permission-1-1" parent="sys_role_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="role_id" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role_permission-1-2" parent="sys_role_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="BIGINT" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role_permission-1-3" parent="sys_role_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="角色" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role_permission-2-0" parent="sys_role_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="PK/FK" vertex="1">
+          <mxGeometry height="45" width="98" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role_permission-2-1" parent="sys_role_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="permission_id" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role_permission-2-2" parent="sys_role_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="BIGINT" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role_permission-2-3" parent="sys_role_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="直接授予的权限" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role_permission-note" parent="sys_role_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=15;strokeColor=#91ABC0;fillColor=#E7F1F9;" value="反向索引 (permission_id)，继承权限按需计算。" vertex="1">
+          <mxGeometry height="59" width="760" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_permission" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=23;container=1;collapsible=0;fillColor=#FFFFFF;strokeWidth=3;strokeColor=#17365D;" value="" vertex="1">
+          <mxGeometry height="513" width="760" x="3920" y="933.5" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_permission-title" parent="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=28;strokeColor=none;fillColor=#17365D;fontColor=#FFFFFF;align=center;" value="权限　sys_permission" vertex="1">
+          <mxGeometry height="60" width="760" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_permission-0-0" parent="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#CDE3F5;" value="键" vertex="1">
+          <mxGeometry height="45" width="98" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_permission-0-1" parent="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#CDE3F5;" value="字段" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_permission-0-2" parent="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#CDE3F5;" value="类型" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_permission-0-3" parent="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#CDE3F5;" value="说明与约束" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_permission-1-0" parent="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="PK" vertex="1">
+          <mxGeometry height="45" width="98" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_permission-1-1" parent="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="id" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_permission-1-2" parent="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="BIGINT" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_permission-1-3" parent="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="自增" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_permission-2-0" parent="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="FK" vertex="1">
+          <mxGeometry height="45" width="98" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_permission-2-1" parent="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="application_id" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_permission-2-2" parent="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="BIGINT" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_permission-2-3" parent="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="所属应用" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_permission-3-0" parent="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="FK" vertex="1">
+          <mxGeometry height="45" width="98" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_permission-3-1" parent="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="parent_id" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_permission-3-2" parent="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="BIGINT" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_permission-3-3" parent="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="可空，所属菜单" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_permission-4-0" parent="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="" vertex="1">
+          <mxGeometry height="45" width="98" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_permission-4-1" parent="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="code" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_permission-4-2" parent="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="VARCHAR(96)" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_permission-4-3" parent="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="权限标识" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_permission-5-0" parent="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="" vertex="1">
+          <mxGeometry height="45" width="98" y="285" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_permission-5-1" parent="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="name" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="285" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_permission-5-2" parent="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="VARCHAR(64)" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="285" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_permission-5-3" parent="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="权限名称" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="285" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_permission-6-0" parent="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="" vertex="1">
+          <mxGeometry height="45" width="98" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_permission-6-1" parent="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="type" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_permission-6-2" parent="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="VARCHAR(8)" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_permission-6-3" parent="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="MENU / BUTTON" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_permission-7-0" parent="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="" vertex="1">
+          <mxGeometry height="45" width="98" y="375" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_permission-7-1" parent="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="status" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="375" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_permission-7-2" parent="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="VARCHAR(8)" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="375" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_permission-7-3" parent="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F0F7FE;" value="ACTIVE / DISABLED" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="375" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_permission-note" parent="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=15;strokeColor=#91ABC0;fillColor=#E7F1F9;" value="UQ (application_id, code)。parent_id 引用本表 id。&lt;br&gt;按钮可独立授权或归属同一应用的菜单。" vertex="1">
+          <mxGeometry height="93" width="760" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api_permission" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=23;container=1;collapsible=0;fillColor=#FFFFFF;strokeWidth=3;strokeColor=#315F80;" value="" vertex="1">
+          <mxGeometry height="288" width="760" x="4870" y="1046" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api_permission-title" parent="sys_api_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=28;strokeColor=none;fillColor=#315F80;fontColor=#FFFFFF;align=center;" value="接口权限　sys_api_permission" vertex="1">
+          <mxGeometry height="60" width="760" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api_permission-0-0" parent="sys_api_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="键" vertex="1">
+          <mxGeometry height="45" width="98" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api_permission-0-1" parent="sys_api_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="字段" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api_permission-0-2" parent="sys_api_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="类型" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api_permission-0-3" parent="sys_api_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="说明与约束" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api_permission-1-0" parent="sys_api_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="PK/FK" vertex="1">
+          <mxGeometry height="45" width="98" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api_permission-1-1" parent="sys_api_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="api_id" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api_permission-1-2" parent="sys_api_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="BIGINT" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api_permission-1-3" parent="sys_api_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="接口" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api_permission-2-0" parent="sys_api_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="PK/FK" vertex="1">
+          <mxGeometry height="45" width="98" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api_permission-2-1" parent="sys_api_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="permission_id" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api_permission-2-2" parent="sys_api_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="BIGINT" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api_permission-2-3" parent="sys_api_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="关联权限" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api_permission-note" parent="sys_api_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=15;strokeColor=#91ABC0;fillColor=#E7F1F9;" value="反向索引 (permission_id)，两端须属于同一应用。&lt;br&gt;任一关联权限有效且用户拥有该权限即可访问。" vertex="1">
+          <mxGeometry height="93" width="760" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=23;container=1;collapsible=0;fillColor=#FFFFFF;strokeWidth=3;strokeColor=#315F80;" value="" vertex="1">
+          <mxGeometry height="457" width="760" x="5820" y="961.5" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api-title" parent="sys_api" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=28;strokeColor=none;fillColor=#315F80;fontColor=#FFFFFF;align=center;" value="接口　sys_api" vertex="1">
+          <mxGeometry height="60" width="760" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api-0-0" parent="sys_api" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="键" vertex="1">
+          <mxGeometry height="45" width="98" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api-0-1" parent="sys_api" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="字段" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api-0-2" parent="sys_api" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="类型" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api-0-3" parent="sys_api" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="说明与约束" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api-1-0" parent="sys_api" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="PK" vertex="1">
+          <mxGeometry height="45" width="98" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api-1-1" parent="sys_api" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="id" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api-1-2" parent="sys_api" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="BIGINT" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api-1-3" parent="sys_api" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="自增" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api-2-0" parent="sys_api" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="FK" vertex="1">
+          <mxGeometry height="45" width="98" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api-2-1" parent="sys_api" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="application_id" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api-2-2" parent="sys_api" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="BIGINT" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api-2-3" parent="sys_api" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="所属应用" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api-3-0" parent="sys_api" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="" vertex="1">
+          <mxGeometry height="45" width="98" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api-3-1" parent="sys_api" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="operation_id" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api-3-2" parent="sys_api" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="VARCHAR(128)" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api-3-3" parent="sys_api" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="接口标识，如 CV" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api-4-0" parent="sys_api" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="" vertex="1">
+          <mxGeometry height="45" width="98" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api-4-1" parent="sys_api" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="http_method" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api-4-2" parent="sys_api" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="VARCHAR(10)" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api-4-3" parent="sys_api" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="请求方法" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api-5-0" parent="sys_api" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="" vertex="1">
+          <mxGeometry height="45" width="98" y="285" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api-5-1" parent="sys_api" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="path" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="285" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api-5-2" parent="sys_api" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="VARCHAR(512)" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="285" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api-5-3" parent="sys_api" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="请求路径" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="285" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_api-note" parent="sys_api" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=15;strokeColor=#91ABC0;fillColor=#E7F1F9;" value="UQ (application_id, operation_id)。&lt;br&gt;UQ (application_id, http_method, path)。&lt;br&gt;路径不含域名和查询参数。" vertex="1">
+          <mxGeometry height="127" width="760" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role_inheritance" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=23;container=1;collapsible=0;fillColor=#FFFFFF;strokeWidth=3;strokeColor=#315F80;" value="" vertex="1">
+          <mxGeometry height="288" width="760" x="1782.5" y="1776" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role_inheritance-title" parent="sys_role_inheritance" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=28;strokeColor=none;fillColor=#315F80;fontColor=#FFFFFF;align=center;" value="角色继承　sys_role_inheritance" vertex="1">
+          <mxGeometry height="60" width="760" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role_inheritance-0-0" parent="sys_role_inheritance" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="键" vertex="1">
+          <mxGeometry height="45" width="98" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role_inheritance-0-1" parent="sys_role_inheritance" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="字段" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role_inheritance-0-2" parent="sys_role_inheritance" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="类型" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role_inheritance-0-3" parent="sys_role_inheritance" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="说明与约束" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role_inheritance-1-0" parent="sys_role_inheritance" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="PK/FK" vertex="1">
+          <mxGeometry height="45" width="98" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role_inheritance-1-1" parent="sys_role_inheritance" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="role_id" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role_inheritance-1-2" parent="sys_role_inheritance" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="BIGINT" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role_inheritance-1-3" parent="sys_role_inheritance" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="子角色" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role_inheritance-2-0" parent="sys_role_inheritance" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="PK/FK" vertex="1">
+          <mxGeometry height="45" width="98" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role_inheritance-2-1" parent="sys_role_inheritance" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="parent_role_id" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role_inheritance-2-2" parent="sys_role_inheritance" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="BIGINT" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role_inheritance-2-3" parent="sys_role_inheritance" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="被继承的父角色" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_role_inheritance-note" parent="sys_role_inheritance" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=15;strokeColor=#91ABC0;fillColor=#E7F1F9;" value="反向索引 (parent_role_id)。仅存直接继承。&lt;br&gt;同一角色可有多个父角色，禁止自继承及循环。" vertex="1">
+          <mxGeometry height="93" width="760" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_member" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=23;container=1;collapsible=0;fillColor=#FFFFFF;strokeWidth=3;strokeColor=#315F80;" value="" vertex="1">
+          <mxGeometry height="367" width="760" x="3920" y="1736.5" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_member-title" parent="sys_constraint_member" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=28;strokeColor=none;fillColor=#315F80;fontColor=#FFFFFF;align=center;" value="约束成员　sys_constraint_member" vertex="1">
+          <mxGeometry height="60" width="760" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_member-0-0" parent="sys_constraint_member" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="键" vertex="1">
+          <mxGeometry height="45" width="98" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_member-0-1" parent="sys_constraint_member" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="字段" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_member-0-2" parent="sys_constraint_member" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="类型" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_member-0-3" parent="sys_constraint_member" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="说明与约束" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_member-1-0" parent="sys_constraint_member" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="PK/FK" vertex="1">
+          <mxGeometry height="45" width="98" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_member-1-1" parent="sys_constraint_member" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="rule_id" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_member-1-2" parent="sys_constraint_member" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="BIGINT" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_member-1-3" parent="sys_constraint_member" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="所属规则" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_member-2-0" parent="sys_constraint_member" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="PK" vertex="1">
+          <mxGeometry height="45" width="98" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_member-2-1" parent="sys_constraint_member" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="member_id" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_member-2-2" parent="sys_constraint_member" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="BIGINT" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_member-2-3" parent="sys_constraint_member" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="角色或权限 ID" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_member-3-0" parent="sys_constraint_member" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="" vertex="1">
+          <mxGeometry height="45" width="98" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_member-3-1" parent="sys_constraint_member" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="member_kind" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_member-3-2" parent="sys_constraint_member" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="VARCHAR(12)" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_member-3-3" parent="sys_constraint_member" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="成员用途" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_member-note" parent="sys_constraint_member" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=15;strokeColor=#91ABC0;fillColor=#E7F1F9;" value="联合主键 (rule_id, member_id)。&lt;br&gt;虚线表示逻辑引用，由业务层按 target_type 校验成员。&lt;br&gt;普通 MEMBER，依赖项 DEPENDENT，前置项 REQUIRED。" vertex="1">
+          <mxGeometry height="127" width="760" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_rule" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=23;container=1;collapsible=0;fillColor=#FFFFFF;strokeWidth=3;strokeColor=#315F80;" value="" vertex="1">
+          <mxGeometry height="502" width="760" x="5487.5" y="1669" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_rule-title" parent="sys_constraint_rule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=28;strokeColor=none;fillColor=#315F80;fontColor=#FFFFFF;align=center;" value="授权约束　sys_constraint_rule" vertex="1">
+          <mxGeometry height="60" width="760" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_rule-0-0" parent="sys_constraint_rule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="键" vertex="1">
+          <mxGeometry height="45" width="98" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_rule-0-1" parent="sys_constraint_rule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="字段" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_rule-0-2" parent="sys_constraint_rule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="类型" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_rule-0-3" parent="sys_constraint_rule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="说明与约束" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_rule-1-0" parent="sys_constraint_rule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="PK" vertex="1">
+          <mxGeometry height="45" width="98" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_rule-1-1" parent="sys_constraint_rule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="id" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_rule-1-2" parent="sys_constraint_rule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="BIGINT" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_rule-1-3" parent="sys_constraint_rule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="自增" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_rule-2-0" parent="sys_constraint_rule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="" vertex="1">
+          <mxGeometry height="45" width="98" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_rule-2-1" parent="sys_constraint_rule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="name" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_rule-2-2" parent="sys_constraint_rule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="VARCHAR(24)" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_rule-2-3" parent="sys_constraint_rule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="约束名称，非空" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_rule-3-0" parent="sys_constraint_rule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="" vertex="1">
+          <mxGeometry height="45" width="98" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_rule-3-1" parent="sys_constraint_rule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="kind" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_rule-3-2" parent="sys_constraint_rule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="VARCHAR(24)" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_rule-3-3" parent="sys_constraint_rule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="基数、互斥或共现" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_rule-4-0" parent="sys_constraint_rule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="" vertex="1">
+          <mxGeometry height="45" width="98" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_rule-4-1" parent="sys_constraint_rule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="max_count" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_rule-4-2" parent="sys_constraint_rule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="INT UNSIGNED" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_rule-4-3" parent="sys_constraint_rule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="仅基数规则填写" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_rule-5-0" parent="sys_constraint_rule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="" vertex="1">
+          <mxGeometry height="45" width="98" y="285" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_rule-5-1" parent="sys_constraint_rule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="status" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="285" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_rule-5-2" parent="sys_constraint_rule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="VARCHAR(8)" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="285" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_rule-5-3" parent="sys_constraint_rule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="ACTIVE / DISABLED" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="285" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_rule-6-0" parent="sys_constraint_rule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="" vertex="1">
+          <mxGeometry height="45" width="98" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_rule-6-1" parent="sys_constraint_rule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="target_type" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_rule-6-2" parent="sys_constraint_rule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="CHAR(2)" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_rule-6-3" parent="sys_constraint_rule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="UR / RP（非空）" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="sys_constraint_rule-note" parent="sys_constraint_rule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=15;strokeColor=#91ABC0;fillColor=#E7F1F9;" value="UR 用户与角色级，成员为角色。RP 角色与权限级，成员为权限。&lt;br&gt;基数对应一个成员，互斥至少两个成员。&lt;br&gt;共现含一个依赖项和至少一个前置项。" vertex="1">
+          <mxGeometry height="127" width="760" y="375" as="geometry" />
+        </mxCell>
+        <mxCell id="operation_logs" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=23;container=1;collapsible=0;fillColor=#FFFFFF;strokeWidth=3;strokeColor=#236957;" value="" vertex="1">
+          <mxGeometry height="389" width="760" x="120" y="1725.5" as="geometry" />
+        </mxCell>
+        <mxCell id="operation_logs-title" parent="operation_logs" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=28;strokeColor=none;fillColor=#236957;fontColor=#FFFFFF;align=center;" value="MongoDB 操作日志　operation_logs" vertex="1">
+          <mxGeometry height="60" width="760" as="geometry" />
+        </mxCell>
+        <mxCell id="operation_logs-0-0" parent="operation_logs" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="键" vertex="1">
+          <mxGeometry height="45" width="98" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="operation_logs-0-1" parent="operation_logs" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="字段" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="operation_logs-0-2" parent="operation_logs" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="类型" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="operation_logs-0-3" parent="operation_logs" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#DFEDF6;" value="说明与约束" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="operation_logs-1-0" parent="operation_logs" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="PK" vertex="1">
+          <mxGeometry height="45" width="98" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="operation_logs-1-1" parent="operation_logs" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="_id" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="operation_logs-1-2" parent="operation_logs" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="ObjectId" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="operation_logs-1-3" parent="operation_logs" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="文档标识" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="operation_logs-2-0" parent="operation_logs" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="" vertex="1">
+          <mxGeometry height="45" width="98" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="operation_logs-2-1" parent="operation_logs" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="actor_user_id" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="operation_logs-2-2" parent="operation_logs" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="Long" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="operation_logs-2-3" parent="operation_logs" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="可空，操作人快照" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="operation_logs-3-0" parent="operation_logs" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="" vertex="1">
+          <mxGeometry height="45" width="98" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="operation_logs-3-1" parent="operation_logs" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="action" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="operation_logs-3-2" parent="operation_logs" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="String" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="operation_logs-3-3" parent="operation_logs" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="操作说明" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="operation_logs-4-0" parent="operation_logs" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="" vertex="1">
+          <mxGeometry height="45" width="98" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="operation_logs-4-1" parent="operation_logs" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="occurred_at" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="operation_logs-4-2" parent="operation_logs" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="Date" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="operation_logs-4-3" parent="operation_logs" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#FFFFFF;" value="操作时间" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="operation_logs-5-0" parent="operation_logs" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=center;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="" vertex="1">
+          <mxGeometry height="45" width="98" y="285" as="geometry" />
+        </mxCell>
+        <mxCell id="operation_logs-5-1" parent="operation_logs" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="result" vertex="1">
+          <mxGeometry height="45" width="236" x="98" y="285" as="geometry" />
+        </mxCell>
+        <mxCell id="operation_logs-5-2" parent="operation_logs" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="String" vertex="1">
+          <mxGeometry height="45" width="195" x="334" y="285" as="geometry" />
+        </mxCell>
+        <mxCell id="operation_logs-5-3" parent="operation_logs" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=22;align=left;spacingLeft=9;strokeColor=#91ABC0;fillColor=#F7FBFE;" value="操作结果" vertex="1">
+          <mxGeometry height="45" width="231" x="529" y="285" as="geometry" />
+        </mxCell>
+        <mxCell id="operation_logs-note" parent="operation_logs" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=21;align=left;spacingLeft=15;strokeColor=#91ABC0;fillColor=#E7F1F9;" value="独立集合，保留关键管理与认证操作，不建立外键。" vertex="1">
+          <mxGeometry height="59" width="760" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="rel0" edge="1" parent="1" source="sys_department" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;noEdgeStyle=1;edgeStyle=none;rounded=0;strokeWidth=3;strokeColor=#17365D;fontSize=23;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;startSize=16;endSize=16;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;entryPerimeter=0;exitPerimeter=0;" target="sys_user" value="所属部门">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel1" edge="1" parent="1" source="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;noEdgeStyle=1;edgeStyle=none;rounded=0;strokeWidth=3;strokeColor=#17365D;fontSize=23;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;startSize=16;endSize=16;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.12;entryX=0.12;entryY=1;entryPerimeter=0;exitPerimeter=0;" target="sys_session" value="建立会话">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel2" edge="1" parent="1" source="sys_application" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;noEdgeStyle=1;edgeStyle=none;rounded=0;strokeWidth=3;strokeColor=#17365D;fontSize=23;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;startSize=16;endSize=16;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=1;entryY=0.5;entryPerimeter=0;exitPerimeter=0;" target="sys_session" value="目标应用">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel3" edge="1" parent="1" source="sys_application" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;noEdgeStyle=1;edgeStyle=none;rounded=0;strokeWidth=3;strokeColor=#17365D;fontSize=23;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;startSize=16;endSize=16;labelBackgroundColor=#FFFFFF;exitX=0.2;exitY=1;entryX=0.65;entryY=0;entryPerimeter=0;exitPerimeter=0;" target="sys_permission" value="定义权限">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel4" edge="1" parent="1" source="sys_application" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;noEdgeStyle=1;edgeStyle=none;rounded=0;strokeWidth=3;strokeColor=#17365D;fontSize=23;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;startSize=16;endSize=16;labelBackgroundColor=#FFFFFF;exitX=0.8;exitY=1;entryX=0.35;entryY=0;entryPerimeter=0;exitPerimeter=0;" target="sys_api" value="登记接口">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel5" edge="1" parent="1" source="sys_user" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;noEdgeStyle=1;edgeStyle=none;rounded=0;strokeWidth=3;strokeColor=#17365D;fontSize=23;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;startSize=16;endSize=16;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;entryPerimeter=0;exitPerimeter=0;" target="sys_user_role" value="分配">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel6" edge="1" parent="1" source="sys_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;noEdgeStyle=1;edgeStyle=none;rounded=0;strokeWidth=3;strokeColor=#17365D;fontSize=23;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;startSize=16;endSize=16;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=1;entryY=0.5;entryPerimeter=0;exitPerimeter=0;" target="sys_user_role" value="持有">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel7" edge="1" parent="1" source="sys_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;noEdgeStyle=1;edgeStyle=none;rounded=0;strokeWidth=3;strokeColor=#17365D;fontSize=23;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;startSize=16;endSize=16;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;entryPerimeter=0;exitPerimeter=0;" target="sys_role_permission" value="授予">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel8" edge="1" parent="1" source="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;noEdgeStyle=1;edgeStyle=none;rounded=0;strokeWidth=3;strokeColor=#17365D;fontSize=23;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;startSize=16;endSize=16;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=1;entryY=0.5;entryPerimeter=0;exitPerimeter=0;" target="sys_role_permission" value="配置">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel9" edge="1" parent="1" source="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;noEdgeStyle=1;edgeStyle=none;rounded=0;strokeWidth=3;strokeColor=#17365D;fontSize=23;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;startSize=16;endSize=16;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;entryPerimeter=0;exitPerimeter=0;" target="sys_api_permission" value="关联">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel10" edge="1" parent="1" source="sys_api" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;noEdgeStyle=1;edgeStyle=none;rounded=0;strokeWidth=3;strokeColor=#17365D;fontSize=23;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;startSize=16;endSize=16;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=1;entryY=0.5;entryPerimeter=0;exitPerimeter=0;" target="sys_api_permission" value="调用授权">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel11" edge="1" parent="1" source="sys_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;noEdgeStyle=1;edgeStyle=none;rounded=0;strokeWidth=3;strokeColor=#17365D;fontSize=23;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;startSize=16;endSize=16;labelBackgroundColor=#FFFFFF;exitX=0.22;exitY=1;entryX=0.22;entryY=0;entryPerimeter=0;exitPerimeter=0;" target="sys_role_inheritance" value="子角色">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel12" edge="1" parent="1" source="sys_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;noEdgeStyle=1;edgeStyle=none;rounded=0;strokeWidth=3;strokeColor=#17365D;fontSize=23;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;startSize=16;endSize=16;labelBackgroundColor=#FFFFFF;exitX=0.65;exitY=1;entryX=0.65;entryY=0;entryPerimeter=0;exitPerimeter=0;" target="sys_role_inheritance" value="父角色">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel13" edge="1" parent="1" source="sys_role" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;noEdgeStyle=1;edgeStyle=none;rounded=0;strokeWidth=3;strokeColor=#17365D;fontSize=23;startArrow=ERzeroToOne;endArrow=ERzeroToMany;startFill=0;endFill=0;startSize=16;endSize=16;labelBackgroundColor=#FFFFFF;exitX=0.94;exitY=1;entryX=0;entryY=0.33;entryPerimeter=0;exitPerimeter=0;dashed=1;dashPattern=6 4;" target="sys_constraint_member" value="UR 角色">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel14" edge="1" parent="1" source="sys_permission" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;noEdgeStyle=1;edgeStyle=none;rounded=0;strokeWidth=3;strokeColor=#17365D;fontSize=23;startArrow=ERzeroToOne;endArrow=ERzeroToMany;startFill=0;endFill=0;startSize=16;endSize=16;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;entryPerimeter=0;exitPerimeter=0;dashed=1;dashPattern=6 4;" target="sys_constraint_member" value="RP 权限">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel15" edge="1" parent="1" source="sys_constraint_rule" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;noEdgeStyle=1;edgeStyle=none;rounded=0;strokeWidth=3;strokeColor=#17365D;fontSize=23;startArrow=ERmandOne;endArrow=ERoneToMany;startFill=0;endFill=0;startSize=16;endSize=16;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=1;entryY=0.5;entryPerimeter=0;exitPerimeter=0;" target="sys_constraint_member" value="包含成员">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="text2250" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=25;text;align=center;strokeColor=none;fillColor=#EAF2F8;fontColor=#17365D;" value="完整性　｜　用户资料及两组直接授权分别计算 HMAC。授权集合按标识去重排序后签名。除会话清理外，删除前须先解除相关引用。" vertex="1">
+          <mxGeometry height="55" width="6580" x="60" y="2250" as="geometry" />
+        </mxCell>
+        <mxCell id="text2310" parent="1" style="html=1;fontFamily=SimSun;fontStyle=1;fontColor=#17365D;verticalAlign=middle;fontSize=25;text;align=center;strokeColor=none;fillColor=#EAF2F8;fontColor=#17365D;" value="约束校验　｜　角色基数按有效持有人去重，权限基数按直接获权角色计数。互斥及共现按有效集合判断。共现可传递且禁止成环。" vertex="1">
+          <mxGeometry height="55" width="6580" x="60" y="2310" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

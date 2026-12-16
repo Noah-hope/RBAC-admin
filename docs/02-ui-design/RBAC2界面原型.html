@@ -4,6 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RBAC2 界面原型</title>
+<!--
+AGENT-SPEC: 最新需求与数据库对齐规范（仅供开发代理参考，不向终端用户展示）
+1. 鉴权原则：统一按用户拥有的有效权限判断操作资格，不依赖角色名称、ID 或类型。
+2. 登录与会话：sys_session(token_hash, user_id, application_id, expires_at)；每次登录由接入应用指定唯一目标应用，退出仅注销当前会话。
+3. 部门与管理范围：sys_department 唯一根部门；管理者操作范围由其所属部门及全部下级部门决定，根部门天然全局；调动保留原有角色。
+4. 应用、权限与 API：sys_permission(type=MENU/BUTTON, parent_id 可空)；按钮可归属菜单或设为“无”（独立按钮）；登录权为无所属菜单的按钮权限；sys_api(application_id, operation_id[<=128], http_method, path)，应用内 operationId 与 (method, path) 均唯一。
+5. 删除前置条件：删应用须无权限和 API；删权限须无角色分配、无 API 关联、无约束引用（菜单还须无按钮）；删 API 须先解除全部权限关联；删用户须先解除全部角色分配；删角色须无用户持有、无父子继承、无约束引用；删约束仅限已停用规则。
+6. 约束与 OCP：sys_constraint_rule(id, name, kind, target_type[UR/RP], max_count, status) + sys_constraint_member(rule_id, member_id, member_kind[MEMBER/DEPENDENT/REQUIRED])；代码层按开闭原则扩展新约束类型。
+7. 安全与工程：密码 BCrypt；姓名与电话（可空）AES；用户资料、直接角色集合、直接权限集合分别 HMAC；操作日志仅后台写入 MongoDB(operation_logs)，不开放查询；后端拆分为权限管理工程（MVC+JPA）和高频查询与鉴权工程（仅 FullPower，WebFlux+R2DBC），高频读均经 Spring Cache + Redis。
+-->
 <style>
   :root {
     color-scheme: light;
@@ -482,12 +492,44 @@
   .tag:is(.positive,.inactive)::before { content:""; display:inline-block; width:6px; height:6px; background:currentColor; border-radius:50%; margin:0 6px 2px 0; }
   dialog::backdrop { background:#15204259; backdrop-filter:blur(3px); }
   .toolbar-tabs button[aria-pressed=true] { border-color:#bcc5ff; }
-  #constraint-modules { gap:clamp(10px,2vw,30px); padding:0; border-bottom:1px solid var(--line); margin-bottom:20px; }
-  #constraint-modules button { padding:0 2px 12px; gap:8px; color:var(--muted); border:0; border-bottom:3px solid transparent; background:none; border-radius:0; }
-  #constraint-modules button:hover { color:var(--accent); }
-  #constraint-modules button[aria-pressed=true] { color:var(--accent); font-weight:600; border-color:currentColor; }
-  #constraint-modules span { background:#e8ecf4; border-radius:7px; font:600 12px/20px "Segoe UI",sans-serif; min-width:22px; padding:0 5px; }
-  #constraint-modules [aria-pressed=true] span { background:#e0e5ff; }
+  #constraint-modules, #catalog-tabs { gap:clamp(10px,2vw,30px); padding:0; border-bottom:1px solid var(--line); margin-bottom:20px; }
+  #constraint-modules button, #catalog-tabs button { padding:0 2px 12px; gap:8px; color:var(--muted); border:0; border-bottom:3px solid transparent; background:none; border-radius:0; }
+  #constraint-modules button:hover, #catalog-tabs button:hover { color:var(--accent); }
+  #constraint-modules button[aria-pressed=true], #catalog-tabs button[aria-pressed=true] { color:var(--accent); font-weight:600; border-color:currentColor; }
+  #constraint-modules span, #catalog-tabs span { background:#e8ecf4; border-radius:7px; font:600 12px/20px "Segoe UI",sans-serif; min-width:22px; padding:0 6px; }
+  #constraint-modules [aria-pressed=true] span, #catalog-tabs [aria-pressed=true] span { background:#e0e5ff; }
+  .method-tag { display:inline-block; min-width:56px; text-align:center; padding:2px 7px; border-radius:5px; font:700 12px/1.45 Consolas,"JetBrains Mono",monospace; letter-spacing:.02em; }
+  .method-GET { background:#dbeafe; color:#1e40af; }
+  .method-POST { background:#dcfce7; color:#166534; }
+  .method-PUT, .method-PATCH { background:#fef3c7; color:#92400e; }
+  .method-DELETE { background:#fee2e2; color:#991b1b; }
+  .catalog-board { position:relative; }
+  .catalog-board > section { position:relative; }
+  .catalog-board.side-collapsed { grid-template-columns:22px minmax(0,1fr); gap:10px; }
+  .catalog-board.side-collapsed > section:first-child { display:none; }
+  .side-expand-rail { display:none; }
+  .catalog-board.side-collapsed > .side-expand-rail { display:block; position:sticky; top:42vh; height:52px; }
+  .side-edge-toggle {
+    position:absolute; top:50%; transform:translateY(-50%); z-index:4;
+    width:18px; height:52px; padding:0;
+    border:1px solid var(--line); border-radius:9px;
+    background:#fff; color:var(--muted);
+    display:inline-grid; place-items:center;
+    box-shadow:0 2px 6px rgba(25,35,61,.08);
+    transition:background-color .15s,color .15s,border-color .15s;
+  }
+  .side-edge-toggle:hover { background:var(--soft); color:var(--accent); border-color:#c7d2fe; }
+  .side-edge-toggle .icon { width:13px; height:13px; }
+  .side-edge-toggle.is-collapse { right:-10px; }
+  .side-edge-toggle.is-expand { position:static; transform:none; width:22px; height:52px; }
+  details.role-detail-app { border:1px solid var(--line); border-radius:10px; padding:0 14px; background:#fff; }
+  details.role-detail-app + details.role-detail-app { margin-top:12px; }
+  details.role-detail-app > summary { display:flex; align-items:center; gap:10px; padding:13px 0; cursor:pointer; list-style:none; }
+  details.role-detail-app > summary::-webkit-details-marker { display:none; }
+  details.role-detail-app > summary .summary-chevron { width:15px; height:15px; color:var(--muted); transition:transform .15s; flex:none; }
+  details.role-detail-app[open] > summary .summary-chevron { transform:rotate(90deg); color:var(--accent); }
+  details.role-detail-app > summary .quiet { margin-left:auto; }
+  details.role-detail-app[open] > ul { border-top:1px solid var(--line); padding-bottom:10px; }
   .rule-icon { display:inline-grid; place-items:center; background:var(--soft); color:var(--accent); width:34px; height:34px; margin-right:12px; border-radius:9px; vertical-align:middle; }
   .rule-icon.permission { color:#087e83; background:#e0f6f6; }
   @media(min-width:691px) {
@@ -518,7 +560,7 @@
   .login-samples small { font-size:12px; margin-top:3px; }
   .login-art { display:none; }
   @media(min-width:900px) {
-    .login-page .login-card { width:min(980px,94%); display:grid; grid-template-columns:1fr 1fr; }
+    .login-page .login-card { width:min(460px,94%); display:block; }
     .login-art { display:grid; place-items:center; background:linear-gradient(150deg,#303fbd,#5767ed 52%,#839ffe); }
     .login-art svg { width:100%; }
     .login-page .login-form { padding:52px 48px; }
@@ -557,19 +599,14 @@
         <div><strong>权限管理系统</strong></div>
       </div>
       <nav class="nav" aria-label="系统导航">
-                <span class="nav-label">权限配置</span>
+        <span class="nav-label">权限配置</span>
         <button type="button" data-page="catalog"><svg class="icon" aria-hidden="true"><use href="#i-grid"></use></svg>应用与权限</button>
         <button type="button" data-page="roles" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-layers"></use></svg>角色管理</button>
-        <button type="button" data-page="org"><svg class="icon" aria-hidden="true"><path d="M9 3h6v5H9zM12 8v5M5 16v-3h14v3M2 16h6v5H2zM16 16h6v5h-6z"/></svg>用户与部门</button>
+        <button type="button" data-page="org"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1"/><path d="M12 8v4M6 12h12M6 12v4M18 12v4"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/></svg>用户与部门</button>
         <button type="button" data-page="users"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg>用户授权</button>
         <button type="button" data-page="constraints"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>约束管理</button>
         <span class="nav-label">个人中心</span>
         <button type="button" data-page="mine"><svg class="icon" aria-hidden="true"><use href="#i-key"></use></svg>我的权限</button>
-        <button type="button" data-page="requests"><svg class="icon" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM9 11h6M9 15h4"/></svg>我的申请</button>
-        <span class="nav-label">审批与审计</span>
-        <button type="button" data-page="review"><svg class="icon" aria-hidden="true"><path d="M8 5H4v16h16V5h-4M8 3h8v4H8zM8 14l3 3 5-6"/></svg>权限申请审核</button>
-        <button type="button" data-page="roleRequests"><svg class="icon" aria-hidden="true"><use href="#i-layers"></use></svg>角色创建申请</button>
-        <button type="button" data-page="audit"><svg class="icon" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v6l3 2"/></svg>操作记录</button>
       </nav>
       <!-- 原型演示数据保存在内存中，刷新页面后重置。 -->
     </aside>
@@ -608,12 +645,14 @@
             <div><h1 id="catalog-title">应用与权限</h1><!-- 统一配置本系统和课程系统的菜单、按钮及关联接口。 --></div>
             <button class="button primary" id="add-app" data-requires="rbac.applications.create" type="button"><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>新增应用</button>
           </div>
-          <div class="toolbar-tabs"><button type="button" class="button" data-catalog-tab="permissions" aria-pressed="true">权限目录</button><button type="button" class="button" data-catalog-tab="apis" aria-pressed="false">API 接口清单</button></div>
-          <div class="catalog-board">
+          <div class="toolbar-tabs" id="catalog-tabs" role="group" aria-label="视图切换"><button type="button" class="button" data-catalog-tab="permissions" aria-pressed="true">权限目录<span></span></button><button type="button" class="button" data-catalog-tab="apis" aria-pressed="false">API 接口清单<span></span></button></div>
+          <div class="catalog-board" id="catalog-board">
             <section class="panel catalog-apps" aria-labelledby="catalog-apps-title">
               <div class="panel-head"><h2 id="catalog-apps-title">应用列表</h2></div>
               <div id="catalog-app-list" class="app-list" role="group" aria-label="选择应用"></div>
+              <button type="button" class="side-edge-toggle is-collapse" id="collapse-catalog-apps" title="收起应用列表" aria-label="收起应用列表"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
             </section>
+            <div class="side-expand-rail"><button type="button" class="side-edge-toggle is-expand" id="expand-catalog-apps" title="展开应用列表" aria-label="展开应用列表"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
             <section class="panel" aria-labelledby="catalog-app-title">
               <div class="panel-head catalog-head">
                 <div><h2 id="catalog-app-title"></h2><div class="attribute-line" id="catalog-app-meta"></div></div>
@@ -631,7 +670,7 @@
                 </table>
               </div>
               <p class="panel-foot quiet" id="catalog-count"></p>
-              <div id="api-registry" hidden><div class="panel-head"><h3>已登记接口</h3><button type="button" class="button primary" id="register-api">登记接口</button></div><div class="table-wrap"><table><thead><tr><th>接口标识</th><th>方法与路径</th><th>关联权限</th><th>操作</th></tr></thead><tbody id="api-registry-rows"></tbody></table></div></div>
+              <div id="api-registry" hidden><div class="panel-head"><h3>已登记接口</h3><div class="catalog-actions"><!-- 前端按请求方法本地筛选，无需后端额外参数 --><select id="api-method-filter" aria-label="按请求方法筛选" style="min-height:36px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)"><option value="">全部方法</option><option value="GET">GET</option><option value="POST">POST</option><option value="PUT">PUT</option><option value="PATCH">PATCH</option><option value="DELETE">DELETE</option></select><button type="button" class="button primary" id="register-api">登记接口</button></div></div><div class="table-wrap"><table><thead><tr><th>接口标识</th><th>方法与路径</th><th>关联权限</th><th>操作</th></tr></thead><tbody id="api-registry-rows"></tbody></table></div></div>
             </section>
           </div>
         </section>
@@ -671,17 +710,20 @@
           <div class="org-toolbar">
             <div class="scope"><strong>管理范围</strong><span id="org-scope"></span></div>
           </div>
-          <div class="catalog-board">
+          <div class="catalog-board" id="org-board">
             <section class="panel" aria-labelledby="department-list-title">
               <div class="panel-head catalog-head">
                 <h2 id="department-list-title">部门结构</h2>
                 <div class="org-dept-actions" id="org-dept-actions">
                   <button type="button" class="button" id="add-department" data-requires="rbac.departments.create">新增部门</button>
                   <button type="button" class="button" id="edit-department" data-requires="rbac.departments.edit" hidden>编辑部门</button>
+                  <button type="button" class="button danger" id="delete-department" data-requires="rbac.departments.edit" hidden>删除部门</button>
                 </div>
               </div>
               <div class="org-tree" id="org-department-list" role="group" aria-label="部门筛选"></div>
+              <button type="button" class="side-edge-toggle is-collapse" id="collapse-org-depts" title="收起部门树" aria-label="收起部门树"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
             </section>
+            <div class="side-expand-rail"><button type="button" class="side-edge-toggle is-expand" id="expand-org-depts" title="展开部门树" aria-label="展开部门树"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
             <section class="panel" aria-labelledby="org-users-title">
               <div class="panel-head">
                 <h2 id="org-users-title">用户列表</h2>
@@ -731,6 +773,7 @@
             <div class="api-existing access-check">
               <label for="check-application">应用<select id="check-application"></select></label>
               <button type="button" class="button" id="check-app-login">检查登录权</button>
+              <button type="button" class="button" id="check-app-apis">查看可用 API 标识</button>
               <label for="check-operation">接口<select id="check-operation"></select></label>
               <button type="button" class="button" id="check-api-permission">检查接口权限</button>
             </div>
@@ -754,7 +797,7 @@
           <div class="scope" id="role-request-help"></div>
           <div class="panel"><div class="request-filters"><label>申请状态 <select id="role-request-status"><option value="">全部状态</option><option value="pending">待审核</option><option value="approved">已通过</option><option value="rejected">已拒绝</option></select></label><span class="quiet" id="role-request-total"></span></div><div class="table-wrap"><table><thead><tr><th>拟建角色</th><th>申请人</th><th>申请权限</th><th>状态</th><th>操作</th></tr></thead><tbody id="role-request-rows"></tbody></table></div></div>
         </section>
-        <section id="denied-page" class="panel denied" hidden><div class="denied-mark"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg></div><h1>暂时无法访问</h1><p id="denied-message"></p><button class="button primary" id="denied-apply">申请此权限</button><button class="button" id="denied-back">返回我的权限</button></section>
+        <section id="denied-page" class="panel denied" hidden><div class="denied-mark"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg></div><h1>暂时无法访问</h1><p id="denied-message"></p><button class="button primary" id="denied-apply" hidden>申请此权限</button><button class="button" id="denied-back">返回我的权限</button></section>
 
         <section id="audit-page" aria-labelledby="audit-title" hidden>
           <div class="page-head"><div><h1 id="audit-title">操作记录</h1><!-- 查看管理操作的时间、对象和结果。 --></div></div>
@@ -779,41 +822,11 @@
 
   <main class="login-page" id="login-page" aria-labelledby="login-title">
       <section class="login-card">
-        <div class="login-art" aria-hidden="true">
-          <svg viewBox="0 0 500 560" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <linearGradient id="glass" x2=".8" y2="1"><stop stop-color="#fff" stop-opacity=".65"/><stop offset="1" stop-color="#aacaff" stop-opacity=".12"/></linearGradient>
-              <linearGradient id="face" x2=".7" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#b3dfff"/></linearGradient>
-              <path id="tile" d="M95 328 230 256Q250 246 270 256L405 328Q425 340 405 352L270 424Q250 434 230 424L95 352Q75 340 95 328Z"/>
-              <path id="crest" d="M250 111Q291 144 346 156V233Q346 313 250 362Q154 313 154 233V156Q209 144 250 111Z"/>
-            </defs>
-            <g stroke="#d0e6ff" stroke-opacity=".4">
-              <circle cx="250" cy="270" r="214" stroke-dasharray="3 6"/><circle cx="250" cy="270" r="177"/>
-              <path d="M0 217H75L143 285H385L445 225H500M0 364H57L132 439H367L447 359H500M250 0V93M250 480V560"/>
-            </g>
-            <g fill="#d4fcff"><circle cx="75" cy="217" r="4"/><circle cx="445" cy="225" r="4"/><circle cx="132" cy="439" r="4"/><circle cx="447" cy="359" r="4"/><circle cx="250" cy="93" r="4"/></g>
-            <use href="#tile" y="54" fill="#2337c1" opacity=".35"/>
-            <use href="#tile" y="36" fill="url(#glass)" stroke="#cedbff"/>
-            <use href="#tile" fill="url(#glass)" stroke="#fff" stroke-width="2"/>
-            <use href="#crest" x="-12" y="9" fill="#94aaff" stroke="#dbf3ff"/>
-            <use href="#crest" fill="url(#face)" stroke="white" stroke-width="3"/>
-            <use href="#crest" transform="translate(45 42) scale(.82)" fill="#5768ed" stroke="#9dafff" stroke-width="3"/>
-            <path d="m211 231 28 28 53-59" stroke="white" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
-            <g stroke="white" fill="url(#glass)">
-              <rect x="55" y="108" width="64" height="64" rx="18"/>
-              <rect x="380" y="272" width="64" height="64" rx="18"/>
-            </g>
-            <g stroke="white" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
-              <circle cx="87" cy="133" r="7"/><path d="M73 154Q75 137 87 144Q99 137 101 154"/>
-              <circle cx="407" cy="299" r="8"/><path d="m413 305 13 13m-4-4 4-4m-9-1 3-3"/>
-            </g>
-          </svg>
-        </div>
         <form class="login-form" id="login-form">
           <div class="login-heading">
             <span class="brand-mark" aria-hidden="true"><svg class="icon"><use href="#i-shield"></use></svg></span>
             <h1 id="login-title">权限管理中心</h1>
-            <p class="quiet">使用统一账号登录</p>
+            <!-- 使用统一账号登录，前端自动携带目标应用标识 rbac-admin -->
           </div>
           <div class="fields stacked">
             <label for="login-account">用户名<input id="login-account" required autocomplete="username" placeholder="请输入用户名">
@@ -1071,7 +1084,7 @@
         <button type="button" class="button icon-only" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
       </header>
       <div class="dialog-body fields">
-        <label for="app-code">接入标识<input id="app-code" maxlength="64" pattern="[a-z][a-z0-9-]*" placeholder="留空自动生成，例如 library-management"><small class="quiet">保存后不可修改。</small><!-- 统一登录使用接入标识定位应用。 --></label><label for="app-name">应用名称<input id="app-name" required maxlength="24" autocomplete="off" placeholder="例如 课程管理系统" autofocus></label>
+        <label for="app-code">接入标识<input id="app-code" maxlength="64" pattern="[a-z][a-z0-9-]*" placeholder="留空自动生成，例如 course-mgt"><!-- 保存后不可修改；统一登录使用接入标识定位应用。 --></label><label for="app-name">应用名称<input id="app-name" required maxlength="64" autocomplete="off" placeholder="例如 课程管理系统" autofocus></label>
       </div>
       <footer class="dialog-foot"><div class="dialog-actions">
         <button type="button" class="button" data-close>取消</button>
@@ -1097,9 +1110,9 @@
         </label>
         <div>
           <label for="permission-code">权限标识
-            <input id="permission-code" required maxlength="64" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="例如 course:delete" aria-describedby="permission-code-help">
+            <input id="permission-code" required maxlength="96" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="例如 course:delete">
           </label>
-          <p id="permission-code-help" class="quiet field-help">格式为 <code>资源:操作</code>。</p>
+          <!-- 权限标识格式建议为 资源:操作，同一应用内唯一 -->
         </div>
         </div>
         <section class="api-config" id="login-endpoint-details" aria-labelledby="login-endpoint-title" hidden>
@@ -1152,7 +1165,7 @@
         <label for="user-phone">手机号<input id="user-phone" type="tel" autocomplete="tel" placeholder="选填"></label>
         <label for="user-department">所属部门<select id="user-department" required></select></label>
         <label id="initial-password-field">初始密码<input id="initial-password" type="text" value="demo1234" required autocomplete="off"></label><label for="user-status">账号状态<select id="user-status"><option value="active">正常</option><option value="disabled">停用</option></select></label>
-        <label for="user-admin" id="user-admin-field" class="check-field"><input id="user-admin" type="checkbox">设为部门管理员</label>
+        <label for="user-admin" id="user-admin-field" class="check-field" hidden><input id="user-admin" type="checkbox">设为部门管理员</label>
         <p id="user-cardinality-error" class="inheritance-error" role="alert" hidden></p>
       </div>
       <footer class="dialog-foot"><div class="dialog-actions">
@@ -1166,7 +1179,7 @@
   <dialog id="request-dialog" class="assign-dialog" aria-labelledby="request-dialog-title"><form id="request-form"><div class="dialog-head"><h2 id="request-dialog-title">申请权限</h2><!-- 提交只创建申请，审核通过后通过分配业务角色授予权限。 --><button type="button" class="button icon-only" data-close aria-label="关闭">×</button></div><div class="dialog-body"><div class="fields stacked"><label>业务应用<select id="request-app" required></select></label><label>申请权限<select id="request-permission" required aria-describedby="request-options-help"></select></label><p class="quiet" id="request-options-help" role="status" hidden></p><label>申请理由<textarea id="request-reason" required maxlength="500" rows="4" placeholder="请说明工作中为什么需要这项权限"></textarea></label></div></div><div class="dialog-foot"><div class="dialog-actions"><button type="button" class="button" data-close>取消</button><button type="submit" class="button primary">提交申请</button></div></div></form></dialog>
   <dialog id="review-dialog" class="permission-dialog" aria-labelledby="review-dialog-title"><form id="review-form"><div class="dialog-head"><h2 id="review-dialog-title">审核权限申请</h2><button type="button" class="button icon-only" data-close aria-label="关闭">×</button></div><div class="dialog-body"><div class="request-copy" id="review-request-summary"></div><div id="review-role-area"><h3 style="margin-top:18px">选择要分配的业务角色</h3><!-- 只可选择不会附带新增无关权限的角色。没有合适角色时，可先创建角色，申请保持待审核。 --><div class="review-role" id="review-role-options"></div><p id="review-role-note" class="quiet field-help" hidden>当前没有可分配的角色。</p></div></div><div class="dialog-foot"><button type="button" class="button" data-close>取消</button><button type="submit" class="button primary" id="review-confirm">批准并分配角色</button></div></form></dialog>
   <dialog id="api-dialog" class="assign-dialog" aria-labelledby="api-dialog-title"><form id="api-form"><div class="dialog-head"><h2 id="api-dialog-title">登记接口</h2><button type="button" class="button icon-only" data-close aria-label="关闭">×</button></div><div class="dialog-body"><div class="fields stacked"><label>接口标识（operationId）<input id="registry-operation" required maxlength="128" autocomplete="off"></label><label>请求方法<select id="registry-method"><option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option></select></label><label>请求路径<input id="registry-path" required pattern="/[^?#\s]*" maxlength="255" placeholder="例如 /courses/{courseId}"></label><!-- 已登记接口可在权限编辑时关联。编辑接口资料会同步更新已有的关联权限。 --></div></div><div class="dialog-foot"><button type="button" class="button" data-close>取消</button><button type="submit" class="button primary">保存接口</button></div></form></dialog>
-  <dialog id="remove-api-dialog" class="assign-dialog" aria-labelledby="remove-api-title"><form id="remove-api-form"><div class="dialog-head"><h2 id="remove-api-title">删除接口登记</h2><button type="button" class="button icon-only" data-close aria-label="关闭">×</button></div><div class="dialog-body"><p id="remove-api-message"></p><p class="quiet" style="margin-top:12px">同时解除所有关联权限。后续针对该接口的权限检查将返回拒绝。</p></div><div class="dialog-foot"><button type="button" class="button" data-close>取消</button><button type="submit" class="button danger">删除登记</button></div></form></dialog>
+  <dialog id="remove-api-dialog" class="assign-dialog" aria-labelledby="remove-api-title"><form id="remove-api-form"><div class="dialog-head"><h2 id="remove-api-title">删除接口登记</h2><button type="button" class="button icon-only" data-close aria-label="关闭">×</button></div><div class="dialog-body"><p id="remove-api-message"></p><!-- 删除 API 前须先解除与所有权限的关联 --></div><div class="dialog-foot"><button type="button" class="button" data-close>取消</button><button type="submit" class="button danger">删除登记</button></div></form></dialog>
 
   <div id="toast" class="toast" role="status" hidden></div>
   <script>
@@ -1882,8 +1895,10 @@
       const status = permission.active === false ? '已停用' : permissionAvailable(permission.key) ? '已启用' : '当前不可用';
       const editable = grants.has('rbac.permissions.edit');
       const manageState = isRootSession() && permission.key !== loginKey(applications[0]);
+      const isStandaloneButton = permission.kind === 'login' || permission.kind === 'button';
+      const typeLabel = isStandaloneButton || !isMenu ? '按钮' : '菜单';
       return `<tr id="catalog-row-${permission.key}" class="${isMenu ? 'catalog-menu' : 'catalog-child'}" ${hidden ? 'hidden' : ''}>
-        <td>${title}</td><td><span class="tag">${login ? '登录权' : isMenu ? '菜单' : '按钮'}</span></td>
+        <td>${title}</td><td><span class="tag">${typeLabel}</span></td>
         <td class="mobile-hide"><code class="permission-code">${escapeText(permission.code)}</code></td>
         <td>${login ? `<button type="button" class="link-button" data-edit-permission="${permission.key}" data-show-login-endpoint><code>${loginEndpointLabel}</code></button>` : `<button type="button" class="link-button" data-edit-permission="${permission.key}" data-focus-apis ${grants.has('rbac.apis.manage') ? '' : 'disabled'}>${permission.apis?.length ?? 0} 个接口</button>`}</td>
         <td>${statusTag(status, status === '已启用')}</td>
@@ -1897,7 +1912,7 @@
     function renderCatalogBase() {
       renderAppChoices(catalogAppList, catalogApp);
       $('catalog-app-title').textContent = catalogApp.name;
-      $('catalog-app-meta').textContent = catalogApp.id === 'rbac' ? '本系统的管理功能也在这里配置权限。' : '已登记课程、课程申请和学期管理权限。';
+      $('catalog-app-meta').textContent = '';
       const groups = catalogApp.groups;
       catalogRows.innerHTML = groups.map(group => catalogRow(group, true) + group.actions.map(action =>
         catalogRow(action, false, collapsedBranches.has('catalog-' + group.key))).join('')).join('') ||
@@ -1921,7 +1936,7 @@
       const showParent = !editedPermission && permissionType.value === 'button';
       $('permission-parent-field').hidden = !showParent;
       permissionParent.disabled = !showParent;
-      permissionParent.required = showParent;
+      permissionParent.required = false;
       permissionName.placeholder = showParent ? '例如 删除课程' : '例如 课程管理';
     }
 
@@ -1931,8 +1946,8 @@
       $('permission-context').textContent = [catalogApp.name, menu?.name].filter(Boolean).join(' / ');
       $('permission-type-field').hidden = Boolean(permission);
       permissionType.value = 'menu';
-      const menus = catalogApp.groups.filter(group => group.kind !== 'login');
-      permissionType.options[1].disabled = menus.length === 0;
+      const menus = catalogApp.groups.filter(group => group.kind !== 'login' && group.kind !== 'button');
+      permissionType.options[1].disabled = false;
       const login = permission?.kind === 'login';
       $('api-config-title').closest('section').hidden = login;
       $('login-endpoint-details').hidden = !login;
@@ -1941,7 +1956,7 @@
       permissionName.setCustomValidity('');
       permissionCode.value = permission?.code ?? '';
       permissionCode.setCustomValidity('');
-      permissionParent.innerHTML = '<option value="">请选择菜单</option>' + menus.map(group =>
+      permissionParent.innerHTML = '<option value="">无（独立按钮）</option>' + menus.map(group =>
         `<option value="${group.key}">${escapeText(group.name)}</option>`).join('');
       updatePermissionParent();
       $('api-rows').innerHTML = (permission?.apis ?? []).map(apiRow).join('');
@@ -2156,7 +2171,7 @@
             <button type="button" class="link-button" data-detail-constraint="${rule.id}">详情</button>
             <button type="button" class="link-button" data-edit-constraint="${rule.id}">编辑</button>
             <button type="button" class="link-button" data-toggle-constraint="${rule.id}">${rule.enabled ? '停用' : '启用'}</button>
-            <button type="button" class="link-button danger" data-delete-constraint="${rule.id}">删除</button></div></td></tr>`)
+            <button type="button" class="link-button danger" data-delete-constraint="${rule.id}" ${rule.enabled ? 'disabled' : ''}>删除</button></div></td></tr>`)
         .join('') || `<tr><td class="empty" colspan="4">暂无${moduleName}。</td></tr>`;
       $('constraint-count').textContent = '共 ' + visible.length + ' 条约束';
     }
@@ -2199,7 +2214,7 @@
       if (directional) {
         const option = (id, name) => `<option value="${escapeText(id)}">${escapeText(name)}</option>`;
         const options = scope === 'role'
-          ? [...roles].filter(([, role]) => !role.management).map(([id, role]) => option(id, role.name)).join('')
+          ? [...roles].map(([id, role]) => option(id, role.name)).join('')
           : applications.map(app => `<optgroup label="${escapeText(app.name)}">${app.groups.map(menu =>
               option(menu.key, menu.name) + menu.actions.map(action => option(action.key, menu.name + ' / ' + action.name)).join('')
             ).join('')}</optgroup>`).join('');
@@ -2210,7 +2225,7 @@
       const single = activeConstraintType === 'cardinality';
       const member = (id, name) => `<label class="choice"><input type="${single ? 'radio' : 'checkbox'}" name="constraint-member" value="${escapeText(id)}" ${memberSelection.includes(id) ? 'checked' : ''}><span>${escapeText(name)}</span></label>`;
       $('constraint-members').innerHTML = scope === 'role'
-        ? [...roles].filter(([, role]) => !role.management).map(([id, role]) => member(id, role.name)).join('')
+        ? [...roles].map(([id, role]) => member(id, role.name)).join('')
         : applications.map(app => `<details open><summary>${escapeText(app.name)}</summary>
             ${app.groups.map(menu => `${member(menu.key, menu.name)}
               <div class="constraint-children">${menu.actions.map(action => member(action.key, action.name)).join('')}</div>`).join('')}
@@ -2287,7 +2302,7 @@
       if (detailConstraint) { openConstraintDetails(rule); return; }
       if (editConstraint) { openConstraint(rule); return; }
       if (deleteConstraint) {
-        // 删除或停用的约束不再参加校验。
+        if (rule.enabled) { notify('仅可删除已停用的规则'); return; }
         confirmOperation('删除约束', rule.name, '', () => {
           constraints.splice(constraints.indexOf(rule), 1);
           recordOperation('删除约束', rule.name, '已移除', sessionUser.name);
@@ -2439,9 +2454,9 @@
           <td>${statusTag(role.active === false ? '已停用' : '已启用', role.active !== false)}</td>
           <td><div class="constraint-row-actions">
           <button class="link-button" type="button" data-role-detail="${id}">详情</button>
-          ${!role.management ? `<button class="link-button" type="button" data-edit-role="${id}">编辑</button>
+          <button class="link-button" type="button" data-edit-role="${id}">编辑</button>
           <button class="link-button" type="button" data-toggle-role="${id}">${role.active === false ? '启用' : '停用'}</button>
-          <button class="link-button danger" type="button" data-delete-role="${id}">删除</button>` : ''}</div></td></tr>`)
+          <button class="link-button danger" type="button" data-delete-role="${id}">删除</button></div></td></tr>`)
         .join('') || '<tr><td class="empty" colspan="3">没有匹配的角色。</td></tr>';
       $('role-count').textContent = `共 ${found.length} 个角色`;
     }
@@ -2453,7 +2468,7 @@
       const description = $('role-detail-description');
       $('role-detail-name').textContent = role.name;
       $('role-detail-status').innerHTML = statusTag(role.active === false ? '已停用' : '已启用', role.active !== false);
-      $('role-detail-management').hidden = !role.management;
+      $('role-detail-management').hidden = true;
       description.textContent = role.description;
       description.hidden = !role.description;
       $('role-detail-parents').innerHTML = parents.length ? tags(parents) : '<span class="quiet">无</span>';
@@ -2467,10 +2482,15 @@
       $('role-detail-dialog').showModal();
     }
 
+    function methodTag(method) {
+      const m = escapeText(method || 'GET');
+      return `<span class="method-tag method-${m}">${m}</span>`;
+    }
+
     function renderPermissionDetails({
       sources, effective, directRoles, inheritedRoles,
       activeSources = sources, activeInheritedRoles = inheritedRoles,
-      accountGrants = new Set(), showDirectSources = false
+      accountGrants = new Set(), showDirectSources = false, collapsible = false
     }) {
       return applications.map(app => {
         const items = app.groups.flatMap(group => [group, ...group.actions])
@@ -2486,7 +2506,7 @@
           const directLabel = showDirectSources ? '直接获得（' + directFrom.join('、') + '）' : '直接配置';
           const apis = permission.kind === 'login' ? [loginEndpoint] : (permission.apis ?? []);
           const endpoints = apis.map(api => `<li class="role-detail-api">
-            <span class="tag">${escapeText(api.method)}</span> <code>${escapeText(api.path)}</code></li>`).join('');
+            ${methodTag(api.method)} <code>${escapeText(api.path)}</code></li>`).join('');
           return `<li class="role-detail-permission" data-detail-permission="${permission.key}">
             <div class="role-detail-permission-head">
               <span><strong>${escapeText(permission.name)}</strong><code>${escapeText(permission.code)}</code></span>
@@ -2500,6 +2520,12 @@
             ${endpoints ? `<ul class="role-detail-apis" aria-label="关联接口">${endpoints}</ul>` : '<span class="quiet role-detail-api-empty">无关联接口</span>'}
           </li>`;
         }).join('');
+        if (collapsible) {
+          return `<details class="role-detail-app">
+            <summary><svg class="icon summary-chevron" aria-hidden="true"><use href="#i-chevron"></use></svg><span class="tag role-detail-app-tag">${escapeText(app.name)}</span><span class="quiet">${items.length} 项有效权限</span></summary>
+            <ul>${rows}</ul>
+          </details>`;
+        }
         return `<section class="role-detail-app">
           <h4><span class="tag role-detail-app-tag">${escapeText(app.name)}</span></h4><ul>${rows}</ul>
         </section>`;
@@ -2577,10 +2603,10 @@
     }
 
     function departmentScopeText() {
-      if (isRootSession()) return '全部部门';
-      return hasDepartmentScope()
-        ? `${departments.get((sessionUser ?? demoManager).department).name}及下级部门`
-        : '当前演示账号暂无部门管理权限';
+      const current = sessionUser ?? demoManager;
+      const dept = departments.get(current.department);
+      if (isRootSession() || (dept && !dept.parent)) return '根部门（全局范围）';
+      return dept ? `${dept.name}及下级部门` : '本部门及下级部门';
     }
 
     function isGlobalView() {
@@ -2629,6 +2655,9 @@
       $('org-dept-actions').hidden = !global;
       $('edit-department').disabled = !departmentFilter;
       $('edit-department').title = !departmentFilter ? '请先选择一个部门' : '';
+      const selectedDept = departmentFilter ? departments.get(departmentFilter) : null;
+      $('delete-department').disabled = !selectedDept || !selectedDept.parent;
+      $('delete-department').title = !selectedDept ? '请先选择一个部门' : (!selectedDept.parent ? '根部门不可删除' : '');
       $('add-user').disabled = !global && !hasDepartmentScope();
 
       const rootParent = global ? null : departments.get((sessionUser ?? demoManager).department).parent;
@@ -2782,14 +2811,14 @@
       const direct = roleEditor.grants.has(permission.key);
       const sources = inheritedSources.get(permission.key);
       const inherited = Boolean(sources?.size);
-      const currentName = roleName.value.trim() || '当前角色';
-      const allSources = [...(direct ? [currentName + '（当前角色）'] : []), ...sourceNames(sources ?? [])];
+      const inheritedNames = sourceNames(sources ?? []);
       const acquisition = !permissionAvailable(permission.key) ? '<span class="tag inactive">当前不可用</span>' : direct && inherited ? '<span class="tag combined">直接 + 继承</span>'
         : inherited ? '<span class="tag inherited">继承</span>' : direct ? '<span class="tag direct">直接</span>' : '';
+      const isButton = permission.kind === 'login' || permission.kind === 'button' || !menu;
       return `<label class="tree-row ${menu ? 'menu' : 'child'} ${inherited && !direct ? 'inherited-only' : ''}"><input type="checkbox" value="${permission.key}"
         data-parent="${parent}" aria-label="${escapeText(permission.name)}" ${direct || inherited ? 'checked' : ''} ${roleEditor.readOnly || (!direct && (inherited || !permissionAvailable(permission.key))) ? 'disabled' : ''}>
-        <span class="catalog-label">${escapeText(permission.name)}</span><span class="tag">${permission.kind === 'login' ? '登录权' : menu ? '菜单' : '按钮'}</span>${acquisition}
-        ${allSources.length ? `<span class="permission-origin">配置来源：${escapeText(allSources.join('、'))}</span>` : ''}</label>`;
+        <span class="catalog-label">${escapeText(permission.name)}</span><span class="tag">${isButton ? '按钮' : '菜单'}</span>${acquisition}
+        ${inheritedNames.length ? `<span class="permission-origin">继承来源：${escapeText(inheritedNames.join('、'))}</span>` : ''}</label>`;
     }
 
     function draftEffectiveGrants(inherited) {
@@ -2971,6 +3000,24 @@
     $('org-search').addEventListener('input', renderOrganization);
     $('add-department').addEventListener('click', () => openDepartmentEditor(null));
     $('edit-department').addEventListener('click', () => openDepartmentEditor(departmentFilter));
+    $('delete-department').addEventListener('click', () => {
+      if (!isGlobalView() || !departmentFilter) return;
+      const dept = departments.get(departmentFilter);
+      if (!dept || !dept.parent) { notify('根部门不可删除'); return; }
+      confirmOperation('删除部门', dept.name, '', () => {
+        if ([...departments.values()].some(item => item.parent === departmentFilter)) {
+          return '请先删除该部门下的全部下级部门。';
+        }
+        if (users.some(user => user.department === departmentFilter)) {
+          return '该部门下仍有所属用户，无法删除。';
+        }
+        const parentId = dept.parent;
+        departments.delete(departmentFilter);
+        departmentFilter = parentId ?? '';
+        recordOperation('删除部门', dept.name, '已移除', sessionUser.name);
+        renderOrganization();
+      });
+    });
     $('add-user').addEventListener('click', () => openUserEditor(null));
     orgUserRows.addEventListener('click', event => {
       const button = event.target.closest('[data-edit-user], [data-toggle-user], [data-delete-user]');
@@ -3106,9 +3153,10 @@
     $('delete-app').addEventListener('click', () => {
       if (!isRootSession() || catalogApp === applications[0]) return;
       const app = catalogApp;
-      confirmOperation('删除应用', app.name, '将移除该应用及其权限和接口登记。', () => {
-        const problem = permissionDeleteError(app.groups.flatMap(group => [group, ...group.actions]));
-        if (problem) return problem;
+      confirmOperation('删除应用', app.name, '', () => {
+        if (app.groups.length > 0 || registryFor(app).size > 0) {
+          return '删除应用前须先清空该应用下的全部权限和 API。';
+        }
         applications.splice(applications.indexOf(app), 1);
         apiStores.delete(app.id);
         catalogApp = applications[0];
@@ -3130,8 +3178,9 @@
       }
       if (deletePermission) {
         if (!isRootSession() || item.kind === 'login') return;
-        confirmOperation('删除权限', item.name, '将移除此权限及其接口关联。', () => {
+        confirmOperation('删除权限', item.name, '', () => {
           if (item.actions?.length) return '请先删除该菜单下的按钮权限。';
+          if ((item.apis?.length ?? 0) > 0) return '删除权限前须先解除其关联的 API。';
           const problem = permissionDeleteError([item]);
           if (problem) return problem;
           const siblings = item === menu ? catalogApp.groups : menu.actions;
@@ -3242,6 +3291,8 @@
         if (catalogApp === applications[0]) roles.get(rootAdminRole).granted.add(permission.key);
         if (permissionType.value === 'menu') {
           catalogApp.groups.push({ ...permission, actions: [] });
+        } else if (!permissionParent.value) {
+          catalogApp.groups.push({ ...permission, kind: 'button', actions: [] });
         } else {
           const menu = catalogApp.groups.find(group => group.key === permissionParent.value);
           menu.actions.push(permission);
@@ -3533,18 +3584,28 @@
       $('toggle-app').textContent = catalogApp.active === false ? '启用应用' : '停用应用';
       $('toggle-app').hidden = $('delete-app').hidden = catalogApp === applications[0] || !isRootSession();
       const list = catalogApp.groups.flatMap(group => [group, ...group.actions]);
-      $('catalog-count').textContent = `1 项登录权，${catalogApp.groups.length - 1} 个菜单，${list.length - catalogApp.groups.length} 个按钮，${registryFor(catalogApp).size} 个已登记接口`;
+      const menuCount = catalogApp.groups.filter(g => g.kind !== 'login' && g.kind !== 'button').length;
+      const buttonCount = list.length - menuCount;
+      $('catalog-count').textContent = `${menuCount} 个菜单，${buttonCount} 个按钮，${registryFor(catalogApp).size} 个已登记接口`;
+      const permTabBadge = document.querySelector('#catalog-tabs [data-catalog-tab="permissions"] span');
+      const apiTabBadge = document.querySelector('#catalog-tabs [data-catalog-tab="apis"] span');
+      if (permTabBadge) permTabBadge.textContent = list.length;
+      if (apiTabBadge) apiTabBadge.textContent = registryFor(catalogApp).size;
       catalogRows.closest('.scroll-table').hidden = catalogMode === 'apis';
       $('api-registry').hidden = catalogMode !== 'apis';
       $('catalog-count').hidden = catalogMode === 'apis';
       $('add-permission').hidden = catalogMode === 'apis';
-      const loginRow = `<tr><td><strong>统一登录</strong><span class="audit-detail">由权限管理系统提供</span></td>
-        <td><span class="tag">${loginEndpoint.method}</span> <code>${loginEndpoint.path}</code></td>
-        <td>${tags([catalogApp.groups.find(group => group.kind === 'login').name])}</td><td><span class="quiet">固定入口</span></td></tr>`;
-      $('api-registry-rows').innerHTML = loginRow + [...registryFor(catalogApp).values()].map(api => {
-        const names = list.filter(item => item.apis?.some(a => a.operationId === api.operationId)).map(item => item.name);
-        return `<tr><td><strong>${escapeText(api.operationId)}</strong></td><td><span class="tag">${api.method}</span> <code>${escapeText(api.path)}</code></td><td><div class="tags">${tags(names)}</div></td><td><button type="button" class="link-button" data-registry-edit="${escapeText(api.operationId)}">编辑</button><button type="button" class="link-button danger" data-registry-remove="${escapeText(api.operationId)}">删除登记</button></td></tr>`;
-      }).join('');
+      const methodFilter = $('api-method-filter')?.value ?? '';
+      const loginRow = (!methodFilter || loginEndpoint.method === methodFilter) ? `<tr><td><strong>统一登录</strong><span class="audit-detail">由权限管理系统提供</span></td>
+        <td>${methodTag(loginEndpoint.method)} <code>${loginEndpoint.path}</code></td>
+        <td>${tags([catalogApp.groups.find(group => group.kind === 'login').name])}</td><td><span class="quiet">固定入口</span></td></tr>` : '';
+      const apiRows = [...registryFor(catalogApp).values()]
+        .filter(api => !methodFilter || api.method === methodFilter)
+        .map(api => {
+          const names = list.filter(item => item.apis?.some(a => a.operationId === api.operationId)).map(item => item.name);
+          return `<tr><td><strong>${escapeText(api.operationId)}</strong></td><td>${methodTag(api.method)} <code>${escapeText(api.path)}</code></td><td><div class="tags">${tags(names)}</div></td><td><button type="button" class="link-button" data-registry-edit="${escapeText(api.operationId)}">编辑</button><button type="button" class="link-button danger" data-registry-remove="${escapeText(api.operationId)}">删除登记</button></td></tr>`;
+        }).join('');
+      $('api-registry-rows').innerHTML = (loginRow + apiRows) || '<tr><td colspan="4" class="empty">没有匹配的接口。</td></tr>';
     }
     function userGrants(user = sessionUser ?? demoRoot) {
       if (!user.active) return new Set();
@@ -3567,8 +3628,8 @@
     }
     function canOpenView(page) {
       if (!sessionUser) return false;
-      if (['mine', 'requests'].includes(page)) return true;
-      if (['review', 'roleRequests'].includes(page)) return isRootSession() || hasDepartmentScope();
+      if (['requests', 'review', 'roleRequests', 'audit'].includes(page)) return false;
+      if (page === 'mine') return true;
       if (['catalog', 'roles', 'constraints'].includes(page)) return isRootSession();
       return (isRootSession() || hasDepartmentScope()) && userGrants().has(pagePermissions[page]);
     }
@@ -3589,8 +3650,8 @@
       $('identity-name').textContent = sessionUser.name; $('identity-mark').textContent = sessionUser.name.charAt(0);
       if (!canOpenView(page)) {
         deniedKey = pagePermissions[page]; $('denied-page').hidden = false;
-        $('denied-message').textContent = `当前账号暂时无法使用「${views[page].title}」。管理员功能还需具备相应的管理员身份和管理范围。`;
-        $('denied-apply').hidden = !deniedKey; return;
+        $('denied-message').textContent = `当前账号暂时无法使用「${views[page].title}」。`;
+        $('denied-apply').hidden = true; return;
       }
       $(page + '-page').hidden = false;
       ({ catalog: renderCatalog, constraints: renderConstraints, roles: renderRoles, org: renderOrganization, users: renderUsers, mine: renderMyPermissions, audit: renderAudit, requests: renderRequests, review: renderReview, roleRequests: renderRoleRequests })[page]();
@@ -3775,7 +3836,7 @@
     // Missing action permissions retain their buttons and lead to a request.
     document.addEventListener('click', event => {
       const button = event.target.closest('[data-requires]');
-      if (button && !userGrants().has(button.dataset.requires)) { event.preventDefault(); event.stopImmediatePropagation(); openRequest(button.dataset.requires); }
+      if (button && !userGrants().has(button.dataset.requires)) { event.preventDefault(); event.stopImmediatePropagation(); notify('当前账号没有此操作权限'); }
     }, true);
     $('link-existing-api').addEventListener('click', () => {
       const api = registryFor(catalogApp).get($('existing-api').value);
@@ -3784,6 +3845,7 @@
       $('api-rows').insertAdjacentHTML('beforeend', apiRow(api)); $('api-empty').hidden = true;
     });
     $('register-api').addEventListener('click', () => openRegistryEditor());
+    $('api-method-filter').addEventListener('change', renderCatalog);
     $('api-registry-rows').addEventListener('click', event => {
       const edit = event.target.closest('[data-registry-edit]'); if (edit) openRegistryEditor(edit.dataset.registryEdit);
       const remove = event.target.closest('[data-registry-remove]'); if (remove) { registryRemoving = remove.dataset.registryRemove; $('remove-api-message').textContent = `确认删除「${registryRemoving}」的接口登记？`; $('remove-api-dialog').showModal(); }
@@ -3794,8 +3856,15 @@
       saveRegisteredApi(catalogApp, api, registryEditing || api.operationId); recordOperation(registryEditing ? '修改接口' : '登记接口', api.operationId, api.method + ' ' + api.path); $('api-dialog').close(); renderCatalog(); notify('接口已保存');
     });
     $('remove-api-form').addEventListener('submit', event => {
-      event.preventDefault(); for (const permission of catalogApp.groups.flatMap(group => [group, ...group.actions])) permission.apis = permission.apis.filter(api => api.operationId !== registryRemoving);
-      registryFor(catalogApp).delete(registryRemoving); recordOperation('删除接口登记', registryRemoving, '解除全部关联，后续检查拒绝调用'); $('remove-api-dialog').close(); renderCatalog(); notify('接口登记已删除');
+      event.preventDefault();
+      const linked = catalogApp.groups.flatMap(group => [group, ...group.actions])
+        .some(permission => permission.apis?.some(api => api.operationId === registryRemoving));
+      if (linked) {
+        $('remove-api-dialog').close();
+        notify('删除 API 前须先解除与所有权限的关联');
+        return;
+      }
+      registryFor(catalogApp).delete(registryRemoving); recordOperation('删除接口登记', registryRemoving, '已移除'); $('remove-api-dialog').close(); renderCatalog(); notify('接口登记已删除');
     });
     // Seed log targets contain the department at the time of each event.
     operationLogs.push(
@@ -3821,7 +3890,7 @@
         <div class="tags">${tags(roleLabels(user), true)}</div>`;
       $('inactive-user-note').hidden = user.active;
       $('my-apps').hidden = !user.active;
-      $('my-apps').innerHTML = user.active ? renderPermissionDetails(userPermissionDetails(user)) : '';
+      $('my-apps').innerHTML = user.active ? renderPermissionDetails({ ...userPermissionDetails(user), collapsible: true }) : '';
       $('check-application').innerHTML = applications.map(app => `<option value="${app.id}">${escapeText(app.name)}</option>`).join('');
       renderCheckOperations();
     }
@@ -3836,6 +3905,18 @@
       result.className = allowed ? 'tag positive' : 'tag warning';
       result.textContent = allowed ? '允许登录。' : app.active === false ? '应用已停用。' : '当前账号缺少该应用的登录权。';
     });
+    $('check-app-apis').addEventListener('click', () => {
+      const app = applications.find(item => item.id === $('check-application').value);
+      const result = $('check-api-result');
+      if (!canEnterApplication(sessionUser, app)) {
+        result.className = 'tag warning';
+        result.textContent = '当前账号无权登录该应用，无可用 API。';
+        return;
+      }
+      const allowedIds = [...registryFor(app).keys()].filter(opId => canCallApi(app, opId));
+      result.className = allowedIds.length ? 'tag positive' : 'tag warning';
+      result.textContent = allowedIds.length ? `可用 API 标识（${allowedIds.length}）：${allowedIds.join('、')}` : '当前应用下暂无有权调用的 API。';
+    });
     $('check-api-permission').addEventListener('click', () => {
       const app = applications.find(item => item.id === $('check-application').value), operationId = $('check-operation').value, allowed = canCallApi(app, operationId);
       $('check-api-result').className = allowed ? 'tag positive' : 'tag warning';
@@ -3844,6 +3925,14 @@
     document.addEventListener('click', event => {
       if (event.target.closest('[data-reset-demo]')) location.reload();
     });
+    function bindSideCollapse(boardId, collapseId, expandId) {
+      const board = $(boardId), col = $(collapseId), exp = $(expandId);
+      if (!board || !col || !exp) return;
+      col.addEventListener('click', () => board.classList.add('side-collapsed'));
+      exp.addEventListener('click', () => board.classList.remove('side-collapsed'));
+    }
+    bindSideCollapse('catalog-board', 'collapse-catalog-apps', 'expand-catalog-apps');
+    bindSideCollapse('org-board', 'collapse-org-depts', 'expand-org-depts');
     openLogin();
 
   </script>

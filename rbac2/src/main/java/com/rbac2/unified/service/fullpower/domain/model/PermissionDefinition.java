@@ -69,7 +69,7 @@ public final class PermissionDefinition {
 
   /** 新增时先保存权限，让标识冲突优先于接口归属错误返回。 */
   public PermissionDefinition register() {
-    PermissionDefinition saved = dependencies.applications().savePermission(this);
+    PermissionDefinition saved = dependencies.applications().savePermission(this).attach(dependencies);
     if (!apiIds.isEmpty()) {
       link(saved.id);
     }
@@ -81,7 +81,7 @@ public final class PermissionDefinition {
     if (replaceRoutes) {
       link(id);
     }
-    return dependencies.applications().savePermission(this);
+    return dependencies.applications().savePermission(this).attach(dependencies);
   }
 
   private void link(long permission) {

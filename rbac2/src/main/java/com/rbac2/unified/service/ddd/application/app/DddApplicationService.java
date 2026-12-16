@@ -186,6 +186,7 @@ public class DddApplicationService implements ApplicationUseCase {
       SessionUser actor, long applicationId, CreatePermissionCommand request) {
     List<Long> apiIds = request.getApiIds() == null ? List.of() : request.getApiIds();
     actor.requireTotalAdmin();
+    rules.lockChanges();
     BusinessApplication application = requireApplication(applicationId);
     PermissionDefinition parent =
         request.getParentId() == null ? null : permissions.findById(request.getParentId()).orElse(null);
@@ -198,8 +199,10 @@ public class DddApplicationService implements ApplicationUseCase {
             request.getParentId(),
             parent);
     permissions.save(permission);
-    permission.linkApis(apiIds, apis.findAllById(apiIds));
-    permissions.save(permission);
+    if (!apiIds.isEmpty()) {
+      permission.linkApis(apiIds, apis.findAllById(apiIds));
+      permissions.save(permission);
+    }
     if (application.isPermissionCenter()) {
       Role totalAdmin = roles.findByType(RoleType.TOTAL_ADMIN).orElseThrow();
       totalAdmin.grantNewlyRegisteredPermission(permission.getId());
@@ -247,18 +250,20 @@ public class DddApplicationService implements ApplicationUseCase {
       changes.add("标识从 " + oldCode + " 改为 " + request.getCode());
     boolean statusChanged = permission.changeStatus(status);
     if (statusChanged) {
-      changes.add("状态改为 " + status.name());
+      changes.addFirst("状态改为 " + status.name());
+    }
+    if (changes.isEmpty()) {
+      return result(permission, application, permissions.findByApplication(applicationId));
     }
     permissions.save(permission);
     if (statusChanged) {
       validateConstraints(actor, false);
     }
-    if (!changes.isEmpty())
-      recorder.recordGlobal(
-          actor,
-          "修改权限",
-          "应用「" + application.getName() + "」，" + String.join("，", changes),
-          new Target("PERMISSION", permission.getId(), permission.getName()));
+    recorder.recordGlobal(
+        actor,
+        "修改权限",
+        "应用「" + application.getName() + "」，" + String.join("，", changes),
+        new Target("PERMISSION", permission.getId(), permission.getName()));
     return result(permission, application, permissions.findByApplication(applicationId));
   }
 

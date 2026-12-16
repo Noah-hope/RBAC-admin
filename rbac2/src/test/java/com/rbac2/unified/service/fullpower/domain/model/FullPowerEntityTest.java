@@ -2,7 +2,9 @@ package com.rbac2.unified.service.fullpower.domain.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -57,6 +59,46 @@ class FullPowerEntityTest {
         .extracting("reason").isEqualTo(ManagementFailure.Reason.INVALID_REQUEST);
     assertThat(root.parentId()).isNull();
     verifyNoInteractions(audit);
+  }
+
+  /** 模拟仓储每次返回未装配的新对象，登记并改名后仍可读取权限树。 */
+  @Test
+  @DisplayName("FullPower 应用登记和更新结果均可继续调用领域方法")
+  void savedApplicationKeepsDependencies() {
+    ApplicationRepository applications = mock();
+    ApplicationDependencies dependencies = new ApplicationDependencies(applications, mock(), mock());
+    when(applications.save(any())).thenReturn(
+        BusinessApplication.restore(3L, "course", "课程", false, ResourceStatus.ACTIVE, null),
+        BusinessApplication.restore(3L, "course", "教学", false, ResourceStatus.ACTIVE, null));
+    when(applications.savePermission(any())).thenReturn(PermissionDefinition.restore(
+        9L, 3L, null, "登录应用", "application:login", PermissionType.LOGIN, ResourceStatus.ACTIVE, Set.of(), null));
+
+    BusinessApplication saved = BusinessApplication.create("课程", "course", dependencies).register(admin);
+    BusinessApplication updated = saved.update(admin, "教学", null);
+
+    assertThat(updated.tree().app().name()).isEqualTo("教学");
+    verify(applications).permissions(3L);
+  }
+
+  /** 用更新结果再次替换接口，验证两次保存都恢复了仓储依赖。 */
+  @Test
+  @DisplayName("FullPower 权限登记和更新结果均可继续修改接口关联")
+  void savedPermissionKeepsDependencies() {
+    ApplicationRepository applications = mock();
+    ApplicationDependencies dependencies = new ApplicationDependencies(applications, mock(), mock());
+    when(applications.savePermission(any())).thenAnswer(invocation -> {
+      PermissionDefinition state = invocation.getArgument(0);
+      return PermissionDefinition.restore(9L, 3L, null, state.name(), state.code(), state.type(),
+          state.status(), state.apiIds(), null);
+    });
+    when(applications.containsRoutes(3L, List.of(21L))).thenReturn(true);
+
+    PermissionDefinition saved = PermissionDefinition.create(3L, "课程", "course:view",
+        PermissionType.MENU, null, List.of(), dependencies).register();
+    PermissionDefinition updated = saved.revise("教学", saved.code(), saved.status(), null).update(false);
+    updated.revise(updated.name(), updated.code(), updated.status(), List.of(21L)).update(true);
+
+    verify(applications).replaceRoutes(9L, List.of(21L));
   }
 
   @Test

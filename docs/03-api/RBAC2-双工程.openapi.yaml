@@ -1,0 +1,3978 @@
+openapi: 3.1.0
+info:
+  title: RBAC2 统一权限管理 · 双工程
+  version: 2.0.0
+  description: '导入后将示例地址替换为实际地址。权限管理工程实现全部接口，支持结构化、DDD、FullPower。高频工程仅实现「高频查询与鉴权」组，两个工程共享同一份契约、会话和业务数据库。各操作的 servers 指明可用工程。
+
+    登录以外均传 Authorization: Bearer <token>。/auth 依据会话确定应用，管理端 /api/v1 要求权限中心会话。按关联权限中任一有效权限鉴权，不依赖角色名称或类型。用户管理另限本人部门及下级部门。仅本人查询无需管理权限。
+
+    授权写入须原子校验受影响用户和角色，失败整体回滚。成功后两个工程按最新结果鉴权，高频读取使用 Redis，注销或撤权不能因缓存延迟失效。关键操作记入 MongoDB，不提供日志查询。
+
+    管理端分页从 1 开始。PUT 替换完整配置，状态独立变更。业务引用阻止删除时返回 409 和阻塞原因，不自动解除授权。'
+servers:
+- url: http://localhost:8080
+  description: 权限管理工程 · MVC + JPA
+tags:
+- name: 登录与会话
+  description: 登录与会话相关操作
+- name: 身份目录
+  description: 身份目录相关操作
+- name: 用户管理
+  description: 用户管理相关操作
+- name: 部门组织
+  description: 部门组织相关操作
+- name: 角色与继承
+  description: 角色与继承相关操作
+- name: 接入应用
+  description: 接入应用相关操作
+- name: 权限管理
+  description: 权限管理相关操作
+- name: API管理
+  description: API管理相关操作
+- name: 授权约束
+  description: 授权约束相关操作
+- name: 我的权限
+  description: 我的权限相关操作
+- name: 高频查询与鉴权
+  description: 高频查询与鉴权相关操作
+security:
+- BearerAuth: []
+paths:
+  /auth/login:
+    post:
+      tags:
+      - 登录与会话
+      summary: 登录指定应用
+      operationId: login
+      description: 校验账密、账号与应用状态、目标应用的 application:login 按钮权限后签发单应用令牌。systems 必填，且只能包含一个目标应用编码。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResult'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+              description: 客户端不缓存身份信息
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginInput'
+            examples:
+              standard:
+                summary: 单应用登录
+                value:
+                  username: '20260101'
+                  password: example-only
+                  systems:
+                  - course-project-management
+      x-apifox-folder: 登录与会话
+  /auth/logout:
+    post:
+      tags:
+      - 登录与会话
+      summary: 退出当前会话
+      operationId: logout
+      description: 只注销本次登录，不影响其他会话。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '204':
+          description: 操作成功，无响应体
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+              description: 客户端不缓存身份信息
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      x-apifox-folder: 登录与会话
+  /auth/me:
+    get:
+      tags:
+      - 高频查询与鉴权
+      summary: 获取当前身份和前端权限
+      operationId: getIdentityCurrentUser
+      description: subject 为用户 ID 字符串。返回有效角色名称及本应用菜单、按钮标识。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      - url: http://localhost:8081
+        description: 高频查询与鉴权工程 · FullPower WebFlux + R2DBC
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdentityCurrentUser'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+              description: 客户端不缓存身份信息
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      x-apifox-folder: 高频查询与鉴权
+  /auth/permissions/{permission}:
+    get:
+      tags:
+      - 高频查询与鉴权
+      summary: 检查菜单或按钮权限
+      operationId: checkIdentityPermission
+      description: 无权或未登记返回 allowed=false。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      - url: http://localhost:8081
+        description: 高频查询与鉴权工程 · FullPower WebFlux + R2DBC
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PermissionCheck'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+              description: 客户端不缓存身份信息
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: permission
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 96
+        description: 前端权限标识
+      x-apifox-folder: 高频查询与鉴权
+  /auth/api-permissions:
+    get:
+      tags:
+      - 高频查询与鉴权
+      summary: 列出可调用的接口标识
+      operationId: listApiAuthorities
+      description: 仅返回当前应用可调用的 operationId，去重，无权限返回空数组。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      - url: http://localhost:8081
+        description: 高频查询与鉴权工程 · FullPower WebFlux + R2DBC
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiAuthorityList'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+              description: 客户端不缓存身份信息
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      x-apifox-folder: 高频查询与鉴权
+  /auth/api-permissions/{operationId}:
+    get:
+      tags:
+      - 高频查询与鉴权
+      summary: 检查单个接口调用权限
+      operationId: getApiAuthority
+      description: 按令牌目标应用和接口标识查找，原样返回标识。未登记或无权限返回 allowed=false。业务对象权限由接入应用判断。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      - url: http://localhost:8081
+        description: 高频查询与鉴权工程 · FullPower WebFlux + R2DBC
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiAuthorityCheck'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+              description: 客户端不缓存身份信息
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: operationId
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+        description: 接入应用登记的接口标识，如 CV
+      x-apifox-folder: 高频查询与鉴权
+  /auth/departments:
+    get:
+      tags:
+      - 身份目录
+      summary: 逐级查询部门
+      operationId: listIdentityDepartments
+      description: 逐级查询部门
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdentityDepartmentPage'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+              description: 客户端不缓存身份信息
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: parentId
+        in: query
+        description: 不传查询根部门，传入查询直接子部门
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: keyword
+        in: query
+        description: 名称或标识关键字
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - name: page
+        in: query
+        description: 页码
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+          default: 1
+      - name: pageSize
+        in: query
+        description: 每页条数
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+          default: 20
+          maximum: 100
+      x-apifox-folder: 身份目录
+  /auth/departments/{departmentId}/users:
+    get:
+      tags:
+      - 身份目录
+      summary: 查询部门直属用户
+      operationId: listIdentityDepartmentUsers
+      description: 查询部门直属用户
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdentityDepartmentUserPage'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+              description: 客户端不缓存身份信息
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: departmentId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      - name: keyword
+        in: query
+        description: 名称或标识关键字
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - name: page
+        in: query
+        description: 页码
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+          default: 1
+      - name: pageSize
+        in: query
+        description: 每页条数
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+          default: 20
+          maximum: 100
+      x-apifox-folder: 身份目录
+  /auth/users/{userId}:
+    get:
+      tags:
+      - 身份目录
+      summary: 查询统一身份用户
+      operationId: lookupIdentityUser
+      description: 按统一身份 ID 查询姓名和账号。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdentityUser'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+              description: 客户端不缓存身份信息
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      x-apifox-folder: 身份目录
+  /api/v1/users:
+    get:
+      tags:
+      - 用户管理
+      summary: 查询用户列表
+      operationId: listUsers
+      description: 分页查询。用户名唯一。调动前后部门均须在管理范围内，保留角色，按新部门重算范围。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPage'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: keyword
+        in: query
+        description: 名称或标识关键字
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - name: departmentId
+        in: query
+        description: 部门筛选
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: includeChildren
+        in: query
+        description: 包含下级部门
+        schema:
+          type: boolean
+      - name: roleId
+        in: query
+        description: 按直接角色筛选
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: status
+        in: query
+        description: 按状态筛选
+        schema:
+          type: string
+          enum:
+          - ACTIVE
+          - DISABLED
+      - name: page
+        in: query
+        description: 页码
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+          default: 1
+      - name: pageSize
+        in: query
+        description: 每页条数
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+          default: 20
+          maximum: 100
+      x-apifox-folder: 用户管理
+    post:
+      tags:
+      - 用户管理
+      summary: 新增用户
+      operationId: createUser
+      description: 用户名唯一。调动前后部门均须在管理范围内，保留角色，按新部门重算范围。新建默认启用。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '201':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreate'
+      x-apifox-folder: 用户管理
+  /api/v1/users/{userId}:
+    get:
+      tags:
+      - 用户管理
+      summary: 查询用户详情
+      operationId: getUser
+      description: 用户名唯一。调动前后部门均须在管理范围内，保留角色，按新部门重算范围。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      x-apifox-folder: 用户管理
+    put:
+      tags:
+      - 用户管理
+      summary: 修改用户
+      operationId: updateUser
+      description: 用户名唯一。调动前后部门均须在管理范围内，保留角色，按新部门重算范围。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserInput'
+      x-apifox-folder: 用户管理
+    delete:
+      tags:
+      - 用户管理
+      summary: 删除用户
+      operationId: deleteUser
+      description: 先解除全部角色，删除时注销全部会话。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '204':
+          description: 操作成功，无响应体
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      x-apifox-folder: 用户管理
+  /api/v1/users/{userId}/status:
+    patch:
+      tags:
+      - 用户管理
+      summary: 启停用户
+      operationId: changeUserStatus
+      description: 切换状态前校验影响范围及授权约束。用户名唯一。调动前后部门均须在管理范围内，保留角色，按新部门重算范围。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatusChange'
+      x-apifox-folder: 用户管理
+  /api/v1/departments:
+    get:
+      tags:
+      - 部门组织
+      summary: 查询部门树
+      operationId: listDepartments
+      description: 返回完整平铺节点，按 parentId 构建树。只能有一个根部门。调整上级不得形成环。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Department'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      x-apifox-folder: 部门组织
+    post:
+      tags:
+      - 部门组织
+      summary: 新增部门
+      operationId: createDepartment
+      description: 只能有一个根部门。调整上级不得形成环。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '201':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Department'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DepartmentInput'
+      x-apifox-folder: 部门组织
+  /api/v1/departments/{departmentId}:
+    get:
+      tags:
+      - 部门组织
+      summary: 查询部门详情
+      operationId: getDepartment
+      description: 只能有一个根部门。调整上级不得形成环。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Department'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: departmentId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      x-apifox-folder: 部门组织
+    put:
+      tags:
+      - 部门组织
+      summary: 修改部门
+      operationId: updateDepartment
+      description: 只能有一个根部门。调整上级不得形成环。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Department'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: departmentId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DepartmentInput'
+      x-apifox-folder: 部门组织
+    delete:
+      tags:
+      - 部门组织
+      summary: 删除部门
+      operationId: deleteDepartment
+      description: 仅限没有下级和用户的非根部门。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '204':
+          description: 操作成功，无响应体
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: departmentId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      x-apifox-folder: 部门组织
+  /api/v1/roles:
+    get:
+      tags:
+      - 角色与继承
+      summary: 查询角色列表
+      operationId: listRoles
+      description: 分页查询。允许多个父角色及跨应用授权，禁止自继承和循环。停用角色不提供权限。配置按钮时须直接或继承拥有其所属菜单。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RolePage'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: keyword
+        in: query
+        description: 名称或标识关键字
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - name: status
+        in: query
+        description: 按状态筛选
+        schema:
+          type: string
+          enum:
+          - ACTIVE
+          - DISABLED
+      - name: page
+        in: query
+        description: 页码
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+          default: 1
+      - name: pageSize
+        in: query
+        description: 每页条数
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+          default: 20
+          maximum: 100
+      x-apifox-folder: 角色与继承
+    post:
+      tags:
+      - 角色与继承
+      summary: 新增角色
+      operationId: createRole
+      description: 允许多个父角色及跨应用授权，禁止自继承和循环。停用角色不提供权限。配置按钮时须直接或继承拥有其所属菜单。新建默认启用。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '201':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Role'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleInput'
+      x-apifox-folder: 角色与继承
+  /api/v1/roles/{roleId}:
+    get:
+      tags:
+      - 角色与继承
+      summary: 查询角色详情
+      operationId: getRole
+      description: 允许多个父角色及跨应用授权，禁止自继承和循环。停用角色不提供权限。配置按钮时须直接或继承拥有其所属菜单。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Role'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: roleId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      x-apifox-folder: 角色与继承
+    put:
+      tags:
+      - 角色与继承
+      summary: 修改角色
+      operationId: updateRole
+      description: 允许多个父角色及跨应用授权，禁止自继承和循环。停用角色不提供权限。配置按钮时须直接或继承拥有其所属菜单。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Role'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: roleId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleInput'
+      x-apifox-folder: 角色与继承
+    delete:
+      tags:
+      - 角色与继承
+      summary: 删除角色
+      operationId: deleteRole
+      description: 须无用户持有、无父子角色且无约束引用。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '204':
+          description: 操作成功，无响应体
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: roleId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      x-apifox-folder: 角色与继承
+  /api/v1/roles/{roleId}/status:
+    patch:
+      tags:
+      - 角色与继承
+      summary: 启停角色
+      operationId: changeRoleStatus
+      description: 切换状态前校验影响范围及授权约束。允许多个父角色及跨应用授权，禁止自继承和循环。停用角色不提供权限。配置按钮时须直接或继承拥有其所属菜单。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Role'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: roleId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatusChange'
+      x-apifox-folder: 角色与继承
+  /api/v1/applications:
+    get:
+      tags:
+      - 接入应用
+      summary: 查询接入应用列表
+      operationId: listApplications
+      description: 分页查询。应用编码唯一，创建后不变。登记时创建独立按钮 application:login，按普通权限授权。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationPage'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: keyword
+        in: query
+        description: 名称或标识关键字
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - name: status
+        in: query
+        description: 按状态筛选
+        schema:
+          type: string
+          enum:
+          - ACTIVE
+          - DISABLED
+      - name: page
+        in: query
+        description: 页码
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+          default: 1
+      - name: pageSize
+        in: query
+        description: 每页条数
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+          default: 20
+          maximum: 100
+      x-apifox-folder: 接入应用
+    post:
+      tags:
+      - 接入应用
+      summary: 新增接入应用
+      operationId: createApplication
+      description: 应用编码唯一，创建后不变。登记时创建独立按钮 application:login，按普通权限授权。新建默认启用。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '201':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Application'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplicationInput'
+      x-apifox-folder: 接入应用
+  /api/v1/applications/{applicationId}:
+    get:
+      tags:
+      - 接入应用
+      summary: 查询接入应用详情
+      operationId: getApplication
+      description: 应用编码唯一，创建后不变。登记时创建独立按钮 application:login，按普通权限授权。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Application'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: applicationId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      x-apifox-folder: 接入应用
+    put:
+      tags:
+      - 接入应用
+      summary: 修改接入应用
+      operationId: updateApplication
+      description: 应用编码唯一，创建后不变。登记时创建独立按钮 application:login，按普通权限授权。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Application'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: applicationId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplicationUpdate'
+      x-apifox-folder: 接入应用
+    delete:
+      tags:
+      - 接入应用
+      summary: 删除接入应用
+      operationId: deleteApplication
+      description: 先删除全部权限和 API，再清除应用会话。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '204':
+          description: 操作成功，无响应体
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: applicationId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      x-apifox-folder: 接入应用
+  /api/v1/applications/{applicationId}/status:
+    patch:
+      tags:
+      - 接入应用
+      summary: 启停接入应用
+      operationId: changeApplicationStatus
+      description: 切换状态前校验影响范围及授权约束。应用编码唯一，创建后不变。登记时创建独立按钮 application:login，按普通权限授权。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Application'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: applicationId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatusChange'
+      x-apifox-folder: 接入应用
+  /api/v1/applications/{applicationId}/permissions:
+    get:
+      tags:
+      - 权限管理
+      summary: 查询权限树
+      operationId: listPermissions
+      description: 返回完整平铺节点，按 parentId 构建树。权限标识在应用内唯一。所属菜单停用后按钮失效。apiIds 为同应用完整关联集合，空数组解除全部。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Permission'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: applicationId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      x-apifox-folder: 权限管理
+    post:
+      tags:
+      - 权限管理
+      summary: 新增权限
+      operationId: createPermission
+      description: 权限标识在应用内唯一。所属菜单停用后按钮失效。apiIds 为同应用完整关联集合，空数组解除全部。新建默认启用。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '201':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Permission'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: applicationId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PermissionInput'
+      x-apifox-folder: 权限管理
+  /api/v1/applications/{applicationId}/permissions/{permissionId}:
+    get:
+      tags:
+      - 权限管理
+      summary: 查询权限详情
+      operationId: getPermission
+      description: 权限标识在应用内唯一。所属菜单停用后按钮失效。apiIds 为同应用完整关联集合，空数组解除全部。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Permission'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: applicationId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      - name: permissionId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      x-apifox-folder: 权限管理
+    put:
+      tags:
+      - 权限管理
+      summary: 修改权限
+      operationId: updatePermission
+      description: 权限标识在应用内唯一。所属菜单停用后按钮失效。apiIds 为同应用完整关联集合，空数组解除全部。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Permission'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: applicationId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      - name: permissionId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PermissionInput'
+      x-apifox-folder: 权限管理
+    delete:
+      tags:
+      - 权限管理
+      summary: 删除权限
+      operationId: deletePermission
+      description: 须无角色、API 和约束引用，菜单下无按钮。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '204':
+          description: 操作成功，无响应体
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: applicationId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      - name: permissionId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      x-apifox-folder: 权限管理
+  /api/v1/applications/{applicationId}/permissions/{permissionId}/status:
+    patch:
+      tags:
+      - 权限管理
+      summary: 启停权限
+      operationId: changePermissionStatus
+      description: 切换状态前校验影响范围及授权约束。权限标识在应用内唯一。所属菜单停用后按钮失效。apiIds 为同应用完整关联集合，空数组解除全部。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Permission'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: applicationId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      - name: permissionId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatusChange'
+      x-apifox-folder: 权限管理
+  /api/v1/applications/{applicationId}/apis:
+    get:
+      tags:
+      - API管理
+      summary: 查询接口列表
+      operationId: listApis
+      description: 分页查询。应用内 operationId 唯一，方法与路径组合唯一。permissionIds 全量替换同应用关联，任一有效权限即可访问。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiPage'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: applicationId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      - name: keyword
+        in: query
+        description: 名称或标识关键字
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - name: permissionId
+        in: query
+        description: 筛选关联权限
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: httpMethod
+        in: query
+        description: 请求方法
+        schema:
+          type: string
+          enum:
+          - GET
+          - POST
+          - PUT
+          - PATCH
+          - DELETE
+          - HEAD
+          - OPTIONS
+      - name: page
+        in: query
+        description: 页码
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+          default: 1
+      - name: pageSize
+        in: query
+        description: 每页条数
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+          default: 20
+          maximum: 100
+      x-apifox-folder: API管理
+    post:
+      tags:
+      - API管理
+      summary: 新增接口
+      operationId: createApi
+      description: 应用内 operationId 唯一，方法与路径组合唯一。permissionIds 全量替换同应用关联，任一有效权限即可访问。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '201':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Api'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: applicationId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApiInput'
+      x-apifox-folder: API管理
+  /api/v1/applications/{applicationId}/apis/{apiId}:
+    get:
+      tags:
+      - API管理
+      summary: 查询接口详情
+      operationId: getApi
+      description: 应用内 operationId 唯一，方法与路径组合唯一。permissionIds 全量替换同应用关联，任一有效权限即可访问。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Api'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: applicationId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      - name: apiId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      x-apifox-folder: API管理
+    put:
+      tags:
+      - API管理
+      summary: 修改接口
+      operationId: updateApi
+      description: 应用内 operationId 唯一，方法与路径组合唯一。permissionIds 全量替换同应用关联，任一有效权限即可访问。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Api'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: applicationId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      - name: apiId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApiInput'
+      x-apifox-folder: API管理
+    delete:
+      tags:
+      - API管理
+      summary: 删除接口
+      operationId: deleteApi
+      description: 删除前须先解除全部权限关联。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '204':
+          description: 操作成功，无响应体
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: applicationId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      - name: apiId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      x-apifox-folder: API管理
+  /api/v1/constraints:
+    get:
+      tags:
+      - 授权约束
+      summary: 查询授权约束列表
+      operationId: listConstraints
+      description: 分页查询。UR 成员为角色，RP 成员为权限。基数详情 usage 返回占用量及占用者，管理范围外的用户仅计入总数，不返回身份。基数按有效持有角色的用户去重计数，或按直接获权角色计数。互斥组最多有效拥有一项。共现由 dependentId
+        指向全部 requiredIds，具传递性，禁止自依赖和成环。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConstraintPage'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: keyword
+        in: query
+        description: 名称或标识关键字
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - name: targetType
+        in: query
+        description: 适用关系
+        schema:
+          type: string
+          enum:
+          - UR
+          - RP
+      - name: kind
+        in: query
+        description: 约束类型
+        schema:
+          type: string
+          enum:
+          - CARDINALITY
+          - MUTEX
+          - COOCCURRENCE
+      - name: status
+        in: query
+        description: 按状态筛选
+        schema:
+          type: string
+          enum:
+          - ACTIVE
+          - DISABLED
+      - name: page
+        in: query
+        description: 页码
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+          default: 1
+      - name: pageSize
+        in: query
+        description: 每页条数
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+          default: 20
+          maximum: 100
+      x-apifox-folder: 授权约束
+    post:
+      tags:
+      - 授权约束
+      summary: 新增授权约束
+      operationId: createConstraint
+      description: UR 成员为角色，RP 成员为权限。基数详情 usage 返回占用量及占用者，管理范围外的用户仅计入总数，不返回身份。基数按有效持有角色的用户去重计数，或按直接获权角色计数。互斥组最多有效拥有一项。共现由 dependentId
+        指向全部 requiredIds，具传递性，禁止自依赖和成环。新建默认启用。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '201':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Constraint'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConstraintInput'
+            examples:
+              CARDINALITY:
+                summary: 主管人数
+                value:
+                  name: 主管人数
+                  targetType: UR
+                  kind: CARDINALITY
+                  memberId: 3
+                  maxCount: 2
+              MUTEX:
+                summary: 岗位互斥
+                value:
+                  name: 岗位互斥
+                  targetType: UR
+                  kind: MUTEX
+                  memberIds:
+                  - 1
+                  - 2
+              COOCCURRENCE:
+                summary: 审核前置
+                value:
+                  name: 审核前置
+                  targetType: RP
+                  kind: COOCCURRENCE
+                  dependentId: 7
+                  requiredIds:
+                  - 5
+                  - 6
+      x-apifox-folder: 授权约束
+  /api/v1/constraints/{constraintId}:
+    get:
+      tags:
+      - 授权约束
+      summary: 查询授权约束详情
+      operationId: getConstraint
+      description: UR 成员为角色，RP 成员为权限。基数详情 usage 返回占用量及占用者，管理范围外的用户仅计入总数，不返回身份。基数按有效持有角色的用户去重计数，或按直接获权角色计数。互斥组最多有效拥有一项。共现由 dependentId
+        指向全部 requiredIds，具传递性，禁止自依赖和成环。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Constraint'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: constraintId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      x-apifox-folder: 授权约束
+    put:
+      tags:
+      - 授权约束
+      summary: 修改授权约束
+      operationId: updateConstraint
+      description: UR 成员为角色，RP 成员为权限。基数详情 usage 返回占用量及占用者，管理范围外的用户仅计入总数，不返回身份。基数按有效持有角色的用户去重计数，或按直接获权角色计数。互斥组最多有效拥有一项。共现由 dependentId
+        指向全部 requiredIds，具传递性，禁止自依赖和成环。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Constraint'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: constraintId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConstraintInput'
+            examples:
+              CARDINALITY:
+                summary: 主管人数
+                value:
+                  name: 主管人数
+                  targetType: UR
+                  kind: CARDINALITY
+                  memberId: 3
+                  maxCount: 2
+              MUTEX:
+                summary: 岗位互斥
+                value:
+                  name: 岗位互斥
+                  targetType: UR
+                  kind: MUTEX
+                  memberIds:
+                  - 1
+                  - 2
+              COOCCURRENCE:
+                summary: 审核前置
+                value:
+                  name: 审核前置
+                  targetType: RP
+                  kind: COOCCURRENCE
+                  dependentId: 7
+                  requiredIds:
+                  - 5
+                  - 6
+      x-apifox-folder: 授权约束
+    delete:
+      tags:
+      - 授权约束
+      summary: 删除授权约束
+      operationId: deleteConstraint
+      description: 仅允许删除已停用规则，同时清除成员。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '204':
+          description: 操作成功，无响应体
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: constraintId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      x-apifox-folder: 授权约束
+  /api/v1/constraints/{constraintId}/status:
+    patch:
+      tags:
+      - 授权约束
+      summary: 启停授权约束
+      operationId: changeConstraintStatus
+      description: 切换状态前校验影响范围及授权约束。UR 成员为角色，RP 成员为权限。基数详情 usage 返回占用量及占用者，管理范围外的用户仅计入总数，不返回身份。基数按有效持有角色的用户去重计数，或按直接获权角色计数。互斥组最多有效拥有一项。共现由
+        dependentId 指向全部 requiredIds，具传递性，禁止自依赖和成环。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Constraint'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: constraintId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatusChange'
+      x-apifox-folder: 授权约束
+  /api/v1/users/{userId}/roles:
+    put:
+      tags:
+      - 用户管理
+      summary: 设置用户直接角色
+      operationId: replaceUserRoles
+      description: 按完整角色集合替换，空数组撤销全部。校验继承后的有效角色及约束。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleAssignment'
+      x-apifox-folder: 用户管理
+  /api/v1/user-role-assignments:
+    post:
+      tags:
+      - 用户管理
+      summary: 批量分配或撤销角色
+      operationId: batchAssignRoles
+      description: 按增量变更直接角色，逐人检查管理范围，按整批最终结果校验约束。任一失败则整批回滚。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssignmentResult'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchAssignment'
+      x-apifox-folder: 用户管理
+  /api/v1/users/{userId}/authorization:
+    get:
+      tags:
+      - 用户管理
+      summary: 查看用户有效权限与来源
+      operationId: getUserAuthorization
+      description: 合并直接与继承权限，按权限去重并列出来源。角色查询以目标角色作为起点。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Authorization'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      - name: applicationId
+        in: query
+        description: 仅展示指定应用的权限
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      x-apifox-folder: 用户管理
+  /api/v1/roles/{roleId}/authorization:
+    get:
+      tags:
+      - 角色与继承
+      summary: 查看角色有效权限与来源
+      operationId: getRoleAuthorization
+      description: 合并直接与继承权限，按权限去重并列出来源。角色查询以目标角色作为起点。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Authorization'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: roleId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        description: 资源编号
+      - name: applicationId
+        in: query
+        description: 仅展示指定应用的权限
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      x-apifox-folder: 角色与继承
+  /api/v1/me/permissions:
+    get:
+      tags:
+      - 我的权限
+      summary: 查看本人有效权限与来源
+      operationId: getMyAuthorization
+      description: 合并直接与继承权限，按权限去重并列出来源。角色查询以目标角色作为起点。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Authorization'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: applicationId
+        in: query
+        description: 仅展示指定应用的权限
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      x-apifox-folder: 我的权限
+  /api/v1/me/application-access:
+    get:
+      tags:
+      - 我的权限
+      summary: 预览本人应用访问资格
+      operationId: previewMyAccess
+      description: 仅预览本人在目标应用的登录资格和获准调用的接口标识，不签发令牌。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessPreview'
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+      parameters:
+      - name: applicationCode
+        in: query
+        description: 目标应用编码
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: ^[a-z][a-z0-9-]*$
+        required: true
+      - name: operationId
+        in: query
+        description: 可选，指定后仅返回匹配且可访问的标识
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      x-apifox-folder: 我的权限
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Problem:
+      type: object
+      properties:
+        type:
+          type: string
+          minLength: 1
+          maxLength: 256
+        title:
+          type: string
+          minLength: 1
+          maxLength: 128
+        status:
+          type: integer
+          format: int64
+          minimum: 1
+        code:
+          type: string
+          minLength: 1
+          maxLength: 128
+        detail:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        violations:
+          type: array
+          items:
+            type: object
+            properties:
+              ruleId:
+                type: integer
+                format: int64
+                minimum: 1
+              ruleName:
+                type: string
+                minLength: 1
+                maxLength: 24
+              reason:
+                type: string
+                minLength: 1
+                maxLength: 512
+            required:
+            - ruleId
+            - ruleName
+            - reason
+            additionalProperties: false
+      required:
+      - type
+      - title
+      - status
+      - code
+      - detail
+      - violations
+      additionalProperties: false
+    LoginInput:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 32
+        password:
+          type: string
+          minLength: 1
+          format: password
+          writeOnly: true
+        systems:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 64
+            pattern: ^[a-z][a-z0-9-]*$
+          minItems: 1
+          maxItems: 1
+      required:
+      - username
+      - password
+      - systems
+      additionalProperties: false
+    LoginResult:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          type: string
+          enum:
+          - Bearer
+        expiresIn:
+          type: integer
+          format: int64
+          minimum: 1
+          description: 有效秒数
+      required:
+      - accessToken
+      - tokenType
+      - expiresIn
+      additionalProperties: false
+    IdentityCurrentUser:
+      type: object
+      properties:
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 128
+        roles:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+        permissions:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 96
+        'no':
+          type: string
+          minLength: 1
+          maxLength: 32
+          description: 登录账号，课程系统对应学号或工号
+        name:
+          type: string
+          minLength: 1
+          maxLength: 24
+      required:
+      - subject
+      - roles
+      - permissions
+      - 'no'
+      - name
+      additionalProperties: false
+    PermissionCheck:
+      type: object
+      properties:
+        allowed:
+          type: boolean
+      required:
+      - allowed
+      additionalProperties: false
+    ApiAuthorityList:
+      type: object
+      properties:
+        operationIds:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+          uniqueItems: true
+          examples:
+          - - CV
+            - TC
+      required:
+      - operationIds
+      additionalProperties: false
+    ApiAuthorityCheck:
+      type: object
+      properties:
+        operationId:
+          type: string
+          minLength: 1
+          maxLength: 128
+          examples:
+          - CV
+        allowed:
+          type: boolean
+      required:
+      - operationId
+      - allowed
+      additionalProperties: false
+    IdentityDepartment:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        code:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: 以部门 ID 的十进制字符串表示
+        name:
+          type: string
+          minLength: 1
+          maxLength: 24
+        parentId:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+        hasChildren:
+          type: boolean
+      required:
+      - id
+      - code
+      - name
+      - parentId
+      - hasChildren
+      additionalProperties: false
+    IdentityUser:
+      type: object
+      properties:
+        userId:
+          type: string
+          minLength: 1
+          maxLength: 128
+        'no':
+          type: string
+          minLength: 1
+          maxLength: 32
+          description: 登录账号，课程系统对应学号或工号
+        name:
+          type: string
+          minLength: 1
+          maxLength: 24
+      required:
+      - userId
+      - 'no'
+      - name
+      additionalProperties: false
+    IdentityDepartmentUser:
+      type: object
+      properties:
+        userId:
+          type: string
+          minLength: 1
+          maxLength: 128
+        'no':
+          type: string
+          minLength: 1
+          maxLength: 32
+          description: 登录账号，课程系统对应学号或工号
+        name:
+          type: string
+          minLength: 1
+          maxLength: 24
+        departmentId:
+          type: integer
+          format: int64
+          minimum: 1
+        departmentName:
+          type: string
+          minLength: 1
+          maxLength: 24
+      required:
+      - userId
+      - 'no'
+      - name
+      - departmentId
+      - departmentName
+      additionalProperties: false
+    IdentityDepartmentPage:
+      type: object
+      properties:
+        page:
+          type: integer
+          format: int64
+          minimum: 1
+        pageSize:
+          type: integer
+          format: int64
+          minimum: 1
+        total:
+          type: integer
+          minimum: 0
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/IdentityDepartment'
+      required:
+      - page
+      - pageSize
+      - total
+      - items
+      additionalProperties: false
+    IdentityDepartmentUserPage:
+      type: object
+      properties:
+        page:
+          type: integer
+          format: int64
+          minimum: 1
+        pageSize:
+          type: integer
+          format: int64
+          minimum: 1
+        total:
+          type: integer
+          minimum: 0
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/IdentityDepartmentUser'
+      required:
+      - page
+      - pageSize
+      - total
+      - items
+      additionalProperties: false
+    StatusChange:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - DISABLED
+      required:
+      - status
+      additionalProperties: false
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - DISABLED
+        username:
+          type: string
+          minLength: 1
+          maxLength: 32
+          pattern: ^\S+$
+        name:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: \S
+        phone:
+          type: [string, 'null']
+          maxLength: 24
+          description: 手机号选填，未填写时返回 null。
+        departmentId:
+          type: integer
+          format: int64
+          minimum: 1
+        roleIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          uniqueItems: true
+      required:
+      - id
+      - status
+      - username
+      - name
+      - departmentId
+      - roleIds
+      additionalProperties: false
+    UserInput:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 32
+          pattern: ^\S+$
+        name:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: \S
+        phone:
+          type: [string, 'null']
+          maxLength: 24
+          description: 选填。省略则保留原值，传 null 或空字符串清空。
+        departmentId:
+          type: integer
+          format: int64
+          minimum: 1
+      required:
+      - username
+      - name
+      - departmentId
+      additionalProperties: false
+    UserCreate:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 32
+          pattern: ^\S+$
+        name:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: \S
+        phone:
+          type: [string, 'null']
+          maxLength: 24
+          description: 选填。省略、传 null 或空字符串均视为未填写。
+        departmentId:
+          type: integer
+          format: int64
+          minimum: 1
+        initialPassword:
+          type: string
+          format: password
+          minLength: 1
+          writeOnly: true
+      required:
+      - username
+      - name
+      - departmentId
+      - initialPassword
+      additionalProperties: false
+    UserPage:
+      type: object
+      properties:
+        page:
+          type: integer
+          format: int64
+          minimum: 1
+        pageSize:
+          type: integer
+          format: int64
+          minimum: 1
+        total:
+          type: integer
+          minimum: 0
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+      required:
+      - page
+      - pageSize
+      - total
+      - items
+      additionalProperties: false
+    Department:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: \S
+        parentId:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+      required:
+      - id
+      - name
+      - parentId
+      additionalProperties: false
+    DepartmentInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: \S
+        parentId:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+      required:
+      - name
+      - parentId
+      additionalProperties: false
+    Role:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - DISABLED
+        name:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: \S
+        description:
+          type: string
+          maxLength: 48
+        parentRoleIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          uniqueItems: true
+        permissionIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          uniqueItems: true
+          description: 仅直接授予的权限
+      required:
+      - id
+      - status
+      - name
+      - description
+      - parentRoleIds
+      - permissionIds
+      additionalProperties: false
+    RoleInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: \S
+        description:
+          type: string
+          maxLength: 48
+        parentRoleIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          uniqueItems: true
+        permissionIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          uniqueItems: true
+          description: 仅直接授予的权限
+      required:
+      - name
+      - description
+      - parentRoleIds
+      - permissionIds
+      additionalProperties: false
+    RolePage:
+      type: object
+      properties:
+        page:
+          type: integer
+          format: int64
+          minimum: 1
+        pageSize:
+          type: integer
+          format: int64
+          minimum: 1
+        total:
+          type: integer
+          minimum: 0
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Role'
+      required:
+      - page
+      - pageSize
+      - total
+      - items
+      additionalProperties: false
+    Application:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - DISABLED
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        code:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: ^[a-z][a-z0-9-]*$
+      required:
+      - id
+      - status
+      - name
+      - code
+      additionalProperties: false
+    ApplicationInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        code:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: ^[a-z][a-z0-9-]*$
+      required:
+      - name
+      - code
+      additionalProperties: false
+    ApplicationUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+      required:
+      - name
+      additionalProperties: false
+    ApplicationPage:
+      type: object
+      properties:
+        page:
+          type: integer
+          format: int64
+          minimum: 1
+        pageSize:
+          type: integer
+          format: int64
+          minimum: 1
+        total:
+          type: integer
+          minimum: 0
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Application'
+      required:
+      - page
+      - pageSize
+      - total
+      - items
+      additionalProperties: false
+    Permission:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - DISABLED
+        applicationId:
+          type: integer
+          format: int64
+          minimum: 1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: \S
+        code:
+          type: string
+          minLength: 1
+          maxLength: 96
+          pattern: ^\S+$
+        type:
+          type: string
+          enum:
+          - MENU
+          - BUTTON
+        parentId:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+          description: 菜单及独立按钮填 null，其他按钮填写同应用菜单 ID
+        apiIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          uniqueItems: true
+      required:
+      - id
+      - status
+      - applicationId
+      - name
+      - code
+      - type
+      - parentId
+      - apiIds
+      additionalProperties: false
+    PermissionInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: \S
+        code:
+          type: string
+          minLength: 1
+          maxLength: 96
+          pattern: ^\S+$
+        type:
+          type: string
+          enum:
+          - MENU
+          - BUTTON
+        parentId:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+          description: 菜单及独立按钮填 null，其他按钮填写同应用菜单 ID
+        apiIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          uniqueItems: true
+      required:
+      - name
+      - code
+      - type
+      - parentId
+      - apiIds
+      additionalProperties: false
+    Api:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        applicationId:
+          type: integer
+          format: int64
+          minimum: 1
+        operationId:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^\S+$
+          examples:
+          - CV
+        httpMethod:
+          type: string
+          enum:
+          - GET
+          - POST
+          - PUT
+          - PATCH
+          - DELETE
+          - HEAD
+          - OPTIONS
+        path:
+          type: string
+          minLength: 1
+          maxLength: 512
+          pattern: ^/[^?# ]*$
+          description: 路由模板，不含域名和查询参数
+        permissionIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          uniqueItems: true
+      required:
+      - id
+      - applicationId
+      - operationId
+      - httpMethod
+      - path
+      - permissionIds
+      additionalProperties: false
+    ApiInput:
+      type: object
+      properties:
+        operationId:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^\S+$
+          examples:
+          - CV
+        httpMethod:
+          type: string
+          enum:
+          - GET
+          - POST
+          - PUT
+          - PATCH
+          - DELETE
+          - HEAD
+          - OPTIONS
+        path:
+          type: string
+          minLength: 1
+          maxLength: 512
+          pattern: ^/[^?# ]*$
+          description: 路由模板，不含域名和查询参数
+        permissionIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          uniqueItems: true
+      required:
+      - operationId
+      - httpMethod
+      - path
+      - permissionIds
+      additionalProperties: false
+    ApiPage:
+      type: object
+      properties:
+        page:
+          type: integer
+          format: int64
+          minimum: 1
+        pageSize:
+          type: integer
+          format: int64
+          minimum: 1
+        total:
+          type: integer
+          minimum: 0
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Api'
+      required:
+      - page
+      - pageSize
+      - total
+      - items
+      additionalProperties: false
+    Constraint:
+      oneOf:
+      - type: object
+        properties:
+          id:
+            type: integer
+            format: int64
+            minimum: 1
+          status:
+            type: string
+            enum:
+            - ACTIVE
+            - DISABLED
+          name:
+            type: string
+            minLength: 1
+            maxLength: 24
+            pattern: \S
+          targetType:
+            type: string
+            enum:
+            - UR
+            - RP
+          kind:
+            type: string
+            enum:
+            - CARDINALITY
+          memberId:
+            type: integer
+            format: int64
+            minimum: 1
+          maxCount:
+            type: integer
+            minimum: 0
+          usage:
+            type: object
+            properties:
+              count:
+                type: integer
+                minimum: 0
+              holders:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                      format: int64
+                      minimum: 1
+                    name:
+                      type: string
+                      minLength: 1
+                      maxLength: 64
+                  required:
+                  - id
+                  - name
+                  additionalProperties: false
+            required:
+            - count
+            - holders
+            additionalProperties: false
+        required:
+        - id
+        - status
+        - name
+        - targetType
+        - kind
+        - memberId
+        - maxCount
+        - usage
+        additionalProperties: false
+      - type: object
+        properties:
+          id:
+            type: integer
+            format: int64
+            minimum: 1
+          status:
+            type: string
+            enum:
+            - ACTIVE
+            - DISABLED
+          name:
+            type: string
+            minLength: 1
+            maxLength: 24
+            pattern: \S
+          targetType:
+            type: string
+            enum:
+            - UR
+            - RP
+          kind:
+            type: string
+            enum:
+            - MUTEX
+          memberIds:
+            type: array
+            items:
+              type: integer
+              format: int64
+              minimum: 1
+            uniqueItems: true
+            minItems: 2
+        required:
+        - id
+        - status
+        - name
+        - targetType
+        - kind
+        - memberIds
+        additionalProperties: false
+      - type: object
+        properties:
+          id:
+            type: integer
+            format: int64
+            minimum: 1
+          status:
+            type: string
+            enum:
+            - ACTIVE
+            - DISABLED
+          name:
+            type: string
+            minLength: 1
+            maxLength: 24
+            pattern: \S
+          targetType:
+            type: string
+            enum:
+            - UR
+            - RP
+          kind:
+            type: string
+            enum:
+            - COOCCURRENCE
+          dependentId:
+            type: integer
+            format: int64
+            minimum: 1
+          requiredIds:
+            type: array
+            items:
+              type: integer
+              format: int64
+              minimum: 1
+            uniqueItems: true
+            minItems: 1
+        required:
+        - id
+        - status
+        - name
+        - targetType
+        - kind
+        - dependentId
+        - requiredIds
+        additionalProperties: false
+    ConstraintInput:
+      oneOf:
+      - type: object
+        properties:
+          name:
+            type: string
+            minLength: 1
+            maxLength: 24
+            pattern: \S
+          targetType:
+            type: string
+            enum:
+            - UR
+            - RP
+          kind:
+            type: string
+            enum:
+            - CARDINALITY
+          memberId:
+            type: integer
+            format: int64
+            minimum: 1
+          maxCount:
+            type: integer
+            minimum: 0
+        required:
+        - name
+        - targetType
+        - kind
+        - memberId
+        - maxCount
+        additionalProperties: false
+      - type: object
+        properties:
+          name:
+            type: string
+            minLength: 1
+            maxLength: 24
+            pattern: \S
+          targetType:
+            type: string
+            enum:
+            - UR
+            - RP
+          kind:
+            type: string
+            enum:
+            - MUTEX
+          memberIds:
+            type: array
+            items:
+              type: integer
+              format: int64
+              minimum: 1
+            uniqueItems: true
+            minItems: 2
+        required:
+        - name
+        - targetType
+        - kind
+        - memberIds
+        additionalProperties: false
+      - type: object
+        properties:
+          name:
+            type: string
+            minLength: 1
+            maxLength: 24
+            pattern: \S
+          targetType:
+            type: string
+            enum:
+            - UR
+            - RP
+          kind:
+            type: string
+            enum:
+            - COOCCURRENCE
+          dependentId:
+            type: integer
+            format: int64
+            minimum: 1
+          requiredIds:
+            type: array
+            items:
+              type: integer
+              format: int64
+              minimum: 1
+            uniqueItems: true
+            minItems: 1
+        required:
+        - name
+        - targetType
+        - kind
+        - dependentId
+        - requiredIds
+        additionalProperties: false
+      examples:
+      - name: 主管人数
+        targetType: UR
+        kind: CARDINALITY
+        memberId: 3
+        maxCount: 2
+      - name: 岗位互斥
+        targetType: UR
+        kind: MUTEX
+        memberIds:
+        - 1
+        - 2
+      - name: 审核前置
+        targetType: RP
+        kind: COOCCURRENCE
+        dependentId: 7
+        requiredIds:
+        - 5
+        - 6
+    ConstraintPage:
+      type: object
+      properties:
+        page:
+          type: integer
+          format: int64
+          minimum: 1
+        pageSize:
+          type: integer
+          format: int64
+          minimum: 1
+        total:
+          type: integer
+          minimum: 0
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Constraint'
+      required:
+      - page
+      - pageSize
+      - total
+      - items
+      additionalProperties: false
+    RoleAssignment:
+      type: object
+      properties:
+        roleIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          uniqueItems: true
+      required:
+      - roleIds
+      additionalProperties: false
+    AssignmentResult:
+      type: object
+      properties:
+        changedUserIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          uniqueItems: true
+      required:
+      - changedUserIds
+      additionalProperties: false
+    BatchAssignment:
+      type: object
+      properties:
+        userIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          uniqueItems: true
+          minItems: 1
+        roleIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          uniqueItems: true
+          minItems: 1
+        action:
+          type: string
+          enum:
+          - GRANT
+          - REVOKE
+      required:
+      - userIds
+      - roleIds
+      - action
+      additionalProperties: false
+    Authorization:
+      type: object
+      properties:
+        directRoleIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          uniqueItems: true
+        effectiveRoleIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          uniqueItems: true
+        permissions:
+          type: array
+          items:
+            type: object
+            properties:
+              permissionId:
+                type: integer
+                format: int64
+                minimum: 1
+              applicationId:
+                type: integer
+                format: int64
+                minimum: 1
+              applicationCode:
+                type: string
+                minLength: 1
+                maxLength: 64
+                pattern: ^[a-z][a-z0-9-]*$
+              name:
+                type: string
+                minLength: 1
+                maxLength: 24
+                pattern: \S
+              code:
+                type: string
+                minLength: 1
+                maxLength: 96
+              type:
+                type: string
+                enum:
+                - MENU
+                - BUTTON
+              parentId:
+                type:
+                - integer
+                - 'null'
+                minimum: 1
+              sources:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    roleId:
+                      type: integer
+                      format: int64
+                      minimum: 1
+                    roleName:
+                      type: string
+                      minLength: 1
+                      maxLength: 24
+                      pattern: \S
+                    rolePath:
+                      type: array
+                      items:
+                        type: integer
+                        format: int64
+                        minimum: 1
+                      description: 从起始角色至直接授权角色的继承路径
+                  required:
+                  - roleId
+                  - roleName
+                  - rolePath
+                  additionalProperties: false
+              operationIds:
+                type: array
+                items:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+            required:
+            - permissionId
+            - applicationId
+            - applicationCode
+            - name
+            - code
+            - type
+            - parentId
+            - sources
+            - operationIds
+            additionalProperties: false
+      required:
+      - directRoleIds
+      - effectiveRoleIds
+      - permissions
+      additionalProperties: false
+    AccessPreview:
+      type: object
+      properties:
+        loginAllowed:
+          type: boolean
+        operationIds:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+      required:
+      - loginAllowed
+      - operationIds
+      additionalProperties: false
+  responses:
+    INVALID_INPUT:
+      description: 参数格式或业务输入不合法
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: 参数格式或业务输入不合法
+            status: 400
+            code: INVALID_INPUT
+            detail: 参数格式或业务输入不合法
+            violations: []
+    UNAUTHENTICATED:
+      description: 凭据错误、会话过期或已注销
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: 凭据错误、会话过期或已注销
+            status: 401
+            code: UNAUTHENTICATED
+            detail: 凭据错误、会话过期或已注销
+            violations: []
+    FORBIDDEN:
+      description: 权限不足、超出管理范围或账号、应用不可用
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: 权限不足、超出管理范围或账号、应用不可用
+            status: 403
+            code: FORBIDDEN
+            detail: 权限不足、超出管理范围或账号、应用不可用
+            violations: []
+    NOT_FOUND:
+      description: 目标资源不存在
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: 目标资源不存在
+            status: 404
+            code: NOT_FOUND
+            detail: 目标资源不存在
+            violations: []
+    CONFLICT:
+      description: 重复登记、存在引用、继承成环或违反授权约束
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: 重复登记、存在引用、继承成环或违反授权约束
+            status: 409
+            code: CONSTRAINT_VIOLATION
+            detail: 授权失败，整批未保存
+            violations:
+            - ruleId: 3
+              ruleName: 岗位互斥
+              reason: 财务员与审核员不能同时拥有
+    INTERNAL_ERROR:
+      description: 服务内部错误
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: 服务内部错误
+            status: 500
+            code: INTERNAL_ERROR
+            detail: 服务内部错误
+            violations: []

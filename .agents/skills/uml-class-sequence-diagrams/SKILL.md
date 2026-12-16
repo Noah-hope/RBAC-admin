@@ -1,28 +1,24 @@
 ---
 name: uml-class-sequence-diagrams
-description: 在 RBAC 权限管理系统中根据当前代码生成、重画、审查 UML 类图和顺序图时使用（结构化实现与 DDD 实现都适用），尤其强调 Service 居中、类框与连线不重叠、execution specification 对齐、MetaClass lifeline、异常回复路径和静态方法调用。包图只适用文末的包图简要规则；不用于 ER 图、流程图或普通 UI 原型。
+description: 从代码或设计文档生成、重画、审查 UML 类图、顺序图和状态机图时使用，尤其强调 Service 居中、类框与连线不重叠、execution specification 对齐、MetaClass lifeline、异常回复路径、静态方法调用以及状态机和迁移标签规范。不要用于包图、ER 图、流程图或普通 UI 原型。
 metadata:
-  short-description: 生成和审查严格的 UML 类图、顺序图
+  short-description: 生成和审查严格的 UML 类图、顺序图、状态机图
 ---
 
-# UML 类图与顺序图
+# UML 类图、顺序图与状态机图
 
 ## 开始前
 
 1. 先读取当前实现代码和用户提供的参考图。图必须表达**现有代码**，不能按想象补类或方法。
-2. 阅读项目根目录的 `AGENTS.md`。对照需求和所画用例的实际调用链，确认关系方向、事务边界和异常抛出位置。
-3. 按所画实现选择代码来源，业务语义参考 `docs/01-requirements/RBAC1需求说明.md`：
-   - RBAC1 面向对象（DDD）版：`rbac1-ddd/src/main/java/com/rbac/rbac1ddd/`。目标类是应用服务（`application.*.*ApplicationService`），周边是聚合根、领域服务、仓储接口及其 JPA 实现。
-   - RBAC1 结构化（面向功能）版：`rbac1-structured/src/main/java/com/rbac/rbac1/`。目标类是 `service.*Service`，周边是 Controller、DTO/VO、实体（`entity`）和 Spring Data 接口（`mapper`）；业务规则写在 Service 里，实体只有字段，类图不要为实体臆造业务方法。
-4. 老师检查时会对比「结构化设计与 DDD 设计不同的 API」。同一个用例的两种实现应各画一张类图和顺序图，参与者和消息按各自代码画，不要为了对齐而互相照搬。
+2. 先找现有生成脚本和设计文档；优先修改现有脚本并重新生成 PNG + SVG，不要手工维护两套图。
+3. 生成后必须打开 PNG 检查；自动检查通过不等于排版可读。
 
-## RBAC 项目约定
+## ProjectMgt 项目约定
 
-- 按根目录 `AGENTS.md` 选择文件。结构化实现的类图、包图和顺序图放在 `docs/design/结构化设计图.drawio`，DDD 实现的对应图放在 `docs/design/DDD设计图.drawio`。跨系统的解释性顺序图放在 `docs/design/其他设计图.drawio`。保留已有页面，同类图集中排列，页面按版本、实现类型、图型和用例命名，例如 `RBAC1-DDD-类图-角色继承配置`、`RBAC1-结构化-顺序图-角色继承配置`。通过 XML 新增页面后同步更新 `<mxfile>` 的 `pages` 数量。
-- 遵循项目字体规范。类图标题、类名和关系标签用黑体，类框内成员与方法用仿宋。顺序图标题用黑体，参与者和消息文字用仿宋。
-- Java 类名、字段名和方法名使用源码中的标识符。类图可以裁剪成员，顺序图可以聚焦子用例，范围在图内写明。通过 ID 保存的关系应按源码展示字段，Java 角色类之间不得因业务角色继承而画成泛化。
-- 优先复用已有图页或生成脚本。图页可在 diagrams.net 中编辑。绘制后打开实际图页检查布局，有导出要求时再生成对应格式。
-
+- 当前类图和顺序图生成脚本：`prototype/scripts/build-course-uml-reference-style.mjs`。
+- 输出目录：`docs/design/`，同时生成 SVG 和 PNG。
+- 设计文档：`docs/backend-design.md` 第 17 章。
+- 修改图后必须重新运行脚本，并实际打开 PNG 检查。
 ## 类图规则
 
 ### 布局
@@ -36,15 +32,22 @@ metadata:
 ### UML 表达
 
 - 依赖：虚线 + 空心箭头。
-- 实现：虚线 + 空心三角；箭头必须从实现类指向接口，空心三角落在接口一端，例如 `JpaRoleRepository → RoleRepository`。
-- 普通关联：实线 + 空心箭头，并在关联端清楚标注 role name。
+- 实现：虚线 + 空心三角；箭头必须从实现类指向接口，空心三角落在接口一端，例如 `JpaCourseRepositoryAdapter → CourseRepository`。
+- 普通关联：实线 + 目标端开放箭头。箭头应使用较小尺寸，不能压住类框或多重性。
+- 关联字段、外键和引用集合不要重复写进属性区；应画成关联端的 role name。
+- role name 使用简短名词角色名，例如 `term`、`leaders`、`teachingClasses`、`membership`，不要写 `contains`、`offers`、`publishes` 等描述性短语。
+- role name 必须靠近其关联端对应的类，不能画在连线中点。
+- role name 与 multiplicity 必须分置在连线两侧：水平线上下分置，垂直线左右分置，不能重叠在同一侧。
+- 属性区每个属性独占一行；禁止把多个属性写成 `- code, name, description` 或 `- minSize, maxSize`。
 - 对象字段形成 association，必须标注 role name。
-- Association role name 写在箭头上方；垂直或斜向连线写在箭头左侧或左上方，不得压在线或类框上。
 - 方法参数、局部变量和静态方法调用形成 dependency。
 - 接口类标注 `«interface»`。
 - **dependency line 上不写任何文字**。依赖关系由 Service 字段、方法参数或返回类型表达。
 - 不为 Repository → Entity 强行画长关联线；优先在 Repository 方法签名中写出实体参数和返回类型。
 - 类框应分为名称、属性、操作三个区。成员和方法只保留与当前模块有关的内容。
+- 领域模型类图统一使用以下 stereotype：`«Aggregate Root»`、`«Aggregate Entity»`、`«Value Object»`、`«Domain Policy»`、`«Domain Service»`、`«Domain Event»`、`«Read Model»`。
+- domain model 图中禁止使用含义模糊的 `«Entity»`、`«Aggregation Entity»` 或 `«Ref»`；跨阅读分组的引用框可以保留灰色虚线样式，但 stereotype 仍写对象的真实角色。
+- DDD 与 FullPower 领域模型图必须对同一概念使用相同 stereotype。
 
 ### 生成后自检
 
@@ -105,19 +108,94 @@ metadata:
 - 片段边框不得穿过、切断或遮挡属于片段内容的 execution specification。
 - 插入 `opt/alt/loop` 后重新检查所有消息、执行条和框线的几何关系。
 
-## 包图简要规则
+## 状态机图规则
 
-- 页面命名为 `RBAC1-DDD-包图-后端分层` 或 `RBAC1-结构化-包图-后端分层`，包名与源码包一致。
-- 用包框表示分层，依赖用虚线空心箭头，方向与代码中的 import 方向一致；DDD 版依赖方向为接口层 → 应用层 → 领域层 ← 基础设施层，结构化版为 controller → service → mapper/entity。
-- 包框之间不重叠，连线不穿过非端点包框，dependency line 上不写文字。
+### 表达与命名
+
+- 使用标准 UML 状态机语义，优先使用 Mermaid `stateDiagram-v2`。
+- 图中所有状态名称、迁移事件和条件必须使用英文，图中不得出现中文。
+- 状态名称必须来自代码中的状态常量，并同时显示整数值，格式为：
+
+```text
+CONSTANT_NAME/integer_value
+```
+
+- Mermaid 中通过显示标签绑定稳定的内部状态 id：
+
+```mermaid
+stateDiagram-v2
+    state "APPLICATION/1" as APPLICATION_1
+    state "PENDING/2" as PENDING_2
+    [*] --> APPLICATION_1 : create/[created]
+    APPLICATION_1 --> PENDING_2 : submitReview/[leader]
+```
+
+- 只绘制代码中真实存在状态常量的对象。没有状态字段或只有查询派生状态的对象，不强行绘制状态机；必要时在正文中说明原因。
+- 不根据 UI 文案或历史文档想象状态常量。状态常量缺失时，先核对代码，不能自行补造。
+
+### 迁移标签
+
+- 状态迁移标签统一写成：
+
+```text
+event/[condition]
+```
+
+- `event` 使用代码中的方法名或稳定业务事件名，但**不加括号**。
+- 一个迁移只写一个 event。
+- `condition` 必须是英文，应来自代码中的权限、审批决定、截止时间、容量、存在性或业务分支判断。
+- `condition` 中不得重复迁移源状态。源状态已经由迁出节点表达，例如：
+
+```text
+正确：PENDING_2 --> OPEN_3 : review/[decision=approved]
+错误：PENDING_2 --> OPEN_3 : review/[courseStatus=PENDING and decision=approved]
+```
+
+- 无真实业务条件的迁移也应写出明确条件，例如 `[created]`、`[copied]`、`[leader]`、`[deadlinePassed]`，避免空条件。
+- 初始迁移使用 `event/[condition]`。
+- **只有不会迁移到其他命名状态、也没有自迁移的状态才是终止状态；终止状态必须显式指向终止伪状态 `[*]`，不能留下没有后继迁移的死端状态。**
+- **存在任何后继迁移或自迁移的状态不是终止状态，不得同时指向 `[*]`。**
+- **所有指向终止伪状态 `[*]` 的迁移都不写 event 和 condition，只保留无标签的完成迁移。**
+- 条件表达式保持可读，可使用 `=`, `!=`, `and`, `or`；不要把完整方法调用写进标签。
+
+### 推荐格式
+
+```mermaid
+stateDiagram-v2
+    state "PENDING/1" as PENDING_1
+    state "APPROVED/2" as APPROVED_2
+    state "REJECTED/3" as REJECTED_3
+
+    [*] --> PENDING_1 : create/[studentInCourse]
+    PENDING_1 --> APPROVED_2 : approve/[leader]
+    PENDING_1 --> REJECTED_3 : reject/[leader]
+    APPROVED_2 --> [*]
+    REJECTED_3 --> [*]
+```
+
+### 生成后自检
+
+- 图中不存在中文。
+- 每个状态标签符合 `CONSTANT_NAME/integer_value`，且常量与代码一致。
+- 除指向 `[*]` 的完成迁移外，每条迁移标签符合 `event/[condition]`。
+- `event` 不存在括号。
+- `condition` 不重复源状态。
+- 未虚构状态、事件或条件。
+- 不存在没有后继迁移、但又没有指向 `[*]` 的终止状态。
+- 存在后继迁移或自迁移的状态不得指向 `[*]`。
+- 所有指向 `[*]` 的迁移均无 event 和 condition。
+- 对 Mermaid 代码块执行自动扫描：检查中文、状态标签格式、普通迁移标签、event 括号和死端状态。
 
 ## 推荐工作流
 
 1. 从代码列出参与者、字段、方法、异常和调用顺序。
-2. 按图型安排参与者和连线，给长签名、条件标签和执行条预留空间。
-3. 写入统一图稿并检查类框重叠、连线穿框、lifeline 溢出和执行条端点。
-4. 打开实际图页，检查中心位置、留白、箭头端点、执行条和控制片段。
+2. 先设计布局，再写生成脚本。
+3. 生成 SVG，并渲染 PNG。
+4. 自动检查：类框重叠、连线穿框、lifeline 文本溢出。
+5. 目视检查：中心性、留白、箭头端点、执行条、`opt/alt`。
+6. 更新设计文档中的图片链接和生成脚本说明。
 
 ## 参考
 
-- 需要逐项验收时读取 [UML 验收清单](references/checklist.md)。
+- 需要逐项验收时读取 `references/checklist.md`。
+- 如项目已有 UML 脚本，优先在其基础上调整；本 skill 不规定固定目录名或渲染库。

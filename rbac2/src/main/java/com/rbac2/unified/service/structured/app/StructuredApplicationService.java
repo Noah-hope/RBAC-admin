@@ -146,19 +146,28 @@ public class StructuredApplicationService implements ApplicationUseCase {
     actor.requireTotalAdmin();
     constraints.lockForChange();
     BusinessApplication app = requireApplication(applicationId);
-    if (request.status() != null && !request.status().equals(app.getStatus())) {
-      if (BusinessApplication.PERMISSION_CENTER.equals(app.getCode())) {
-        throw new ManagementFailure(ManagementFailure.Reason.FORBIDDEN, "权限中心应用保持启用。");
-      }
+    boolean statusChanged = request.status() != null && !request.status().equals(app.getStatus());
+    if (statusChanged && BusinessApplication.PERMISSION_CENTER.equals(app.getCode())) {
+      throw new ManagementFailure(ManagementFailure.Reason.FORBIDDEN, "权限中心应用保持启用。");
+    }
+    String oldName = app.getName();
+    boolean nameChanged = request.name() != null && !request.name().equals(oldName);
+    if (statusChanged) {
       app.setStatus(request.status());
+    }
+    if (nameChanged) {
+      app.setName(request.name());
+      UniqueConstraints.saveAndFlush(applications, app, APPLICATION_NAME_UNIQUE, APPLICATION_NAME_TAKEN);
+    } else if (statusChanged) {
+      applications.saveAndFlush(app);
+    }
+    if (statusChanged) {
       constraints.validate(actor);
       operationLogs.recordGlobalChange(actor, "修改应用状态", request.status(),
           OperationLogTarget.APPLICATION, app.getId(), app.getName());
     }
-    if (request.name() != null && !request.name().equals(app.getName())) {
-      String detail = "名称从「" + app.getName() + "」改为「" + request.name() + "」";
-      app.setName(request.name());
-      UniqueConstraints.saveAndFlush(applications, app, APPLICATION_NAME_UNIQUE, APPLICATION_NAME_TAKEN);
+    if (nameChanged) {
+      String detail = "名称从「" + oldName + "」改为「" + request.name() + "」";
       operationLogs.recordGlobalChange(
           actor, "修改应用", detail, OperationLogTarget.APPLICATION, app.getId(), app.getName());
     }
@@ -238,6 +247,7 @@ public class StructuredApplicationService implements ApplicationUseCase {
   public PermissionResult createPermission(
       SessionUser actor, long applicationId, CreatePermissionCommand request) {
     actor.requireTotalAdmin();
+    constraints.lockForChange();
     BusinessApplication app = requireApplication(applicationId);
     Long parentId = request.getParentId();
     if (Permission.MENU.equals(request.getType())) {
@@ -307,25 +317,29 @@ public class StructuredApplicationService implements ApplicationUseCase {
                 && !"ACTIVE".equals(request.getStatus()))) {
       throw new ManagementFailure(INVALID_REQUEST, "固定登录权限不允许修改编码、接口或受保护的状态。");
     }
+    boolean statusChanged = request.getStatus() != null && !request.getStatus().equals(permission.getStatus());
+    boolean nameChanged = request.getName() != null && !request.getName().equals(permission.getName());
+    boolean codeChanged = request.getCode() != null && !request.getCode().equals(permission.getCode());
     List<String> changes = new ArrayList<>();
-    if (request.getStatus() != null && !request.getStatus().equals(permission.getStatus())) {
-      permission.setStatus(request.getStatus());
-      constraints.validate(actor);
-      changes.add("状态改为 " + request.getStatus());
-    }
     if (request.getApiIds() != null) {
       apis.replaceLinks(applicationId, permissionId, request.getApiIds());
       changes.add("更新API关联");
     }
-    if (request.getName() != null && !request.getName().equals(permission.getName())) {
+    if (nameChanged) {
       changes.add("名称从「" + permission.getName() + "」改为「" + request.getName() + "」");
       permission.setName(request.getName());
     }
-    if (request.getCode() != null && !request.getCode().equals(permission.getCode())) {
+    if (codeChanged) {
       changes.add("标识从 " + permission.getCode() + " 改为 " + request.getCode());
       permission.setCode(request.getCode());
       UniqueConstraints.saveAndFlush(
           permissions, permission, PERMISSION_CODE_UNIQUE, PERMISSION_CODE_TAKEN);
+    }
+    if (statusChanged) {
+      permission.setStatus(request.getStatus());
+      permissions.saveAndFlush(permission);
+      constraints.validate(actor);
+      changes.addFirst("状态改为 " + request.getStatus());
     }
     if (!changes.isEmpty()) {
       operationLogs.recordGlobalChange(

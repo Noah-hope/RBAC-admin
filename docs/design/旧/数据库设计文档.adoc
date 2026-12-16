@@ -392,6 +392,10 @@ CONSTRAINT fk_application_role_code_role FOREIGN KEY (role_id) REFERENCES sys_ro
 ----
 
 [[rbac2-constraints]]
+== RBAC2 用户表
+
+link:数据库相关设计图-GPT.drawio[RBAC2 数据库表结构图] 中的用户表 `sys_user` 使用 `phone_ciphertext VARBINARY(255) NULL` 存储电话号码的 AES 密文。电话号码选填，未填写或清空时存储为 NULL。
+
 == RBAC2 共现约束表设计
 
 link:数据库设计图.drawio[RBAC2 数据库表结构图]中的约束规则表和约束成员表对应本节。`member_kind` 为本轮新增设计。
