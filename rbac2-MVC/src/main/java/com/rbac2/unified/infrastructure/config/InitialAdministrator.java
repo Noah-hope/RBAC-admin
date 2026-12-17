@@ -1,12 +1,13 @@
 package com.rbac2.unified.infrastructure.config;
 
-import com.rbac2.unified.infrastructure.ddd.role.JpaRoleRepository;
-import com.rbac2.unified.infrastructure.ddd.user.JpaUserRepository;
+import com.rbac2.unified.infrastructure.persistence.adapter.ddd.JpaRoleRepositoryAdapter;
+import com.rbac2.unified.infrastructure.persistence.adapter.ddd.JpaUserRepositoryAdapter;
 import com.rbac2.unified.infrastructure.persistence.entity.DepartmentEntity;
 import com.rbac2.unified.infrastructure.persistence.entity.PermissionEntity;
-import com.rbac2.unified.infrastructure.persistence.repository.ApplicationRepository;
-import com.rbac2.unified.infrastructure.persistence.repository.DepartmentRepository;
-import com.rbac2.unified.infrastructure.persistence.repository.PermissionRepository;
+import com.rbac2.unified.infrastructure.persistence.repository.ApplicationJpaRepository;
+import com.rbac2.unified.infrastructure.persistence.repository.DepartmentJpaRepository;
+import com.rbac2.unified.infrastructure.persistence.repository.PermissionJpaRepository;
+import com.rbac2.unified.infrastructure.persistence.repository.UserJpaRepository;
 import com.rbac2.unified.service.ddd.domain.model.Role;
 import com.rbac2.unified.service.ddd.domain.model.User;
 import com.rbac2.unified.service.port.common.PasswordHasher;
@@ -27,13 +28,13 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class InitialAdministrator implements ApplicationRunner {
   private final Environment environment;
-  private final DepartmentRepository departments;
-  private final ApplicationRepository applications;
-  private final PermissionRepository permissions;
-  private final JpaRoleRepository roles;
-  private final JpaUserRepository users;
+  private final DepartmentJpaRepository departments;
+  private final ApplicationJpaRepository applications;
+  private final PermissionJpaRepository permissions;
+  private final JpaRoleRepositoryAdapter roles;
+  private final JpaUserRepositoryAdapter users;
   private final PasswordHasher hasher;
-  private final com.rbac2.unified.infrastructure.persistence.repository.UserRepository accounts;
+  private final UserJpaRepository accounts;
 
   @Override
   @Transactional

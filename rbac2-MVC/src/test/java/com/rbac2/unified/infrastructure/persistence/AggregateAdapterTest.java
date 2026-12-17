@@ -32,7 +32,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
     "rbac.aes-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
     "rbac.mac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="
 })
-@ComponentScan({"com.rbac2.unified.infrastructure.ddd", "com.rbac2.unified.infrastructure.fullpower"})
+@ComponentScan({"com.rbac2.unified.infrastructure.persistence.adapter.ddd", "com.rbac2.unified.infrastructure.persistence.adapter.fullpower"})
 @Import(ProtectedData.class)
 class AggregateAdapterTest {
   @Autowired

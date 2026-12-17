@@ -35,6 +35,7 @@ description: 编写或审查 RBAC2 双工程 Java 后端、共享用例契约、
 - ApiExceptionHandler 统一返回 ProblemVO。405、415 使用 INVALID_INPUT，保留实际 HTTP 状态码及 Allow、Accept 等协议响应头。未知异常和 MVC 5xx 记录异常类型与调用栈，排除敏感异常消息。测试覆盖响应结构、错误提示、协议头和日志脱敏。
 - 多套实现确需复用业务逻辑时再建立 service.common。取消 service.shared，后续不再创建该包。
 - 仓储按聚合读写，只保存变化的关联，不使用 DTO、VO、用例契约、JPA 实体或 Spring Data Page 作为仓储端口参数或返回值。领域层不依赖 Spring、JPA、CloneFactory 和基础设施。应用层不引用具体适配器。
+- MVC 工程的领域仓储接口在各自的 domain.repository 下命名为 XxxRepository。共享 Spring Data JPA 接口放在 infrastructure.persistence.repository 下，命名为 XxxJpaRepository。两套仓储实现分别放在 infrastructure.persistence.adapter.ddd 和 infrastructure.persistence.adapter.fullpower 下，命名为 JpaXxxRepositoryAdapter。适配器通过 import 引入仓储接口，字段声明使用简单类名。
 - 事务边界在 Service 或应用服务。数据库唯一、外键和检查约束兜底，迁移只追加。保存时就地翻译可识别的约束错误，按需 saveAndFlush，避免额外 flush。其他错误交给统一边界。
 
 ## Java 与 Lombok

@@ -18,10 +18,10 @@ MVC 和 WebFlux 共用 MySQL 8.4 的 `rbac` 库。仅 MVC 运行 Flyway，Hibern
 |---|---|---|
 | 领域对象与规则 | `service/ddd/domain/model` | `service/fullpower/domain/model` |
 | 聚合仓储端口 | `service/ddd/domain/repository` | `service/fullpower/domain/repository` |
-| JPA 适配器 | `infrastructure/ddd` | `infrastructure/fullpower` |
+| JPA 适配器 | `infrastructure/persistence/adapter/ddd` | `infrastructure/persistence/adapter/fullpower` |
 | 依赖装配 | 应用服务加载相关事实并保存 | Catalog 调用 attach 注入 `domain/collaboration` 下的 Dependencies |
 
-两套适配器共用 `infrastructure/persistence`。FullPower 从仓储恢复的对象只携带数据，调用持久化行为前由 Catalog 装配。批量授权使用整批候选快照调用 `AuthorizationConstraints.requireValid`，新建对象需要先在事务内取得标识。应用服务控制整批事务。管理范围、操作权限和授权变更检查仍须在接入用例时调用。
+两套适配器共用 `infrastructure/persistence` 下的实体和 JPA 仓储接口。FullPower 从仓储恢复的对象只携带数据，调用持久化行为前由 Catalog 装配。批量授权使用整批候选快照调用 `AuthorizationConstraints.requireValid`，新建对象需要先在事务内取得标识。应用服务控制整批事务。管理范围、操作权限和授权变更检查仍须在接入用例时调用。
 
 ## 运行配置
 

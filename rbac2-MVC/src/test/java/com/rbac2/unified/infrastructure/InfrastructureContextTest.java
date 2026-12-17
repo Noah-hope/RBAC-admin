@@ -1,38 +1,40 @@
 package com.rbac2.unified.infrastructure;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 import com.rbac2.unified.infrastructure.config.InitialAdministrator;
-import com.rbac2.unified.infrastructure.ddd.role.JpaRoleRepository;
-import com.rbac2.unified.infrastructure.ddd.user.JpaUserRepository;
-import com.rbac2.unified.infrastructure.persistence.repository.ApplicationRepository;
-import com.rbac2.unified.infrastructure.persistence.repository.DepartmentRepository;
-import com.rbac2.unified.infrastructure.persistence.repository.PermissionRepository;
-import com.rbac2.unified.infrastructure.persistence.repository.UserRepository;
-import com.rbac2.unified.service.fullpower.domain.repository.BusinessApplicationRepository;
-import com.rbac2.unified.service.fullpower.domain.model.RoleHierarchy;
-import com.rbac2.unified.service.fullpower.domain.model.PermissionCatalog;
-import com.rbac2.unified.service.fullpower.domain.model.LoginSession;
-import com.rbac2.unified.service.fullpower.domain.model.User;
-import com.rbac2.unified.service.fullpower.domain.model.BusinessApplication;
+import com.rbac2.unified.infrastructure.persistence.adapter.ddd.JpaRoleRepositoryAdapter;
+import com.rbac2.unified.infrastructure.persistence.adapter.ddd.JpaUserRepositoryAdapter;
+import com.rbac2.unified.infrastructure.persistence.repository.ApplicationJpaRepository;
+import com.rbac2.unified.infrastructure.persistence.repository.DepartmentJpaRepository;
+import com.rbac2.unified.infrastructure.persistence.repository.PermissionJpaRepository;
+import com.rbac2.unified.infrastructure.persistence.repository.UserJpaRepository;
 import com.rbac2.unified.service.fullpower.domain.collaboration.DepartmentDependencies;
-import com.rbac2.unified.service.port.common.PasswordHasher;
-import java.time.Instant;
-import java.util.Set;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.mock.env.MockEnvironment;
-import org.springframework.transaction.annotation.Transactional;
 import com.rbac2.unified.service.fullpower.domain.collaboration.UserDependencies;
+import com.rbac2.unified.service.fullpower.domain.model.BusinessApplication;
+import com.rbac2.unified.service.fullpower.domain.model.LoginSession;
+import com.rbac2.unified.service.fullpower.domain.model.PermissionCatalog;
+import com.rbac2.unified.service.fullpower.domain.model.RoleHierarchy;
+import com.rbac2.unified.service.fullpower.domain.model.User;
+import com.rbac2.unified.service.fullpower.domain.repository.BusinessApplicationRepository;
+import com.rbac2.unified.service.fullpower.domain.repository.PermissionRepository;
+import com.rbac2.unified.service.fullpower.domain.repository.RoleRepository;
 import com.rbac2.unified.service.port.api.ApiUseCase;
 import com.rbac2.unified.service.port.app.ApplicationUseCase;
 import com.rbac2.unified.service.port.auth.IdentityDirectoryUseCase;
 import com.rbac2.unified.service.port.auth.PermissionCheckUseCase;
 import com.rbac2.unified.service.port.auth.SessionUseCase;
+import com.rbac2.unified.service.port.common.PasswordHasher;
 import com.rbac2.unified.service.port.constraint.ConstraintUseCase;
 import com.rbac2.unified.service.port.department.DepartmentUseCase;
 import com.rbac2.unified.service.port.permission.PermissionUseCase;
 import com.rbac2.unified.service.port.role.RoleUseCase;
 import com.rbac2.unified.service.port.user.UserUseCase;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.Instant;
+import java.util.Set;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.env.MockEnvironment;
+import org.springframework.transaction.annotation.Transactional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -61,12 +63,12 @@ class InfrastructureContextTest {
   @Test
   @Transactional
   @DisplayName("空库首次管理员使用正式签名，经满血模型登录、校验并注销，重复初始化不重复授权")
-  void initialLogin(@Autowired DepartmentRepository departments, @Autowired ApplicationRepository applications,
-      @Autowired PermissionRepository permissions, @Autowired JpaRoleRepository roles, @Autowired JpaUserRepository users,
-      @Autowired PasswordHasher hasher, @Autowired UserRepository accounts, @Autowired JdbcTemplate jdbc,
+  void initialLogin(@Autowired DepartmentJpaRepository departments, @Autowired ApplicationJpaRepository applications,
+      @Autowired PermissionJpaRepository permissions, @Autowired JpaRoleRepositoryAdapter roles, @Autowired JpaUserRepositoryAdapter users,
+      @Autowired PasswordHasher hasher, @Autowired UserJpaRepository accounts, @Autowired JdbcTemplate jdbc,
       @Autowired UserDependencies dependencies, @Autowired BusinessApplicationRepository apps,
-      @Autowired com.rbac2.unified.service.fullpower.domain.repository.RoleRepository fullRoles,
-      @Autowired com.rbac2.unified.service.fullpower.domain.repository.PermissionRepository fullPermissions) {
+      @Autowired RoleRepository fullRoles,
+      @Autowired PermissionRepository fullPermissions) {
     jdbc.update("insert into sys_department(name) values ('根')");
     jdbc.update("insert into sys_application(code,name,status) values ('permission-center','权限中心','ACTIVE')");
     BusinessApplication app = apps.findByCode("permission-center").orElseThrow();
