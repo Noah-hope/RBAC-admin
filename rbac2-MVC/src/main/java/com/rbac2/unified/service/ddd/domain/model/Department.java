@@ -1,0 +1,59 @@
+package com.rbac2.unified.service.ddd.domain.model;
+
+import com.rbac2.unified.service.port.error.BusinessException;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+
+/** 部门聚合根。根部门仅由初始化过程建立。 */
+@Getter
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
+public final class Department {
+
+  private final Long id;
+  private String name;
+  private Long parentId;
+
+  /** 从已有数据恢复部门，允许根部门没有上级。 */
+  public static Department restore(Long id, String name, Long parentId) {
+    return new Department(id, name, parentId);
+  }
+
+  /** 在指定上级下新建部门。 */
+  public static Department create(String name, Long parentId, DepartmentTree tree) {
+    if (parentId == null) {
+      throw BusinessException.conflict("不能创建第二个根部门");
+    }
+    tree.requireDepartment(parentId);
+    return new Department(null, name, parentId);
+  }
+
+  /** 判断是否为根部门。 */
+  public boolean isRoot() {
+    return parentId == null;
+  }
+
+  /** 修改部门名称。 */
+  public void rename(String name) {
+    this.name = name;
+  }
+
+  /** 调整直属上级，校验通过后才修改原有关系。 */
+  public void moveUnder(Long newParentId, DepartmentTree tree) {
+    tree.ensureCanMove(id, newParentId);
+    parentId = newParentId;
+  }
+
+  /** 根部门、有下级或仍有用户的部门不能删除。 */
+  public void requireDeletable(DepartmentTree tree, boolean hasUsers) {
+    if (isRoot()) {
+      throw BusinessException.conflict("根部门不能删除");
+    }
+    if (!tree.childrenOf(id).isEmpty()) {
+      throw BusinessException.conflict("请先调整下级部门");
+    }
+    if (hasUsers) {
+      throw BusinessException.conflict("请先调出部门所属用户");
+    }
+  }
+}

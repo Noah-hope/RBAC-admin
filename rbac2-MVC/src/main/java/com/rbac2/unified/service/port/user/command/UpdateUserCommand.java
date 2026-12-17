@@ -1,12 +1,11 @@
 package com.rbac2.unified.service.port.user.command;
 
-/** 调动后保留角色，phoneSpecified 为假时保留原电话，为真且 phone 为空时清除。 */
+/** 更新用户资料，手机号必填，调动后保留角色。 */
 public record UpdateUserCommand(
     String username,
     String name,
     String phone,
-    Long departmentId,
-    boolean phoneSpecified) {
+    Long departmentId) {
   /** 避免日志输出个人信息。 */
   @Override
   public String toString() {

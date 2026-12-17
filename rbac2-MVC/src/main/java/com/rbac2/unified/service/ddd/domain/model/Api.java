@@ -1,0 +1,72 @@
+package com.rbac2.unified.service.ddd.domain.model;
+
+import com.rbac2.unified.service.port.common.RequestMethod;
+import com.rbac2.unified.service.port.error.BusinessException;
+import java.util.Collections;
+import java.util.Set;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+
+/** 接口聚合根。 */
+@Getter
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
+public final class Api {
+  private final Long id;
+  private final Long applicationId;
+  private String operationId;
+  private RequestMethod httpMethod;
+  private String path;
+  private Set<Long> permissionIds;
+
+  /** 从持久化状态恢复。 */
+  public static Api restore(
+      Long id,
+      Long applicationId,
+      String operationId,
+      RequestMethod httpMethod,
+      String path,
+      Set<Long> permissionIds) {
+    return new Api(
+        id, applicationId, operationId, httpMethod, path, Set.copyOf(permissionIds));
+  }
+
+  /** 登记接口，允许暂未关联权限。 */
+  public static Api register(Long appId, String operationId, RequestMethod method, String path) {
+    return restore(null, appId, operationId, method, path, Set.of());
+  }
+
+  /** 更改接口标识和路由。 */
+  public void update(String operationId, RequestMethod method, String path) {
+    this.operationId = operationId;
+    this.httpMethod = method;
+    this.path = path;
+  }
+
+  /** 仅允许关联所属应用的权限。 */
+  public void configurePermissions(Set<Long> ids, PermissionCatalog catalog) {
+    for (Long permissionId : ids) {
+      if (!catalog.require(permissionId).belongsTo(applicationId)) {
+        throw BusinessException.invalidInput("接口与权限须属于同一应用");
+      }
+    }
+    permissionIds = Set.copyOf(ids);
+  }
+
+  /** 目标应用一致且任一有效权限命中即可访问。 */
+  public boolean allows(Long appId, Set<Long> effectivePermissions) {
+    return belongsTo(appId) && !Collections.disjoint(permissionIds, effectivePermissions);
+  }
+
+  /** 关联未解除时禁止删除。 */
+  public void requireDeletable() {
+    if (!permissionIds.isEmpty()) {
+      throw BusinessException.conflict("请先解除接口权限关联");
+    }
+  }
+
+  /** 校验所属应用。 */
+  public boolean belongsTo(Long appId) {
+    return applicationId.equals(appId);
+  }
+}

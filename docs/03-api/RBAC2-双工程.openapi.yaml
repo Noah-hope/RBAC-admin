@@ -204,6 +204,7 @@ paths:
           type: string
           minLength: 1
           maxLength: 96
+          pattern: '^(?![.]{1,2}$)[A-Za-z0-9._:-]+$'
         description: 前端权限标识
       x-apifox-folder: 高频查询与鉴权
   /auth/api-permissions:
@@ -287,6 +288,7 @@ paths:
           type: string
           minLength: 1
           maxLength: 128
+          pattern: '^(?![.]{1,2}$)[A-Za-z0-9._:-]+$'
         description: 接入应用登记的接口标识，如 CV
       x-apifox-folder: 高频查询与鉴权
   /auth/departments:
@@ -1186,7 +1188,7 @@ paths:
       - 接入应用
       summary: 查询接入应用列表
       operationId: listApplications
-      description: 分页查询。应用编码唯一，创建后不变。登记时创建独立按钮 application:login，按普通权限授权。
+      description: 一次返回全部接入应用及其状态，包含已停用的应用，不分页。
       servers:
       - url: http://localhost:8080
         description: 权限管理工程 · MVC + JPA
@@ -1196,7 +1198,9 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ApplicationPage'
+                type: array
+                items:
+                  $ref: '#/components/schemas/Application'
         '400':
           $ref: '#/components/responses/INVALID_INPUT'
         '401':
@@ -1207,39 +1211,6 @@ paths:
           $ref: '#/components/responses/NOT_FOUND'
         '500':
           $ref: '#/components/responses/INTERNAL_ERROR'
-      parameters:
-      - name: keyword
-        in: query
-        description: 名称或标识关键字
-        schema:
-          type: string
-          minLength: 1
-          maxLength: 128
-      - name: status
-        in: query
-        description: 按状态筛选
-        schema:
-          type: string
-          enum:
-          - ACTIVE
-          - DISABLED
-      - name: page
-        in: query
-        description: 页码
-        schema:
-          type: integer
-          format: int64
-          minimum: 1
-          default: 1
-      - name: pageSize
-        in: query
-        description: 每页条数
-        schema:
-          type: integer
-          format: int64
-          minimum: 1
-          default: 20
-          maximum: 100
       x-apifox-folder: 接入应用
     post:
       tags:
@@ -2558,6 +2529,7 @@ paths:
           type: string
           minLength: 1
           maxLength: 128
+          pattern: '^(?![.]{1,2}$)[A-Za-z0-9._:-]+$'
       x-apifox-folder: 我的权限
 components:
   securitySchemes:
@@ -2683,6 +2655,7 @@ components:
             type: string
             minLength: 1
             maxLength: 96
+            pattern: '^(?![.]{1,2}$)[A-Za-z0-9._:-]+$'
         'no':
           type: string
           minLength: 1
@@ -2716,6 +2689,7 @@ components:
             type: string
             minLength: 1
             maxLength: 128
+            pattern: '^(?![.]{1,2}$)[A-Za-z0-9._:-]+$'
           uniqueItems: true
           examples:
           - - CV
@@ -2730,6 +2704,7 @@ components:
           type: string
           minLength: 1
           maxLength: 128
+          pattern: '^(?![.]{1,2}$)[A-Za-z0-9._:-]+$'
           examples:
           - CV
         allowed:
@@ -2902,9 +2877,11 @@ components:
           maxLength: 24
           pattern: \S
         phone:
-          type: [string, 'null']
+          type: string
+          minLength: 1
           maxLength: 24
-          description: 手机号选填，未填写时返回 null。
+          pattern: \S
+          description: 手机号必填，不能全为空白。
         departmentId:
           type: integer
           format: int64
@@ -2921,6 +2898,7 @@ components:
       - status
       - username
       - name
+      - phone
       - departmentId
       - roleIds
       additionalProperties: false
@@ -2938,9 +2916,11 @@ components:
           maxLength: 24
           pattern: \S
         phone:
-          type: [string, 'null']
+          type: string
+          minLength: 1
           maxLength: 24
-          description: 选填。省略则保留原值，传 null 或空字符串清空。
+          pattern: \S
+          description: 手机号必填，不能全为空白。
         departmentId:
           type: integer
           format: int64
@@ -2948,6 +2928,7 @@ components:
       required:
       - username
       - name
+      - phone
       - departmentId
       additionalProperties: false
     UserCreate:
@@ -2964,9 +2945,11 @@ components:
           maxLength: 24
           pattern: \S
         phone:
-          type: [string, 'null']
+          type: string
+          minLength: 1
           maxLength: 24
-          description: 选填。省略、传 null 或空字符串均视为未填写。
+          pattern: \S
+          description: 手机号必填，不能全为空白。
         departmentId:
           type: integer
           format: int64
@@ -2979,6 +2962,7 @@ components:
       required:
       - username
       - name
+      - phone
       - departmentId
       - initialPassword
       additionalProperties: false
@@ -3197,30 +3181,6 @@ components:
       required:
       - name
       additionalProperties: false
-    ApplicationPage:
-      type: object
-      properties:
-        page:
-          type: integer
-          format: int64
-          minimum: 1
-        pageSize:
-          type: integer
-          format: int64
-          minimum: 1
-        total:
-          type: integer
-          minimum: 0
-        items:
-          type: array
-          items:
-            $ref: '#/components/schemas/Application'
-      required:
-      - page
-      - pageSize
-      - total
-      - items
-      additionalProperties: false
     Permission:
       type: object
       properties:
@@ -3246,7 +3206,7 @@ components:
           type: string
           minLength: 1
           maxLength: 96
-          pattern: ^\S+$
+          pattern: '^(?![.]{1,2}$)[A-Za-z0-9._:-]+$'
         type:
           type: string
           enum:
@@ -3287,7 +3247,8 @@ components:
           type: string
           minLength: 1
           maxLength: 96
-          pattern: ^\S+$
+          description: 仅允许英文字母、数字、点、下划线、冒号和连字符，不能为单独的 . 或 ..。
+          pattern: '^(?![.]{1,2}$)[A-Za-z0-9._:-]+$'
         type:
           type: string
           enum:
@@ -3328,7 +3289,7 @@ components:
           type: string
           minLength: 1
           maxLength: 128
-          pattern: ^\S+$
+          pattern: '^(?![.]{1,2}$)[A-Za-z0-9._:-]+$'
           examples:
           - CV
         httpMethod:
@@ -3369,7 +3330,8 @@ components:
           type: string
           minLength: 1
           maxLength: 128
-          pattern: ^\S+$
+          description: 仅允许英文字母、数字、点、下划线、冒号和连字符，不能为单独的 . 或 ..。
+          pattern: '^(?![.]{1,2}$)[A-Za-z0-9._:-]+$'
           examples:
           - CV
         httpMethod:
@@ -3857,7 +3819,7 @@ components:
           type: string
           minLength: 1
           maxLength: 96
-          pattern: ^\S+$
+          pattern: '^(?![.]{1,2}$)[A-Za-z0-9._:-]+$'
         effective:
           type: boolean
           description: 当前主体是否实际拥有该权限，未生效项只用于展示
@@ -3898,7 +3860,7 @@ components:
                 type: string
                 minLength: 1
                 maxLength: 128
-                pattern: ^\S+$
+                pattern: '^(?![.]{1,2}$)[A-Za-z0-9._:-]+$'
                 examples:
                 - CV
               httpMethod:
@@ -3943,6 +3905,7 @@ components:
             type: string
             minLength: 1
             maxLength: 128
+            pattern: '^(?![.]{1,2}$)[A-Za-z0-9._:-]+$'
       required:
       - loginAllowed
       - operationIds

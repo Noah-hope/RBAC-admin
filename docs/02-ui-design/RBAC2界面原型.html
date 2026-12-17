@@ -1162,7 +1162,7 @@ AGENT-SPEC: 最新需求与数据库对齐规范（仅供开发代理参考，�
       <div class="dialog-body fields stacked">
         <label for="user-name">姓名<input id="user-name" required maxlength="24" autocomplete="off"></label>
         <label for="user-account">用户名<input id="user-account" required maxlength="32" autocomplete="off"></label>
-        <label for="user-phone">手机号<input id="user-phone" type="tel" autocomplete="tel" placeholder="选填"></label>
+        <label for="user-phone">手机号<input id="user-phone" type="tel" autocomplete="tel" required maxlength="24" pattern=".*\S.*" placeholder="请输入手机号"></label>
         <label for="user-department">所属部门<select id="user-department" required></select></label>
         <label id="initial-password-field">初始密码<input id="initial-password" type="text" value="demo1234" required autocomplete="off"></label><label for="user-status">账号状态<select id="user-status"><option value="active">正常</option><option value="disabled">停用</option></select></label>
         <label for="user-admin" id="user-admin-field" class="check-field" hidden><input id="user-admin" type="checkbox">设为部门管理员</label>
@@ -1764,14 +1764,14 @@ AGENT-SPEC: 最新需求与数据库对齐规范（仅供开发代理参考，�
       ['finance', { name: '数学学院', parent: 'company', sortOrder: 2, status: 'active' }]
     ]);
     const users = [
-      { id: 'lin', name: '林晓', account: 'lin.xiao', department: 'office', active: true, roles: new Set(['teacher']) },
-      { id: 'gu', name: '顾晨', account: 'gu.chen', department: 'admin', active: true, roles: new Set(['teacher', departmentAdminRole]) },
-      { id: 'he', name: '何雨桐', account: 'he.yutong', department: 'office', active: true, roles: new Set(['course-admin']) },
-      { id: 'ye', name: '叶宁', account: 'ye.ning', department: 'finance', active: true, roles: new Set(['reader']) }
+      { id: 'lin', name: '林晓', account: 'lin.xiao', phone: '13800000001', department: 'office', active: true, roles: new Set(['teacher']) },
+      { id: 'gu', name: '顾晨', account: 'gu.chen', phone: '13800000002', department: 'admin', active: true, roles: new Set(['teacher', departmentAdminRole]) },
+      { id: 'he', name: '何雨桐', account: 'he.yutong', phone: '13800000003', department: 'office', active: true, roles: new Set(['course-admin']) },
+      { id: 'ye', name: '叶宁', account: 'ye.ning', phone: '13800000004', department: 'finance', active: true, roles: new Set(['reader']) }
     ];
     const demoEmployee = users[0];
     const demoManager = users[1];
-    const demoRoot = { name: '总管理员', account: 'admin', active: true, roles: new Set([rootAdminRole]) };
+    const demoRoot = { name: '总管理员', account: 'admin', phone: '13800000000', active: true, roles: new Set([rootAdminRole]) };
     const demoAccounts = [[demoRoot, '总管理员'], [demoManager, '部门管理员'], [demoEmployee, '普通用户']];
     const demoPassword = 'demo1234';
     const loginEndpoint = { method: 'POST', path: '/auth/login' };
@@ -2669,7 +2669,7 @@ AGENT-SPEC: 最新需求与数据库对齐规范（仅供开发代理参考，�
         (!departmentFilter || withinDepartment(user.department, departmentFilter)) &&
         [user.name, user.account].some(value => value.toLowerCase().includes(search)));
       orgUserRows.innerHTML = found.map(user => `<tr><td>${person(user.name, user.account)}</td>
-        <td class="org-phone">${user.phone ? escapeText(user.phone) : '<span class="quiet">未填写</span>'}</td>
+        <td class="org-phone">${escapeText(user.phone)}</td>
         <td class="mobile-hide">${escapeText(departments.get(user.department).name)}</td>
         <td class="org-status"><span class="tag ${user.active ? 'positive' : 'inactive'}">${user.active ? '正常' : '已停用'}</span></td>
         <td><div class="constraint-row-actions">

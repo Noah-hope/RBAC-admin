@@ -27,7 +27,7 @@
 | API 接口清单 | `GET`、`POST /applications/{applicationId}/apis`、`PATCH`、`DELETE /applications/{applicationId}/apis/{apiId}` | 沿用独立登记。页面上的固定登录行取自权限详情的 `loginEndpoint`。 |
 | 角色列表、详情、编辑 | `GET`、`POST /roles`、`GET`、`PUT`、`DELETE /roles/{roleId}` | 列表显示名称、说明和状态。详情通过 `inheritedRoles` 显示父角色，通过 `authorizedApplications` 显示权限与 API。编辑仍提交直接权限 ID 和直接父角色 ID。 |
 | 角色启停 | `PATCH /roles/{roleId}` | 新增。只修改状态。恢复后会重新生效的授权先通过约束校验。 |
-| 用户与部门 | `GET`、`POST /departments`、`PATCH /departments/{departmentId}`；`GET`、`POST /users`、`GET`、`PATCH /users/{userId}` | 部门沿用原接口。用户新增选填的 `phone`，编辑可以启停账号。 |
+| 用户与部门 | `GET`、`POST /departments`、`PATCH /departments/{departmentId}`；`GET`、`POST /users`、`GET`、`PATCH /users/{userId}` | 部门沿用原接口。新增和修改用户时 `phone` 必填，编辑可以启停账号。 |
 | 删除用户 | `DELETE /users/{userId}` | 新增。仍有角色或待审核申请时拒绝删除，保留历史操作和已处理的申请。 |
 | 用户授权详情 | `GET /users/{userId}/authorization` | 新增。按管理范围读取指定用户的直接、继承角色及按应用分组的权限和 API。 |
 | 单人和批量授权 | `PUT /users/{userId}/roles`、`PATCH /user-role-assignments` | 沿用原提交方式。按拟保存结果检查约束，失败时整次保留原授权。 |
@@ -82,6 +82,6 @@
 
 错误继续使用 `application/problem+json`。部门管理员的冲突响应只展示其范围内的用户，范围外命中人数可通过汇总字段表达。列表使用 `page/pageSize` 和 `total`，部门树、编辑所需的完整权限集合与规则成员保持完整。
 
-手机号在新增时选填，编辑时省略表示保留，传 `null` 表示清空。密码摘要、加密和完整性签名属于服务端存储规则，接口和日志不返回这些字段。高频读取与缓存实现可替换，外部契约保持一致。退出、停用、撤销或修改授权后，下一次查询和检查应反映变化。
+新增和修改用户时手机号必填，长度不超过 24 个字符，不能全为空白。密码摘要、加密和完整性签名属于服务端存储规则，接口和日志不返回这些字段。高频读取与缓存实现可替换，外部契约保持一致。退出、停用、撤销或修改授权后，下一次查询和检查应反映变化。
 
 RBAC2 沿用 `/api/v1` 和既有字段，契约单独发布。登录权新增了访问条件，切换前应先为各应用现有合法使用者补齐登录权，再用权限中心和课程系统的原有调用链验收。高频接口候选为 `GET /auth/me`、`GET /auth/permissions/{permission}`、`GET /auth/api-permissions/{operationId}`，具体范围由调用数据确认。

@@ -16,10 +16,24 @@ description: 编写或审查 RBAC2 双工程 Java 后端、共享用例契约、
 ## 分层
 
 - api.<业务> 负责 HTTP、Bean Validation 和 DTO 到用例输入、Result 到 VO 的转换。外部格式、范围、去重、跨字段关系在边界校验一次。禁止向前端暴露实体或领域对象。
+- Controller 负责绑定与校验 HTTP 参数、调用本模块 XxxVoMapper 和 UseCase。组装输入、调用用例和转换响应分步写，简单标量可直接传给用例。
+- 参照课程工程 GradeVoMapper，将 XxxVoMapper 与 Controller 放在同一业务包。无依赖映射使用带 Lombok 私有无参构造器的 final 类和静态方法。用 toCommand 转换 DTO，用具名查询方法组装 Query，用 toVO 转换 Result。DTO 和 VO 不定义 toCommand() 或 from()，Controller 不手写 Command、Query 或 VO 构造逻辑。
+- 分页、有效权限、错误响应的公共映射放在 api.shared。多态请求和响应按具体类型显式映射，保留 JSON 字段、校验及日志脱敏。测试覆盖各分支、嵌套字段和分页信息。
+- 权限标识和接口标识在登记、修改、路径鉴权和访问预览时共用 api.shared.request.IdentifierPatterns 的校验规则。允许英文字母、数字、点、下划线、冒号、连字符，排除单独的点和双点。权限标识最长 96 字符，接口标识最长 128 字符。同步维护 OpenAPI 和边界测试。
+- RequestMethod 等跨模块契约类型放在 service.port.common，公共契约不依赖具体业务包。
+- 请求 DTO 统一使用 DTO 后缀，包括多态请求接口内的具体 record，如 ConstraintDTO.CardinalityDTO。重命名时同步更新 Jackson 子类型映射及测试，保持 OpenAPI 的 kind 取值不变。
+- 用户、角色、应用、权限和约束启停共用 OpenAPI StatusChange，对应 api.shared.dto.StatusChangeDTO。各 Controller 调用本模块的 UseCase。仅当请求语义、字段和校验规则一致时跨模块复用 DTO。
 - service.port.<业务> 定义 UseCase，复杂写入、查询条件和返回值分别放在 command、query、result 子包。简单 ID、布尔值可直接使用。契约只依赖 JDK 和其他契约，业务 ID 使用 Long，分页从 1 开始，限制按 OpenAPI 执行。
 - service.structured 直接组织业务、事务和共享数据访问。service.ddd.application 直接实现用例，组织加载、领域行为和保存。禁止额外转发门面。
 - service.fullpower.application 中的应用服务负责事务、调用 Catalog Service 和转换结果。每个用例通过 Catalog 装配领域对象及依赖。领域对象负责业务判断、流程和通过端口协调持久化。Catalog 只做装配。
-- DDD 与 FullPower 的领域概念一致，协作方式可以不同。各自 domain.model、domain.repository 独立。service.shared 放跨实现共用的业务能力和端口。infrastructure 提供技术实现。
+- DDD 与 FullPower 的领域概念一致，协作方式可以不同。各自 domain.model、domain.repository 独立。
+- service.port.common 放跨业务模块共享的数据契约和协作端口，包括当前身份、密码处理和缓存失效端口。模块专属的输出端口与该模块的 UseCase 同包，即使三套实现都使用它。infrastructure 提供技术实现。
+- service.port.auth.TokenService 负责单应用 JWT 签发、验签和摘要计算。签发时传入用户 ID、应用编码和会话到期时间。令牌摘要统一用 32 字节的 byte[]，缓存键编码由基础设施处理。
+- service.port.error 保留 BusinessException 和 ErrorCode。异常通过静态工厂创建，构造方法私有。仅约束违规携带内部记录 BusinessException.ConstraintViolation 的只读列表，其余业务错误的 violations 为空列表。
+- ErrorCode 仅定义错误码。API 层按 OpenAPI 映射 HTTP 状态并生成 Problem 响应。HMAC 验签和 AES 加解密的技术异常在基础设施层按需定义，API 层统一返回 INTERNAL_ERROR（500），避免暴露内部细节。
+- DTO、集合元素及 Controller 参数的校验注解提供中文提示，说明字段和限制。400 的 detail 返回首条安全的校验提示，参数缺失和类型错误标明参数名。禁止回显提交值、解析器消息和内部异常信息。
+- ApiExceptionHandler 统一返回 ProblemVO。405、415 使用 INVALID_INPUT，保留实际 HTTP 状态码及 Allow、Accept 等协议响应头。未知异常和 MVC 5xx 记录异常类型与调用栈，排除敏感异常消息。测试覆盖响应结构、错误提示、协议头和日志脱敏。
+- 多套实现确需复用业务逻辑时再建立 service.common。取消 service.shared，后续不再创建该包。
 - 仓储按聚合读写，只保存变化的关联，不使用 DTO、VO、用例契约、JPA 实体或 Spring Data Page 作为仓储端口参数或返回值。领域层不依赖 Spring、JPA、CloneFactory 和基础设施。应用层不引用具体适配器。
 - 事务边界在 Service 或应用服务。数据库唯一、外键和检查约束兜底，迁移只追加。保存时就地翻译可识别的约束错误，按需 saveAndFlush，避免额外 flush。其他错误交给统一边界。
 
@@ -33,7 +47,8 @@ description: 编写或审查 RBAC2 双工程 Java 后端、共享用例契约、
 ## 业务边界
 
 - 登录 systems 只含一个应用编码，校验账号密码、账号和应用状态、登录按钮权限后签发单应用令牌。退出仅注销当前会话。调用人来自可信会话，管理端要求权限中心会话。
-- 按有效权限授权，不依赖角色名称、ID 或类型。用户管理覆盖本人部门及下级，调动检查调入和调出范围并保留角色。更新电话区分省略与清空。
+- 后续实现统一认证过滤器时，由过滤器从 Authorization 头提取 Bearer 令牌并去除令牌首尾空白。同步移除 SessionController.logout 中的临时解析逻辑，复用已提取的令牌或唯一会话标识，避免重复解析。缺失或空白令牌返回 401。
+- 按有效权限授权，不依赖角色名称、ID 或类型。用户管理覆盖本人部门及下级，调动检查调入和调出范围并保留角色。新增和修改用户时手机号必填，不能全为空白，最长 24 个字符。
 - 角色继承防环，停用角色不提供权限。有所属菜单的按钮要求同一角色直接或继承拥有菜单，菜单停用使按钮失效。API 只关联同应用权限，任一关联有效权限即可访问。
 - UR 表示用户与角色，RP 表示角色与权限。基数、互斥、共现按可扩展策略实现，新增策略不修改核心校验流程。按整批最终结果检查受影响的授权，违规整体回滚并提示规则。
 - 密码用 BCrypt，姓名和电话用 AES，用户信息、用户角色和角色权限关系用 HMAC 防篡改。密钥不提交。高频读取通过 Spring Cache 和 Redis，撤权和注销立即生效。

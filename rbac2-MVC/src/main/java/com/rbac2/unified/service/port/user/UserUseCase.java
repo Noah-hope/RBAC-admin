@@ -19,13 +19,13 @@ public interface UserUseCase {
   /** 仅返回管理范围内的用户；指定部门时按 includeChildren 决定是否含下级。 */
   PageResult<UserResult> listUsers(ListUsersQuery query);
 
-  /** 用户名全局唯一，手机号选填，返回值不含密码。 */
+  /** 用户名全局唯一，手机号必填，返回值不含密码。 */
   UserResult createUser(CreateUserCommand command);
 
   /** 查询管理范围内单个用户的资料与直接角色，越界拒绝。 */
   UserResult getUser(Long userId);
 
-  /** 调出与调入部门均须在管理范围内，跨部门调动保留原角色；phoneSpecified 区分省略与清空。 */
+  /** 调出与调入部门均须在管理范围内，跨部门调动保留原角色，手机号必填。 */
   UserResult updateUser(Long userId, UpdateUserCommand command);
 
   /** 删除前须先解除全部直接角色；删除时注销该用户全部会话。 */

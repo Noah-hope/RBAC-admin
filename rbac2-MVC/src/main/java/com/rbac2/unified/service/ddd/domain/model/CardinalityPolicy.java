@@ -1,0 +1,35 @@
+package com.rbac2.unified.service.ddd.domain.model;
+
+import com.rbac2.unified.service.port.constraint.TargetType;
+import com.rbac2.unified.service.port.error.BusinessException;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** 授权规则的配置检查与持有关系校验。 */
+public final class CardinalityPolicy implements ConstraintPolicy {
+  @Override
+  public String kind() {
+    return "CARDINALITY";
+  }
+
+  @Override
+  public void validateConfiguration(AuthorizationRule rule, List<AuthorizationRule> rules) {
+    Set<Long> ids = rule.ids(AuthorizationRule.MemberKind.MEMBER);
+    if (rule.getMaxCount() == null
+        || rule.getMaxCount() < 0
+        || rule.getMembers().size() != 1
+        || ids.size() != 1) {
+      throw BusinessException.invalidInput("规则参数与约束类型不匹配");
+    }
+  }
+
+  @Override
+  public List<String> evaluate(AuthorizationRule rule, Map<Long, Set<Long>> effective,
+      Map<Long, Set<Long>> direct) {
+    Long member = rule.ids(AuthorizationRule.MemberKind.MEMBER).iterator().next();
+    Map<Long, Set<Long>> holders = rule.getTargetType() == TargetType.UR ? effective : direct;
+    long count = holders.values().stream().filter(set -> set.contains(member)).count();
+    return count > rule.getMaxCount() ? List.of("超过基数上限") : List.of();
+  }
+}

@@ -66,7 +66,7 @@ class PortBoundaryTest {
     String account = "test-account";
     String phone = "13800000000";
     List<Object> records = List.of(
-        new UpdateUserCommand(account, name, phone, 1L, true),
+        new UpdateUserCommand(account, name, phone, 1L),
         new UserResult(1L, null, account, name, phone, 1L, List.of()),
         new IdentityCurrentUserResult("1", List.of(), List.of(), account, name),
         new IdentityUserResult("1", account, name),

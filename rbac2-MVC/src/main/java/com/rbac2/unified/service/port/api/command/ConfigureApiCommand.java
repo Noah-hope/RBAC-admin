@@ -1,6 +1,6 @@
 package com.rbac2.unified.service.port.api.command;
 
-import com.rbac2.unified.service.port.api.RequestMethod;
+import com.rbac2.unified.service.port.common.RequestMethod;
 import java.util.List;
 
 /** 登记或修改接口，permissionIds 为同应用完整关联集合。 */

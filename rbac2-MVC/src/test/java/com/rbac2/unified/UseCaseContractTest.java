@@ -2,13 +2,17 @@ package com.rbac2.unified;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.rbac2.unified.service.port.app.ApplicationUseCase;
+import com.rbac2.unified.service.port.app.result.ApplicationResult;
 import com.rbac2.unified.service.port.auth.SessionUseCase;
 import com.rbac2.unified.service.port.auth.result.AuthenticatedSessionResult;
 import java.io.InputStream;
 import java.lang.reflect.Method;
+import java.lang.reflect.ParameterizedType;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Assumptions;
@@ -29,6 +33,15 @@ class UseCaseContractTest {
   void sharedEntryPoints() throws Exception {
     assertThat(operations()).contains("login", "logout", "authenticate", "getIdentityCurrentUser",
         "checkIdentityPermission", "listApiAuthorities", "getApiAuthority");
+  }
+
+  @Test
+  @DisplayName("应用列表无查询参数，直接返回接入应用列表")
+  void listsAllApplications() throws NoSuchMethodException {
+    Method method = ApplicationUseCase.class.getMethod("listApplications");
+    assertThat(method.getReturnType()).isEqualTo(List.class);
+    ParameterizedType result = (ParameterizedType) method.getGenericReturnType();
+    assertThat(result.getActualTypeArguments()).containsExactly(ApplicationResult.class);
   }
 
   @Test

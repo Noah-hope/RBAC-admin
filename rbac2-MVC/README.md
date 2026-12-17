@@ -1,6 +1,33 @@
 # RBAC2 权限管理工程
 
-使用 Java 21。用 IDEA 打开本目录的 pom.xml，或在本目录执行 `mvn clean package`。当前只提供 Spring MVC 启动入口、分层包结构及共享契约，尚未注册业务路由。
+使用 Java 21。在本目录执行 `mvn clean test`。当前已提供 MVC 接口、共享用例契约、两套领域模型与基础设施。三套用例实现和 FullPower Catalog 留待审查后接入。完整上下文测试使用用例替身，直接启动仍缺少 UseCase Bean。
+
+## 初始化共享 MySQL 数据库
+
+MVC 和 WebFlux 共用 MySQL 8.4 的 `rbac` 库。仅 MVC 运行 Flyway，Hibernate 只校验表结构。业务库由管理员预先创建，首次迁移使用空库。
+
+1. 设置环境变量 `RBAC_DB_USERNAME` 和 `RBAC_DB_PASSWORD`。默认连接本机 3306 端口的 `rbac` 库，其他地址通过 `RBAC_DB_URL` 指定。
+2. 在独立测试库上设置 `RBAC_MYSQL_MIGRATION_TEST=true` 后执行 `mvn -Dtest=MySqlMigrationTest test`，可单独运行迁移和校验。测试会实际写入该库，保留迁移结果。完成后取消该变量。
+3. [V1 和 V2](src/main/resources/db/migration) 创建 13 张业务表、根部门、权限管理系统（`permission-center`）、权限与接口目录。初始用户和角色需要使用部署环境的密码和加密、签名密钥另行创建。迁移脚本不包含默认账号或密码。
+
+## 领域实现审查
+
+在 `src/main/java/com/rbac2/unified` 下按同名文件对照阅读。
+
+| 审查内容 | DDD | FullPower |
+|---|---|---|
+| 领域对象与规则 | `service/ddd/domain/model` | `service/fullpower/domain/model` |
+| 聚合仓储端口 | `service/ddd/domain/repository` | `service/fullpower/domain/repository` |
+| JPA 适配器 | `infrastructure/ddd` | `infrastructure/fullpower` |
+| 依赖装配 | 应用服务加载相关事实并保存 | Catalog 调用 attach 注入 `domain/collaboration` 下的 Dependencies |
+
+两套适配器共用 `infrastructure/persistence`。FullPower 从仓储恢复的对象只携带数据，调用持久化行为前由 Catalog 装配。批量授权使用整批候选快照调用 `AuthorizationConstraints.requireValid`，新建对象需要先在事务内取得标识。应用服务控制整批事务。管理范围、操作权限和授权变更检查仍须在接入用例时调用。
+
+## 运行配置
+
+- 分别提供 `RBAC_AES_KEY`、`RBAC_MAC_KEY`、`RBAC_JWT_KEY`，各自使用独立的 32 字节随机密钥的 Base64 编码。两工程使用相同配置，已有数据需要原加密和签名密钥才能读取。
+- `RBAC_REDIS_URL` 默认为 `redis://localhost:6379`，`RBAC_MONGO_URI` 默认为 `mongodb://localhost:27017/rbac`。四个高频查询在会话认证后读取 Redis，缓存条目保留五分钟，管理写入成功后切换授权缓存版本。MongoDB 的 `operation_logs` 保存操作人、方法名、时间和结果。
+- 用例接入后可在首次启动时显式设置 `RBAC_BOOTSTRAP_ENABLED=true`、`RBAC_ADMIN_PHONE` 和 `RBAC_ADMIN_PASSWORD`。仅当用户表为空时在根部门创建 admin 并授予权限中心初始权限。完成后移除初始化开关及初始账号配置。
 
 ## 从登录开始阅读
 
@@ -20,6 +47,6 @@
 | 应用、权限与 API | app、permission、api 下的 ApplicationUseCase、PermissionUseCase、ApiUseCase |
 | 授权约束 | constraint 下的 ConstraintUseCase，规则参数按 RuleSpec 子类型区分 |
 
-写入完整配置时复用 Command，状态单独传入。查询筛选条件放入 Query，简单标识直接传参。分页共用 PageResult。更新用户时，省略电话映射为 phoneSpecified=false，显式清空映射为 true 和空值。
+写入完整配置时复用 Command，状态单独传入。查询筛选条件放入 Query，简单标识直接传参。分页共用 PageResult。创建和更新用户时手机号均必填。
 
 在仓库内运行测试会核对 OpenAPI 操作名。单独复制工程且没有契约时只跳过此项。该测试不验证 HTTP 字段映射或业务行为。

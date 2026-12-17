@@ -1,6 +1,5 @@
 package com.rbac2.unified.service.port.common;
 
-import com.rbac2.unified.service.port.api.RequestMethod;
 import java.util.List;
 
 /** 按权限去重的授权明细，保留来源路径和关联接口。未生效项仅用于管理端展示。 */

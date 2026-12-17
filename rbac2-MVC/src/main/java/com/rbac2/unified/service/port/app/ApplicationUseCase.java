@@ -1,16 +1,15 @@
 package com.rbac2.unified.service.port.app;
 
 import com.rbac2.unified.service.port.app.command.CreateApplicationCommand;
-import com.rbac2.unified.service.port.app.query.ListApplicationsQuery;
 import com.rbac2.unified.service.port.app.result.ApplicationResult;
-import com.rbac2.unified.service.port.common.PageResult;
 import com.rbac2.unified.service.port.common.ResourceStatus;
+import java.util.List;
 
 /** 接入应用管理（含权限管理系统自身及业务应用）。 */
 public interface ApplicationUseCase {
 
-  /** 按关键字和状态分页查询接入应用。 */
-  PageResult<ApplicationResult> listApplications(ListApplicationsQuery query);
+  /** 一次返回全部接入应用，包含已停用的应用。 */
+  List<ApplicationResult> listApplications();
 
   /** 应用编码全局唯一，创建后不可修改。 */
   ApplicationResult createApplication(CreateApplicationCommand command);

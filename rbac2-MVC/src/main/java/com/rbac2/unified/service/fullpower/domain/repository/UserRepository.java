@@ -1,0 +1,24 @@
+package com.rbac2.unified.service.fullpower.domain.repository;
+
+import com.rbac2.unified.service.fullpower.domain.model.User;
+import java.util.List;
+import java.util.Optional;
+
+/** 用户聚合的存取端口。 */
+public interface UserRepository {
+
+  /** 按标识加载。 */
+  Optional<User> findById(Long id);
+
+  /** 加载全部聚合。 */
+  List<User> findAll();
+
+  /** 按账号加载。 */
+  Optional<User> findByUsername(String username);
+
+  /** 保存并返回生效的聚合。 */
+  User save(User value);
+
+  /** 删除当前聚合。 */
+  void delete(User value);
+}

@@ -49,8 +49,8 @@
 | 用例 | 方法 | 简要说明 |
 | --- | --- | --- |
 | 查询用户 | `listUsers`、`getUser` | 在管理范围内按条件分页查询（`includeChildren` 控制是否含下级）或查单用户详情。 |
-| 新增用户 | `createUser` | 用户名全局唯一，手机号选填，返回值不含密码。 |
-| 修改资料与调动 | `updateUser` | 调出和调入部门均须在管理范围内，调动保留原角色；`phoneSpecified` 区分省略与清空。 |
+| 新增用户 | `createUser` | 用户名全局唯一，手机号必填，返回值不含密码。 |
+| 修改资料与调动 | `updateUser` | 手机号必填。调出和调入部门均须在管理范围内，调动保留原角色。 |
 | 启停用户 | `changeUserStatus` | 启用或停用账号，状态变更须满足当前授权约束。 |
 | 删除用户 | `deleteUser` | 删除前须先解除全部直接角色，删除时注销该用户全部会话。 |
 | 分配或撤销用户角色 | `replaceUserRoles` | 全量替换用户直接角色（空列表撤销全部），立即生效并校验授权约束。 |
@@ -77,7 +77,7 @@
 
 | 用例 | 方法 | 简要说明 |
 | --- | --- | --- |
-| 查询应用 | `listApplications`、`getApplication` | 按关键字与状态分页查询，或查看单个接入应用详情。 |
+| 查询应用 | `listApplications`、`getApplication` | 一次查询全部接入应用（含已停用应用）及其状态，或查看单个接入应用详情。 |
 | 登记与修改应用 | `createApplication`、`updateApplication` | 登记时应用编码全局唯一且创建后不可改；修改仅允许改名称。 |
 | 启停应用 | `changeApplicationStatus` | 停用后禁止登录该应用，其下权限随之失效。 |
 | 删除应用 | `deleteApplication` | 应用下须无任何权限和 API 登记。 |
