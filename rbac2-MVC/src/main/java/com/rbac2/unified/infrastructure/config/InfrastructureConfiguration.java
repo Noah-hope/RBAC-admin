@@ -9,7 +9,10 @@ import com.rbac2.unified.service.fullpower.domain.collaboration.LoginSessionDepe
 import com.rbac2.unified.service.fullpower.domain.collaboration.PermissionDependencies;
 import com.rbac2.unified.service.fullpower.domain.collaboration.RoleDependencies;
 import com.rbac2.unified.service.fullpower.domain.collaboration.UserDependencies;
+import com.rbac2.unified.service.port.auth.PermissionCheckUseCase;
 import com.rbac2.unified.service.port.auth.SessionUseCase;
+import com.rbac2.unified.service.port.common.Authorization;
+import com.rbac2.unified.service.port.error.BusinessException;
 import java.time.Duration;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
@@ -34,6 +37,16 @@ import org.springframework.data.redis.serializer.StringRedisSerializer;
     UserDependencies.class
 })
 public class InfrastructureConfiguration {
+
+  /** 内部授权与接入应用复用同一套 API 鉴权，拒绝时统一终止业务操作。 */
+  @Bean
+  Authorization authorization(PermissionCheckUseCase checks) {
+    return operationId -> {
+      if (!checks.getApiAuthority(operationId)) {
+        throw BusinessException.forbidden("无权执行该操作");
+      }
+    };
+  }
 
   /** 延迟取得会话用例，避免其自身注入身份端口时形成循环。 */
   @Bean

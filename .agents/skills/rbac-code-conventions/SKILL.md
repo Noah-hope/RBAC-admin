@@ -28,6 +28,8 @@ description: 编写或审查 RBAC2 双工程 Java 后端、共享用例契约、
 - service.fullpower.application 中的应用服务负责事务、调用 Catalog Service 和转换结果。每个用例通过 Catalog 装配领域对象及依赖。领域对象负责业务判断、流程和通过端口协调持久化。Catalog 只做装配。
 - DDD 与 FullPower 的领域概念一致，协作方式可以不同。各自 domain.model、domain.repository 独立。
 - service.port.common 放跨业务模块共享的数据契约和协作端口，包括当前身份、密码处理和缓存失效端口。模块专属的输出端口与该模块的 UseCase 同包，即使三套实现都使用它。infrastructure 提供技术实现。
+- 内部操作授权统一通过 service.port.common.Authorization.requireAccess(operationId) 校验当前会话的接口访问权，使用 API 契约中登记的 operationId。Structured Service 和 DDD Application Service 在用例入口调用。FullPower 通过 Dependencies 装配授权端口，领域对象执行操作前校验。恢复对象、装配依赖不触发业务操作授权。
+- 保留 PermissionCheckUseCase 的四个对外查询与鉴权方法。基础设施装配 Authorization 时复用 getApiAuthority，拒绝时抛出 FORBIDDEN。业务模块不直接注入 PermissionCheckUseCase，不重复实现权限计算。部门范围等业务限制仍由对应业务逻辑校验。测试覆盖授权通过、拒绝以及拒绝后无数据变更。
 - service.port.auth.TokenService 负责单应用 JWT 签发、验签和摘要计算。签发时传入用户 ID、应用编码和会话到期时间。令牌摘要统一用 32 字节的 byte[]，缓存键编码由基础设施处理。
 - service.port.error 保留 BusinessException 和 ErrorCode。异常通过静态工厂创建，构造方法私有。仅约束违规携带内部记录 BusinessException.ConstraintViolation 的只读列表，其余业务错误的 violations 为空列表。
 - ErrorCode 仅定义错误码。API 层按 OpenAPI 映射 HTTP 状态并生成 Problem 响应。HMAC 验签和 AES 加解密的技术异常在基础设施层按需定义，API 层统一返回 INTERNAL_ERROR（500），避免暴露内部细节。

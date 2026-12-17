@@ -1,6 +1,6 @@
 # RBAC2 权限管理工程
 
-使用 Java 21。在本目录执行 `mvn clean test`。当前已提供 MVC 接口、共享用例契约、两套领域模型与基础设施。三套用例实现和 FullPower Catalog 留待审查后接入。完整上下文测试使用用例替身，直接启动仍缺少 UseCase Bean。
+使用 Java 21。在本目录执行 `mvn clean test`。当前已提供 MVC 接口、共享用例契约、两套领域模型与基础设施。默认策略 `app.backend-strategy=structured` 已接入部门组织服务。完整上下文测试使用真实部门服务，其余用例（含接口鉴权）仍使用替身，直接启动仍缺少 UseCase Bean。
 
 ## 初始化共享 MySQL 数据库
 

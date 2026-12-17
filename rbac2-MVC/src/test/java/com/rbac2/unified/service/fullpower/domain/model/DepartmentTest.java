@@ -4,16 +4,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.rbac2.unified.service.fullpower.domain.collaboration.DepartmentDependencies;
 import com.rbac2.unified.service.fullpower.domain.repository.DepartmentRepository;
-import org.junit.jupiter.api.BeforeEach;
+import com.rbac2.unified.service.port.common.Authorization;
 import com.rbac2.unified.service.port.error.BusinessException;
 import com.rbac2.unified.service.port.error.ErrorCode;
+import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -69,7 +72,26 @@ class DepartmentTest {
   }
 
   private final DepartmentRepository repository = mock(DepartmentRepository.class);
-  private final DepartmentDependencies dependencies = new DepartmentDependencies(repository);
+  private final Authorization authorization = mock(Authorization.class);
+  private final DepartmentDependencies dependencies = new DepartmentDependencies(repository, authorization);
+
+  @Test
+  @DisplayName("部门写操作必须先授权，拒绝时不访问仓储也不修改对象")
+  void denied() {
+    List<String> operations = new ArrayList<>();
+    DepartmentDependencies denied = new DepartmentDependencies(repository, operation -> {
+      operations.add(operation);
+      throw BusinessException.forbidden(operation);
+    });
+    cs.attach(denied);
+    rejected(() -> Department.create("新系", 1L, denied), ErrorCode.FORBIDDEN);
+    rejected(() -> cs.update("更名", 4L), ErrorCode.FORBIDDEN);
+    rejected(cs::delete, ErrorCode.FORBIDDEN);
+    assertThat(cs.getName()).isEqualTo("计算机系");
+    assertThat(cs.getParentId()).isEqualTo(1L);
+    assertThat(operations).containsExactly("createDepartment", "updateDepartment", "deleteDepartment");
+    verifyNoInteractions(repository);
+  }
 
   @BeforeEach
   void attach() {

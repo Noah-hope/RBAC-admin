@@ -22,13 +22,17 @@ import com.rbac2.unified.service.port.app.ApplicationUseCase;
 import com.rbac2.unified.service.port.auth.IdentityDirectoryUseCase;
 import com.rbac2.unified.service.port.auth.PermissionCheckUseCase;
 import com.rbac2.unified.service.port.auth.SessionUseCase;
+import com.rbac2.unified.service.port.common.Authorization;
 import com.rbac2.unified.service.port.common.PasswordHasher;
 import com.rbac2.unified.service.port.constraint.ConstraintUseCase;
-import com.rbac2.unified.service.port.department.DepartmentUseCase;
+import com.rbac2.unified.service.port.error.BusinessException;
+import com.rbac2.unified.service.port.error.ErrorCode;
 import com.rbac2.unified.service.port.permission.PermissionUseCase;
 import com.rbac2.unified.service.port.role.RoleUseCase;
 import com.rbac2.unified.service.port.user.UserUseCase;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.when;
 
 import java.time.Instant;
 import java.util.Set;
@@ -56,7 +60,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 })
 @MockitoBean(types = {SessionUseCase.class, ApiUseCase.class, ApplicationUseCase.class,
     IdentityDirectoryUseCase.class, PermissionCheckUseCase.class, ConstraintUseCase.class,
-    DepartmentUseCase.class, PermissionUseCase.class, RoleUseCase.class, UserUseCase.class,
+    PermissionUseCase.class, RoleUseCase.class, UserUseCase.class,
     org.springframework.data.mongodb.core.MongoTemplate.class})
 class InfrastructureContextTest {
 
@@ -92,6 +96,17 @@ class InfrastructureContextTest {
     assertThat(restored.authenticate(Instant.now(), admin, app)).isEqualTo(admin.getId());
     session.logout();
     assertThat(dependencies.sessions().findByTokenHash(session.getTokenHash())).isEmpty();
+  }
+
+  @Test
+  @DisplayName("部门共用的授权端口按接口标识放行或拒绝")
+  void authorization(@Autowired DepartmentDependencies dependencies, @Autowired PermissionCheckUseCase checks) {
+    Authorization authorization = dependencies.authorization();
+    when(checks.getApiAuthority("createDepartment")).thenReturn(true);
+    authorization.requireAccess("createDepartment");
+    assertThatThrownBy(() -> authorization.requireAccess("deleteDepartment"))
+        .isInstanceOfSatisfying(BusinessException.class,
+            error -> assertThat(error.errorCode()).isEqualTo(ErrorCode.FORBIDDEN));
   }
 
   @Test

@@ -19,7 +19,7 @@ public final class Department {
   @Getter(AccessLevel.NONE)
   private transient DepartmentDependencies dependencies;
 
-  /** 装配部门仓储。 */
+  /** 装配部门仓储与操作授权。 */
   public Department attach(DepartmentDependencies dependencies) {
     this.dependencies = dependencies;
     return this;
@@ -32,6 +32,7 @@ public final class Department {
 
   /** 在指定上级下新建部门。 */
   public static Department create(String name, Long parentId, DepartmentDependencies dependencies) {
+    dependencies.authorization().requireAccess("createDepartment");
     if (parentId == null) {
       throw BusinessException.conflict("不能创建第二个根部门");
     }
@@ -70,6 +71,7 @@ public final class Department {
 
   /** 上级发生变化时才加载组织层级，名称与直属上级一起保存。 */
   public Department update(String newName, Long newParentId) {
+    dependencies.authorization().requireAccess("updateDepartment");
     if (!Objects.equals(parentId, newParentId)) {
       moveUnder(newParentId, new DepartmentTree(dependencies.departments().findAll()));
     }
@@ -79,6 +81,7 @@ public final class Department {
 
   /** 获取关联事实，校验通过后删除当前部门。 */
   public void delete() {
+    dependencies.authorization().requireAccess("deleteDepartment");
     requireDeletable(new DepartmentTree(dependencies.departments().findAll()), dependencies.departments().hasUsers(id));
     dependencies.departments().delete(this);
   }
