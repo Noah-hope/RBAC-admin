@@ -57,9 +57,14 @@ public class JpaBusinessApplicationRepositoryAdapter implements BusinessApplicat
   @Override
   @Transactional
   public BusinessApplication save(BusinessApplication value) {
-    ApplicationEntity row = value.getId() == null ? new ApplicationEntity() : application.findById(value.getId())
-        .orElseThrow(() -> BusinessException.notFound("接入应用不存在"));
-    row.setCode(value.getCode());
+    ApplicationEntity row;
+    if (value.getId() == null) {
+      row = new ApplicationEntity();
+      row.setCode(value.getCode());
+    } else {
+      row = application.findById(value.getId())
+          .orElseThrow(() -> BusinessException.notFound("接入应用不存在"));
+    }
     row.setName(value.getName());
     row.setStatus(value.getStatus());
     application.save(row);

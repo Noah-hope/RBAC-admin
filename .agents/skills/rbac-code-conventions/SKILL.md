@@ -31,9 +31,12 @@ description: 编写或审查 RBAC2 双工程 Java 后端、共享用例契约、
 - 请求 DTO 统一使用 DTO 后缀，包括多态请求接口内的具体 record，如 ConstraintDTO.CardinalityDTO。重命名时同步更新 Jackson 子类型映射及测试，保持 OpenAPI 的 kind 取值不变。
 - 用户、角色、应用、权限和约束启停共用 OpenAPI StatusChange，对应 api.shared.dto.StatusChangeDTO。各 Controller 调用本模块的 UseCase。仅当请求语义、字段和校验规则一致时跨模块复用 DTO。
 - service.port.<业务> 定义 UseCase，复杂写入、查询条件和返回值分别放在 command、query、result 子包。简单 ID、布尔值可直接使用。契约只依赖 JDK 和其他契约，业务 ID 使用 Long，分页从 1 开始，限制按 OpenAPI 执行。
-- service.structured 直接组织业务、事务和共享数据访问。service.ddd.application 直接实现用例，组织加载、领域行为和保存。禁止额外转发门面。
-- service.fullpower.application 中的应用服务负责事务、调用 Catalog Service 和转换结果。每个用例通过 Catalog 装配领域对象及依赖。领域对象负责业务判断、流程和通过端口协调持久化。Catalog 只做装配。
-- DDD 与 FullPower 的领域概念一致，协作方式可以不同。各自 domain.model、domain.repository 独立。
+- MVC 的共享 Controller 通过 `service.port` 调用 UseCase，不依赖具体实现。三套实现对同一用例遵循相同业务规则、返回结构和错误语义。
+- Structured 采用事务脚本。Service 组织业务步骤、控制事务，直接使用共享 JPA Repository 和 Entity，可在本实现内提取辅助类。
+- DDD 的应用服务负责事务，通过本套领域仓储加载对象、提供协作对象、调用领域行为并保存结果。聚合和领域服务负责业务规则。
+- FullPower 的应用服务负责事务和用例入口，可直接装配并调用领域对象，也可通过同一应用层的 Catalog Service 创建、加载和装配对象。领域对象主动执行业务流程，按需通过 Dependencies 取得仓储和 Gateway 端口，协调持久化。
+- 当多个用例重复加载和装配对象，或需要组织创建、复制、列表查询等集合操作时，按需提取 Catalog Service。核心业务判断保留在领域对象中。简单用例无需额外增加转发层。
+- DDD 与 FullPower 按同一套概念领域模型分别实现。核心领域对象、聚合边界、业务属性和关联保持对应，调整时同步审查两套设计。方法签名、可见性、依赖装配和保存职责可不同。Catalog Service 和 Dependencies 不计入核心领域模型数量。
 - service.port.common 放跨业务模块共享的数据契约和协作端口，包括当前身份、密码处理和缓存失效端口。模块专属的输出端口与该模块的 UseCase 同包，即使三套实现都使用它。infrastructure 提供技术实现。
 - service.port.common.Authorization 提供两个布尔判断方法。hasPermission(permissionCode) 检查菜单或按钮权限，canAccessApi(operationId) 按 API 契约登记的接口标识判断访问权。调用方负责处理拒绝结果，受保护操作无权时抛出 FORBIDDEN。Structured Service 和 DDD Application Service 在用例入口调用。FullPower 通过 Dependencies 装配授权端口，领域对象执行操作前校验。恢复对象、装配依赖不触发业务操作授权。
 - infrastructure.security.SecurityAuthorization 使用 @Component 显式实现 Authorization，分别复用 PermissionCheckUseCase.checkIdentityPermission 和 getApiAuthority。保留 PermissionCheckUseCase 的四个对外方法，业务模块不直接注入该用例。部门范围等业务限制仍由对应业务逻辑校验。测试覆盖授权通过、拒绝以及拒绝后无数据变更。

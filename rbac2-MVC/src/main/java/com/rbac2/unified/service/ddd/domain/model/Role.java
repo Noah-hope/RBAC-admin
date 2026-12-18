@@ -32,12 +32,12 @@ public final class Role {
 
   /** 创建未配置的角色。 */
   public static Role create(String name, String description) {
-    return restore(null, name, description, ResourceStatus.ACTIVE, Set.of(), Set.of());
+    return restore(null, name.strip(), description, ResourceStatus.ACTIVE, Set.of(), Set.of());
   }
 
   /** 更新名称与说明。 */
   public void updateBasicInfo(String name, String description) {
-    this.name = name;
+    this.name = name.strip();
     this.description = description;
   }
 

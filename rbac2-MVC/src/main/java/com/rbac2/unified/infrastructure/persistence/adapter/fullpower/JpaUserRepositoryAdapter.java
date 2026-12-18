@@ -8,6 +8,7 @@ import com.rbac2.unified.infrastructure.security.ProtectedData;
 import com.rbac2.unified.service.fullpower.domain.model.User;
 import com.rbac2.unified.service.fullpower.domain.repository.UserRepository;
 import com.rbac2.unified.service.port.error.BusinessException;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -32,7 +33,16 @@ public class JpaUserRepositoryAdapter implements UserRepository {
 
   @Override
   public List<User> findAll() {
-    List<UserEntity> values = user.findAll();
+    return restoreAll(user.findAll());
+  }
+
+  @Override
+  public List<User> findByDepartmentIds(Collection<Long> departmentIds) {
+    return restoreAll(user.findByDepartmentIdInOrderByIdAsc(departmentIds));
+  }
+
+  /** 批量加载直接角色，按查询顺序校验并恢复用户聚合。 */
+  private List<User> restoreAll(List<UserEntity> values) {
     if (values.isEmpty()) {
       return List.of();
     }

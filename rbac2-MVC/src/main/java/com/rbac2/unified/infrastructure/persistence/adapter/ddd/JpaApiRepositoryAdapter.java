@@ -16,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+//
 /** 接口聚合与共享数据表之间的转换。 */
 @Repository("dddApiRepository")
 @RequiredArgsConstructor
@@ -30,7 +31,28 @@ public class JpaApiRepositoryAdapter implements ApiRepository {
 
   @Override
   public List<Api> findAll() {
-    List<ApiEntity> values = api.findAll();
+    return restoreAll(api.findAll());
+  }
+
+  @Override
+  public List<Api> findByApplicationId(Long applicationId) {
+    return restoreAll(api.findByApplicationId(applicationId));
+  }
+
+  @Override
+  public Optional<Api> findByApplicationIdAndOperationId(Long applicationId, String operationId) {
+    return api.findByApplicationIdAndOperationId(applicationId, operationId).map(this::restore);
+  }
+
+  @Override
+  public List<Api> findByPermissionId(Long permissionId) {
+    List<Long> ids = apiPermission.findByPermissionIdIn(List.of(permissionId)).stream()
+        .map(ApiPermissionEntity::getApiId).toList();
+    return restoreAll(api.findAllById(ids));
+  }
+
+  /** 批量恢复接口及其全部权限关联。 */
+  private List<Api> restoreAll(List<ApiEntity> values) {
     if (values.isEmpty()) {
       return List.of();
     }
@@ -61,15 +83,22 @@ public class JpaApiRepositoryAdapter implements ApiRepository {
   @Override
   @Transactional
   public Api save(Api value) {
-    ApiEntity row = value.getId() == null ? new ApiEntity() : api.findById(value.getId())
-        .orElseThrow(() -> BusinessException.notFound("接口不存在"));
-    Api previous = value.getId() == null ? null : restore(row);
-    row.setApplicationId(value.getApplicationId());
+    ApiEntity row;
+    Set<Long> before;
+    if (value.getId() == null) {
+      row = new ApiEntity();
+      row.setApplicationId(value.getApplicationId());
+      before = Set.of();
+    } else {
+      row = api.findById(value.getId())
+          .orElseThrow(() -> BusinessException.notFound("接口不存在"));
+      before = restore(row).getPermissionIds();
+    }
     row.setOperationId(value.getOperationId());
     row.setHttpMethod(value.getHttpMethod());
     row.setPath(value.getPath());
     api.save(row);
-    syncPermissionIds(row.getId(), previous == null ? Set.of() : previous.getPermissionIds(), value.getPermissionIds());
+    syncPermissionIds(row.getId(), before, value.getPermissionIds());
     return restore(row);
   }
 

@@ -32,6 +32,16 @@ public class JpaPermissionRepositoryAdapter implements PermissionRepository {
   }
 
   @Override
+  public List<Permission> findByApplicationId(Long applicationId) {
+    return permission.findByApplicationId(applicationId).stream().map(this::restore).toList();
+  }
+
+  @Override
+  public Optional<Permission> findByApplicationIdAndCode(Long applicationId, String code) {
+    return permission.findByApplicationIdAndCode(applicationId, code).map(this::restore);
+  }
+
+  @Override
   public boolean hasRoles(Long id) {
     return rolePermission.existsByPermissionId(id);
   }
@@ -60,9 +70,14 @@ public class JpaPermissionRepositoryAdapter implements PermissionRepository {
   @Override
   @Transactional
   public Permission save(Permission value) {
-    PermissionEntity row = value.getId() == null ? new PermissionEntity() : permission.findById(value.getId())
-        .orElseThrow(() -> BusinessException.notFound("权限不存在"));
-    row.setApplicationId(value.getApplicationId());
+    PermissionEntity row;
+    if (value.getId() == null) {
+      row = new PermissionEntity();
+      row.setApplicationId(value.getApplicationId());
+    } else {
+      row = permission.findById(value.getId())
+          .orElseThrow(() -> BusinessException.notFound("权限不存在"));
+    }
     row.setParentId(value.getParentId());
     row.setName(value.getName());
     row.setCode(value.getCode());

@@ -3,7 +3,6 @@ package com.rbac2.unified.service.fullpower.domain.model;
 import com.rbac2.unified.service.fullpower.domain.collaboration.BusinessApplicationDependencies;
 import com.rbac2.unified.service.port.common.ResourceStatus;
 import com.rbac2.unified.service.port.error.BusinessException;
-import com.rbac2.unified.service.port.permission.PermissionType;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -63,14 +62,9 @@ public final class BusinessApplication {
     this.status = status;
   }
 
-  /** 保存最终状态，重新装配持久化后的聚合。 */
+  /** 保存应用并重新装配协作者，登录权限由新增权限用例单独登记。 */
   public BusinessApplication save() {
-    BusinessApplication saved = dependencies.applications().save(this).attach(dependencies);
-    if (id == null) {
-      dependencies.permissions().save(Permission.create(saved.id, "登录应用", "application:login",
-          PermissionType.BUTTON, null));
-    }
-    return saved;
+    return dependencies.applications().save(this).attach(dependencies);
   }
 
   /** 解除引用后删除。 */

@@ -13,6 +13,12 @@ public interface PermissionRepository {
   /** 加载全部聚合。 */
   List<Permission> findAll();
 
+  /** 查询指定应用下的全部权限，包含已停用的权限。 */
+  List<Permission> findByApplicationId(Long applicationId);
+
+  /** 按应用和应用内唯一的权限标识查询。 */
+  Optional<Permission> findByApplicationIdAndCode(Long applicationId, String code);
+
   /** 检查角色引用。 */
   boolean hasRoles(Long id);
 

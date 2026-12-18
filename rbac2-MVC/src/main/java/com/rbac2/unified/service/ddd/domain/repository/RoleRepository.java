@@ -10,6 +10,9 @@ public interface RoleRepository {
   /** 按标识加载。 */
   Optional<Role> findById(Long id);
 
+  /** 按全局唯一名称查询角色，包含停用角色。 */
+  Optional<Role> findByName(String name);
+
   /** 加载全部聚合。 */
   List<Role> findAll();
 

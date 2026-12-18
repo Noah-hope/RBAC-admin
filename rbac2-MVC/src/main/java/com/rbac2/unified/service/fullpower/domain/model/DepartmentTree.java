@@ -78,11 +78,11 @@ public final class DepartmentTree {
   }
 
   /** 沿目标部门向上查找，管理范围包含管理者所在部门。 */
-  public boolean covers(Long managerId, Long targetId) {
-    requireDepartment(managerId);
-    requireDepartment(targetId);
-    for (Long current = targetId; current != null; current = departments.get(current).getParentId()) {
-      if (current.equals(managerId)) {
+  public boolean covers(Long managerDepartmentId, Long targetDepartmentId) {
+    requireDepartment(managerDepartmentId);
+    requireDepartment(targetDepartmentId);
+    for (Long current = targetDepartmentId; current != null; current = departments.get(current).getParentId()) {
+      if (current.equals(managerDepartmentId)) {
         return true;
       }
     }
@@ -90,8 +90,9 @@ public final class DepartmentTree {
   }
 
   /** 调动用户时，调出与调入部门都必须在管理范围内。 */
-  public boolean covers(Long managerId, Long sourceId, Long destinationId) {
-    return covers(managerId, sourceId) && covers(managerId, destinationId);
+  public boolean covers(Long managerDepartmentId, Long sourceDepartmentId, Long destinationDepartmentId) {
+    return covers(managerDepartmentId, sourceDepartmentId)
+        && covers(managerDepartmentId, destinationDepartmentId);
   }
 
   void requireDepartment(Long id) {

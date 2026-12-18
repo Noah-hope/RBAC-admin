@@ -17,6 +17,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,6 +35,11 @@ public class JpaRoleRepositoryAdapter implements RoleRepository {
   @Override
   public Optional<Role> findById(Long id) {
     return role.findById(id).map(this::restore);
+  }
+
+  @Override
+  public Optional<Role> findByName(String name) {
+    return role.findByName(name).map(this::restore);
   }
 
   @Override
@@ -94,12 +101,28 @@ public class JpaRoleRepositoryAdapter implements RoleRepository {
     // 自增标识参与签名，首次插入后在同一事务内完成签名。
     if (previous == null) {
       row.setPermissionSetMac(new byte[32]);
-      role.save(row);
+    }
+    if (previous == null || !previous.getName().equals(value.getName())) {
+      saveRole(row);
     }
     row.setPermissionSetMac(protection.permissions(row.getId(), value.getPermissionIds()));
     syncPermissionIds(row.getId(), previous == null ? Set.of() : previous.getPermissionIds(), value.getPermissionIds());
     syncParentIds(row.getId(), previous == null ? Set.of() : previous.getParentIds(), value.getParentIds());
     return restore(row);
+  }
+
+  /** 新增或改名时立即检查名称唯一键，其他完整性错误交给统一异常处理。 */
+  private void saveRole(RoleEntity row) {
+    try {
+      role.saveAndFlush(row);
+    } catch (DataIntegrityViolationException error) {
+      if (error.getCause() instanceof ConstraintViolationException violation
+          && ("uq_role_name".equals(violation.getConstraintName())
+              || "sys_role.uq_role_name".equals(violation.getConstraintName()))) {
+        throw BusinessException.conflict("角色名称已存在");
+      }
+      throw error;
+    }
   }
 
   private void syncPermissionIds(Long id, Set<Long> before, Set<Long> after) {

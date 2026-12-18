@@ -95,7 +95,7 @@ public final class User {
   /** 校验登录资格后签发单应用令牌，调用方持有明文用于响应。 */
   public LoginSession login(String password, BusinessApplication app, RoleHierarchy roles,
       PermissionCatalog catalog, Instant expiresAt) {
-    if (!isActive() || !dependencies.hasher().matches(password, passwordHash)) {
+    if (!dependencies.hasher().matches(password, passwordHash)) {
       throw BusinessException.unauthenticated("账号或密码不正确");
     }
     if (!hasPermission(app, "application:login", roles, catalog)) {

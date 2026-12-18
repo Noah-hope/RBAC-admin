@@ -39,17 +39,26 @@ public final class Permission {
     return permission;
   }
 
-  /** 修改权限信息，已挂按钮的菜单不能变为按钮。 */
+  /** 同时修改基本信息和菜单归属，按最终配置校验后再变更。 */
+  public void update(String name, String code, PermissionType type, Permission menu, boolean hasButtons) {
+    applyConfiguration(name, code, type, resolveMenuId(type, menu), hasButtons);
+  }
+
+  /** 单独修改基本信息，转为菜单时清除原有归属。 */
   public void updateBasicInfo(String name, String code, PermissionType type, boolean hasButtons) {
+    applyConfiguration(name, code, type, type == PermissionType.MENU ? null : parentId, hasButtons);
+  }
+
+  /** 已挂按钮的菜单不能变为按钮。 */
+  private void applyConfiguration(String name, String code, PermissionType type, Long parentId, boolean hasButtons) {
     if (type == PermissionType.BUTTON && hasButtons) {
       throw BusinessException.conflict("请先移除下级按钮");
     }
+    requireValidLoginPermission(code, type, parentId);
     this.name = name;
     this.code = code;
     this.type = type;
-    if (isMenu()) {
-      parentId = null;
-    }
+    this.parentId = parentId;
   }
 
   /** 判断菜单类型。 */
@@ -64,11 +73,30 @@ public final class Permission {
 
   /** 按钮可独立存在，也可关联同应用下的菜单。 */
   public void changeMenu(Permission menu) {
-    if (menu != null && (!isButton() || !menu.isMenu() || !menu.belongsTo(applicationId)
-        || menu.id == null || menu.id.equals(id))) {
-      throw BusinessException.invalidInput("所属菜单必须是同应用的其他菜单权限");
+    Long newParentId = resolveMenuId(type, menu);
+    requireValidLoginPermission(code, type, newParentId);
+    parentId = newParentId;
+  }
+
+  /** 所属菜单须已登记在当前应用中，且只能用于其他按钮。 */
+  private Long resolveMenuId(PermissionType type, Permission menu) {
+    if (menu == null) {
+      return null;
     }
-    parentId = menu == null ? null : menu.id;
+    if (menu.id == null || !menu.belongsTo(applicationId)) {
+      throw BusinessException.notFound("权限不存在");
+    }
+    if (type != PermissionType.BUTTON || !menu.isMenu() || menu.id.equals(id)) {
+      throw BusinessException.conflict("按钮只能归属同应用下的菜单");
+    }
+    return menu.id;
+  }
+
+  /** 登录权限不能依赖登录后才可访问的菜单。 */
+  private static void requireValidLoginPermission(String code, PermissionType type, Long parentId) {
+    if ("application:login".equals(code) && (type != PermissionType.BUTTON || parentId != null)) {
+      throw BusinessException.conflict("登录权限须为独立按钮");
+    }
   }
 
   /** 检查所有外部引用。 */

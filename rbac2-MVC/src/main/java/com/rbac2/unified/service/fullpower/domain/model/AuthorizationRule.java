@@ -17,8 +17,8 @@ import lombok.Getter;
 public final class AuthorizationRule {
   private final Long id;
   private String name;
-  private final String kind;
-  private final TargetType targetType;
+  private String kind;
+  private TargetType targetType;
   private ResourceStatus status;
   private Integer maxCount;
   private Set<Member> members;
@@ -79,10 +79,12 @@ public final class AuthorizationRule {
     return create(name, "COOCCURRENCE", target, null, members);
   }
 
-  /** 修改同类型规则的配置。 */
-  public void update(String name, Integer limit, Set<Member> members) {
+  /** 替换完整规则配置，保留规则 ID 和启停状态。 */
+  public void update(String name, String kind, TargetType targetType, Integer maxCount, Set<Member> members) {
     this.name = name;
-    maxCount = limit;
+    this.kind = kind;
+    this.targetType = targetType;
+    this.maxCount = maxCount;
     this.members = Set.copyOf(members);
   }
 

@@ -18,7 +18,7 @@ class AuthorizationTest {
   @Test
   @DisplayName("角色基数按用户去重，权限基数只统计直接授予的角色")
   void cardinality() {
-    AuthorizationConstraints checks = new AuthorizationConstraints();
+    AuthorizationConstraints checks = new AuthorizationConstraints(List.of(new CardinalityPolicy()));
     Role parent = role(1, Set.of(), Set.of(5L));
     Role child = role(2, Set.of(1L), Set.of());
     Permission menu = Permission.restore(5L, 8L, null, "菜单", "view", PermissionType.MENU, ResourceStatus.ACTIVE);
@@ -80,9 +80,34 @@ class AuthorizationTest {
   }
 
   @Test
+  @DisplayName("角色基数改为权限互斥后，保留规则 ID 并按新关系和策略校验")
+  void changeConstraintPolicyAndTarget() {
+    AuthorizationRule rule = AuthorizationRule.restore(7L, "角色上限", "CARDINALITY", TargetType.UR,
+        ResourceStatus.ACTIVE, 1, Set.of(new AuthorizationRule.Member(1L, AuthorizationRule.MemberKind.MEMBER)));
+    AuthorizationRule mutex = AuthorizationRule.mutex("权限互斥", TargetType.RP, Set.of(2L, 3L));
+    rule.update(mutex.getName(), mutex.getKind(), mutex.getTargetType(), mutex.getMaxCount(), mutex.getMembers());
+
+    assertThat(rule.getId()).isEqualTo(7L);
+    assertThat(rule.isActive()).isTrue();
+    assertThat(rule.getMaxCount()).isNull();
+    assertThat(rule.getMembers()).isEqualTo(mutex.getMembers());
+    assertThat(rule.references(TargetType.UR, 2L)).isFalse();
+    assertThat(rule.references(TargetType.RP, 2L)).isTrue();
+
+    AuthorizationConstraints checks = new AuthorizationConstraints(
+        List.of(new CardinalityPolicy(), new MutualExclusionPolicy()));
+    checks.validateConfiguration(List.of(rule));
+    Map<Long, Set<Long>> grants = Map.of(9L, Set.of(2L, 3L));
+    assertThat(checks.validateAuthorization(List.of(rule), TargetType.UR, grants, Map.of())).isEmpty();
+    assertThat(checks.validateAuthorization(List.of(rule), TargetType.RP, grants, Map.of()))
+        .extracting(BusinessException.ConstraintViolation::ruleName).containsExactly("权限互斥");
+  }
+
+  @Test
   @DisplayName("约束按最终授权集合校验，互斥与共现分别报告")
   void policies() {
-    AuthorizationConstraints checks = new AuthorizationConstraints();
+    AuthorizationConstraints checks = new AuthorizationConstraints(
+        List.of(new MutualExclusionPolicy(), new CooccurrencePolicy()));
     AuthorizationRule first = AuthorizationRule.mutex("互斥", TargetType.UR, Set.of(1L, 2L));
     AuthorizationRule second = AuthorizationRule.requires("依赖", TargetType.UR, 1L, Set.of(3L));
     assertThat(checks.validateAuthorization(List.of(first, second), TargetType.UR,

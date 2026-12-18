@@ -2,8 +2,8 @@ package com.rbac2.unified.service.ddd.domain.model;
 
 import com.rbac2.unified.service.port.constraint.TargetType;
 import com.rbac2.unified.service.port.error.BusinessException;
-import java.util.Collection;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -15,12 +15,7 @@ import java.util.stream.Collectors;
 public final class AuthorizationConstraints {
   private final Map<String, ConstraintPolicy> policies;
 
-  /** 默认支持三类约束。 */
-  public AuthorizationConstraints() {
-    this(List.of(new CardinalityPolicy(), new MutualExclusionPolicy(), new CooccurrencePolicy()));
-  }
-
-  /** 允许调用者提供扩展策略集合。 */
+  /** 按规则标识索引外部装配的约束策略。 */
   public AuthorizationConstraints(Collection<ConstraintPolicy> policies) {
     this.policies = policies.stream().collect(Collectors.toUnmodifiableMap(ConstraintPolicy::kind, p -> p));
   }

@@ -1,6 +1,7 @@
 package com.rbac2.unified.service.ddd.domain.repository;
 
 import com.rbac2.unified.service.ddd.domain.model.User;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -12,6 +13,9 @@ public interface UserRepository {
 
   /** 加载全部聚合。 */
   List<User> findAll();
+
+  /** 按用户 ID 升序加载指定部门的直属用户，包含哪些下级部门由调用方决定。 */
+  List<User> findByDepartmentIds(Collection<Long> departmentIds);
 
   /** 按账号加载。 */
   Optional<User> findByUsername(String username);

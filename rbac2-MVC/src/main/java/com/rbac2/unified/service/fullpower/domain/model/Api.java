@@ -3,6 +3,7 @@ package com.rbac2.unified.service.fullpower.domain.model;
 import com.rbac2.unified.service.fullpower.domain.collaboration.ApiDependencies;
 import com.rbac2.unified.service.port.common.RequestMethod;
 import com.rbac2.unified.service.port.error.BusinessException;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Set;
 import lombok.AccessLevel;
@@ -53,11 +54,25 @@ public final class Api {
     this.path = path;
   }
 
+  /** 同一应用内接口标识和请求方法与路径的组合各自唯一，编辑时排除自身。 */
+  public void requireUniqueAmong(Collection<Api> apis) {
+    for (Api other : apis) {
+      if (!other.belongsTo(applicationId) || other == this || (id != null && id.equals(other.id))) {
+        continue;
+      }
+      boolean sameRoute = httpMethod == other.httpMethod && path.equals(other.path);
+      if (operationId.equals(other.operationId) || sameRoute) {
+        throw BusinessException.conflict("接口标识或请求方法与路径组合重复");
+      }
+    }
+  }
+
   /** 仅允许关联所属应用的权限。 */
   public void configurePermissions(Set<Long> ids, PermissionCatalog catalog) {
+    catalog.ensureAllExist(ids);
     for (Long permissionId : ids) {
       if (!catalog.require(permissionId).belongsTo(applicationId)) {
-        throw BusinessException.invalidInput("接口与权限须属于同一应用");
+        throw BusinessException.conflict("接口只能关联本应用权限");
       }
     }
     permissionIds = Set.copyOf(ids);
@@ -80,8 +95,9 @@ public final class Api {
     return applicationId.equals(appId);
   }
 
-  /** 保存最终状态，重新装配持久化后的聚合。 */
+  /** 校验应用内唯一性后保存，重新装配持久化后的聚合。 */
   public Api save() {
+    requireUniqueAmong(dependencies.apis().findByApplicationId(applicationId));
     return dependencies.apis().save(this).attach(dependencies);
   }
 

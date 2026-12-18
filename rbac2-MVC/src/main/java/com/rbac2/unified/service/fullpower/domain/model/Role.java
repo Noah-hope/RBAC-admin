@@ -43,12 +43,12 @@ public final class Role {
 
   /** 创建未配置的角色。 */
   public static Role create(String name, String description) {
-    return restore(null, name, description, ResourceStatus.ACTIVE, Set.of(), Set.of());
+    return restore(null, name.strip(), description, ResourceStatus.ACTIVE, Set.of(), Set.of());
   }
 
   /** 更新名称与说明。 */
   public void updateBasicInfo(String name, String description) {
-    this.name = name;
+    this.name = name.strip();
     this.description = description;
   }
 
@@ -81,8 +81,11 @@ public final class Role {
     this.status = status;
   }
 
-  /** 保存最终状态，重新装配持久化后的聚合。 */
+  /** 保存前检查名称是否被其他角色占用，停用角色仍占用名称。 */
   public Role save() {
+    if (dependencies.roles().findByName(name).filter(existing -> !existing.getId().equals(id)).isPresent()) {
+      throw BusinessException.conflict("角色名称已存在");
+    }
     return dependencies.roles().save(this).attach(dependencies);
   }
 
