@@ -28,7 +28,7 @@ public class RoleEntity {
   @Column(name = "id", nullable = false)
   private Long id;
 
-  @Column(name = "name", nullable = false, length = 64)
+  @Column(name = "name", nullable = false, unique = true, length = 64)
   private String name;
 
   @Column(name = "description", length = 255)

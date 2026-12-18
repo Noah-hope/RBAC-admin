@@ -44,7 +44,7 @@ paths:
       - 登录与会话
       summary: 登录指定应用
       operationId: login
-      description: 校验账密、账号与应用状态、目标应用的 application:login 按钮权限后签发单应用令牌。systems 必填，且只能包含一个目标应用编码。
+      description: 校验账密、账号与应用状态、目标应用的 application:login 按钮权限后签发单应用令牌。未登记该权限时拒绝登录。systems 必填，且只能包含一个目标应用编码。
       servers:
       - url: http://localhost:8080
         description: 权限管理工程 · MVC + JPA
@@ -992,7 +992,7 @@ paths:
       - 角色与继承
       summary: 新增角色
       operationId: createRole
-      description: 允许多个父角色及跨应用授权，禁止自继承和循环。停用角色不提供权限。配置按钮时须直接或继承拥有其所属菜单。新建默认启用。
+      description: 名称与已有角色（含停用角色）重复时返回 409。允许多个父角色及跨应用授权，禁止自继承和循环。停用角色不提供权限。配置按钮时须直接或继承拥有其所属菜单。新建默认启用。
       servers:
       - url: http://localhost:8080
         description: 权限管理工程 · MVC + JPA
@@ -1064,7 +1064,7 @@ paths:
       - 角色与继承
       summary: 修改角色
       operationId: updateRole
-      description: 允许多个父角色及跨应用授权，禁止自继承和循环。停用角色不提供权限。配置按钮时须直接或继承拥有其所属菜单。
+      description: 允许保留原名，与其他角色（含停用角色）重名时返回 409。允许多个父角色及跨应用授权，禁止自继承和循环。停用角色不提供权限。配置按钮时须直接或继承拥有其所属菜单。
       servers:
       - url: http://localhost:8080
         description: 权限管理工程 · MVC + JPA
@@ -1217,7 +1217,7 @@ paths:
       - 接入应用
       summary: 新增接入应用
       operationId: createApplication
-      description: 应用编码唯一，创建后不变。登记时创建独立按钮 application:login，按普通权限授权。新建默认启用。
+      description: 应用编码唯一，创建后不变。新建默认启用，权限目录为空。登录权限与其他权限统一通过新增权限接口登记。
       servers:
       - url: http://localhost:8080
         description: 权限管理工程 · MVC + JPA
@@ -1253,7 +1253,7 @@ paths:
       - 接入应用
       summary: 查询接入应用详情
       operationId: getApplication
-      description: 应用编码唯一，创建后不变。登记时创建独立按钮 application:login，按普通权限授权。
+      description: 应用编码唯一，创建后不变。
       servers:
       - url: http://localhost:8080
         description: 权限管理工程 · MVC + JPA
@@ -1289,7 +1289,7 @@ paths:
       - 接入应用
       summary: 修改接入应用
       operationId: updateApplication
-      description: 应用编码唯一，创建后不变。登记时创建独立按钮 application:login，按普通权限授权。
+      description: 应用编码唯一，创建后不变。
       servers:
       - url: http://localhost:8080
         description: 权限管理工程 · MVC + JPA
@@ -1368,7 +1368,7 @@ paths:
       - 接入应用
       summary: 启停接入应用
       operationId: changeApplicationStatus
-      description: 切换状态前校验影响范围及授权约束。应用编码唯一，创建后不变。登记时创建独立按钮 application:login，按普通权限授权。
+      description: 切换状态前校验影响范围及授权约束。应用编码唯一，创建后不变。
       servers:
       - url: http://localhost:8080
         description: 权限管理工程 · MVC + JPA
@@ -1451,7 +1451,7 @@ paths:
       - 权限管理
       summary: 新增权限
       operationId: createPermission
-      description: 权限标识在应用内唯一。所属菜单停用后按钮失效。apiIds 为同应用完整关联集合，空数组解除全部。新建默认启用。
+      description: 权限标识在应用内唯一。所属菜单停用后按钮失效。apiIds 为同应用完整关联集合，空数组解除全部。新建默认启用。登录权限使用标识 application:login，类型为 BUTTON，所属菜单为空，按普通权限授权。
       servers:
       - url: http://localhost:8080
         description: 权限管理工程 · MVC + JPA
@@ -3077,6 +3077,7 @@ components:
       properties:
         name:
           type: string
+          description: 角色名称去除首尾空白后全局唯一。
           minLength: 1
           maxLength: 24
           pattern: \S

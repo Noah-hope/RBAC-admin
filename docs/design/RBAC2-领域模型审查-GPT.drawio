@@ -999,7 +999,7 @@
         <mxCell id="sub" parent="1" vertex="1" value="effectivePermissions() 返回去重的权限 ID，供鉴权和约束校验使用。permissionSources() 按权限汇总全部来源路径，供详情展示。" style="html=1;fontFamily=SimSun;fontSize=26;fontStyle=1;fontColor=#17365D;verticalAlign=middle;strokeColor=none;fillColor=none;align=center;fontColor=#17365D;fillColor=none;">
           <mxGeometry x="45.0" y="125.0" width="2550" height="60" as="geometry" />
         </mxCell>
-        <mxCell id="note0" parent="1" vertex="1" value="角色可跨应用授权。停用角色不提供权限。父角色和直接权限按最终配置统一校验。删除前须无持有人、无父子角色、无约束引用。" style="html=1;fontFamily=SimSun;fontSize=25;fontStyle=1;fontColor=#17365D;verticalAlign=middle;strokeColor=none;fillColor=none;align=center;fontColor=#17365D;fillColor=#EDF4FA;">
+        <mxCell id="note0" parent="1" vertex="1" value="角色名称全局唯一，允许跨应用授权。停用角色保留名称，不提供权限。父角色和直接权限按最终配置统一校验。删除前须无持有人、无父子角色、无约束引用。" style="html=1;fontFamily=SimSun;fontSize=25;fontStyle=1;fontColor=#17365D;verticalAlign=middle;strokeColor=none;fillColor=none;align=center;fontColor=#17365D;fillColor=#EDF4FA;">
           <mxGeometry x="45.0" y="1581.0" width="2550" height="58" as="geometry" />
         </mxCell>
         <mxCell id="note1" parent="1" vertex="1" value="DDD 应用服务组织继承及约束校验。FullPower 由 Catalog 装配角色和继承关系，Role 协调校验与保存。" style="html=1;fontFamily=SimSun;fontSize=25;fontStyle=1;fontColor=#17365D;verticalAlign=middle;strokeColor=none;fillColor=none;align=center;fontColor=#17365D;fillColor=#F4F1FA;">

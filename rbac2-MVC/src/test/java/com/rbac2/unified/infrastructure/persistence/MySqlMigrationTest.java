@@ -18,6 +18,16 @@ import org.springframework.jdbc.core.JdbcTemplate;
 class MySqlMigrationTest {
 
   @Test
+  @DisplayName("角色名称具有独立的全局唯一索引")
+  void uniqueRoleName(@Autowired JdbcTemplate jdbc) {
+    assertThat(jdbc.queryForList("""
+        select column_name from information_schema.statistics
+        where table_schema = database() and table_name = 'sys_role'
+          and index_name = 'uq_role_name' and non_unique = 0
+        """, String.class)).containsExactly("name");
+  }
+
+  @Test
   @DisplayName("初始化唯一根部门、权限中心和完整接口目录，重复执行无待迁移版本")
   void bootstrap(@Autowired JdbcTemplate jdbc, @Autowired Flyway flyway) {
     assertThat(flyway.info().pending()).isEmpty();

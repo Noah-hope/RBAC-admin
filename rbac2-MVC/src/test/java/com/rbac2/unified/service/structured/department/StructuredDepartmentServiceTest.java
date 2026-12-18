@@ -2,7 +2,8 @@ package com.rbac2.unified.service.structured.department;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
-import static org.mockito.Mockito.doThrow;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
 
 import com.rbac2.unified.infrastructure.persistence.entity.DepartmentEntity;
@@ -51,6 +52,7 @@ class StructuredDepartmentServiceTest {
 
   @BeforeEach
   void prepare() {
+    when(access.canAccessApi(anyString())).thenReturn(true);
     DepartmentEntity entity = new DepartmentEntity();
     entity.setName("学校");
     root = departments.save(entity).getId();
@@ -128,9 +130,9 @@ class StructuredDepartmentServiceTest {
   }
 
   private void denied(String operationId, Runnable action) {
-    doThrow(BusinessException.forbidden("无权操作")).when(access).requireAccess(operationId);
+    when(access.canAccessApi(operationId)).thenReturn(false);
     reject(ErrorCode.FORBIDDEN, action);
-    verify(access).requireAccess(operationId);
+    verify(access).canAccessApi(operationId);
   }
 
   private ConfigureDepartmentCommand command(String name, Long parentId) {

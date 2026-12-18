@@ -17,21 +17,10 @@ import com.rbac2.unified.service.fullpower.domain.model.User;
 import com.rbac2.unified.service.fullpower.domain.repository.BusinessApplicationRepository;
 import com.rbac2.unified.service.fullpower.domain.repository.PermissionRepository;
 import com.rbac2.unified.service.fullpower.domain.repository.RoleRepository;
-import com.rbac2.unified.service.port.api.ApiUseCase;
-import com.rbac2.unified.service.port.app.ApplicationUseCase;
-import com.rbac2.unified.service.port.auth.IdentityDirectoryUseCase;
 import com.rbac2.unified.service.port.auth.PermissionCheckUseCase;
-import com.rbac2.unified.service.port.auth.SessionUseCase;
 import com.rbac2.unified.service.port.common.Authorization;
 import com.rbac2.unified.service.port.common.PasswordHasher;
-import com.rbac2.unified.service.port.constraint.ConstraintUseCase;
-import com.rbac2.unified.service.port.error.BusinessException;
-import com.rbac2.unified.service.port.error.ErrorCode;
-import com.rbac2.unified.service.port.permission.PermissionUseCase;
-import com.rbac2.unified.service.port.role.RoleUseCase;
-import com.rbac2.unified.service.port.user.UserUseCase;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
 import java.time.Instant;
@@ -58,10 +47,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
     "rbac.mac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
     "rbac.jwt-key=AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI="
 })
-@MockitoBean(types = {SessionUseCase.class, ApiUseCase.class, ApplicationUseCase.class,
-    IdentityDirectoryUseCase.class, PermissionCheckUseCase.class, ConstraintUseCase.class,
-    PermissionUseCase.class, RoleUseCase.class, UserUseCase.class,
-    org.springframework.data.mongodb.core.MongoTemplate.class})
+@MockitoBean(types = {PermissionCheckUseCase.class, org.springframework.data.mongodb.core.MongoTemplate.class})
 class InfrastructureContextTest {
 
   @Test
@@ -99,14 +85,15 @@ class InfrastructureContextTest {
   }
 
   @Test
-  @DisplayName("部门共用的授权端口按接口标识放行或拒绝")
+  @DisplayName("内部授权分别按权限标识和接口标识返回判断结果")
   void authorization(@Autowired DepartmentDependencies dependencies, @Autowired PermissionCheckUseCase checks) {
     Authorization authorization = dependencies.authorization();
     when(checks.getApiAuthority("createDepartment")).thenReturn(true);
-    authorization.requireAccess("createDepartment");
-    assertThatThrownBy(() -> authorization.requireAccess("deleteDepartment"))
-        .isInstanceOfSatisfying(BusinessException.class,
-            error -> assertThat(error.errorCode()).isEqualTo(ErrorCode.FORBIDDEN));
+    when(checks.checkIdentityPermission("department:create")).thenReturn(true);
+    assertThat(authorization.hasPermission("department:create")).isTrue();
+    assertThat(authorization.hasPermission("department:delete")).isFalse();
+    assertThat(authorization.canAccessApi("createDepartment")).isTrue();
+    assertThat(authorization.canAccessApi("deleteDepartment")).isFalse();
   }
 
   @Test

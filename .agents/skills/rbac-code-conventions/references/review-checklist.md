@@ -26,6 +26,12 @@
 - [ ] 没有不必要的 `flush()`。
 - [ ] 数据库约束错误在仓储适配器或 Service 处翻译。
 
+## 三套 Service 实现隔离
+
+- [ ] Structured、DDD、FullPower 各自直接实现 UseCase，Service 层跨实现只共用 `service.port` 的接口与数据契约。契约不依赖实现和框架。
+- [ ] 三套实现不相互引用、继承、注入或调用实现类。业务辅助类、领域模型和策略只在各自实现内复用。
+- [ ] 没有 `service.common` 或 `service.shared` 共享实现，没有把共用业务逻辑放入端口、数据结构或基础设施。
+
 ## DDD 与 FullPower 边界
 
 - [ ] 仓储接口只出现领域对象、JDK 集合、`Optional`、`DomainPage`。
@@ -34,7 +40,6 @@
 - [ ] 状态和类型值在领域层枚举或领域对象常量中定义。
 - [ ] 架构测试通过。
 
-- [ ] MVC 三套实现直接实现共享 UseCase，契约不依赖实现和框架。
 - [ ] FullPower 由 Catalog 装配，领域对象协调业务和保存。
 - [ ] UR、RP 按授权最终状态校验，单应用会话和用户管理范围符合要求。
 - [ ] BCrypt、AES、HMAC 和双工程缓存失效符合需求。

@@ -13,6 +13,13 @@ description: 编写或审查 RBAC2 双工程 Java 后端、共享用例契约、
 - 高频工程仅使用 FullPower、WebFlux 和 Spring Data R2DBC 实现高频组，避免阻塞。两工程独立构建部署，共用业务数据库和 Redis，重叠操作的鉴权和响应一致。
 - 原 rbac2 仅供参考。新增需求优先扩展所属业务模块，删除和启停回到对应资源，不另建生命周期模块。
 
+## 三套 Service 实现隔离
+
+- `service.structured`、`service.ddd`、`service.fullpower` 相互独立。Service 层跨实现只共用 `service.port` 中的接口和数据契约，包括 UseCase、协作端口、Command、Query、Result、record、enum 和错误契约。
+- 三套实现不得相互引用、继承、注入或调用对方的实现类。各自实现业务规则、领域模型、约束策略和辅助方法。禁止建立 `service.common`、`service.shared` 共享实现，也不得将实现逻辑移入端口默认方法、公共数据结构或基础设施以绕过隔离。
+- 同一套实现内部允许复用。`StructuredGrants`、`StructuredConstraints`、`DepartmentScope` 和 `structured.common.StructuredPages` 仅供 Structured 使用。DDD 和 FullPower 各自按领域职责实现对应能力。
+- 隔离范围是 Service 层。API 层和基础设施层仍按现有架构共享，DDD 与 FullPower 分别定义自己的领域仓储接口和适配器。
+
 ## 分层
 
 - api.<业务> 负责 HTTP、Bean Validation 和 DTO 到用例输入、Result 到 VO 的转换。外部格式、范围、去重、跨字段关系在边界校验一次。禁止向前端暴露实体或领域对象。
@@ -28,14 +35,13 @@ description: 编写或审查 RBAC2 双工程 Java 后端、共享用例契约、
 - service.fullpower.application 中的应用服务负责事务、调用 Catalog Service 和转换结果。每个用例通过 Catalog 装配领域对象及依赖。领域对象负责业务判断、流程和通过端口协调持久化。Catalog 只做装配。
 - DDD 与 FullPower 的领域概念一致，协作方式可以不同。各自 domain.model、domain.repository 独立。
 - service.port.common 放跨业务模块共享的数据契约和协作端口，包括当前身份、密码处理和缓存失效端口。模块专属的输出端口与该模块的 UseCase 同包，即使三套实现都使用它。infrastructure 提供技术实现。
-- 内部操作授权统一通过 service.port.common.Authorization.requireAccess(operationId) 校验当前会话的接口访问权，使用 API 契约中登记的 operationId。Structured Service 和 DDD Application Service 在用例入口调用。FullPower 通过 Dependencies 装配授权端口，领域对象执行操作前校验。恢复对象、装配依赖不触发业务操作授权。
-- 保留 PermissionCheckUseCase 的四个对外查询与鉴权方法。基础设施装配 Authorization 时复用 getApiAuthority，拒绝时抛出 FORBIDDEN。业务模块不直接注入 PermissionCheckUseCase，不重复实现权限计算。部门范围等业务限制仍由对应业务逻辑校验。测试覆盖授权通过、拒绝以及拒绝后无数据变更。
+- service.port.common.Authorization 提供两个布尔判断方法。hasPermission(permissionCode) 检查菜单或按钮权限，canAccessApi(operationId) 按 API 契约登记的接口标识判断访问权。调用方负责处理拒绝结果，受保护操作无权时抛出 FORBIDDEN。Structured Service 和 DDD Application Service 在用例入口调用。FullPower 通过 Dependencies 装配授权端口，领域对象执行操作前校验。恢复对象、装配依赖不触发业务操作授权。
+- infrastructure.security.SecurityAuthorization 使用 @Component 显式实现 Authorization，分别复用 PermissionCheckUseCase.checkIdentityPermission 和 getApiAuthority。保留 PermissionCheckUseCase 的四个对外方法，业务模块不直接注入该用例。部门范围等业务限制仍由对应业务逻辑校验。测试覆盖授权通过、拒绝以及拒绝后无数据变更。
 - service.port.auth.TokenService 负责单应用 JWT 签发、验签和摘要计算。签发时传入用户 ID、应用编码和会话到期时间。令牌摘要统一用 32 字节的 byte[]，缓存键编码由基础设施处理。
 - service.port.error 保留 BusinessException 和 ErrorCode。异常通过静态工厂创建，构造方法私有。仅约束违规携带内部记录 BusinessException.ConstraintViolation 的只读列表，其余业务错误的 violations 为空列表。
 - ErrorCode 仅定义错误码。API 层按 OpenAPI 映射 HTTP 状态并生成 Problem 响应。HMAC 验签和 AES 加解密的技术异常在基础设施层按需定义，API 层统一返回 INTERNAL_ERROR（500），避免暴露内部细节。
 - DTO、集合元素及 Controller 参数的校验注解提供中文提示，说明字段和限制。400 的 detail 返回首条安全的校验提示，参数缺失和类型错误标明参数名。禁止回显提交值、解析器消息和内部异常信息。
 - ApiExceptionHandler 统一返回 ProblemVO。405、415 使用 INVALID_INPUT，保留实际 HTTP 状态码及 Allow、Accept 等协议响应头。未知异常和 MVC 5xx 记录异常类型与调用栈，排除敏感异常消息。测试覆盖响应结构、错误提示、协议头和日志脱敏。
-- 多套实现确需复用业务逻辑时再建立 service.common。取消 service.shared，后续不再创建该包。
 - 仓储按聚合读写，只保存变化的关联，不使用 DTO、VO、用例契约、JPA 实体或 Spring Data Page 作为仓储端口参数或返回值。领域层不依赖 Spring、JPA、CloneFactory 和基础设施。应用层不引用具体适配器。
 - MVC 工程的领域仓储接口在各自的 domain.repository 下命名为 XxxRepository。共享 Spring Data JPA 接口放在 infrastructure.persistence.repository 下，命名为 XxxJpaRepository。两套仓储实现分别放在 infrastructure.persistence.adapter.ddd 和 infrastructure.persistence.adapter.fullpower 下，命名为 JpaXxxRepositoryAdapter。适配器通过 import 引入仓储接口，字段声明使用简单类名。
 - 事务边界在 Service 或应用服务。数据库唯一、外键和检查约束兜底，迁移只追加。保存时就地翻译可识别的约束错误，按需 saveAndFlush，避免额外 flush。其他错误交给统一边界。

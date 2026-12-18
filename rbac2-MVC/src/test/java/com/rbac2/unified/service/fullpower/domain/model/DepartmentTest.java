@@ -14,7 +14,6 @@ import com.rbac2.unified.service.fullpower.domain.repository.DepartmentRepositor
 import com.rbac2.unified.service.port.common.Authorization;
 import com.rbac2.unified.service.port.error.BusinessException;
 import com.rbac2.unified.service.port.error.ErrorCode;
-import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -78,23 +77,21 @@ class DepartmentTest {
   @Test
   @DisplayName("部门写操作必须先授权，拒绝时不访问仓储也不修改对象")
   void denied() {
-    List<String> operations = new ArrayList<>();
-    DepartmentDependencies denied = new DepartmentDependencies(repository, operation -> {
-      operations.add(operation);
-      throw BusinessException.forbidden(operation);
-    });
-    cs.attach(denied);
-    rejected(() -> Department.create("新系", 1L, denied), ErrorCode.FORBIDDEN);
+    when(authorization.canAccessApi(any())).thenReturn(false);
+    rejected(() -> Department.create("新系", 1L, dependencies), ErrorCode.FORBIDDEN);
     rejected(() -> cs.update("更名", 4L), ErrorCode.FORBIDDEN);
     rejected(cs::delete, ErrorCode.FORBIDDEN);
     assertThat(cs.getName()).isEqualTo("计算机系");
     assertThat(cs.getParentId()).isEqualTo(1L);
-    assertThat(operations).containsExactly("createDepartment", "updateDepartment", "deleteDepartment");
+    verify(authorization).canAccessApi("createDepartment");
+    verify(authorization).canAccessApi("updateDepartment");
+    verify(authorization).canAccessApi("deleteDepartment");
     verifyNoInteractions(repository);
   }
 
   @BeforeEach
   void attach() {
+    when(authorization.canAccessApi(any())).thenReturn(true);
     nodes.forEach(node -> node.attach(dependencies));
     org.mockito.Mockito.lenient().when(repository.save(any())).thenAnswer(call -> call.getArgument(0));
   }

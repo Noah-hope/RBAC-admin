@@ -7,7 +7,7 @@ import com.rbac2.unified.service.port.role.query.ListRolesQuery;
 import com.rbac2.unified.service.port.role.result.RoleAuthorizationResult;
 import com.rbac2.unified.service.port.role.result.RoleResult;
 
-/** 角色与多父继承管理；角色不绑定应用，不以角色名或类型判权。 */
+/** 角色名称全局唯一，停用期间保留名称。角色不绑定应用，不以角色名或类型判权。 */
 public interface RoleUseCase {
 
   /** 按关键字和状态分页查询角色。 */

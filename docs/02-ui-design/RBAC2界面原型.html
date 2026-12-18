@@ -1115,11 +1115,6 @@ AGENT-SPEC: 最新需求与数据库对齐规范（仅供开发代理参考，�
           <!-- 权限标识格式建议为 资源:操作，同一应用内唯一 -->
         </div>
         </div>
-        <section class="api-config" id="login-endpoint-details" aria-labelledby="login-endpoint-title" hidden>
-          <h3 id="login-endpoint-title">统一登录接口</h3>
-          <p><code id="login-endpoint-code"></code></p>
-          <!-- 统一登录由权限管理系统提供。校验账号密码及目标应用登录权后签发令牌。 -->
-        </section>
         <section class="api-config" aria-labelledby="api-config-title">
           <div class="api-config-head"><h3 id="api-config-title">关联接口</h3><button type="button" class="button" id="add-api">添加接口</button></div>
           <!-- 业务 API 按接口文档登记。一个 API 可关联多项权限。移除当前关联不删除接口，修改接口资料会同步到所有关联。 -->
@@ -1191,6 +1186,14 @@ AGENT-SPEC: 最新需求与数据库对齐规范（仅供开发代理参考，�
         "short": "权限管理",
         "symbol": "权",
         "groups": [
+          {
+            "key": "rbac.login",
+            "name": "登录应用",
+            "code": "application:login",
+            "kind": "button",
+            "actions": [],
+            "apis": [{"operationId": "login", "method": "POST", "path": "/auth/login"}]
+          },
           {
             "key": "rbac.applications",
             "name": "应用与权限",
@@ -1641,6 +1644,14 @@ AGENT-SPEC: 最新需求与数据库对齐规范（仅供开发代理参考，�
         "symbol": "课",
         "groups": [
           {
+            "key": "course.login",
+            "name": "登录应用",
+            "code": "application:login",
+            "kind": "button",
+            "actions": [],
+            "apis": []
+          },
+          {
             "key": "course.all",
             "name": "所有课程",
             "code": "course:viewAll",
@@ -1749,11 +1760,11 @@ AGENT-SPEC: 最新需求与数据库对齐规范（仅供开发代理参考，�
     const rootAdminRole = 'root-admin';
     const departmentAdminRole = 'department-admin';
     const roles = new Map([
-      ['reader', { name: '课程查看员', description: '基础查看角色：查看自己的课程', granted: new Set(['rbac.mine', 'course.mine']), inherits: new Set() }],
+      ['reader', { name: '课程查看员', description: '基础查看角色：查看自己的课程', granted: new Set(['rbac.login', 'course.login', 'rbac.mine', 'course.mine']), inherits: new Set() }],
       ['teacher', { name: '课程教师', description: '继承课程查看员，直接拥有课程申请权限', granted: new Set(['course.mine.create']), inherits: new Set(['reader']) }],
       ['term-manager', { name: '学期管理员', description: '独立维护学期，不参与课程查看继承链', granted: new Set(['rbac.mine', 'course.terms', 'course.terms.create', 'course.terms.delete']), inherits: new Set() }],
       ['course-admin', { name: '课程管理员', description: '同时继承课程教师与学期管理员，形成多父、多层继承', granted: new Set(['rbac.mine', 'course.all', 'course.all.review', 'course.all.delete']), inherits: new Set(['teacher', 'term-manager']) }],
-      [departmentAdminRole, { name: '部门管理员', description: '管理本部门及下级部门的用户并分配角色', management: true, granted: new Set(['rbac.organization', 'rbac.users.create', 'rbac.users.edit', 'rbac.assignments', 'rbac.assignments.edit', 'rbac.assignments.batch', 'rbac.mine', 'rbac.audit']), inherits: new Set() }],
+      [departmentAdminRole, { name: '部门管理员', description: '管理本部门及下级部门的用户并分配角色', management: true, granted: new Set(['rbac.login', 'rbac.organization', 'rbac.users.create', 'rbac.users.edit', 'rbac.assignments', 'rbac.assignments.edit', 'rbac.assignments.batch', 'rbac.mine', 'rbac.audit']), inherits: new Set() }],
       [rootAdminRole, { name: '总管理员', description: '维护本系统全部管理功能', management: true, granted: new Set(applications[0].groups.flatMap(group => [group.key, ...group.actions.map(action => action.key)])), inherits: new Set() }]
     ]);
 
@@ -1774,8 +1785,6 @@ AGENT-SPEC: 最新需求与数据库对齐规范（仅供开发代理参考，�
     const demoRoot = { name: '总管理员', account: 'admin', phone: '13800000000', active: true, roles: new Set([rootAdminRole]) };
     const demoAccounts = [[demoRoot, '总管理员'], [demoManager, '部门管理员'], [demoEmployee, '普通用户']];
     const demoPassword = 'demo1234';
-    const loginEndpoint = { method: 'POST', path: '/auth/login' };
-    const loginEndpointLabel = loginEndpoint.method + ' ' + loginEndpoint.path;
     const operationLogs = [];
     const deletedUsers = new Map();
     const constraintScopes = { role: '用户与角色', permission: '角色与权限' };
@@ -1891,21 +1900,20 @@ AGENT-SPEC: 最新需求与数据库对齐规范（仅供开发代理参考，�
       const title = isMenu ? `<div class="menu-heading">${treeDisclosure('catalog-' + permission.key, permission.name,
         permission.actions.map(action => 'catalog-row-' + action.key))}${label}</div>` : label;
       const grants = userGrants();
-      const login = permission.kind === 'login';
       const status = permission.active === false ? '已停用' : permissionAvailable(permission.key) ? '已启用' : '当前不可用';
       const editable = grants.has('rbac.permissions.edit');
-      const manageState = isRootSession() && permission.key !== loginKey(applications[0]);
-      const isStandaloneButton = permission.kind === 'login' || permission.kind === 'button';
+      const manageState = isRootSession() && permission.key !== 'rbac.login';
+      const isStandaloneButton = permission.kind === 'button';
       const typeLabel = isStandaloneButton || !isMenu ? '按钮' : '菜单';
       return `<tr id="catalog-row-${permission.key}" class="${isMenu ? 'catalog-menu' : 'catalog-child'}" ${hidden ? 'hidden' : ''}>
         <td>${title}</td><td><span class="tag">${typeLabel}</span></td>
         <td class="mobile-hide"><code class="permission-code">${escapeText(permission.code)}</code></td>
-        <td>${login ? `<button type="button" class="link-button" data-edit-permission="${permission.key}" data-show-login-endpoint><code>${loginEndpointLabel}</code></button>` : `<button type="button" class="link-button" data-edit-permission="${permission.key}" data-focus-apis ${grants.has('rbac.apis.manage') ? '' : 'disabled'}>${permission.apis?.length ?? 0} 个接口</button>`}</td>
+        <td><button type="button" class="link-button" data-edit-permission="${permission.key}" data-focus-apis ${grants.has('rbac.apis.manage') ? '' : 'disabled'}>${permission.apis?.length ?? 0} 个接口</button></td>
         <td>${statusTag(status, status === '已启用')}</td>
         <td><div class="constraint-row-actions">
           ${editable ? `<button class="link-button" type="button" data-edit-permission="${permission.key}">编辑</button>` : ''}
           ${manageState ? `<button class="link-button" type="button" data-toggle-permission="${permission.key}">${permission.active === false ? '启用' : '停用'}</button>` : ''}
-          ${manageState && !login ? `<button class="link-button danger" type="button" data-delete-permission="${permission.key}">删除</button>` : ''}
+          ${manageState ? `<button class="link-button danger" type="button" data-delete-permission="${permission.key}">删除</button>` : ''}
         </div></td></tr>`;
     }
 
@@ -1916,7 +1924,7 @@ AGENT-SPEC: 最新需求与数据库对齐规范（仅供开发代理参考，�
       const groups = catalogApp.groups;
       catalogRows.innerHTML = groups.map(group => catalogRow(group, true) + group.actions.map(action =>
         catalogRow(action, false, collapsedBranches.has('catalog-' + group.key))).join('')).join('') ||
-        '<tr><td class="empty" colspan="6">暂无权限。</td></tr>';
+        '<tr><td class="empty" colspan="6">暂无权限。登录权限请通过“新增权限”登记为独立按钮，标识为 application:login。</td></tr>';
       const entries = groups.flatMap(group => [group, ...group.actions]);
       $('catalog-count').textContent = `${groups.length} 个菜单，${entries.length - groups.length} 个按钮，${entries.reduce((sum, item) => sum + (item.apis?.length ?? 0), 0)} 个接口`;
     }
@@ -1946,12 +1954,8 @@ AGENT-SPEC: 最新需求与数据库对齐规范（仅供开发代理参考，�
       $('permission-context').textContent = [catalogApp.name, menu?.name].filter(Boolean).join(' / ');
       $('permission-type-field').hidden = Boolean(permission);
       permissionType.value = 'menu';
-      const menus = catalogApp.groups.filter(group => group.kind !== 'login' && group.kind !== 'button');
+      const menus = catalogApp.groups.filter(group => group.kind !== 'button');
       permissionType.options[1].disabled = false;
-      const login = permission?.kind === 'login';
-      $('api-config-title').closest('section').hidden = login;
-      $('login-endpoint-details').hidden = !login;
-      $('login-endpoint-code').textContent = loginEndpointLabel;
       permissionName.value = permission?.name ?? '';
       permissionName.setCustomValidity('');
       permissionCode.value = permission?.code ?? '';
@@ -1964,7 +1968,7 @@ AGENT-SPEC: 最新需求与数据库对齐规范（仅供开发代理参考，�
       renderExistingApiChoices();
       const grants = userGrants();
       permissionName.readOnly = Boolean(permission) && !grants.has('rbac.permissions.edit');
-      permissionCode.readOnly = permission?.kind === 'login' || (Boolean(permission) && !grants.has('rbac.permissions.edit'));
+      permissionCode.readOnly = permissionName.readOnly || permission?.key === 'rbac.login';
       $('add-api').hidden = !grants.has('rbac.apis.manage');
       for (const field of $('api-rows').querySelectorAll('input, select')) field.disabled = !grants.has('rbac.apis.manage');
       for (const button of $('api-rows').querySelectorAll('[data-remove-api]')) button.hidden = !grants.has('rbac.apis.manage');
@@ -2504,7 +2508,7 @@ AGENT-SPEC: 最新需求与数据库对齐规范（仅供开发代理参考，�
           const directFrom = sourceNames(providers.filter(id => directRoles.has(id)));
           const inheritedFrom = sourceNames(providers.filter(id => inherited.has(id)));
           const directLabel = showDirectSources ? '直接获得（' + directFrom.join('、') + '）' : '直接配置';
-          const apis = permission.kind === 'login' ? [loginEndpoint] : (permission.apis ?? []);
+          const apis = permission.apis ?? [];
           const endpoints = apis.map(api => `<li class="role-detail-api">
             ${methodTag(api.method)} <code>${escapeText(api.path)}</code></li>`).join('');
           return `<li class="role-detail-permission" data-detail-permission="${permission.key}">
@@ -2814,7 +2818,7 @@ AGENT-SPEC: 最新需求与数据库对齐规范（仅供开发代理参考，�
       const inheritedNames = sourceNames(sources ?? []);
       const acquisition = !permissionAvailable(permission.key) ? '<span class="tag inactive">当前不可用</span>' : direct && inherited ? '<span class="tag combined">直接 + 继承</span>'
         : inherited ? '<span class="tag inherited">继承</span>' : direct ? '<span class="tag direct">直接</span>' : '';
-      const isButton = permission.kind === 'login' || permission.kind === 'button' || !menu;
+      const isButton = permission.kind === 'button' || !menu;
       return `<label class="tree-row ${menu ? 'menu' : 'child'} ${inherited && !direct ? 'inherited-only' : ''}"><input type="checkbox" value="${permission.key}"
         data-parent="${parent}" aria-label="${escapeText(permission.name)}" ${direct || inherited ? 'checked' : ''} ${roleEditor.readOnly || (!direct && (inherited || !permissionAvailable(permission.key))) ? 'disabled' : ''}>
         <span class="catalog-label">${escapeText(permission.name)}</span><span class="tag">${isButton ? '按钮' : '菜单'}</span>${acquisition}
@@ -3172,12 +3176,13 @@ AGENT-SPEC: 最新需求与数据库对齐规范（仅供开发代理参考，�
       const key = editPermission ?? togglePermission ?? deletePermission;
       const menu = catalogApp.groups.find(group => group.key === key || group.actions.some(action => action.key === key));
       const item = menu.key === key ? menu : menu.actions.find(action => action.key === key);
+      if ((togglePermission || deletePermission) && key === 'rbac.login') return;
       if (togglePermission) {
-        if (isRootSession() && key !== loginKey(applications[0])) changeAvailability(item, '权限', renderCatalog);
+        if (isRootSession()) changeAvailability(item, '权限', renderCatalog);
         return;
       }
       if (deletePermission) {
-        if (!isRootSession() || item.kind === 'login') return;
+        if (!isRootSession()) return;
         confirmOperation('删除权限', item.name, '', () => {
           if (item.actions?.length) return '请先删除该菜单下的按钮权限。';
           if ((item.apis?.length ?? 0) > 0) return '删除权限前须先解除其关联的 API。';
@@ -3193,9 +3198,12 @@ AGENT-SPEC: 最新需求与数据库对齐规范（仅供开发代理参考，�
       }
       openPermissionEditor(item, item === menu ? null : menu);
       if (button.hasAttribute('data-focus-apis')) $('api-config-title').scrollIntoView({ block: 'start' });
-      if (button.hasAttribute('data-show-login-endpoint')) $('login-endpoint-details').scrollIntoView({ block: 'nearest' });
     });
-    permissionType.addEventListener('change', updatePermissionParent);
+    permissionType.addEventListener('change', () => {
+      permissionCode.setCustomValidity('');
+      updatePermissionParent();
+    });
+    permissionParent.addEventListener('change', () => permissionCode.setCustomValidity(''));
     appName.addEventListener('input', () => appName.setCustomValidity(''));
     permissionName.addEventListener('input', () => permissionName.setCustomValidity(''));
     permissionCode.addEventListener('input', () => permissionCode.setCustomValidity(''));
@@ -3214,7 +3222,6 @@ AGENT-SPEC: 最新需求与数据库对齐规范（仅供开发代理参考，�
         editedApp.short = name;
       } else {
         catalogApp = { id: 'app-' + nextAppId++, code: applicationCode, name, short: name, symbol: '应', groups: [] };
-        registerLoginPermission(catalogApp);
         applications.push(catalogApp);
       }
       recordOperation(editedApp ? '修改应用' : '登记应用', name, '维护应用');
@@ -3248,6 +3255,13 @@ AGENT-SPEC: 最新需求与数据库对齐规范（仅供开发代理参考，�
       const code = permissionCode.value.trim();
       if (!/^[^:\s]+:[^:\s]+$/.test(code)) {
         permissionCode.setCustomValidity('请按 资源:操作 的格式填写，例如 course:delete。');
+        permissionCode.reportValidity();
+        return;
+      }
+      const standalone = editedPermission ? editedPermission.kind === 'button'
+        : permissionType.value === 'button' && !permissionParent.value;
+      if (code === 'application:login' && !standalone) {
+        permissionCode.setCustomValidity('登录权限请选择按钮类型，所属菜单设为“无”。');
         permissionCode.reportValidity();
         return;
       }
@@ -3503,10 +3517,6 @@ AGENT-SPEC: 最新需求与数据库对齐规范（仅供开发代理参考，�
     demoRoot.id = 'root';
     applications[0].code = 'permission-center';
     applications[1].code = 'course-project-management';
-    for (const app of applications) registerLoginPermission(app);
-    roles.get('reader').granted.add(loginKey(applications[0]));
-    roles.get('reader').granted.add(loginKey(applications[1]));
-    roles.get(departmentAdminRole).granted.add(loginKey(applications[0]));
     for (const key of ['rbac.review', 'rbac.review.submit', 'rbac.roleRequests', 'rbac.roleRequests.create']) roles.get(departmentAdminRole).granted.add(key);
     roles.set('catalog-reader', { name: '课程目录查看员', description: '查看所有课程，为审核角色提供菜单', granted: new Set(['course.all']), inherits: new Set() });
     roles.set('course-reviewer', { name: '课程审核员', description: '继承所有课程菜单，直接配置审核按钮', granted: new Set(['course.all.review']), inherits: new Set(['catalog-reader']) });
@@ -3541,11 +3551,6 @@ AGENT-SPEC: 最新需求与数据库对齐规范（仅供开发代理参考，�
     // Shared reads belong to both entry points, without exposing the other menu.
     const assignmentMenu = applications[0].groups.find(group => group.key === 'rbac.assignments');
     assignmentMenu.apis = ['listUsers', 'listRoles', 'getDepartmentTree'].map(code => apiStores.get('rbac').get(code));
-    function loginKey(app) { return app.id + '.login'; }
-    function registerLoginPermission(app) {
-      app.groups.unshift({ key: loginKey(app), name: '登录应用', code: 'application:login', kind: 'login', actions: [], apis: [] });
-    }
-
     function permissionEntries() { return applications.flatMap(app => app.groups.flatMap(menu => [{ ...menu, app, parent: null }, ...menu.actions.map(action => ({ ...action, app, parent: menu.key }))])); }
     function findPermission(key) { return permissionEntries().find(item => item.key === key); }
     function permissionAvailable(key) {
@@ -3584,7 +3589,7 @@ AGENT-SPEC: 最新需求与数据库对齐规范（仅供开发代理参考，�
       $('toggle-app').textContent = catalogApp.active === false ? '启用应用' : '停用应用';
       $('toggle-app').hidden = $('delete-app').hidden = catalogApp === applications[0] || !isRootSession();
       const list = catalogApp.groups.flatMap(group => [group, ...group.actions]);
-      const menuCount = catalogApp.groups.filter(g => g.kind !== 'login' && g.kind !== 'button').length;
+      const menuCount = catalogApp.groups.filter(g => g.kind !== 'button').length;
       const buttonCount = list.length - menuCount;
       $('catalog-count').textContent = `${menuCount} 个菜单，${buttonCount} 个按钮，${registryFor(catalogApp).size} 个已登记接口`;
       const permTabBadge = document.querySelector('#catalog-tabs [data-catalog-tab="permissions"] span');
@@ -3596,16 +3601,13 @@ AGENT-SPEC: 最新需求与数据库对齐规范（仅供开发代理参考，�
       $('catalog-count').hidden = catalogMode === 'apis';
       $('add-permission').hidden = catalogMode === 'apis';
       const methodFilter = $('api-method-filter')?.value ?? '';
-      const loginRow = (!methodFilter || loginEndpoint.method === methodFilter) ? `<tr><td><strong>统一登录</strong><span class="audit-detail">由权限管理系统提供</span></td>
-        <td>${methodTag(loginEndpoint.method)} <code>${loginEndpoint.path}</code></td>
-        <td>${tags([catalogApp.groups.find(group => group.kind === 'login').name])}</td><td><span class="quiet">固定入口</span></td></tr>` : '';
       const apiRows = [...registryFor(catalogApp).values()]
         .filter(api => !methodFilter || api.method === methodFilter)
         .map(api => {
           const names = list.filter(item => item.apis?.some(a => a.operationId === api.operationId)).map(item => item.name);
           return `<tr><td><strong>${escapeText(api.operationId)}</strong></td><td>${methodTag(api.method)} <code>${escapeText(api.path)}</code></td><td><div class="tags">${tags(names)}</div></td><td><button type="button" class="link-button" data-registry-edit="${escapeText(api.operationId)}">编辑</button><button type="button" class="link-button danger" data-registry-remove="${escapeText(api.operationId)}">删除登记</button></td></tr>`;
         }).join('');
-      $('api-registry-rows').innerHTML = (loginRow + apiRows) || '<tr><td colspan="4" class="empty">没有匹配的接口。</td></tr>';
+      $('api-registry-rows').innerHTML = apiRows || '<tr><td colspan="4" class="empty">没有匹配的接口。</td></tr>';
     }
     function userGrants(user = sessionUser ?? demoRoot) {
       if (!user.active) return new Set();
@@ -3616,7 +3618,8 @@ AGENT-SPEC: 最新需求与数据库对齐规范（仅供开发代理参考，�
       return grants;
     }
     function canEnterApplication(user, app) {
-      return user.active && app.active !== false && userGrants(user).has(loginKey(app));
+      const login = app.groups.find(item => item.kind === 'button' && item.code === 'application:login');
+      return Boolean(login && userGrants(user).has(login.key));
     }
 
     function requestUser(id) {
@@ -3666,7 +3669,7 @@ AGENT-SPEC: 最新需求与数据库对齐规范（仅供开发代理参考，�
       }).join('') || '<tr><td colspan="5" class="empty">暂无申请记录，可点击「申请权限」。</td></tr>';
       $('request-directory').innerHTML = applications.map(app => {
         const groups = requestableGroups(app);
-        return `<details open><summary>${escapeText(app.name)}</summary>${groups.map(({ menu, owned, items }) => `<div class="request-directory-group">${owned ? `<p class="quiet" style="padding:12px 0 0 24px">所属菜单：${escapeText(menu.name)}</p>` : ''}${items.map(permission => `<div class="directory-action"><div><strong>${escapeText(permission.name)}</strong> <span class="tag">${permission.kind === 'login' ? '登录权' : owned ? '按钮' : '菜单'}</span><small>${escapeText(permission.code)}</small></div><button type="button" class="link-button" data-apply="${permission.key}">申请权限</button></div>`).join('')}</div>`).join('') || '<p class="quiet" style="padding:14px 0">暂无可申请权限，已获得的权限可到「我的权限」查看。</p>'}</details>`;
+        return `<details open><summary>${escapeText(app.name)}</summary>${groups.map(({ menu, owned, items }) => `<div class="request-directory-group">${owned ? `<p class="quiet" style="padding:12px 0 0 24px">所属菜单：${escapeText(menu.name)}</p>` : ''}${items.map(permission => `<div class="directory-action"><div><strong>${escapeText(permission.name)}</strong> <span class="tag">${permission.kind === 'button' || owned ? '按钮' : '菜单'}</span><small>${escapeText(permission.code)}</small></div><button type="button" class="link-button" data-apply="${permission.key}">申请权限</button></div>`).join('')}</div>`).join('') || '<p class="quiet" style="padding:14px 0">暂无可申请权限，已获得的权限可到「我的权限」查看。</p>'}</details>`;
       }).join('');
     }
     function requestableGroups(app) {
@@ -3681,7 +3684,7 @@ AGENT-SPEC: 最新需求与数据库对齐规范（仅供开发代理参考，�
       const menus = groups.filter(group => !group.owned);
       const buttons = groups.filter(group => group.owned);
       $('request-permission').innerHTML = '<option value="">请选择权限</option>'
-        + (menus.length ? `<optgroup label="登录与菜单权限">${menus.map(({ menu }) => `<option value="${menu.key}">【${menu.kind === 'login' ? '登录权' : '菜单'}】${escapeText(menu.name)}</option>`).join('')}</optgroup>` : '')
+        + (menus.length ? `<optgroup label="菜单与独立按钮">${menus.map(({ menu }) => `<option value="${menu.key}">【${menu.kind === 'button' ? '按钮' : '菜单'}】${escapeText(menu.name)}</option>`).join('')}</optgroup>` : '')
         + buttons.map(({ menu, items }) => `<optgroup label="${escapeText(menu.name)} · 按钮权限">${items.map(action => `<option value="${action.key}">【按钮】${escapeText(action.name)}</option>`).join('')}</optgroup>`).join('');
       $('request-permission').value = selected;
       $('request-permission').disabled = groups.length === 0;
