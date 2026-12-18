@@ -103,11 +103,17 @@ public final class RoleHierarchy {
   /** 一项权限仅返回一次，存在有效路径时排除全部无效路径。 */
   public List<EffectivePermission> permissionSources(Set<Long> direct, PermissionCatalog catalog,
       boolean includeInactive) {
+    return permissionSources(direct, catalog, includeInactive, true);
+  }
+
+  /** 停用用户保留所有配置路径，但没有生效的授权。 */
+  public List<EffectivePermission> permissionSources(Set<Long> direct, PermissionCatalog catalog,
+      boolean includeInactive, boolean enabled) {
     Map<Long, List<List<Long>>> configured = new LinkedHashMap<>();
     Map<Long, List<List<Long>>> active = new LinkedHashMap<>();
-    for (Long start : direct) {
-      Set<Long> valid = effectivePermissions(Set.of(start), catalog);
-      collect(start, new ArrayList<>(), true, valid, configured, active);
+    for (Long start : direct.stream().sorted().toList()) {
+      Set<Long> valid = enabled ? effectivePermissions(Set.of(start), catalog) : Set.of();
+      collect(start, new ArrayList<>(), enabled, valid, configured, active);
     }
     return configured.entrySet().stream().filter(e -> includeInactive || active.containsKey(e.getKey()))
         .map(e -> new EffectivePermission(e.getKey(), active.containsKey(e.getKey()),
@@ -127,7 +133,7 @@ public final class RoleHierarchy {
         active.computeIfAbsent(permission, key -> new ArrayList<>()).add(source);
       }
     }
-    for (Long parent : role.getParentIds()) {
+    for (Long parent : role.getParentIds().stream().sorted().toList()) {
       collect(parent, path, live, valid, configured, active);
     }
     path.removeLast();
@@ -137,7 +143,31 @@ public final class RoleHierarchy {
   public record EffectivePermission(Long permissionId, boolean effective, List<List<Long>> rolePaths) {
   }
 
-  private Role require(Long id) {
+  /** 同时保留直接分配和继承两种来源，包括没有直接权限的角色。 */
+  public List<Assignment> assignments(User user) {
+    Set<Long> direct = user.getRoleIds();
+    Set<Long> inherited = new HashSet<>();
+    Set<Long> activeParents = new HashSet<>();
+    for (Long id : direct) {
+      inherited.addAll(ancestorsOf(id));
+      if (user.isActive() && require(id).isActive()) {
+        activeParents.addAll(parentsOf(id));
+      }
+    }
+    Set<Long> effectiveInherited = effectiveRoles(activeParents);
+    Set<Long> all = new HashSet<>(direct);
+    all.addAll(inherited);
+    return all.stream().sorted().map(id -> new Assignment(id, direct.contains(id), inherited.contains(id),
+        user.isActive() && require(id).isActive() && direct.contains(id) || effectiveInherited.contains(id),
+        effectiveInherited.contains(id))).toList();
+  }
+
+  /** 角色的配置来源和生效情况。 */
+  public record Assignment(Long id, boolean direct, boolean inherited, boolean effective, boolean inheritedEffective) {
+  }
+
+  /** 在已加载的角色图中查找角色。 */
+  public Role require(Long id) {
     Role role = roles.get(id);
     if (role == null) {
       throw BusinessException.notFound("角色不存在");

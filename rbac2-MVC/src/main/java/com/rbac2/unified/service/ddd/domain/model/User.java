@@ -7,6 +7,7 @@ import com.rbac2.unified.service.port.error.BusinessException;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -79,8 +80,18 @@ public final class User {
 
   /** 按应用和权限标识判断最终权限。 */
   public boolean hasPermission(BusinessApplication app, String code, RoleHierarchy roles, PermissionCatalog catalog) {
-    return isActive() && app.isActive() && roles.effectivePermissions(roleIds, catalog).stream()
-        .map(catalog::require).anyMatch(p -> p.belongsTo(app.getId()) && code.equals(p.getCode()));
+    return effectivePermissions(app, roles, catalog).stream()
+        .anyMatch(id -> code.equals(catalog.require(id).getCode()));
+  }
+
+  /** 单项鉴权和接口列表使用同一组应用内有效权限。 */
+  public Set<Long> effectivePermissions(BusinessApplication app, RoleHierarchy roles, PermissionCatalog catalog) {
+    if (!isActive() || !app.isActive()) {
+      return Set.of();
+    }
+    return roles.effectivePermissions(roleIds, catalog).stream()
+        .filter(id -> catalog.require(id).belongsTo(app.getId()))
+        .collect(Collectors.toUnmodifiableSet());
   }
 
   /** 校验登录资格后签发单应用令牌，调用方持有明文用于响应。 */
@@ -89,7 +100,7 @@ public final class User {
     if (!hasher.matches(password, passwordHash)) {
       throw BusinessException.unauthenticated("账号或密码不正确");
     }
-    if (!hasPermission(app, "application:login", roles, catalog)) {
+    if (app == null || !hasPermission(app, Permission.LOGIN_CODE, roles, catalog)) {
       throw BusinessException.forbidden("无权登录目标应用");
     }
     return LoginSession.create(tokens.issueToken(id, app.getCode(), expiresAt), id, app.getId(), expiresAt);

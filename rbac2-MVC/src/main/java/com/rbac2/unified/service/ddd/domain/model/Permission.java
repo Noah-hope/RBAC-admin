@@ -11,6 +11,9 @@ import lombok.Getter;
 @Getter
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public final class Permission {
+  /** 每个接入应用分别配置的独立登录按钮标识。 */
+  public static final String LOGIN_CODE = "application:login";
+
   private final Long id;
   private final Long applicationId;
   private Long parentId;
@@ -94,7 +97,7 @@ public final class Permission {
 
   /** 登录权限不能依赖登录后才可访问的菜单。 */
   private static void requireValidLoginPermission(String code, PermissionType type, Long parentId) {
-    if ("application:login".equals(code) && (type != PermissionType.BUTTON || parentId != null)) {
+    if (LOGIN_CODE.equals(code) && (type != PermissionType.BUTTON || parentId != null)) {
       throw BusinessException.conflict("登录权限须为独立按钮");
     }
   }

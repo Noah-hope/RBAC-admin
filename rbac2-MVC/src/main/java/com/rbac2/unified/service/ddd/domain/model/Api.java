@@ -4,6 +4,7 @@ import com.rbac2.unified.service.port.common.RequestMethod;
 import com.rbac2.unified.service.port.error.BusinessException;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.Set;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -61,11 +62,31 @@ public final class Api {
   public void configurePermissions(Set<Long> ids, PermissionCatalog catalog) {
     catalog.ensureAllExist(ids);
     for (Long permissionId : ids) {
-      if (!catalog.require(permissionId).belongsTo(applicationId)) {
-        throw BusinessException.conflict("接口只能关联本应用权限");
-      }
+      requireCanLink(catalog.require(permissionId));
     }
     permissionIds = Set.copyOf(ids);
+  }
+
+  /** 新权限尚未分配标识时也能检查应用归属。 */
+  public void requireCanLink(Permission permission) {
+    if (!permission.belongsTo(applicationId)) {
+      throw BusinessException.conflict("接口只能关联本应用权限");
+    }
+  }
+
+  /** 从权限侧配置时保留接口原有的其他关联。 */
+  public void linkPermission(Permission permission) {
+    requireCanLink(permission);
+    Set<Long> next = new HashSet<>(permissionIds);
+    next.add(permission.getId());
+    permissionIds = Set.copyOf(next);
+  }
+
+  /** 仅解除指定权限。 */
+  public void unlinkPermission(Long permissionId) {
+    Set<Long> next = new HashSet<>(permissionIds);
+    next.remove(permissionId);
+    permissionIds = Set.copyOf(next);
   }
 
   /** 目标应用一致且任一有效权限命中即可访问。 */

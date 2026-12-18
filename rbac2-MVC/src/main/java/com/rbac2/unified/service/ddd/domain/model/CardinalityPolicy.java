@@ -10,7 +10,7 @@ import java.util.Set;
 public final class CardinalityPolicy implements ConstraintPolicy {
   @Override
   public String kind() {
-    return "CARDINALITY";
+    return AuthorizationRule.CARDINALITY;
   }
 
   @Override

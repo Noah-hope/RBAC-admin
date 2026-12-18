@@ -14,6 +14,11 @@ import lombok.Getter;
 @Getter
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public final class AuthorizationRule {
+  /** 内置规则的持久化标识，扩展策略可以自行定义新标识。 */
+  public static final String CARDINALITY = "CARDINALITY";
+  public static final String MUTEX = "MUTEX";
+  public static final String COOCCURRENCE = "COOCCURRENCE";
+
   private final Long id;
   private String name;
   private String kind;
@@ -52,12 +57,12 @@ public final class AuthorizationRule {
 
   /** 创建基数限制。 */
   public static AuthorizationRule cardinality(String name, TargetType target, Long member, int limit) {
-    return create(name, "CARDINALITY", target, limit, Set.of(new Member(member, MemberKind.MEMBER)));
+    return create(name, CARDINALITY, target, limit, Set.of(new Member(member, MemberKind.MEMBER)));
   }
 
   /** 创建互斥组。 */
   public static AuthorizationRule mutex(String name, TargetType target, Set<Long> ids) {
-    return create(name, "MUTEX", target, null,
+    return create(name, MUTEX, target, null,
         ids.stream().map(id -> new Member(id, MemberKind.MEMBER)).collect(Collectors.toSet()));
   }
 
@@ -66,7 +71,7 @@ public final class AuthorizationRule {
     Set<Member> members = new HashSet<>();
     members.add(new Member(dependent, MemberKind.DEPENDENT));
     required.forEach(id -> members.add(new Member(id, MemberKind.REQUIRED)));
-    return create(name, "COOCCURRENCE", target, null, members);
+    return create(name, COOCCURRENCE, target, null, members);
   }
 
   /** 替换完整规则配置，保留规则 ID 和启停状态。 */

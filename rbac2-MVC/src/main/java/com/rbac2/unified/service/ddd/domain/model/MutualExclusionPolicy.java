@@ -9,7 +9,7 @@ import java.util.Set;
 public final class MutualExclusionPolicy implements ConstraintPolicy {
   @Override
   public String kind() {
-    return "MUTEX";
+    return AuthorizationRule.MUTEX;
   }
 
   @Override
