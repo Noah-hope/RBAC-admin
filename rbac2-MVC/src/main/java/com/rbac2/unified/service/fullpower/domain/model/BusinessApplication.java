@@ -19,7 +19,7 @@ public final class BusinessApplication {
   @Getter(AccessLevel.NONE)
   private transient BusinessApplicationDependencies dependencies;
 
-  /** 由目录注入本次调用使用的协作者。 */
+  /** 装配本次操作需要的仓储与授权能力。 */
   public BusinessApplication attach(BusinessApplicationDependencies dependencies) {
     this.dependencies = dependencies;
     return this;
@@ -57,19 +57,32 @@ public final class BusinessApplication {
     return status == ResourceStatus.ACTIVE;
   }
 
-  /** 更新启停状态。 */
-  public void changeStatus(ResourceStatus status) {
-    this.status = status;
+  /** 保存应用名称，接入编码不变。 */
+  public BusinessApplication update(String name) {
+    rename(name);
+    return save();
   }
 
-  /** 保存应用并重新装配协作者，登录权限由新增权限用例单独登记。 */
+  /** 状态变更可能重新激活角色权限，写入后校验最终授权。 */
+  public BusinessApplication changeStatus(ResourceStatus status) {
+    this.status = status;
+    BusinessApplication saved = save();
+    PermissionCatalog catalog = PermissionCatalog.forApplications(
+        dependencies.permissions().findAll(), dependencies.applications().findAll());
+    dependencies.constraints().requireValidRolePermissions(
+        dependencies.rules().findAll(), dependencies.roles().findAll(), catalog);
+    return saved;
+  }
+
+  /** 保存应用并为返回的对象装配协作者。 */
   public BusinessApplication save() {
     return dependencies.applications().save(this).attach(dependencies);
   }
 
-  /** 解除引用后删除。 */
+  /** 删除无权限和接口的应用并注销其会话。 */
   public void delete() {
     requireDeletable(dependencies.applications().hasPermissions(id), dependencies.applications().hasApis(id));
+    dependencies.sessions().deleteByApplicationId(id);
     dependencies.applications().delete(this);
   }
 }

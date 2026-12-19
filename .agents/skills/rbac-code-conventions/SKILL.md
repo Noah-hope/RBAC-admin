@@ -36,12 +36,15 @@ description: 编写或审查 RBAC2 双工程 Java 后端、共享用例契约、
 - DDD 采用直接编排风格。应用服务控制事务，直接通过本套领域仓储加载对象、装配协作对象、调用领域行为并保存结果。聚合和领域服务负责业务规则。
 - DDD 应用服务可以用类内私有方法组织步骤。即使多个用例有相似代码，也不要单纯为了减少代码量抽取辅助类，或把加载、校验和保存的编排移到 Catalog、Checker、Query 等类中。
 - 有独立职责的映射和策略可以单独定义。结果映射器只转换已加载的数据和已计算的结果，不访问仓储或决定授权。规则类型转换与领域校验策略各自独立扩展。
-- FullPower 的应用服务负责事务和用例入口，可直接装配并调用领域对象，也可通过同一应用层的 Catalog Service 创建、加载和装配对象。领域对象主动执行业务流程，按需通过 Dependencies 取得仓储和 Gateway 端口，协调持久化。
-- FullPower 中多个用例重复加载和装配对象，或需要组织创建、复制、列表查询等集合操作时，按需提取 Catalog Service。核心业务判断保留在领域对象中。简单用例无需额外增加转发层。
+- FullPower 的 ApplicationService 实现 UseCase，控制事务、调用 CatalogService 或已装配的领域对象并返回结果。不直接持有、构造或传递 Dependencies，不注入仓储加载领域对象。集合、详情、身份目录及实时鉴权查询由对应 CatalogService 准备数据。
+- FullPower 的 CatalogService 负责加载用例的初始领域对象并通过 attach(dependencies) 装配协作者。按 ID 加载同一聚合时，详情、修改、启停和删除统一复用 load(...)。详情查询返回 Result，写入调用实例方法 update、changeStatus、delete。所属应用等业务定位参数保留，加载方法不接收鉴权标识。领域对象通过已装配的 Dependencies 获取关联数据、执行业务规则并保存或删除自身，避免用静态方法传入 ID 和 Dependencies 再加载自己。
+- 管理端创建独立聚合根时，ApplicationService 调用同模块与用例同名的 XxxCatalogService.createXxx(...)，再由 catalog.toResult(...) 映射保存结果。Catalog 准备关联数据，调用静态工厂 create 或 register，装配协作者并调用对象的保存或配置方法。约束通过 RuleMapping 选择工厂。保留静态工厂和 restore，避免另设一个接收全部用例参数和 Dependencies 的静态创建重载。
+- 独立的创建用例与业务行为产生的对象分开处理。例如创建账号由 UserCatalogService.createUser 组织。用户登录时，User.login 创建并保存会话，SessionCatalogService 为新签发和重新加载的会话装配同一套 LoginSessionDependencies。
 - DDD 与 FullPower 按同一套概念领域模型分别实现。核心领域对象、聚合边界、业务属性和关联保持对应，调整时同步审查两套设计。方法签名、可见性、依赖装配和保存职责可不同。Catalog Service 和 Dependencies 不计入核心领域模型数量。
 - service.port.common 放跨业务模块共享的数据契约和协作端口，包括当前身份、密码处理和缓存失效端口。模块专属的输出端口与该模块的 UseCase 同包，即使三套实现都使用它。infrastructure 提供技术实现。
-- service.port.common.Authorization 提供两个布尔判断方法。hasPermission(permissionCode) 检查菜单或按钮权限，canAccessApi(operationId) 按 API 契约登记的接口标识判断访问权。调用方负责处理拒绝结果，受保护操作无权时抛出 FORBIDDEN。Structured Service 和 DDD Application Service 在用例入口调用。FullPower 通过 Dependencies 装配授权端口，领域对象执行操作前校验。恢复对象、装配依赖不触发业务操作授权。
-- infrastructure.security.SecurityAuthorization 使用 @Component 显式实现 Authorization，分别复用 PermissionCheckUseCase.checkIdentityPermission 和 getApiAuthority。保留 PermissionCheckUseCase 的四个对外方法，业务模块不直接注入该用例。部门范围等业务限制仍由对应业务逻辑校验。测试覆盖授权通过、拒绝以及拒绝后无数据变更。
+- MVC 的 API 操作鉴权统一在请求入口完成。Controller 方法使用 api.shared.security.ApiPermission 声明 OpenAPI 的 operationId。ApiPermissionWebConfiguration 依次注册 SessionAuthentication 和 ApiPermissionInterceptor。先认证会话并确认所属应用，再调用 PermissionCheckUseCase.getApiAuthority(operationId) 一次，拒绝时在绑定业务参数、读取目标和写入前返回 FORBIDDEN。鉴权标识取自方法注解，不能从请求输入取得。
+- 登录、退出、四个高频鉴权查询、getMyAuthorization 和 previewMyAccess 免操作鉴权，仅登录免会话认证。身份目录的三个查询仍需操作鉴权。新增或更改路由时同步核对注解、OpenAPI 和 MVC 覆盖测试。写入无需另授详情权限。
+- 三套 Service、Catalog 和领域对象不重复检查 API 操作权限，Dependencies 不传递操作鉴权端口。保留 PermissionCheckUseCase 的四个对外方法与各自的有效授权计算。登录资格、用户部门管理范围、资源所属应用、约束和数据一致性仍由各套业务实现检查。非 MVC 入口须自行落实访问控制。
 - service.port.auth.TokenService 负责单应用 JWT 签发、验签和摘要计算。签发时传入用户 ID、应用编码和会话到期时间。令牌摘要统一用 32 字节的 byte[]，缓存键编码由基础设施处理。
 - service.port.error 保留 BusinessException 和 ErrorCode。异常通过静态工厂创建，构造方法私有。仅约束违规携带内部记录 BusinessException.ConstraintViolation 的只读列表，其余业务错误的 violations 为空列表。
 - ErrorCode 仅定义错误码。API 层按 OpenAPI 映射 HTTP 状态并生成 Problem 响应。HMAC 验签和 AES 加解密的技术异常在基础设施层按需定义，API 层统一返回 INTERNAL_ERROR（500），避免暴露内部细节。
@@ -61,7 +64,7 @@ description: 编写或审查 RBAC2 双工程 Java 后端、共享用例契约、
 ## 业务边界
 
 - 登录 systems 只含一个应用编码，校验账号密码、账号和应用状态、登录按钮权限后签发单应用令牌。退出仅注销当前会话。调用人来自可信会话，管理端要求权限中心会话。
-- 后续实现统一认证过滤器时，由过滤器从 Authorization 头提取 Bearer 令牌并去除令牌首尾空白。同步移除 SessionController.logout 中的临时解析逻辑，复用已提取的令牌或唯一会话标识，避免重复解析。缺失或空白令牌返回 401。
+- SessionAuthentication 和 SessionController.logout 共用 BearerToken.require 从 Authorization 头提取令牌并去除首尾空白。缺失或空白令牌返回 401。
 - 按有效权限授权，不依赖角色名称、ID 或类型。用户管理覆盖本人部门及下级，调动检查调入和调出范围并保留角色。新增和修改用户时手机号必填，不能全为空白，最长 24 个字符。
 - 角色继承防环，停用角色不提供权限。有所属菜单的按钮要求同一角色直接或继承拥有菜单，菜单停用使按钮失效。API 只关联同应用权限，任一关联有效权限即可访问。
 - UR 表示用户与角色，RP 表示角色与权限。基数、互斥、共现按可扩展策略实现，新增策略不修改核心校验流程。按整批最终结果检查受影响的授权，违规整体回滚并提示规则。

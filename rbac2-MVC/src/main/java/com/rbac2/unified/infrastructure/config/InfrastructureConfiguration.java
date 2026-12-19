@@ -1,5 +1,7 @@
 package com.rbac2.unified.infrastructure.config;
 
+import com.rbac2.unified.infrastructure.security.ApiPermissionInterceptor;
+import com.rbac2.unified.infrastructure.security.ApiPermissionWebConfiguration;
 import com.rbac2.unified.infrastructure.security.SessionAuthentication;
 import com.rbac2.unified.service.fullpower.domain.collaboration.ApiDependencies;
 import com.rbac2.unified.service.fullpower.domain.collaboration.AuthorizationRuleDependencies;
@@ -21,9 +23,11 @@ import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.serializer.RedisSerializationContext;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
 
-/** 两个工程共享字符串缓存格式。 */
+/** 装配 MVC 鉴权、FullPower 协作者和 Redis 缓存。 */
 @Configuration(proxyBeanMethods = false)
 @Import({
+    ApiPermissionInterceptor.class,
+    ApiPermissionWebConfiguration.class,
     ApiDependencies.class,
     AuthorizationRuleDependencies.class,
     BusinessApplicationDependencies.class,

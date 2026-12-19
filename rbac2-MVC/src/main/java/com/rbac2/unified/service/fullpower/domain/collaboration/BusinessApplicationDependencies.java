@@ -1,8 +1,18 @@
 package com.rbac2.unified.service.fullpower.domain.collaboration;
 
+import com.rbac2.unified.service.fullpower.domain.model.AuthorizationConstraints;
+import com.rbac2.unified.service.fullpower.domain.repository.AuthorizationRuleRepository;
 import com.rbac2.unified.service.fullpower.domain.repository.BusinessApplicationRepository;
+import com.rbac2.unified.service.fullpower.domain.repository.LoginSessionRepository;
+import com.rbac2.unified.service.fullpower.domain.repository.PermissionRepository;
+import com.rbac2.unified.service.fullpower.domain.repository.RoleRepository;
 
-/** 由目录装配的接入应用协作者。 */
+/** 接入应用执行操作时使用的协作者。 */
 public record BusinessApplicationDependencies(
-    BusinessApplicationRepository applications) {
+    BusinessApplicationRepository applications,
+    LoginSessionRepository sessions,
+    PermissionRepository permissions,
+    RoleRepository roles,
+    AuthorizationRuleRepository rules,
+    AuthorizationConstraints constraints) {
 }

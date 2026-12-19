@@ -45,4 +45,16 @@ public class JpaLoginSessionRepositoryAdapter implements LoginSessionRepository 
   public void delete(LoginSession value) {
     session.deleteById(value.getTokenHash());
   }
+
+  @Override
+  @Transactional
+  public void deleteByUserId(Long userId) {
+    session.deleteByUserId(userId);
+  }
+
+  @Override
+  @Transactional
+  public void deleteByApplicationId(Long applicationId) {
+    session.deleteByApplicationId(applicationId);
+  }
 }

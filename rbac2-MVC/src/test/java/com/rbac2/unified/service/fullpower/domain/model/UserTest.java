@@ -9,7 +9,6 @@ import static org.mockito.Mockito.when;
 
 import com.rbac2.unified.service.fullpower.domain.collaboration.UserDependencies;
 import com.rbac2.unified.service.fullpower.domain.repository.LoginSessionRepository;
-import com.rbac2.unified.service.fullpower.domain.repository.UserRepository;
 import com.rbac2.unified.service.port.auth.TokenService;
 import com.rbac2.unified.service.port.common.PasswordHasher;
 import com.rbac2.unified.service.port.common.ResourceStatus;
@@ -30,12 +29,33 @@ class UserTest {
   private final Instant expiry = Instant.parse("2030-01-01T00:00:00Z");
   private final User user = User.restore(1L, "alice", "甲", "123", "hash", 2L,
       ResourceStatus.ACTIVE, Set.of(3L))
-      .attach(new UserDependencies(mock(UserRepository.class), sessions, hasher, tokens));
+      .attach(dependencies());
   private final BusinessApplication app = BusinessApplication.restore(4L, "course", "课程", ResourceStatus.ACTIVE);
   private final RoleHierarchy roles = new RoleHierarchy(List.of(
       Role.restore(3L, "教师", null, ResourceStatus.ACTIVE, Set.of(), Set.of(5L))));
   private final PermissionCatalog catalog = new PermissionCatalog(List.of(Permission.restore(
       5L, 4L, null, "登录", "application:login", PermissionType.BUTTON, ResourceStatus.ACTIVE)), Set.of(4L));
+
+  private UserDependencies dependencies() {
+    UserDependencies dependencies = mock(UserDependencies.class);
+    when(dependencies.hasher()).thenReturn(hasher);
+    when(dependencies.tokens()).thenReturn(tokens);
+    when(dependencies.sessions()).thenReturn(sessions);
+    return dependencies;
+  }
+
+  @Test
+  @DisplayName("目标应用不存在时先校验密码，拒绝签发会话")
+  void missingApplication() {
+    when(hasher.matches("correct", "hash")).thenReturn(true);
+    assertThatThrownBy(() -> user.login("wrong", null, roles, catalog, expiry))
+        .isInstanceOfSatisfying(BusinessException.class, error ->
+            assertThat(error.errorCode()).isEqualTo(ErrorCode.UNAUTHENTICATED));
+    assertThatThrownBy(() -> user.login("correct", null, roles, catalog, expiry))
+        .isInstanceOfSatisfying(BusinessException.class, error ->
+            assertThat(error.errorCode()).isEqualTo(ErrorCode.FORBIDDEN));
+    verifyNoInteractions(tokens, sessions);
+  }
 
   @Test
   @DisplayName("账号停用时，密码错误返回未认证，密码正确返回禁止访问")
@@ -50,9 +70,9 @@ class UserTest {
   @DisplayName("应用停用或失去登录权限时拒绝登录")
   void unavailableApplicationOrMissingPermission() {
     when(hasher.matches("correct", "hash")).thenReturn(true);
-    app.changeStatus(ResourceStatus.DISABLED);
-    reject("correct", ErrorCode.FORBIDDEN);
-    app.changeStatus(ResourceStatus.ACTIVE);
+    BusinessApplication disabled = BusinessApplication.restore(4L, "course", "课程", ResourceStatus.DISABLED);
+    assertThatThrownBy(() -> user.login("correct", disabled, roles, catalog, expiry))
+        .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FORBIDDEN));
     user.revokeRoles(Set.of(3L));
     reject("correct", ErrorCode.FORBIDDEN);
   }

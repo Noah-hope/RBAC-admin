@@ -2,10 +2,7 @@ package com.rbac2.unified.service.port.permission;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.when;
 
-import com.rbac2.unified.service.port.common.Authorization;
 import com.rbac2.unified.service.port.common.ResourceStatus;
 import com.rbac2.unified.service.port.error.BusinessException;
 import com.rbac2.unified.service.port.error.ErrorCode;
@@ -18,7 +15,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 /** 使用真实仓储验证菜单归属和接口关联，单独核对角色校验的调用时机。 */
 @DataJpaTest(showSql = false, properties = {
@@ -31,14 +27,11 @@ public abstract class PermissionUseCaseContract {
   private PermissionUseCase permissions;
   @Autowired
   private JdbcTemplate jdbc;
-  @MockitoBean
-  private Authorization authorization;
   /** 核对当前实现按预期触发角色权限校验。 */
   protected abstract void verifyChecks(int count);
 
   @BeforeEach
   protected void prepare() {
-    when(authorization.canAccessApi(anyString())).thenReturn(true);
     jdbc.update("""
         insert into sys_application(id, code, name, status) values
         (1, 'course', '课程', 'ACTIVE'), (2, 'grade', '成绩', 'ACTIVE')
@@ -101,7 +94,16 @@ public abstract class PermissionUseCaseContract {
   }
 
   @Test
-  @DisplayName("拒绝无权新增，登录权限只能是独立按钮，有下属按钮的菜单不可删除")
+  @DisplayName("同应用权限标识重复时先报告冲突，不处理无效菜单和接口")
+  protected void rejectDuplicateBeforeLinks() {
+    createMenu(1L, "course:edit");
+    rejectCreation(button(999L, 999L), ErrorCode.CONFLICT);
+    assertThat(permissions.listPermissions(1L)).hasSize(1);
+    verifyChecks(0);
+  }
+
+  @Test
+  @DisplayName("登录权限只能是独立按钮，有下属按钮的菜单不可删除")
   protected void protectMenu() {
     Long menu = createMenu(1L, "menu");
     rejectCreation(new ConfigurePermissionCommand(
@@ -109,9 +111,6 @@ public abstract class PermissionUseCaseContract {
     permissions.createPermission(1L, button(menu));
     assertThatThrownBy(() -> permissions.deletePermission(1L, menu))
         .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.CONFLICT));
-    when(authorization.canAccessApi("createPermission")).thenReturn(false);
-    rejectCreation(new ConfigurePermissionCommand(
-        "查看", "course:view", PermissionType.BUTTON, null, List.of()), ErrorCode.FORBIDDEN);
     assertThat(permissions.listPermissions(1L)).hasSize(2);
   }
 

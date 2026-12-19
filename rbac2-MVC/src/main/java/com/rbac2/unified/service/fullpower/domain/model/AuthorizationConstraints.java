@@ -57,15 +57,37 @@ public final class AuthorizationConstraints {
         }
       }
     }
+    List<BusinessException.ConstraintViolation> errors = new ArrayList<>(
+        userRoleViolations(rules, users, hierarchy));
+    errors.addAll(validateAuthorization(rules, TargetType.RP, effectivePermissions, directPermissions));
+    rejectViolations(errors);
+  }
+
+  /** 应用或权限变化时，仅校验角色权限约束及菜单完整性。 */
+  public void requireValidRolePermissions(List<AuthorizationRule> rules, Collection<Role> roles,
+      PermissionCatalog permissions) {
+    List<AuthorizationRule> relevant = rules.stream()
+        .filter(rule -> rule.getTargetType() == TargetType.RP).toList();
+    requireValid(relevant, List.of(), roles, permissions);
+  }
+
+  /** 用户变更只影响用户与角色的关系，不触发角色权限配置校验。 */
+  public void requireValidUserRoles(List<AuthorizationRule> rules, Collection<User> users, RoleHierarchy hierarchy) {
+    rejectViolations(userRoleViolations(rules, users, hierarchy));
+  }
+
+  private List<BusinessException.ConstraintViolation> userRoleViolations(List<AuthorizationRule> rules,
+      Collection<User> users, RoleHierarchy hierarchy) {
     Map<Long, Set<Long>> effectiveRoles = new HashMap<>();
     Map<Long, Set<Long>> directRoles = new HashMap<>();
     for (User user : users) {
       directRoles.put(user.getId(), user.getRoleIds());
       effectiveRoles.put(user.getId(), user.isActive() ? hierarchy.effectiveRoles(user.getRoleIds()) : Set.of());
     }
-    List<BusinessException.ConstraintViolation> errors = new ArrayList<>(
-        validateAuthorization(rules, TargetType.UR, effectiveRoles, directRoles));
-    errors.addAll(validateAuthorization(rules, TargetType.RP, effectivePermissions, directPermissions));
+    return validateAuthorization(rules, TargetType.UR, effectiveRoles, directRoles);
+  }
+
+  private void rejectViolations(List<BusinessException.ConstraintViolation> errors) {
     if (!errors.isEmpty()) {
       throw BusinessException.constraintViolation("授权违反约束", errors);
     }

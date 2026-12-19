@@ -2,15 +2,11 @@ package com.rbac2.unified.service.port.department;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import com.rbac2.unified.infrastructure.persistence.entity.DepartmentEntity;
 import com.rbac2.unified.infrastructure.persistence.entity.UserEntity;
 import com.rbac2.unified.infrastructure.persistence.repository.DepartmentJpaRepository;
 import com.rbac2.unified.infrastructure.persistence.repository.UserJpaRepository;
-import com.rbac2.unified.service.port.common.Authorization;
 import com.rbac2.unified.service.port.common.ResourceStatus;
 import com.rbac2.unified.service.port.department.command.ConfigureDepartmentCommand;
 import com.rbac2.unified.service.port.department.result.DepartmentResult;
@@ -22,7 +18,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 /** 各套部门服务独立装配，按相同的用例契约检查结果和持久化状态。 */
 @DataJpaTest(showSql = false, properties = {
@@ -46,14 +41,10 @@ public abstract class DepartmentUseCaseContract {
   @Autowired
   private UserJpaRepository users;
 
-  @MockitoBean
-  private Authorization access;
-
   private Long root;
 
   @BeforeEach
   protected void prepare() {
-    when(access.canAccessApi(anyString())).thenReturn(true);
     DepartmentEntity entity = new DepartmentEntity();
     entity.setName("学校");
     root = departments.save(entity).getId();
@@ -122,28 +113,6 @@ public abstract class DepartmentUseCaseContract {
     reject(ErrorCode.NOT_FOUND, () -> service.updateDepartment(missing, command("系", root)));
     reject(ErrorCode.NOT_FOUND, () -> service.createDepartment(command("系", missing)));
     reject(ErrorCode.NOT_FOUND, () -> service.updateDepartment(a, command("系", missing)));
-  }
-
-  @Test
-  @DisplayName("五个部门操作分别按自己的接口标识鉴权，拒绝后部门不变")
-  protected void authorization() {
-    denied("listDepartments", service::listDepartments);
-    denied("getDepartment", () -> service.getDepartment(root));
-    denied("createDepartment", () -> service.createDepartment(command("学院", root)));
-    denied("updateDepartment", () -> service.updateDepartment(root, command("大学", null)));
-    denied("deleteDepartment", () -> service.deleteDepartment(root));
-    assertThat(departments.findAll()).singleElement()
-        .satisfies(department -> {
-          assertThat(department.getId()).isEqualTo(root);
-          assertThat(department.getName()).isEqualTo("学校");
-          assertThat(department.getParentId()).isNull();
-        });
-  }
-
-  private void denied(String operationId, Runnable action) {
-    when(access.canAccessApi(operationId)).thenReturn(false);
-    reject(ErrorCode.FORBIDDEN, action);
-    verify(access).canAccessApi(operationId);
   }
 
   private ConfigureDepartmentCommand command(String name, Long parentId) {

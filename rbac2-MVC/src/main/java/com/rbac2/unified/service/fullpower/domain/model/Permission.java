@@ -5,6 +5,10 @@ import com.rbac2.unified.service.port.common.ResourceStatus;
 import com.rbac2.unified.service.port.constraint.TargetType;
 import com.rbac2.unified.service.port.error.BusinessException;
 import com.rbac2.unified.service.port.permission.PermissionType;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -13,6 +17,9 @@ import lombok.Getter;
 @Getter
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public final class Permission {
+  /** 各应用独立配置的登录按钮。 */
+  public static final String LOGIN_CODE = "application:login";
+
   private final Long id;
   private final Long applicationId;
   private Long parentId;
@@ -24,7 +31,7 @@ public final class Permission {
   @Getter(AccessLevel.NONE)
   private transient PermissionDependencies dependencies;
 
-  /** 由目录注入本次调用使用的协作者。 */
+  /** 装配本次操作需要的仓储与授权能力。 */
   public Permission attach(PermissionDependencies dependencies) {
     this.dependencies = dependencies;
     return this;
@@ -105,7 +112,7 @@ public final class Permission {
 
   /** 登录权限不能依赖登录后才可访问的菜单。 */
   private static void requireValidLoginPermission(String code, PermissionType type, Long parentId) {
-    if ("application:login".equals(code) && (type != PermissionType.BUTTON || parentId != null)) {
+    if (LOGIN_CODE.equals(code) && (type != PermissionType.BUTTON || parentId != null)) {
       throw BusinessException.conflict("登录权限须为独立按钮");
     }
   }
@@ -122,22 +129,74 @@ public final class Permission {
     return status == ResourceStatus.ACTIVE;
   }
 
-  /** 更新启停状态。 */
-  public void changeStatus(ResourceStatus status) {
-    this.status = status;
-  }
-
   /** 校验所属应用。 */
   public boolean belongsTo(Long appId) {
     return applicationId.equals(appId);
   }
 
-  /** 保存最终状态，重新装配持久化后的聚合。 */
-  public Permission save() {
-    return dependencies.permissions().save(this).attach(dependencies);
+  /** 菜单归属变更后检查原有角色的授权。 */
+  public Permission update(String name, String code, PermissionType type, Long menuId, List<Long> apiIds) {
+    requireAvailable(code);
+    Long oldMenu = parentId;
+    update(name, code, type, menu(menuId), dependencies.permissions().hasButtons(id));
+    Permission saved = saveWithApis(apiIds);
+    if (!Objects.equals(oldMenu, parentId)) {
+      checkRolePermissions();
+    }
+    return saved;
   }
 
-  /** 解除引用后删除。 */
+  private void requireAvailable(String newCode) {
+    if (dependencies.permissions().findByApplicationIdAndCode(applicationId, newCode)
+        .filter(other -> !other.getId().equals(id)).isPresent()) {
+      throw BusinessException.conflict("应用内权限标识已存在");
+    }
+  }
+
+  private Permission menu(Long menuId) {
+    return menuId == null ? null : dependencies.permissions().findById(menuId)
+        .orElseThrow(() -> BusinessException.notFound("权限不存在"));
+  }
+
+  /** 先验证全部接口，再保存权限并仅修改变化的关联。 */
+  public Permission saveWithApis(List<Long> desired) {
+    Map<Long, Api> additions = new HashMap<>();
+    for (Long apiId : desired) {
+      Api api = dependencies.apis().findById(apiId).orElseThrow(() -> BusinessException.notFound("接口不存在"));
+      additions.put(apiId, api);
+    }
+    additions.values().forEach(api -> api.requireCanLink(this));
+    List<Api> previous = id == null ? List.of() : dependencies.apis().findByPermissionId(id);
+    Permission saved = dependencies.permissions().save(this).attach(dependencies);
+    for (Api api : previous) {
+      if (additions.remove(api.getId()) == null) {
+        api.unlinkPermission(saved.id);
+        dependencies.apis().save(api);
+      }
+    }
+    for (Api api : additions.values()) {
+      api.linkPermission(saved);
+      dependencies.apis().save(api);
+    }
+    return saved;
+  }
+
+  /** 启停影响有效权限，必须校验变更后的授权。 */
+  public Permission changeStatus(ResourceStatus status) {
+    this.status = status;
+    Permission saved = dependencies.permissions().save(this).attach(dependencies);
+    checkRolePermissions();
+    return saved;
+  }
+
+  private void checkRolePermissions() {
+    PermissionCatalog catalog = PermissionCatalog.forApplications(
+        dependencies.permissions().findAll(), dependencies.applications().findAll());
+    dependencies.constraints().requireValidRolePermissions(
+        dependencies.rules().findAll(), dependencies.roles().findAll(), catalog);
+  }
+
+  /** 只有解除所有引用才能删除。 */
   public void delete() {
     requireDeletable(dependencies.permissions().hasRoles(id), dependencies.permissions().hasApis(id),
         dependencies.rules().references(TargetType.RP, id), dependencies.permissions().hasButtons(id));

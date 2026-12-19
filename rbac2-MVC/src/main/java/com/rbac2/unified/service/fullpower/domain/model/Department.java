@@ -30,16 +30,12 @@ public final class Department {
     return new Department(id, name, parentId, null);
   }
 
-  /** 在指定上级下新建部门。 */
-  public static Department create(String name, Long parentId, DepartmentDependencies dependencies) {
-    if (!dependencies.authorization().canAccessApi("createDepartment")) {
-      throw BusinessException.forbidden("无权新增部门");
-    }
+  /** 日常新增只能创建下级部门，根部门由初始化过程建立。 */
+  public static Department create(String name, Long parentId) {
     if (parentId == null) {
       throw BusinessException.conflict("不能创建第二个根部门");
     }
-    dependencies.departments().findById(parentId).orElseThrow(() -> BusinessException.notFound("上级部门不存在"));
-    return dependencies.departments().save(restore(null, name, parentId)).attach(dependencies);
+    return restore(null, name, parentId);
   }
 
   /** 判断是否为根部门。 */
@@ -73,22 +69,22 @@ public final class Department {
 
   /** 上级发生变化时才加载组织层级，名称与直属上级一起保存。 */
   public Department update(String newName, Long newParentId) {
-    if (!dependencies.authorization().canAccessApi("updateDepartment")) {
-      throw BusinessException.forbidden("无权修改部门");
-    }
     if (!Objects.equals(parentId, newParentId)) {
       moveUnder(newParentId, new DepartmentTree(dependencies.departments().findAll()));
     }
     rename(newName);
+    return save();
+  }
+
+  /** 保存部门并为返回的对象装配协作者。 */
+  public Department save() {
     return dependencies.departments().save(this).attach(dependencies);
   }
 
   /** 获取关联事实，校验通过后删除当前部门。 */
   public void delete() {
-    if (!dependencies.authorization().canAccessApi("deleteDepartment")) {
-      throw BusinessException.forbidden("无权删除部门");
-    }
-    requireDeletable(new DepartmentTree(dependencies.departments().findAll()), dependencies.departments().hasUsers(id));
+    requireDeletable(new DepartmentTree(dependencies.departments().findAll()),
+        dependencies.departments().hasUsers(id));
     dependencies.departments().delete(this);
   }
 }

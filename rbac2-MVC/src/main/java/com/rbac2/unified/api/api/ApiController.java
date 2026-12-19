@@ -3,6 +3,7 @@ package com.rbac2.unified.api.api;
 import com.rbac2.unified.api.api.dto.ConfigureApiDTO;
 import com.rbac2.unified.api.api.vo.ApiVO;
 import com.rbac2.unified.api.shared.PageVoMapper;
+import com.rbac2.unified.api.shared.security.ApiPermission;
 import com.rbac2.unified.api.shared.vo.PageVO;
 import com.rbac2.unified.service.port.api.ApiUseCase;
 import com.rbac2.unified.service.port.api.command.ConfigureApiCommand;
@@ -33,6 +34,7 @@ public class ApiController {
   private final ApiUseCase useCase;
 
   /** 查询接口列表。 */
+  @ApiPermission("listApis")
   @GetMapping("/api/v1/applications/{applicationId}/apis")
   public PageVO<ApiVO> listApis(
       @PathVariable
@@ -59,6 +61,7 @@ public class ApiController {
   }
 
   /** 新增接口。 */
+  @ApiPermission("createApi")
   @PostMapping("/api/v1/applications/{applicationId}/apis")
   @ResponseStatus(HttpStatus.CREATED)
   public ApiVO createApi(
@@ -74,6 +77,7 @@ public class ApiController {
   }
 
   /** 查询接口详情。 */
+  @ApiPermission("getApi")
   @GetMapping("/api/v1/applications/{applicationId}/apis/{apiId}")
   public ApiVO getApi(
       @PathVariable
@@ -86,6 +90,7 @@ public class ApiController {
   }
 
   /** 修改接口。 */
+  @ApiPermission("updateApi")
   @PutMapping("/api/v1/applications/{applicationId}/apis/{apiId}")
   public ApiVO updateApi(
       @PathVariable
@@ -103,6 +108,7 @@ public class ApiController {
   }
 
   /** 删除接口。 */
+  @ApiPermission("deleteApi")
   @DeleteMapping("/api/v1/applications/{applicationId}/apis/{apiId}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void deleteApi(

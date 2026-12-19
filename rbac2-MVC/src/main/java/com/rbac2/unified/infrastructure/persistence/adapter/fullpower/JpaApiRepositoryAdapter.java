@@ -38,6 +38,7 @@ public class JpaApiRepositoryAdapter implements ApiRepository {
     return restoreAll(api.findByApplicationId(applicationId));
   }
 
+
   @Override
   public Optional<Api> findByApplicationIdAndOperationId(Long applicationId, String operationId) {
     return api.findByApplicationIdAndOperationId(applicationId, operationId).map(this::restore);

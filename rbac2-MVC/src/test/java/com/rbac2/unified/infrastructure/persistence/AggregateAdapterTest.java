@@ -3,13 +3,16 @@ package com.rbac2.unified.infrastructure.persistence;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.rbac2.unified.infrastructure.config.FullPowerConstraintConfiguration;
 import com.rbac2.unified.infrastructure.security.ProtectedData;
 import com.rbac2.unified.service.ddd.domain.model.*;
 import com.rbac2.unified.service.ddd.domain.repository.*;
+import com.rbac2.unified.service.fullpower.application.app.BusinessApplicationCatalogService;
 import com.rbac2.unified.service.fullpower.domain.collaboration.AuthorizationRuleDependencies;
 import com.rbac2.unified.service.fullpower.domain.collaboration.BusinessApplicationDependencies;
 import com.rbac2.unified.service.fullpower.domain.collaboration.PermissionDependencies;
 import com.rbac2.unified.service.fullpower.domain.collaboration.RoleDependencies;
+import com.rbac2.unified.service.port.app.command.CreateApplicationCommand;
 import com.rbac2.unified.service.port.common.RequestMethod;
 import com.rbac2.unified.service.port.common.ResourceStatus;
 import com.rbac2.unified.service.port.constraint.TargetType;
@@ -40,9 +43,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
     "rbac.mac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="
 })
 @ComponentScan({"com.rbac2.unified.infrastructure.persistence.adapter.ddd", "com.rbac2.unified.infrastructure.persistence.adapter.fullpower"})
-@Import({ProtectedData.class, BusinessApplicationDependencies.class, PermissionDependencies.class,
+@Import({ProtectedData.class, FullPowerConstraintConfiguration.class, BusinessApplicationDependencies.class, PermissionDependencies.class,
     RoleDependencies.class, AuthorizationRuleDependencies.class})
 class AggregateAdapterTest {
+
   @Autowired
   private EntityManager em;
   @Autowired
@@ -172,23 +176,24 @@ class AggregateAdapterTest {
     Role disabled = Role.create(" 助教 ", null);
     disabled.changeStatus(ResourceStatus.DISABLED);
     Role saved = roles.save(disabled);
-    com.rbac2.unified.service.fullpower.domain.model.Role draft =
-        com.rbac2.unified.service.fullpower.domain.model.Role.create(" 助教 ", null).attach(dependencies);
-    assertThatThrownBy(draft::save).isInstanceOfSatisfying(BusinessException.class,
+    assertThatThrownBy(() -> createRole(" 助教 ", dependencies)).isInstanceOfSatisfying(BusinessException.class,
         error -> assertThat(error.errorCode()).isEqualTo(ErrorCode.CONFLICT));
 
-    com.rbac2.unified.service.fullpower.domain.model.Role teacher =
-        com.rbac2.unified.service.fullpower.domain.model.Role.create("教师", null).attach(dependencies).save();
-    teacher.updateBasicInfo(" 教师 ", "新说明");
-    assertThat(teacher.save().getDescription()).isEqualTo("新说明");
-    teacher.updateBasicInfo(" 助教 ", null);
-    assertThatThrownBy(teacher::save).isInstanceOfSatisfying(BusinessException.class,
-        error -> assertThat(error.errorCode()).isEqualTo(ErrorCode.CONFLICT));
+    com.rbac2.unified.service.fullpower.domain.model.Role teacher = createRole("教师", dependencies);
+    assertThat(teacher.update(" 教师 ", "新说明", Set.of(), Set.of()).getDescription()).isEqualTo("新说明");
+    assertThatThrownBy(() -> teacher.update(" 助教 ", null, Set.of(), Set.of()))
+        .isInstanceOfSatisfying(BusinessException.class, error ->
+            assertThat(error.errorCode()).isEqualTo(ErrorCode.CONFLICT));
     assertThat(roles.findById(teacher.getId())).map(Role::getName).contains("教师");
 
     roles.delete(saved);
     em.flush();
-    assertThat(draft.save().getName()).isEqualTo("助教");
+    assertThat(createRole(" 助教 ", dependencies).getName()).isEqualTo("助教");
+  }
+
+  private com.rbac2.unified.service.fullpower.domain.model.Role createRole(String name, RoleDependencies dependencies) {
+    return com.rbac2.unified.service.fullpower.domain.model.Role.create(name, null)
+        .attach(dependencies).configureAndSave(Set.of(), Set.of());
   }
 
   @Test
@@ -285,9 +290,8 @@ class AggregateAdapterTest {
     Long gradeView = saveFullPowerMenu(dependencies, grade, "成绩");
     com.rbac2.unified.service.fullpower.domain.model.Permission edit =
         com.rbac2.unified.service.fullpower.domain.model.Permission
-            .create(course, "编辑", "edit", PermissionType.BUTTON, null).attach(dependencies);
-    edit.changeStatus(ResourceStatus.DISABLED);
-    Long editId = edit.save().getId();
+            .restore(null, course, null, "编辑", "edit", PermissionType.BUTTON, ResourceStatus.DISABLED);
+    Long editId = dependencies.permissions().save(edit).getId();
     em.flush();
     em.clear();
 
@@ -314,9 +318,8 @@ class AggregateAdapterTest {
     Long course = registerFullPowerApplication(apps, "course");
     Long grade = registerFullPowerApplication(apps, "grade");
     Long id = saveFullPowerMenu(dependencies, course, "查看");
-    Long savedApplication = com.rbac2.unified.service.fullpower.domain.model.Permission
-        .restore(id, grade, null, "课程列表", "course:list", PermissionType.MENU, ResourceStatus.DISABLED)
-        .attach(dependencies).save().getApplicationId();
+    Long savedApplication = dependencies.permissions().save(com.rbac2.unified.service.fullpower.domain.model.Permission
+        .restore(id, grade, null, "课程列表", "course:list", PermissionType.MENU, ResourceStatus.DISABLED)).getApplicationId();
     em.flush();
     em.clear();
 
@@ -330,13 +333,13 @@ class AggregateAdapterTest {
   }
 
   private Long saveFullPowerMenu(PermissionDependencies dependencies, Long applicationId, String name) {
-    return com.rbac2.unified.service.fullpower.domain.model.Permission
-        .create(applicationId, name, "view", PermissionType.MENU, null).attach(dependencies).save().getId();
+    return dependencies.permissions().save(com.rbac2.unified.service.fullpower.domain.model.Permission
+        .create(applicationId, name, "view", PermissionType.MENU, null)).getId();
   }
 
   private Long registerFullPowerApplication(BusinessApplicationDependencies apps, String code) {
-    return com.rbac2.unified.service.fullpower.domain.model.BusinessApplication
-        .register(code, "测试应用").attach(apps).save().getId();
+    return new BusinessApplicationCatalogService(apps)
+        .createApplication(new CreateApplicationCommand("测试应用", code)).getId();
   }
 
   @Test
@@ -345,9 +348,8 @@ class AggregateAdapterTest {
       @Autowired
       BusinessApplicationDependencies dependencies) {
     Long id = registerFullPowerApplication(dependencies, "course");
-    String savedCode = com.rbac2.unified.service.fullpower.domain.model.BusinessApplication
-        .restore(id, "different-code", "课程管理系统", ResourceStatus.DISABLED)
-        .attach(dependencies).save().getCode();
+    String savedCode = dependencies.applications().save(com.rbac2.unified.service.fullpower.domain.model.BusinessApplication
+        .restore(id, "different-code", "课程管理系统", ResourceStatus.DISABLED)).getCode();
     em.flush();
     em.clear();
 
@@ -370,6 +372,9 @@ class AggregateAdapterTest {
 
     assertThat(dependencies.applications().findById(id).orElseThrow().isActive()).isTrue();
     assertThat(dependencies.applications().hasPermissions(id)).isFalse();
+    assertThatThrownBy(() -> registerFullPowerApplication(dependencies, "test"))
+        .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.CONFLICT));
+    assertThat(dependencies.applications().findAll()).hasSize(1);
   }
 
   @Test
@@ -478,7 +483,7 @@ class AggregateAdapterTest {
     com.rbac2.unified.service.fullpower.domain.model.AuthorizationRule limit =
         com.rbac2.unified.service.fullpower.domain.model.AuthorizationRule.cardinality("角色上限", TargetType.UR, 2L, 3);
     loaded.update(limit.getName(), limit.getKind(), limit.getTargetType(), limit.getMaxCount(), limit.getMembers());
-    loaded.save();
+    dependencies.rules().save(loaded);
     em.flush();
     em.clear();
 

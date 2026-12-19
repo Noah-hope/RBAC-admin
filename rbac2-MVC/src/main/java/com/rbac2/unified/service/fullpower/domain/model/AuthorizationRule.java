@@ -4,7 +4,9 @@ import com.rbac2.unified.service.fullpower.domain.collaboration.AuthorizationRul
 import com.rbac2.unified.service.port.common.ResourceStatus;
 import com.rbac2.unified.service.port.constraint.TargetType;
 import com.rbac2.unified.service.port.error.BusinessException;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.AccessLevel;
@@ -15,6 +17,11 @@ import lombok.Getter;
 @Getter
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public final class AuthorizationRule {
+  /** 内置规则的持久化标识，扩展策略可以自行定义新标识。 */
+  public static final String CARDINALITY = "CARDINALITY";
+  public static final String MUTEX = "MUTEX";
+  public static final String COOCCURRENCE = "COOCCURRENCE";
+
   private final Long id;
   private String name;
   private String kind;
@@ -26,7 +33,7 @@ public final class AuthorizationRule {
   @Getter(AccessLevel.NONE)
   private transient AuthorizationRuleDependencies dependencies;
 
-  /** 由目录注入本次调用使用的协作者。 */
+  /** 装配本次操作需要的仓储与授权能力。 */
   public AuthorizationRule attach(AuthorizationRuleDependencies dependencies) {
     this.dependencies = dependencies;
     return this;
@@ -62,12 +69,12 @@ public final class AuthorizationRule {
 
   /** 创建基数限制。 */
   public static AuthorizationRule cardinality(String name, TargetType target, Long member, int limit) {
-    return create(name, "CARDINALITY", target, limit, Set.of(new Member(member, MemberKind.MEMBER)));
+    return create(name, CARDINALITY, target, limit, Set.of(new Member(member, MemberKind.MEMBER)));
   }
 
   /** 创建互斥组。 */
   public static AuthorizationRule mutex(String name, TargetType target, Set<Long> ids) {
-    return create(name, "MUTEX", target, null,
+    return create(name, MUTEX, target, null,
         ids.stream().map(id -> new Member(id, MemberKind.MEMBER)).collect(Collectors.toSet()));
   }
 
@@ -76,7 +83,7 @@ public final class AuthorizationRule {
     Set<Member> members = new HashSet<>();
     members.add(new Member(dependent, MemberKind.DEPENDENT));
     required.forEach(id -> members.add(new Member(id, MemberKind.REQUIRED)));
-    return create(name, "COOCCURRENCE", target, null, members);
+    return create(name, COOCCURRENCE, target, null, members);
   }
 
   /** 替换完整规则配置，保留规则 ID 和启停状态。 */
@@ -110,17 +117,56 @@ public final class AuthorizationRule {
     return status == ResourceStatus.ACTIVE;
   }
 
-  /** 更新启停状态。 */
-  public void changeStatus(ResourceStatus status) {
-    this.status = status;
+  /** 保留规则编号、启停状态并替换配置。 */
+  public AuthorizationRule update(AuthorizationRule candidate) {
+    update(candidate.name, candidate.kind, candidate.targetType, candidate.maxCount, candidate.members);
+    return saveConfiguration();
   }
 
-  /** 保存最终状态，重新装配持久化后的聚合。 */
-  public AuthorizationRule save() {
+  /** 先验证成员和配置，保存后用真实规则编号报告存量授权冲突。 */
+  public AuthorizationRule saveConfiguration() {
+    List<AuthorizationRule> proposed = new ArrayList<>(dependencies.rules().findAll());
+    proposed.removeIf(existing -> existing.id.equals(id));
+    proposed.add(this);
+    if (targetType == TargetType.UR) {
+      RoleHierarchy hierarchy = new RoleHierarchy(dependencies.roles().findAll());
+      members.forEach(member -> hierarchy.require(member.id()));
+    } else {
+      PermissionCatalog catalog = permissionCatalog();
+      members.forEach(member -> catalog.require(member.id()));
+    }
+    dependencies.constraints().validateConfiguration(proposed);
+    AuthorizationRule saved = dependencies.rules().save(this).attach(dependencies);
+    saved.checkAssignments();
+    return saved;
+  }
+
+  /** 重新启用时校验当前授权。 */
+  public AuthorizationRule changeStatus(ResourceStatus status) {
+    this.status = status;
+    checkAssignments();
     return dependencies.rules().save(this).attach(dependencies);
   }
 
-  /** 解除引用后删除。 */
+  private void checkAssignments() {
+    if (!isActive()) {
+      return;
+    }
+    if (targetType == TargetType.UR) {
+      RoleHierarchy hierarchy = new RoleHierarchy(dependencies.roles().findAll());
+      dependencies.constraints().requireValidUserRoles(List.of(this), dependencies.users().findAll(), hierarchy);
+    } else {
+      dependencies.constraints().requireValidRolePermissions(
+          List.of(this), dependencies.roles().findAll(), permissionCatalog());
+    }
+  }
+
+  private PermissionCatalog permissionCatalog() {
+    return PermissionCatalog.forApplications(
+        dependencies.permissions().findAll(), dependencies.applications().findAll());
+  }
+
+  /** 删除已经停用的规则。 */
   public void delete() {
     requireDeletable();
     dependencies.rules().delete(this);

@@ -58,6 +58,7 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.cache.concurrent.ConcurrentMapCache;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -70,14 +71,19 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.context.jdbc.SqlConfig;
+import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.method.HandlerMethod;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** 各实现用同一条业务流程检查真实装配、授权和回滚结果。 */
+@AutoConfigureMockMvc
 @SpringBootTest(properties = {
     "spring.datasource.username=sa", "spring.datasource.password=",
     "spring.flyway.enabled=false", "spring.jpa.hibernate.ddl-auto=create-drop",
@@ -88,6 +94,8 @@ import static org.mockito.Mockito.when;
     "rbac.jwt-key=AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI="
 })
 public abstract class ServiceFlowContract {
+  @Autowired
+  private MockMvc mvc;
   @Autowired
   private DepartmentJpaRepository departments;
   @Autowired
@@ -156,6 +164,8 @@ public abstract class ServiceFlowContract {
     assertThatThrownBy(() -> sessions.login(new LoginCommand("admin", "wrong", "missing")))
         .isInstanceOfSatisfying(BusinessException.class,
             e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.UNAUTHENTICATED));
+    assertThatThrownBy(() -> sessions.login(new LoginCommand("admin", "test-only", "missing")))
+        .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FORBIDDEN));
     String token = sessions.login(adminLogin).accessToken();
     try {
       selectSession(authentication, controller, token);
@@ -187,6 +197,7 @@ public abstract class ServiceFlowContract {
       UserResult manager = userService.createUser(
           new CreateUserCommand("manager", "经理", "123", team.id(), "test-only"));
       verifyDirectory(directory, admin, manager);
+      verifyOperationAccess(token, manager.id());
       userService.replaceUserRoles(manager.id(), admin.roleIds());
       assertThatThrownBy(() -> sessions.login(new LoginCommand("manager", "test-only", "course")))
           .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.FORBIDDEN));
@@ -214,6 +225,8 @@ public abstract class ServiceFlowContract {
       selectSession(authentication, controller, courseToken);
       assertThat(checks.listApiAuthorities()).containsExactly("read");
       assertThat(checks.getApiAuthority("listDepartments")).isFalse();
+      mvc.perform(get("/auth/users/{userId}", admin.id()).header("Authorization", "Bearer " + courseToken))
+          .andExpect(status().isForbidden());
       sessions.logout(courseToken);
       assertThatThrownBy(() -> sessions.authenticate(courseToken))
           .isInstanceOfSatisfying(BusinessException.class,
@@ -236,8 +249,12 @@ public abstract class ServiceFlowContract {
         constraints.deleteConstraint(saved.id());
       }
       userService.replaceUserRoles(admin.id(), admin.roleIds());
+      String remainingToken = sessions.login(new LoginCommand("manager", "test-only", "course")).accessToken();
       userService.replaceUserRoles(manager.id(), List.of());
       userService.deleteUser(manager.id());
+      assertThat(sessionRecords.existsById(tokens.hashToken(remainingToken))).isFalse();
+      assertThatThrownBy(() -> sessions.authenticate(remainingToken))
+          .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.UNAUTHENTICATED));
       organization.deleteDepartment(team.id());
       ConstraintResult rule = constraints.createConstraint(new ConfigureConstraintCommand("限额", TargetType.RP,
           new RuleSpec.Cardinality(button.id(), 1)));
@@ -273,6 +290,29 @@ public abstract class ServiceFlowContract {
     } finally {
       RequestContextHolder.resetRequestAttributes();
     }
+  }
+
+  /** 仅授予登录权的用户可查询本人，访问管理操作时应在参数绑定和目标查询前被拒绝。 */
+  private void verifyOperationAccess(String adminToken, Long managerId) throws Exception {
+    Long centerId = apps.findByCode("permission-center").orElseThrow().getId();
+    Long loginId = permissions.findByApplicationIdAndCode(centerId, "application:login").orElseThrow().getId();
+    RoleResult visitor = roleService.createRole(new ConfigureRoleCommand("仅登录", null, List.of(), List.of(loginId)));
+    userService.replaceUserRoles(managerId, List.of(visitor.id()));
+    String token = sessions.login(new LoginCommand("manager", "test-only", "permission-center")).accessToken();
+    String bearer = "Bearer " + token;
+    mvc.perform(get("/api/v1/departments")).andExpect(status().isUnauthorized());
+    mvc.perform(get("/auth/me").header("Authorization", bearer)).andExpect(status().isOk());
+    mvc.perform(get("/api/v1/departments/{id}", Long.MAX_VALUE).header("Authorization", bearer))
+        .andExpect(status().isForbidden());
+    mvc.perform(post("/api/v1/departments").header("Authorization", bearer)).andExpect(status().isForbidden());
+    mvc.perform(get("/api/v1/departments").header("Authorization", "Bearer " + adminToken))
+        .andExpect(status().isOk());
+    mvc.perform(get("/api/v1/departments/{id}", Long.MAX_VALUE).header("Authorization", "Bearer " + adminToken))
+        .andExpect(status().isNotFound());
+    selectSession(authentication, controller, adminToken);
+    sessions.logout(token);
+    userService.replaceUserRoles(managerId, List.of());
+    roleService.deleteRole(visitor.id());
   }
 
   /** 接入方按部门逐级查询，直属用户列表不能混入下级成员。 */
@@ -355,8 +395,18 @@ public abstract class ServiceFlowContract {
             e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.CONSTRAINT_VIOLATION));
     assertThat(catalog.getPermission(applicationId, menu).status()).isEqualTo(ResourceStatus.DISABLED);
 
+    // 应用停用期间可以启用菜单，恢复应用时必须重新校验同一条互斥规则。
+    applications.changeApplicationStatus(applicationId, ResourceStatus.DISABLED);
+    catalog.changePermissionStatus(applicationId, menu, ResourceStatus.ACTIVE);
+    assertThatThrownBy(() -> applications.changeApplicationStatus(applicationId, ResourceStatus.ACTIVE))
+        .isInstanceOfSatisfying(BusinessException.class, error -> {
+          assertThat(error.errorCode()).isEqualTo(ErrorCode.CONSTRAINT_VIOLATION);
+          assertThat(error.violations()).extracting(BusinessException.ConstraintViolation::ruleId).containsExactly(mutex);
+        });
+    assertThat(applications.getApplication(applicationId).status()).isEqualTo(ResourceStatus.DISABLED);
     constraints.changeConstraintStatus(mutex, ResourceStatus.DISABLED);
     constraints.deleteConstraint(mutex);
+    applications.changeApplicationStatus(applicationId, ResourceStatus.ACTIVE);
     roles.deleteRole(reader);
     catalog.updatePermission(applicationId, button.id(), move);
     catalog.deletePermission(applicationId, button.id());

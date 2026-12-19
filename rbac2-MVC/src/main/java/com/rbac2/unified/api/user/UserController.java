@@ -1,8 +1,9 @@
 package com.rbac2.unified.api.user;
 
+import com.rbac2.unified.api.shared.PageVoMapper;
 import com.rbac2.unified.api.shared.dto.StatusChangeDTO;
 import com.rbac2.unified.api.shared.request.IdentifierPatterns;
-import com.rbac2.unified.api.shared.PageVoMapper;
+import com.rbac2.unified.api.shared.security.ApiPermission;
 import com.rbac2.unified.api.shared.vo.PageVO;
 import com.rbac2.unified.api.user.dto.BatchAssignRolesDTO;
 import com.rbac2.unified.api.user.dto.CreateUserDTO;
@@ -48,6 +49,7 @@ public class UserController {
   private final UserUseCase useCase;
 
   /** 查询用户列表。 */
+  @ApiPermission("listUsers")
   @GetMapping("/api/v1/users")
   public PageVO<UserVO> listUsers(
       @RequestParam(required = false)
@@ -76,6 +78,7 @@ public class UserController {
   }
 
   /** 新增用户。 */
+  @ApiPermission("createUser")
   @PostMapping("/api/v1/users")
   @ResponseStatus(HttpStatus.CREATED)
   public UserVO createUser(
@@ -88,6 +91,7 @@ public class UserController {
   }
 
   /** 查询用户详情。 */
+  @ApiPermission("getUser")
   @GetMapping("/api/v1/users/{userId}")
   public UserVO getUser(
       @PathVariable
@@ -97,6 +101,7 @@ public class UserController {
   }
 
   /** 修改用户。 */
+  @ApiPermission("updateUser")
   @PutMapping("/api/v1/users/{userId}")
   public UserVO updateUser(
       @PathVariable
@@ -111,6 +116,7 @@ public class UserController {
   }
 
   /** 删除用户。 */
+  @ApiPermission("deleteUser")
   @DeleteMapping("/api/v1/users/{userId}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void deleteUser(
@@ -121,6 +127,7 @@ public class UserController {
   }
 
   /** 启停用户。 */
+  @ApiPermission("changeUserStatus")
   @PatchMapping("/api/v1/users/{userId}/status")
   public UserVO changeUserStatus(
       @PathVariable
@@ -133,6 +140,7 @@ public class UserController {
   }
 
   /** 设置用户直接角色。 */
+  @ApiPermission("replaceUserRoles")
   @PutMapping("/api/v1/users/{userId}/roles")
   public UserVO replaceUserRoles(
       @PathVariable
@@ -145,6 +153,7 @@ public class UserController {
   }
 
   /** 批量分配或撤销角色。 */
+  @ApiPermission("batchAssignRoles")
   @PostMapping("/api/v1/user-role-assignments")
   public AssignmentVO batchAssignRoles(
       @Valid
@@ -156,6 +165,7 @@ public class UserController {
   }
 
   /** 查看用户有效权限与来源。 */
+  @ApiPermission("getUserAuthorization")
   @GetMapping("/api/v1/users/{userId}/authorization")
   public UserAuthorizationVO getUserAuthorization(
       @PathVariable

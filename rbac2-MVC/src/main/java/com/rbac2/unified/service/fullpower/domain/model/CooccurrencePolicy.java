@@ -11,7 +11,7 @@ import java.util.Set;
 public final class CooccurrencePolicy implements ConstraintPolicy {
   @Override
   public String kind() {
-    return "COOCCURRENCE";
+    return AuthorizationRule.COOCCURRENCE;
   }
 
   @Override

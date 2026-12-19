@@ -15,19 +15,12 @@ import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
-import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
-import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /** 在 MVC 分派后按实际处理方法识别登录入口，异常沿用统一响应。 */
 @RequiredArgsConstructor
-public final class SessionAuthentication implements WebMvcConfigurer, HandlerInterceptor, CurrentIdentityGateway {
+public final class SessionAuthentication implements HandlerInterceptor, CurrentIdentityGateway {
   private static final String IDENTITY = CurrentIdentity.class.getName();
   private final ObjectProvider<SessionUseCase> sessions;
-
-  @Override
-  public void addInterceptors(InterceptorRegistry registry) {
-    registry.addInterceptor(this);
-  }
 
   @Override
   public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {

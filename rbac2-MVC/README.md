@@ -1,8 +1,8 @@
 # RBAC2 权限管理工程
 
-使用 Java 21。在本目录执行 `mvn clean test`。当前已提供 MVC 接口、共享用例契约、两套领域模型与基础设施。默认策略 `app.backend-strategy=structured` 已实现全部 10 个 UseCase，覆盖 55 个公开接口和内部会话校验。会话有效期由 `app.session.ttl-seconds` 配置，默认 3600 秒。
+使用 Java 21。在本目录执行 `mvn clean test`。通过 `app.backend-strategy` 选择 `structured`（默认）、`ddd` 或 `fullpower`。每套实现均覆盖 10 个 UseCase、55 个公开接口和内部会话校验。会话有效期由 `app.session.ttl-seconds` 配置，默认 3600 秒。
 
-`StructuredFlowTest` 使用 H2 和 V2 初始数据验证真实用例、JPA、身份认证、授权隔离与事务回滚，Redis 和 MongoDB 使用测试替身。
+`StructuredFlowTest`、`DddFlowTest` 和 `FullPowerFlowTest` 运行相同的业务流程，使用 H2 和 V2 初始数据验证真实用例、JPA、身份认证、授权隔离与事务回滚。Redis 和 MongoDB 使用测试替身。
 
 ## 初始化共享 MySQL 数据库
 
@@ -15,16 +15,21 @@ MVC 和 WebFlux 共用 MySQL 8.4 的 `rbac` 库。仅 MVC 运行 Flyway，Hibern
 
 ## 领域实现审查
 
-在 `src/main/java/com/rbac2/unified` 下按同名文件对照阅读。
+在 `src/main/java/com/rbac2/unified` 下，先按同一个 UseCase 找到两套应用服务，再对照领域对象和仓储。接入应用对应 `DddBusinessApplicationService` 和 `FullPowerBusinessApplicationService`。
 
 | 审查内容 | DDD | FullPower |
 |---|---|---|
+| 用例入口 | `service/ddd/application` 下的 `DddXxxApplicationService` | `service/fullpower/application` 下的 `FullPowerXxxApplicationService` |
 | 领域对象与规则 | `service/ddd/domain/model` | `service/fullpower/domain/model` |
 | 聚合仓储端口 | `service/ddd/domain/repository` | `service/fullpower/domain/repository` |
 | JPA 适配器 | `infrastructure/persistence/adapter/ddd` | `infrastructure/persistence/adapter/fullpower` |
-| 依赖装配 | 应用服务加载相关事实并保存 | Catalog 调用 attach 注入 `domain/collaboration` 下的 Dependencies |
+| 依赖装配 | 应用服务加载相关事实并保存 | Catalog 加载初始领域对象并装配 Dependencies，应用服务调用对象的实例方法，领域对象负责校验与持久化 |
 
-两套适配器共用 `infrastructure/persistence` 下的实体和 JPA 仓储接口。FullPower 从仓储恢复的对象只携带数据，调用持久化行为前由 Catalog 装配。批量授权使用整批候选快照调用 `AuthorizationConstraints.requireValid`，新建对象需要先在事务内取得标识。应用服务控制整批事务。管理范围、操作权限和授权变更检查仍须在接入用例时调用。
+三套 Service 仅共用 `service.port` 的接口与数据契约。两套领域仓储适配器共用 `infrastructure/persistence` 下的实体和 JPA 仓储接口。FullPower 从仓储恢复对象时只恢复业务数据。领域对象通过 `domain/collaboration` 中的 Dependencies 获取协作能力，应用服务控制用例事务。
+
+MVC 请求由 `SessionAuthentication` 先认证会话并确认应用，再由 [ApiPermissionInterceptor](src/main/java/com/rbac2/unified/infrastructure/security/ApiPermissionInterceptor.java) 按 Controller 方法上的 `@ApiPermission` 调用 `PermissionCheckUseCase.getApiAuthority`。登录、退出、四个高频查询和两个本人查询免操作鉴权，其中仅登录免会话认证。身份目录查询需要操作鉴权。直接调用 UseCase 不经过 MVC，三套实现继续校验部门范围、资源归属和业务约束。
+
+对比批量授权时，可从 `UserUseCase.batchAssignRoles` 开始。[DddUserApplicationService](src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java) 逐人检查管理范围并组织整批校验。[FullPowerUserApplicationService](src/main/java/com/rbac2/unified/service/fullpower/application/user/FullPowerUserApplicationService.java) 通过 `UserCatalogService` 装配当前管理者，管理者通过 `User.batchAssignRoles` 修改目标用户的直接角色。两套实现都按整批变更后的结果校验用户与角色约束，校验通过后只保存发生变化的用户。
 
 ## 待处理的基数约束并发风险
 
@@ -40,10 +45,10 @@ MVC 和 WebFlux 共用 MySQL 8.4 的 `rbac` 库。仅 MVC 运行 Flyway，Hibern
 
 ## 从登录开始阅读
 
-从 `src/main/java/com/rbac2/unified/service/port` 进入。三个实现将直接实现相同的 UseCase，业务方法名与 [OpenAPI](../docs/03-api/RBAC2-双工程.openapi.yaml) 的 operationId 对应。
+从 `src/main/java/com/rbac2/unified/service/port` 进入。三套服务直接实现相同的 UseCase，公开业务方法名与 [OpenAPI](../docs/03-api/RBAC2-双工程.openapi.yaml) 的 operationId 对应。
 
 1. `auth/SessionUseCase.login` 接收 LoginCommand。HTTP 边界校验 systems 恰好一个元素，映射为 applicationCode。业务返回 LoginResult。
-2. 内部方法 authenticate 校验令牌并返回 AuthenticatedSessionResult。认证结果不传给其他用例。后续由 CurrentIdentityGateway 提供可信的调用人和会话所属应用。退出只处理当前令牌。
+2. 内部方法 authenticate 校验令牌并返回 AuthenticatedSessionResult。认证结果不传给其他用例。CurrentIdentityGateway 提供可信的调用人和会话所属应用。退出只处理当前令牌。
 3. `auth/PermissionCheckUseCase` 提供身份和权限检查。单接口检查返回布尔值，API 层将输入的 operationId 与判定结果一起装入响应。
 
 ## 契约分组

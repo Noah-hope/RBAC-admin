@@ -4,6 +4,7 @@ import com.rbac2.unified.service.fullpower.domain.collaboration.RoleDependencies
 import com.rbac2.unified.service.port.common.ResourceStatus;
 import com.rbac2.unified.service.port.constraint.TargetType;
 import com.rbac2.unified.service.port.error.BusinessException;
+import java.util.List;
 import java.util.Set;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -23,7 +24,7 @@ public final class Role {
   @Getter(AccessLevel.NONE)
   private transient RoleDependencies dependencies;
 
-  /** 由目录注入本次调用使用的协作者。 */
+  /** 装配本次操作需要的仓储与授权能力。 */
   public Role attach(RoleDependencies dependencies) {
     this.dependencies = dependencies;
     return this;
@@ -76,20 +77,45 @@ public final class Role {
     return status == ResourceStatus.ACTIVE;
   }
 
-  /** 更新启停状态。 */
-  public void changeStatus(ResourceStatus status) {
-    this.status = status;
+  /** 编辑时按最终的继承关系检查按钮归属。 */
+  public Role update(String name, String description, Set<Long> parents, Set<Long> permissions) {
+    updateBasicInfo(name, description);
+    return configureAndSave(parents, permissions);
   }
 
-  /** 保存前检查名称是否被其他角色占用，停用角色仍占用名称。 */
-  public Role save() {
+  /** 新增和编辑均按完整配置检查名称、继承与直接授权，再保存并校验约束。 */
+  public Role configureAndSave(Set<Long> parents, Set<Long> permissions) {
     if (dependencies.roles().findByName(name).filter(existing -> !existing.getId().equals(id)).isPresent()) {
       throw BusinessException.conflict("角色名称已存在");
     }
-    return dependencies.roles().save(this).attach(dependencies);
+    configureParents(parents, new RoleHierarchy(dependencies.roles().findAll()));
+    PermissionCatalog catalog = permissionCatalog();
+    configurePermissions(permissions, catalog);
+    return saveAndValidate(catalog);
   }
 
-  /** 解除引用后删除。 */
+  /** 启停会同时影响角色继承链和用户的有效授权。 */
+  public Role changeStatus(ResourceStatus status) {
+    this.status = status;
+    return saveAndValidate(permissionCatalog());
+  }
+
+  private PermissionCatalog permissionCatalog() {
+    return PermissionCatalog.forApplications(
+        dependencies.permissions().findAll(), dependencies.applications().findAll());
+  }
+
+  /** 使用写入后的完整角色图校验两种关系，违规由外层事务回滚。 */
+  private Role saveAndValidate(PermissionCatalog catalog) {
+    Role saved = dependencies.roles().save(this).attach(dependencies);
+    List<AuthorizationRule> rules = dependencies.rules().findAll();
+    boolean checkUsers = rules.stream().anyMatch(rule -> rule.isActive() && rule.getTargetType() == TargetType.UR);
+    List<User> users = checkUsers ? dependencies.users().findAll() : List.of();
+    dependencies.constraints().requireValid(rules, users, dependencies.roles().findAll(), catalog);
+    return saved;
+  }
+
+  /** 检查持有人、继承和规则引用，再删除当前角色。 */
   public void delete() {
     requireDeletable(dependencies.roles().hasUsers(id), dependencies.roles().hasChildren(id),
         dependencies.rules().references(TargetType.UR, id));

@@ -7,24 +7,18 @@ import com.rbac2.unified.infrastructure.persistence.repository.ApplicationJpaRep
 import com.rbac2.unified.infrastructure.persistence.repository.DepartmentJpaRepository;
 import com.rbac2.unified.infrastructure.persistence.repository.PermissionJpaRepository;
 import com.rbac2.unified.infrastructure.persistence.repository.UserJpaRepository;
+import com.rbac2.unified.service.fullpower.application.auth.SessionCatalogService;
 import com.rbac2.unified.service.fullpower.domain.collaboration.DepartmentDependencies;
 import com.rbac2.unified.service.fullpower.domain.collaboration.UserDependencies;
 import com.rbac2.unified.service.fullpower.domain.model.BusinessApplication;
 import com.rbac2.unified.service.fullpower.domain.model.LoginSession;
-import com.rbac2.unified.service.fullpower.domain.model.PermissionCatalog;
-import com.rbac2.unified.service.fullpower.domain.model.RoleHierarchy;
-import com.rbac2.unified.service.fullpower.domain.model.User;
 import com.rbac2.unified.service.fullpower.domain.repository.BusinessApplicationRepository;
-import com.rbac2.unified.service.fullpower.domain.repository.PermissionRepository;
-import com.rbac2.unified.service.fullpower.domain.repository.RoleRepository;
-import com.rbac2.unified.service.port.auth.PermissionCheckUseCase;
-import com.rbac2.unified.service.port.common.Authorization;
+import com.rbac2.unified.service.port.auth.command.LoginCommand;
+import com.rbac2.unified.service.port.auth.result.AuthenticatedSessionResult;
 import com.rbac2.unified.service.port.common.PasswordHasher;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.when;
 
 import java.time.Instant;
-import java.util.Set;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.env.MockEnvironment;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,6 +30,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 /** 用用例替身验证两套适配器、配置与 MVC 注册过程。 */
 @SpringBootTest(properties = {
+    "app.backend-strategy=fullpower",
     "spring.datasource.url=jdbc:h2:mem:context;MODE=MySQL",
     "spring.datasource.username=sa",
     "spring.datasource.password=",
@@ -47,7 +42,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
     "rbac.mac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
     "rbac.jwt-key=AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI="
 })
-@MockitoBean(types = {PermissionCheckUseCase.class, org.springframework.data.mongodb.core.MongoTemplate.class})
+@MockitoBean(types = org.springframework.data.mongodb.core.MongoTemplate.class)
 class InfrastructureContextTest {
 
   @Test
@@ -57,8 +52,7 @@ class InfrastructureContextTest {
       @Autowired PermissionJpaRepository permissions, @Autowired JpaRoleRepositoryAdapter roles, @Autowired JpaUserRepositoryAdapter users,
       @Autowired PasswordHasher hasher, @Autowired UserJpaRepository accounts, @Autowired JdbcTemplate jdbc,
       @Autowired UserDependencies dependencies, @Autowired BusinessApplicationRepository apps,
-      @Autowired RoleRepository fullRoles,
-      @Autowired PermissionRepository fullPermissions) {
+      @Autowired SessionCatalogService catalog) {
     jdbc.update("insert into sys_department(name) values ('根')");
     jdbc.update("insert into sys_application(code,name,status) values ('permission-center','权限中心','ACTIVE')");
     BusinessApplication app = apps.findByCode("permission-center").orElseThrow();
@@ -74,26 +68,13 @@ class InfrastructureContextTest {
     initializer.run(null);
     assertThat(accounts.count()).isOne();
     assertThat(roles.findAll()).hasSize(1);
-    User admin = dependencies.users().findByUsername("admin").orElseThrow().attach(dependencies);
-    LoginSession session = admin.login("test-only", app, new RoleHierarchy(fullRoles.findAll()),
-        new PermissionCatalog(fullPermissions.findAll(), Set.of(app.getId())), Instant.now().plusSeconds(300));
-    dependencies.tokens().verifyToken(session.getIssuedToken().rawToken());
-    LoginSession restored = dependencies.sessions().findByTokenHash(session.getTokenHash()).orElseThrow();
-    assertThat(restored.authenticate(Instant.now(), admin, app)).isEqualTo(admin.getId());
+    Long adminId = dependencies.users().findByUsername("admin").orElseThrow().getId();
+    LoginSession session = catalog.login(new LoginCommand("admin", "test-only", app.getCode()),
+        Instant.now().plusSeconds(300));
+    assertThat(catalog.authenticate(session.getIssuedToken().rawToken()))
+        .isEqualTo(new AuthenticatedSessionResult(adminId, app.getCode()));
     session.logout();
     assertThat(dependencies.sessions().findByTokenHash(session.getTokenHash())).isEmpty();
-  }
-
-  @Test
-  @DisplayName("内部授权分别按权限标识和接口标识返回判断结果")
-  void authorization(@Autowired DepartmentDependencies dependencies, @Autowired PermissionCheckUseCase checks) {
-    Authorization authorization = dependencies.authorization();
-    when(checks.getApiAuthority("createDepartment")).thenReturn(true);
-    when(checks.checkIdentityPermission("department:create")).thenReturn(true);
-    assertThat(authorization.hasPermission("department:create")).isTrue();
-    assertThat(authorization.hasPermission("department:delete")).isFalse();
-    assertThat(authorization.canAccessApi("createDepartment")).isTrue();
-    assertThat(authorization.canAccessApi("deleteDepartment")).isFalse();
   }
 
   @Test

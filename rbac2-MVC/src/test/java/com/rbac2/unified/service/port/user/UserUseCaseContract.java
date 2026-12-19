@@ -3,7 +3,6 @@ package com.rbac2.unified.service.port.user;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -15,7 +14,6 @@ import com.rbac2.unified.infrastructure.persistence.repository.UserJpaRepository
 import com.rbac2.unified.service.port.auth.PermissionCheckUseCase;
 import com.rbac2.unified.infrastructure.security.BCryptPasswordHasher;
 import com.rbac2.unified.infrastructure.security.ProtectedData;
-import com.rbac2.unified.service.port.common.Authorization;
 import com.rbac2.unified.service.port.common.CurrentIdentity;
 import com.rbac2.unified.service.port.common.CurrentIdentityGateway;
 import com.rbac2.unified.service.port.common.PermissionGrantResult;
@@ -70,8 +68,6 @@ public abstract class UserUseCaseContract {
   private JdbcTemplate jdbc;
   @MockitoBean
   private CurrentIdentityGateway identity;
-  @MockitoBean
-  private Authorization authorization;
   private Long admin;
 
   @BeforeEach
@@ -90,7 +86,6 @@ public abstract class UserUseCaseContract {
     actor.setProfileMac(protection.profile(actor));
     actor.setRoleSetMac(protection.roles(admin, Set.of()));
     when(identity.currentIdentity()).thenReturn(new CurrentIdentity(admin, "permission-center"));
-    when(authorization.canAccessApi(anyString())).thenReturn(true);
     for (long id = 1; id <= 4; id++) {
       jdbc.update("insert into sys_role(id,name,status,permission_set_mac) values (?,?,'ACTIVE',?)",
           id, "角色" + id, protection.permissions(id, Set.of()));
@@ -122,14 +117,12 @@ public abstract class UserUseCaseContract {
   }
 
   @Test
-  @DisplayName("操作权限、部门边界和不存在的资源分别处理")
+  @DisplayName("区分超出管理范围和不存在的资源")
   protected void scope() {
     Long id = create("bob");
     reject(ErrorCode.FORBIDDEN, () -> service.updateUser(id, new UpdateUserCommand("bob","学生","1",4L)));
     reject(ErrorCode.NOT_FOUND, () -> service.getUser(Long.MAX_VALUE));
     reject(ErrorCode.NOT_FOUND, () -> service.replaceUserRoles(id, List.of(99L)));
-    when(authorization.canAccessApi("getUser")).thenReturn(false);
-    reject(ErrorCode.FORBIDDEN, () -> service.getUser(id));
   }
 
   @Test

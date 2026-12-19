@@ -3,8 +3,9 @@ package com.rbac2.unified.api.role;
 import com.rbac2.unified.api.role.dto.ConfigureRoleDTO;
 import com.rbac2.unified.api.role.vo.RoleAuthorizationVO;
 import com.rbac2.unified.api.role.vo.RoleVO;
-import com.rbac2.unified.api.shared.dto.StatusChangeDTO;
 import com.rbac2.unified.api.shared.PageVoMapper;
+import com.rbac2.unified.api.shared.dto.StatusChangeDTO;
+import com.rbac2.unified.api.shared.security.ApiPermission;
 import com.rbac2.unified.api.shared.vo.PageVO;
 import com.rbac2.unified.service.port.common.PageResult;
 import com.rbac2.unified.service.port.common.ResourceStatus;
@@ -36,6 +37,7 @@ public class RoleController {
   private final RoleUseCase useCase;
 
   /** 查询角色列表。 */
+  @ApiPermission("listRoles")
   @GetMapping("/api/v1/roles")
   public PageVO<RoleVO> listRoles(
       @RequestParam(required = false)
@@ -56,6 +58,7 @@ public class RoleController {
   }
 
   /** 新增角色。 */
+  @ApiPermission("createRole")
   @PostMapping("/api/v1/roles")
   @ResponseStatus(HttpStatus.CREATED)
   public RoleVO createRole(
@@ -68,6 +71,7 @@ public class RoleController {
   }
 
   /** 查询角色详情。 */
+  @ApiPermission("getRole")
   @GetMapping("/api/v1/roles/{roleId}")
   public RoleVO getRole(
       @PathVariable
@@ -77,6 +81,7 @@ public class RoleController {
   }
 
   /** 修改角色。 */
+  @ApiPermission("updateRole")
   @PutMapping("/api/v1/roles/{roleId}")
   public RoleVO updateRole(
       @PathVariable
@@ -91,6 +96,7 @@ public class RoleController {
   }
 
   /** 删除角色。 */
+  @ApiPermission("deleteRole")
   @DeleteMapping("/api/v1/roles/{roleId}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void deleteRole(
@@ -101,6 +107,7 @@ public class RoleController {
   }
 
   /** 启停角色。 */
+  @ApiPermission("changeRoleStatus")
   @PatchMapping("/api/v1/roles/{roleId}/status")
   public RoleVO changeRoleStatus(
       @PathVariable
@@ -113,6 +120,7 @@ public class RoleController {
   }
 
   /** 查看角色有效权限与来源。 */
+  @ApiPermission("getRoleAuthorization")
   @GetMapping("/api/v1/roles/{roleId}/authorization")
   public RoleAuthorizationVO getRoleAuthorization(
       @PathVariable

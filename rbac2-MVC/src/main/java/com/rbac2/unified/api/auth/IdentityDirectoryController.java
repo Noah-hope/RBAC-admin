@@ -4,6 +4,7 @@ import com.rbac2.unified.api.auth.vo.IdentityDepartmentUserVO;
 import com.rbac2.unified.api.auth.vo.IdentityDepartmentVO;
 import com.rbac2.unified.api.auth.vo.IdentityUserVO;
 import com.rbac2.unified.api.shared.PageVoMapper;
+import com.rbac2.unified.api.shared.security.ApiPermission;
 import com.rbac2.unified.api.shared.vo.PageVO;
 import com.rbac2.unified.service.port.auth.IdentityDirectoryUseCase;
 import com.rbac2.unified.service.port.auth.query.ListIdentityDepartmentUsersQuery;
@@ -27,6 +28,7 @@ public class IdentityDirectoryController {
   private final IdentityDirectoryUseCase useCase;
 
   /** 逐级查询部门。 */
+  @ApiPermission("listIdentityDepartments")
   @GetMapping("/auth/departments")
   public PageVO<IdentityDepartmentVO> listIdentityDepartments(
       @RequestParam(required = false)
@@ -48,6 +50,7 @@ public class IdentityDirectoryController {
   }
 
   /** 查询部门直属用户。 */
+  @ApiPermission("listIdentityDepartmentUsers")
   @GetMapping("/auth/departments/{departmentId}/users")
   public PageVO<IdentityDepartmentUserVO> listIdentityDepartmentUsers(
       @PathVariable
@@ -69,6 +72,7 @@ public class IdentityDirectoryController {
   }
 
   /** 查询统一身份用户。 */
+  @ApiPermission("lookupIdentityUser")
   @GetMapping("/auth/users/{userId}")
   public IdentityUserVO lookupIdentityUser(
       @PathVariable

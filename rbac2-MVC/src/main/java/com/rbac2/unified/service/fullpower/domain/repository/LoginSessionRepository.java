@@ -14,4 +14,10 @@ public interface LoginSessionRepository {
 
   /** 删除当前聚合。 */
   void delete(LoginSession value);
+
+  /** 删除用户时注销其在各应用的全部会话。 */
+  void deleteByUserId(Long userId);
+
+  /** 删除应用时注销该应用的全部会话。 */
+  void deleteByApplicationId(Long applicationId);
 }

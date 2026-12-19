@@ -11,7 +11,6 @@ import static org.mockito.Mockito.when;
 
 import com.rbac2.unified.service.fullpower.domain.collaboration.DepartmentDependencies;
 import com.rbac2.unified.service.fullpower.domain.repository.DepartmentRepository;
-import com.rbac2.unified.service.port.common.Authorization;
 import com.rbac2.unified.service.port.error.BusinessException;
 import com.rbac2.unified.service.port.error.ErrorCode;
 import java.util.List;
@@ -71,41 +70,23 @@ class DepartmentTest {
   }
 
   private final DepartmentRepository repository = mock(DepartmentRepository.class);
-  private final Authorization authorization = mock(Authorization.class);
-  private final DepartmentDependencies dependencies = new DepartmentDependencies(repository, authorization);
-
-  @Test
-  @DisplayName("部门写操作必须先授权，拒绝时不访问仓储也不修改对象")
-  void denied() {
-    when(authorization.canAccessApi(any())).thenReturn(false);
-    rejected(() -> Department.create("新系", 1L, dependencies), ErrorCode.FORBIDDEN);
-    rejected(() -> cs.update("更名", 4L), ErrorCode.FORBIDDEN);
-    rejected(cs::delete, ErrorCode.FORBIDDEN);
-    assertThat(cs.getName()).isEqualTo("计算机系");
-    assertThat(cs.getParentId()).isEqualTo(1L);
-    verify(authorization).canAccessApi("createDepartment");
-    verify(authorization).canAccessApi("updateDepartment");
-    verify(authorization).canAccessApi("deleteDepartment");
-    verifyNoInteractions(repository);
-  }
+  private final DepartmentDependencies dependencies = new DepartmentDependencies(repository);
 
   @BeforeEach
-  void attach() {
-    when(authorization.canAccessApi(any())).thenReturn(true);
+  void setUp() {
     nodes.forEach(node -> node.attach(dependencies));
-    org.mockito.Mockito.lenient().when(repository.save(any())).thenAnswer(call -> call.getArgument(0));
+    when(repository.save(any())).thenAnswer(call -> call.getArgument(0));
   }
 
   @Test
-  @DisplayName("创建时检查上级，返回仓储分配标识后的部门")
+  @DisplayName("新部门必须有上级，创建对象时不分配标识也不写入仓储")
   void create() {
-    when(repository.findById(1L)).thenReturn(java.util.Optional.of(root));
-    rejected(() -> Department.create("新系", null, dependencies), ErrorCode.CONFLICT);
-    rejected(() -> Department.create("新系", 9L, dependencies), ErrorCode.NOT_FOUND);
-    verify(repository, never()).save(any());
-    Department saved = Department.restore(5L, "新系", 1L);
-    when(repository.save(any())).thenReturn(saved);
-    assertThat(Department.create("新系", 1L, dependencies)).isSameAs(saved);
+    rejected(() -> Department.create("新系", null), ErrorCode.CONFLICT);
+    Department created = Department.create("新系", 1L);
+    assertThat(created.getId()).isNull();
+    assertThat(created.getName()).isEqualTo("新系");
+    assertThat(created.getParentId()).isEqualTo(1L);
+    verifyNoInteractions(repository);
   }
 
   @Test
@@ -122,6 +103,7 @@ class DepartmentTest {
     assertThat(cs.getName()).isEqualTo("新系");
     root.update("新学院", null);
     verify(repository).save(root);
+    verify(repository, never()).findById(any());
   }
 
   @Test
@@ -129,11 +111,12 @@ class DepartmentTest {
   void deletion() {
     when(repository.findAll()).thenReturn(nodes);
     when(repository.hasUsers(3L)).thenReturn(true, false);
-    rejected(() -> root.delete(), ErrorCode.CONFLICT);
-    rejected(() -> cs.delete(), ErrorCode.CONFLICT);
-    rejected(() -> lab.delete(), ErrorCode.CONFLICT);
+    rejected(root::delete, ErrorCode.CONFLICT);
+    rejected(cs::delete, ErrorCode.CONFLICT);
+    rejected(lab::delete, ErrorCode.CONFLICT);
     verify(repository, never()).delete(any());
     lab.delete();
     verify(repository).delete(lab);
+    verify(repository, never()).findById(any());
   }
 }

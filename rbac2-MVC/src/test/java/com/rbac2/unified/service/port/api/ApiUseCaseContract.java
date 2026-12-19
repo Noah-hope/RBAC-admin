@@ -2,13 +2,10 @@ package com.rbac2.unified.service.port.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.when;
 
 import com.rbac2.unified.service.port.api.command.ConfigureApiCommand;
 import com.rbac2.unified.service.port.api.query.ListApisQuery;
 import com.rbac2.unified.service.port.api.result.ApiResult;
-import com.rbac2.unified.service.port.common.Authorization;
 import com.rbac2.unified.service.port.common.PageResult;
 import com.rbac2.unified.service.port.common.RequestMethod;
 import com.rbac2.unified.service.port.error.BusinessException;
@@ -21,7 +18,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 /** 使用真实仓储验证接口登记、应用隔离和权限关联。 */
 @DataJpaTest(showSql = false, properties = {
@@ -34,12 +30,9 @@ public abstract class ApiUseCaseContract {
   private ApiUseCase apis;
   @Autowired
   private JdbcTemplate jdbc;
-  @MockitoBean
-  private Authorization authorization;
 
   @BeforeEach
   protected void prepare() {
-    when(authorization.canAccessApi(anyString())).thenReturn(true);
     jdbc.update("""
         insert into sys_application(id, code, name, status) values
         (1, 'course', '课程', 'ACTIVE'), (2, 'grade', '成绩', 'ACTIVE')
@@ -118,22 +111,6 @@ public abstract class ApiUseCaseContract {
     assertThat(page.total()).isEqualTo(2);
     assertThat(page.items()).containsExactly(last);
     assertThat(apis.listApis(2L, new ListApisQuery(null, null, null, 1, 20)).total()).isOne();
-  }
-
-  @Test
-  @DisplayName("无权执行接口增删改查时拒绝访问，原数据不变")
-  protected void denyUnauthorizedOperations() {
-    ApiResult original = apis.createApi(1L, read());
-    ListApisQuery query = new ListApisQuery(null, null, null, 1, 20);
-    when(authorization.canAccessApi(anyString())).thenReturn(false);
-    assertError(ErrorCode.FORBIDDEN, () -> apis.listApis(1L, query));
-    assertError(ErrorCode.FORBIDDEN, () -> apis.getApi(1L, original.id()));
-    assertError(ErrorCode.FORBIDDEN, () -> apis.createApi(2L, read()));
-    assertError(ErrorCode.FORBIDDEN, () -> apis.updateApi(1L, original.id(), read(1L)));
-    assertError(ErrorCode.FORBIDDEN, () -> apis.deleteApi(1L, original.id()));
-    when(authorization.canAccessApi("listApis")).thenReturn(true);
-    assertThat(apis.listApis(1L, query).items()).containsExactly(original);
-    assertThat(apis.listApis(2L, query).items()).isEmpty();
   }
 
   private ConfigureApiCommand read(Long... permissionIds) {

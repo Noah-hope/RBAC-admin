@@ -3,7 +3,6 @@ package com.rbac2.unified.service.structured.department;
 import com.rbac2.unified.infrastructure.persistence.entity.DepartmentEntity;
 import com.rbac2.unified.infrastructure.persistence.repository.DepartmentJpaRepository;
 import com.rbac2.unified.infrastructure.persistence.repository.UserJpaRepository;
-import com.rbac2.unified.service.port.common.Authorization;
 import com.rbac2.unified.service.port.department.DepartmentUseCase;
 import com.rbac2.unified.service.port.department.command.ConfigureDepartmentCommand;
 import com.rbac2.unified.service.port.department.result.DepartmentResult;
@@ -24,22 +23,15 @@ public class StructuredDepartmentService implements DepartmentUseCase {
 
   private final DepartmentJpaRepository departmentRepository;
   private final UserJpaRepository userRepository;
-  private final Authorization authorization;
 
   @Override
   public List<DepartmentResult> listDepartments() {
-    if (!authorization.canAccessApi("listDepartments")) {
-      throw BusinessException.forbidden("无权查询部门树");
-    }
     return departmentRepository.findAll().stream().map(this::toResult).toList();
   }
 
   @Override
   @Transactional
   public DepartmentResult createDepartment(ConfigureDepartmentCommand command) {
-    if (!authorization.canAccessApi("createDepartment")) {
-      throw BusinessException.forbidden("无权新增部门");
-    }
     if (command.parentId() == null) {
       throw BusinessException.conflict("不能创建第二个根部门");
     }
@@ -52,18 +44,12 @@ public class StructuredDepartmentService implements DepartmentUseCase {
 
   @Override
   public DepartmentResult getDepartment(Long departmentId) {
-    if (!authorization.canAccessApi("getDepartment")) {
-      throw BusinessException.forbidden("无权查询部门详情");
-    }
     return toResult(requireDepartment(departmentId));
   }
 
   @Override
   @Transactional
   public DepartmentResult updateDepartment(Long departmentId, ConfigureDepartmentCommand command) {
-    if (!authorization.canAccessApi("updateDepartment")) {
-      throw BusinessException.forbidden("无权修改部门");
-    }
     DepartmentEntity department = requireDepartment(departmentId);
     if (!Objects.equals(department.getParentId(), command.parentId())) {
       requireValidMove(department, command.parentId());
@@ -76,9 +62,6 @@ public class StructuredDepartmentService implements DepartmentUseCase {
   @Override
   @Transactional
   public void deleteDepartment(Long departmentId) {
-    if (!authorization.canAccessApi("deleteDepartment")) {
-      throw BusinessException.forbidden("无权删除部门");
-    }
     DepartmentEntity department = requireDepartment(departmentId);
     if (department.getParentId() == null) {
       throw BusinessException.conflict("根部门不能删除");

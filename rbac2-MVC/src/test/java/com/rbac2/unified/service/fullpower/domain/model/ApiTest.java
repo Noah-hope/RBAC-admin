@@ -9,6 +9,8 @@ import static org.mockito.Mockito.when;
 
 import com.rbac2.unified.service.fullpower.domain.collaboration.ApiDependencies;
 import com.rbac2.unified.service.fullpower.domain.repository.ApiRepository;
+import com.rbac2.unified.service.fullpower.domain.repository.BusinessApplicationRepository;
+import com.rbac2.unified.service.fullpower.domain.repository.PermissionRepository;
 import com.rbac2.unified.service.port.common.RequestMethod;
 import com.rbac2.unified.service.port.common.ResourceStatus;
 import com.rbac2.unified.service.port.error.BusinessException;
@@ -78,14 +80,15 @@ class ApiTest {
   }
 
   @Test
-  @DisplayName("保存前通过协作者检查所属应用，冲突时不写入仓储")
+  @DisplayName("接口保存前检查应用内标识，冲突时不写入仓储")
   void validateBeforeSave() {
     ApiRepository apis = mock(ApiRepository.class);
-    api.attach(new ApiDependencies(apis));
+    ApiDependencies dependencies = new ApiDependencies(apis, mock(PermissionRepository.class),
+        mock(BusinessApplicationRepository.class));
     when(apis.findByApplicationId(10L)).thenReturn(List.of(
         Api.restore(1L, 10L, "listCourses", RequestMethod.GET, "/other", Set.of())));
-    rejected(api::save, ErrorCode.CONFLICT);
-    verify(apis, never()).save(api);
+    rejected(() -> api.attach(dependencies).saveWithPermissions(Set.of()), ErrorCode.CONFLICT);
+    verify(apis, never()).save(org.mockito.ArgumentMatchers.any());
   }
 
   private void rejected(Runnable action, ErrorCode code) {

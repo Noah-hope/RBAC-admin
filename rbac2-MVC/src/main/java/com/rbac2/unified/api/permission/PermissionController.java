@@ -3,6 +3,7 @@ package com.rbac2.unified.api.permission;
 import com.rbac2.unified.api.permission.dto.ConfigurePermissionDTO;
 import com.rbac2.unified.api.permission.vo.PermissionVO;
 import com.rbac2.unified.api.shared.dto.StatusChangeDTO;
+import com.rbac2.unified.api.shared.security.ApiPermission;
 import com.rbac2.unified.service.port.permission.PermissionUseCase;
 import com.rbac2.unified.service.port.permission.command.ConfigurePermissionCommand;
 import com.rbac2.unified.service.port.permission.result.PermissionResult;
@@ -28,6 +29,7 @@ public class PermissionController {
   private final PermissionUseCase useCase;
 
   /** 查询权限树。 */
+  @ApiPermission("listPermissions")
   @GetMapping("/api/v1/applications/{applicationId}/permissions")
   public List<PermissionVO> listPermissions(
       @PathVariable
@@ -37,6 +39,7 @@ public class PermissionController {
   }
 
   /** 新增权限。 */
+  @ApiPermission("createPermission")
   @PostMapping("/api/v1/applications/{applicationId}/permissions")
   @ResponseStatus(HttpStatus.CREATED)
   public PermissionVO createPermission(
@@ -52,6 +55,7 @@ public class PermissionController {
   }
 
   /** 查询权限详情。 */
+  @ApiPermission("getPermission")
   @GetMapping("/api/v1/applications/{applicationId}/permissions/{permissionId}")
   public PermissionVO getPermission(
       @PathVariable
@@ -64,6 +68,7 @@ public class PermissionController {
   }
 
   /** 修改权限。 */
+  @ApiPermission("updatePermission")
   @PutMapping("/api/v1/applications/{applicationId}/permissions/{permissionId}")
   public PermissionVO updatePermission(
       @PathVariable
@@ -81,6 +86,7 @@ public class PermissionController {
   }
 
   /** 删除权限。 */
+  @ApiPermission("deletePermission")
   @DeleteMapping("/api/v1/applications/{applicationId}/permissions/{permissionId}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void deletePermission(
@@ -94,6 +100,7 @@ public class PermissionController {
   }
 
   /** 启停权限。 */
+  @ApiPermission("changePermissionStatus")
   @PatchMapping("/api/v1/applications/{applicationId}/permissions/{permissionId}/status")
   public PermissionVO changePermissionStatus(
       @PathVariable

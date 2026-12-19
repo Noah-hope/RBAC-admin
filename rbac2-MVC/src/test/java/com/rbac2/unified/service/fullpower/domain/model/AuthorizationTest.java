@@ -51,9 +51,10 @@ class AuthorizationTest {
     RoleHierarchy roles = new RoleHierarchy(List.of(role(1, Set.of(), Set.of(1L)), role(2, Set.of(1L), Set.of(2L))));
     roles.validateMenus(catalog);
     assertThat(roles.effectivePermissions(Set.of(2L), catalog)).containsExactlyInAnyOrder(1L, 2L);
-    menu.changeStatus(ResourceStatus.DISABLED);
-    assertThat(roles.effectivePermissions(Set.of(2L), catalog)).isEmpty();
-    assertThat(roles.permissionSources(Set.of(2L), catalog, true)).hasSize(2);
+    Permission disabled = Permission.restore(1L, 9L, null, "菜单", "view", PermissionType.MENU, ResourceStatus.DISABLED);
+    PermissionCatalog after = new PermissionCatalog(List.of(disabled, button), Set.of(9L));
+    assertThat(roles.effectivePermissions(Set.of(2L), after)).isEmpty();
+    assertThat(roles.permissionSources(Set.of(2L), after, true)).hasSize(2);
   }
 
   private Role role(long id, Set<Long> parents, Set<Long> permissions) {
@@ -73,8 +74,9 @@ class AuthorizationTest {
     RoleHierarchy tree = new RoleHierarchy(List.of(a, b, c, d));
     assertThat(tree.effectivePermissions(Set.of(1L), catalog)).containsExactly(7L);
     assertThat(tree.permissionSources(Set.of(1L), catalog, false).getFirst().rolePaths()).hasSize(2);
-    b.changeStatus(ResourceStatus.DISABLED);
-    assertThat(tree.permissionSources(Set.of(1L), catalog, false).getFirst().rolePaths())
+    Role disabled = Role.restore(2L, "角色", null, ResourceStatus.DISABLED, Set.of(4L), Set.of());
+    RoleHierarchy after = new RoleHierarchy(List.of(a, disabled, c, d));
+    assertThat(after.permissionSources(Set.of(1L), catalog, false).getFirst().rolePaths())
         .containsExactly(List.of(1L, 3L, 4L));
     assertThatThrownBy(() -> tree.validateInheritance(4L, Set.of(1L))).isInstanceOf(BusinessException.class);
   }

@@ -10,7 +10,6 @@ import com.rbac2.unified.infrastructure.persistence.repository.RoleJpaRepository
 import com.rbac2.unified.infrastructure.persistence.repository.RolePermissionJpaRepository;
 import com.rbac2.unified.infrastructure.persistence.repository.UserRoleJpaRepository;
 import com.rbac2.unified.infrastructure.security.ProtectedData;
-import com.rbac2.unified.service.port.common.Authorization;
 import com.rbac2.unified.service.port.common.PageResult;
 import com.rbac2.unified.service.port.common.ResourceStatus;
 import com.rbac2.unified.service.port.constraint.TargetType;
@@ -41,7 +40,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 @ConditionalOnProperty(name = "app.backend-strategy", havingValue = "structured", matchIfMissing = true)
 public class StructuredRoleService implements RoleUseCase {
-  private final Authorization authorization;
 
   private final RoleJpaRepository roles;
   private final RolePermissionJpaRepository permissions;
@@ -56,9 +54,6 @@ public class StructuredRoleService implements RoleUseCase {
 
   @Override
   public PageResult<RoleResult> listRoles(ListRolesQuery query) {
-    if (!authorization.canAccessApi("listRoles")) {
-      throw BusinessException.forbidden("无权执行该操作");
-    }
     List<RoleEntity> items = roles.findAll().stream()
         .filter(role -> query.status() == null || query.status() == role.getStatus())
         .filter(role -> StructuredPages.matches(query.keyword(), role.getName(), role.getDescription()))
@@ -78,18 +73,12 @@ public class StructuredRoleService implements RoleUseCase {
 
   @Override
   public RoleResult getRole(Long id) {
-    if (!authorization.canAccessApi("getRole")) {
-      throw BusinessException.forbidden("无权执行该操作");
-    }
     return result(require(id));
   }
 
   @Override
   @Transactional
   public RoleResult createRole(ConfigureRoleCommand command) {
-    if (!authorization.canAccessApi("createRole")) {
-      throw BusinessException.forbidden("无权执行该操作");
-    }
     RoleEntity role = new RoleEntity();
     role.setStatus(ResourceStatus.ACTIVE);
     role.setPermissionSetMac(new byte[32]);
@@ -99,18 +88,12 @@ public class StructuredRoleService implements RoleUseCase {
   @Override
   @Transactional
   public RoleResult updateRole(Long id, ConfigureRoleCommand command) {
-    if (!authorization.canAccessApi("updateRole")) {
-      throw BusinessException.forbidden("无权执行该操作");
-    }
     return save(require(id), command);
   }
 
   @Override
   @Transactional
   public RoleResult changeRoleStatus(Long id, ResourceStatus status) {
-    if (!authorization.canAccessApi("changeRoleStatus")) {
-      throw BusinessException.forbidden("无权执行该操作");
-    }
     RoleEntity role = require(id);
     role.setStatus(status);
     constraints.validateRoleChange();
@@ -119,9 +102,6 @@ public class StructuredRoleService implements RoleUseCase {
 
   @Override
   public RoleAuthorizationResult getRoleAuthorization(Long id, Long applicationId) {
-    if (!authorization.canAccessApi("getRoleAuthorization")) {
-      throw BusinessException.forbidden("无权执行该操作");
-    }
     require(id);
     return new RoleAuthorizationResult(grants.describe(Set.of(id), applicationId, true, true).permissions());
   }
@@ -129,9 +109,6 @@ public class StructuredRoleService implements RoleUseCase {
   @Override
   @Transactional
   public void deleteRole(Long id) {
-    if (!authorization.canAccessApi("deleteRole")) {
-      throw BusinessException.forbidden("无权执行该操作");
-    }
     RoleEntity role = require(id);
     RoleResult value = result(role);
     if (users.existsByRoleId(id) || !value.parentRoleIds().isEmpty()

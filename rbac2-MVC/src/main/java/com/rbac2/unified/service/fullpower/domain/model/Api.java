@@ -5,6 +5,7 @@ import com.rbac2.unified.service.port.common.RequestMethod;
 import com.rbac2.unified.service.port.error.BusinessException;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.Set;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -24,7 +25,7 @@ public final class Api {
   @Getter(AccessLevel.NONE)
   private transient ApiDependencies dependencies;
 
-  /** 由目录注入本次调用使用的协作者。 */
+  /** 装配本次操作需要的仓储与授权能力。 */
   public Api attach(ApiDependencies dependencies) {
     this.dependencies = dependencies;
     return this;
@@ -71,11 +72,31 @@ public final class Api {
   public void configurePermissions(Set<Long> ids, PermissionCatalog catalog) {
     catalog.ensureAllExist(ids);
     for (Long permissionId : ids) {
-      if (!catalog.require(permissionId).belongsTo(applicationId)) {
-        throw BusinessException.conflict("接口只能关联本应用权限");
-      }
+      requireCanLink(catalog.require(permissionId));
     }
     permissionIds = Set.copyOf(ids);
+  }
+
+  /** 新权限尚未分配标识时也能检查应用归属。 */
+  public void requireCanLink(Permission permission) {
+    if (!permission.belongsTo(applicationId)) {
+      throw BusinessException.conflict("接口只能关联本应用权限");
+    }
+  }
+
+  /** 从权限侧配置时保留接口原有的其他关联。 */
+  public void linkPermission(Permission permission) {
+    requireCanLink(permission);
+    Set<Long> next = new HashSet<>(permissionIds);
+    next.add(permission.getId());
+    permissionIds = Set.copyOf(next);
+  }
+
+  /** 仅解除指定权限。 */
+  public void unlinkPermission(Long permissionId) {
+    Set<Long> next = new HashSet<>(permissionIds);
+    next.remove(permissionId);
+    permissionIds = Set.copyOf(next);
   }
 
   /** 目标应用一致且任一有效权限命中即可访问。 */
@@ -95,9 +116,18 @@ public final class Api {
     return applicationId.equals(appId);
   }
 
-  /** 校验应用内唯一性后保存，重新装配持久化后的聚合。 */
-  public Api save() {
+  /** 同时更新接口定义和权限集合。 */
+  public Api update(String operationId, RequestMethod method, String path, Set<Long> permissionIds) {
+    update(operationId, method, path);
+    return saveWithPermissions(permissionIds);
+  }
+
+  /** 校验应用内接口标识及路由唯一性，配置权限后保存。 */
+  public Api saveWithPermissions(Set<Long> desired) {
     requireUniqueAmong(dependencies.apis().findByApplicationId(applicationId));
+    PermissionCatalog catalog = PermissionCatalog.forApplications(
+        dependencies.permissions().findAll(), dependencies.applications().findAll());
+    configurePermissions(desired, catalog);
     return dependencies.apis().save(this).attach(dependencies);
   }
 

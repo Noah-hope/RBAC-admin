@@ -10,7 +10,6 @@ import com.rbac2.unified.infrastructure.persistence.repository.PermissionJpaRepo
 import com.rbac2.unified.infrastructure.persistence.repository.RoleJpaRepository;
 import com.rbac2.unified.infrastructure.persistence.repository.UserJpaRepository;
 import com.rbac2.unified.infrastructure.security.ProtectedData;
-import com.rbac2.unified.service.port.common.Authorization;
 import com.rbac2.unified.service.port.common.CurrentIdentityGateway;
 import com.rbac2.unified.service.port.common.PageResult;
 import com.rbac2.unified.service.port.common.ResourceStatus;
@@ -45,7 +44,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 @ConditionalOnProperty(name = "app.backend-strategy", havingValue = "structured", matchIfMissing = true)
 public class StructuredConstraintService implements ConstraintUseCase {
-  private final Authorization authorization;
   private final ConstraintRuleJpaRepository rules;
   private final ConstraintMemberJpaRepository members;
   private final RoleJpaRepository roles;
@@ -60,9 +58,6 @@ public class StructuredConstraintService implements ConstraintUseCase {
   /** 按条件分页查询规则，基数规则同时返回名额占用情况。 */
   @Override
   public PageResult<ConstraintResult> listConstraints(ListConstraintsQuery query) {
-    if (!authorization.canAccessApi("listConstraints")) {
-      throw BusinessException.forbidden("无权执行该操作");
-    }
     List<ConstraintRuleEntity> filtered = rules.findAll().stream()
         .filter(rule -> StructuredPages.matches(query.keyword(), rule.getName()))
         .filter(rule -> query.targetType() == null || query.targetType() == rule.getTargetType())
@@ -82,9 +77,6 @@ public class StructuredConstraintService implements ConstraintUseCase {
   @Override
   @Transactional
   public ConstraintResult createConstraint(ConfigureConstraintCommand command) {
-    if (!authorization.canAccessApi("createConstraint")) {
-      throw BusinessException.forbidden("无权执行该操作");
-    }
     ConstraintRuleEntity rule = new ConstraintRuleEntity();
     rule.setStatus(ResourceStatus.ACTIVE);
     return saveConstraint(rule, command);
@@ -93,9 +85,6 @@ public class StructuredConstraintService implements ConstraintUseCase {
   /** 查看单条规则及其成员。 */
   @Override
   public ConstraintResult getConstraint(Long constraintId) {
-    if (!authorization.canAccessApi("getConstraint")) {
-      throw BusinessException.forbidden("无权执行该操作");
-    }
     return toResult(requireConstraint(constraintId));
   }
 
@@ -103,9 +92,6 @@ public class StructuredConstraintService implements ConstraintUseCase {
   @Override
   @Transactional
   public ConstraintResult updateConstraint(Long constraintId, ConfigureConstraintCommand command) {
-    if (!authorization.canAccessApi("updateConstraint")) {
-      throw BusinessException.forbidden("无权执行该操作");
-    }
     return saveConstraint(requireConstraint(constraintId), command);
   }
 
@@ -113,9 +99,6 @@ public class StructuredConstraintService implements ConstraintUseCase {
   @Override
   @Transactional
   public void deleteConstraint(Long constraintId) {
-    if (!authorization.canAccessApi("deleteConstraint")) {
-      throw BusinessException.forbidden("无权执行该操作");
-    }
     ConstraintRuleEntity rule = requireConstraint(constraintId);
     if (rule.getStatus() == ResourceStatus.ACTIVE) {
       throw BusinessException.conflict("请先停用约束规则");
@@ -128,9 +111,6 @@ public class StructuredConstraintService implements ConstraintUseCase {
   @Override
   @Transactional
   public ConstraintResult changeConstraintStatus(Long constraintId, ResourceStatus status) {
-    if (!authorization.canAccessApi("changeConstraintStatus")) {
-      throw BusinessException.forbidden("无权执行该操作");
-    }
     ConstraintRuleEntity rule = requireConstraint(constraintId);
     rule.setStatus(status);
     if (status == ResourceStatus.ACTIVE) {

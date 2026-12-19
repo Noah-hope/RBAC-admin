@@ -9,7 +9,6 @@ import com.rbac2.unified.infrastructure.persistence.repository.ApplicationJpaRep
 import com.rbac2.unified.infrastructure.persistence.repository.ConstraintMemberJpaRepository;
 import com.rbac2.unified.infrastructure.persistence.repository.PermissionJpaRepository;
 import com.rbac2.unified.infrastructure.persistence.repository.RolePermissionJpaRepository;
-import com.rbac2.unified.service.port.common.Authorization;
 import com.rbac2.unified.service.port.common.ResourceStatus;
 import com.rbac2.unified.service.port.constraint.TargetType;
 import com.rbac2.unified.service.port.error.BusinessException;
@@ -35,7 +34,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 @ConditionalOnProperty(name = "app.backend-strategy", havingValue = "structured", matchIfMissing = true)
 public class StructuredPermissionService implements PermissionUseCase {
-  private final Authorization authorization;
   private final PermissionJpaRepository permissions;
   private final ApplicationJpaRepository applications;
   private final ApiPermissionJpaRepository links;
@@ -47,9 +45,6 @@ public class StructuredPermissionService implements PermissionUseCase {
   /** 批量加载应用的权限节点及关联接口。 */
   @Override
   public List<PermissionResult> listPermissions(Long applicationId) {
-    if (!authorization.canAccessApi("listPermissions")) {
-      throw BusinessException.forbidden("无权执行该操作");
-    }
     requireApplicationExists(applicationId);
     List<PermissionEntity> items = permissions.findByApplicationId(applicationId);
     Map<Long, List<Long>> byPermission = new HashMap<>();
@@ -61,9 +56,6 @@ public class StructuredPermissionService implements PermissionUseCase {
   /** 查询指定应用下的权限详情。 */
   @Override
   public PermissionResult getPermission(Long applicationId, Long permissionId) {
-    if (!authorization.canAccessApi("getPermission")) {
-      throw BusinessException.forbidden("无权执行该操作");
-    }
     return toResult(requirePermission(applicationId, permissionId), findLinkedApiIds(permissionId));
   }
 
@@ -71,9 +63,6 @@ public class StructuredPermissionService implements PermissionUseCase {
   @Override
   @Transactional
   public PermissionResult createPermission(Long applicationId, ConfigurePermissionCommand command) {
-    if (!authorization.canAccessApi("createPermission")) {
-      throw BusinessException.forbidden("无权执行该操作");
-    }
     requireApplicationExists(applicationId);
     PermissionEntity permission = new PermissionEntity();
     permission.setApplicationId(applicationId);
@@ -85,9 +74,6 @@ public class StructuredPermissionService implements PermissionUseCase {
   @Override
   @Transactional
   public PermissionResult updatePermission(Long applicationId, Long permissionId, ConfigurePermissionCommand command) {
-    if (!authorization.canAccessApi("updatePermission")) {
-      throw BusinessException.forbidden("无权执行该操作");
-    }
     return savePermission(requirePermission(applicationId, permissionId), command);
   }
 
@@ -95,9 +81,6 @@ public class StructuredPermissionService implements PermissionUseCase {
   @Override
   @Transactional
   public PermissionResult changePermissionStatus(Long applicationId, Long permissionId, ResourceStatus status) {
-    if (!authorization.canAccessApi("changePermissionStatus")) {
-      throw BusinessException.forbidden("无权执行该操作");
-    }
     PermissionEntity permission = requirePermission(applicationId, permissionId);
     permission.setStatus(status);
     constraints.validateRolePermissions();
@@ -108,9 +91,6 @@ public class StructuredPermissionService implements PermissionUseCase {
   @Override
   @Transactional
   public void deletePermission(Long applicationId, Long permissionId) {
-    if (!authorization.canAccessApi("deletePermission")) {
-      throw BusinessException.forbidden("无权执行该操作");
-    }
     PermissionEntity permission = requirePermission(applicationId, permissionId);
     if (grants.existsByPermissionId(permissionId) || links.existsByPermissionId(permissionId)
         || permissions.existsByParentId(permissionId) || members.existsReference(TargetType.RP, permissionId)) {

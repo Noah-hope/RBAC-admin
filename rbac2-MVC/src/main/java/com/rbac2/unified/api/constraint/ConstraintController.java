@@ -2,8 +2,9 @@ package com.rbac2.unified.api.constraint;
 
 import com.rbac2.unified.api.constraint.dto.ConstraintDTO;
 import com.rbac2.unified.api.constraint.vo.ConstraintVO;
-import com.rbac2.unified.api.shared.dto.StatusChangeDTO;
 import com.rbac2.unified.api.shared.PageVoMapper;
+import com.rbac2.unified.api.shared.dto.StatusChangeDTO;
+import com.rbac2.unified.api.shared.security.ApiPermission;
 import com.rbac2.unified.api.shared.vo.PageVO;
 import com.rbac2.unified.service.port.common.PageResult;
 import com.rbac2.unified.service.port.common.ResourceStatus;
@@ -37,6 +38,7 @@ public class ConstraintController {
   private final ConstraintUseCase useCase;
 
   /** 查询授权约束列表。 */
+  @ApiPermission("listConstraints")
   @GetMapping("/api/v1/constraints")
   public PageVO<ConstraintVO> listConstraints(
       @RequestParam(required = false)
@@ -62,6 +64,7 @@ public class ConstraintController {
   }
 
   /** 新增授权约束。 */
+  @ApiPermission("createConstraint")
   @PostMapping("/api/v1/constraints")
   @ResponseStatus(HttpStatus.CREATED)
   public ConstraintVO createConstraint(
@@ -74,6 +77,7 @@ public class ConstraintController {
   }
 
   /** 查询授权约束详情。 */
+  @ApiPermission("getConstraint")
   @GetMapping("/api/v1/constraints/{constraintId}")
   public ConstraintVO getConstraint(
       @PathVariable
@@ -83,6 +87,7 @@ public class ConstraintController {
   }
 
   /** 修改授权约束。 */
+  @ApiPermission("updateConstraint")
   @PutMapping("/api/v1/constraints/{constraintId}")
   public ConstraintVO updateConstraint(
       @PathVariable
@@ -97,6 +102,7 @@ public class ConstraintController {
   }
 
   /** 删除授权约束。 */
+  @ApiPermission("deleteConstraint")
   @DeleteMapping("/api/v1/constraints/{constraintId}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void deleteConstraint(
@@ -107,6 +113,7 @@ public class ConstraintController {
   }
 
   /** 启停授权约束。 */
+  @ApiPermission("changeConstraintStatus")
   @PatchMapping("/api/v1/constraints/{constraintId}/status")
   public ConstraintVO changeConstraintStatus(
       @PathVariable

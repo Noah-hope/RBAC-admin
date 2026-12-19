@@ -11,7 +11,6 @@ import com.rbac2.unified.service.port.api.ApiUseCase;
 import com.rbac2.unified.service.port.api.command.ConfigureApiCommand;
 import com.rbac2.unified.service.port.api.query.ListApisQuery;
 import com.rbac2.unified.service.port.api.result.ApiResult;
-import com.rbac2.unified.service.port.common.Authorization;
 import com.rbac2.unified.service.port.common.PageResult;
 import com.rbac2.unified.service.port.error.BusinessException;
 import com.rbac2.unified.service.structured.common.StructuredPages;
@@ -32,7 +31,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 @ConditionalOnProperty(name = "app.backend-strategy", havingValue = "structured", matchIfMissing = true)
 public class StructuredApiService implements ApiUseCase {
-  private final Authorization authorization;
   private final ApplicationJpaRepository applications;
   private final ApiJpaRepository apis;
   private final PermissionJpaRepository permissions;
@@ -41,9 +39,6 @@ public class StructuredApiService implements ApiUseCase {
   /** 按筛选条件分页查询应用内的接口和关联权限。 */
   @Override
   public PageResult<ApiResult> listApis(Long applicationId, ListApisQuery query) {
-    if (!authorization.canAccessApi("listApis")) {
-      throw BusinessException.forbidden("无权执行该操作");
-    }
     requireApplicationExists(applicationId);
     List<ApiEntity> items = apis.findByApplicationId(applicationId);
     Map<Long, List<Long>> permissionIdsByApi = new HashMap<>();
@@ -63,9 +58,6 @@ public class StructuredApiService implements ApiUseCase {
   /** 查询指定应用下的接口详情。 */
   @Override
   public ApiResult getApi(Long applicationId, Long apiId) {
-    if (!authorization.canAccessApi("getApi")) {
-      throw BusinessException.forbidden("无权执行该操作");
-    }
     return toResult(requireApi(applicationId, apiId), findLinkedPermissionIds(apiId));
   }
 
@@ -73,9 +65,6 @@ public class StructuredApiService implements ApiUseCase {
   @Override
   @Transactional
   public ApiResult createApi(Long applicationId, ConfigureApiCommand command) {
-    if (!authorization.canAccessApi("createApi")) {
-      throw BusinessException.forbidden("无权执行该操作");
-    }
     requireApplicationExists(applicationId);
     ApiEntity api = new ApiEntity();
     api.setApplicationId(applicationId);
@@ -86,9 +75,6 @@ public class StructuredApiService implements ApiUseCase {
   @Override
   @Transactional
   public ApiResult updateApi(Long applicationId, Long apiId, ConfigureApiCommand command) {
-    if (!authorization.canAccessApi("updateApi")) {
-      throw BusinessException.forbidden("无权执行该操作");
-    }
     return saveApi(requireApi(applicationId, apiId), command);
   }
 
@@ -96,9 +82,6 @@ public class StructuredApiService implements ApiUseCase {
   @Override
   @Transactional
   public void deleteApi(Long applicationId, Long apiId) {
-    if (!authorization.canAccessApi("deleteApi")) {
-      throw BusinessException.forbidden("无权执行该操作");
-    }
     ApiEntity api = requireApi(applicationId, apiId);
     if (links.existsByApiId(apiId)) {
       throw BusinessException.conflict("请先解除接口关联的权限");

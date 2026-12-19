@@ -11,7 +11,6 @@ import com.rbac2.unified.service.port.auth.query.ListIdentityDepartmentsQuery;
 import com.rbac2.unified.service.port.auth.result.IdentityDepartmentResult;
 import com.rbac2.unified.service.port.auth.result.IdentityDepartmentUserResult;
 import com.rbac2.unified.service.port.auth.result.IdentityUserResult;
-import com.rbac2.unified.service.port.common.Authorization;
 import com.rbac2.unified.service.port.common.PageResult;
 import com.rbac2.unified.service.port.error.BusinessException;
 import com.rbac2.unified.service.structured.common.StructuredPages;
@@ -31,16 +30,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 @ConditionalOnProperty(name = "app.backend-strategy", havingValue = "structured", matchIfMissing = true)
 public class StructuredIdentityDirectoryService implements IdentityDirectoryUseCase {
-  private final Authorization authorization;
   private final DepartmentJpaRepository departments;
   private final UserJpaRepository users;
   private final ProtectedData protection;
 
   @Override
   public PageResult<IdentityDepartmentResult> listIdentityDepartments(ListIdentityDepartmentsQuery query) {
-    if (!authorization.canAccessApi("listIdentityDepartments")) {
-      throw BusinessException.forbidden("无权执行该操作");
-    }
     List<DepartmentEntity> all = departments.findAll();
     Set<Long> parents = all.stream().map(DepartmentEntity::getParentId).collect(Collectors.toSet());
     List<IdentityDepartmentResult> items = all.stream()
@@ -54,9 +49,6 @@ public class StructuredIdentityDirectoryService implements IdentityDirectoryUseC
 
   @Override
   public PageResult<IdentityDepartmentUserResult> listIdentityDepartmentUsers(Long departmentId, ListIdentityDepartmentUsersQuery query) {
-    if (!authorization.canAccessApi("listIdentityDepartmentUsers")) {
-      throw BusinessException.forbidden("无权执行该操作");
-    }
     DepartmentEntity department = departments.findById(departmentId)
         .orElseThrow(() -> BusinessException.notFound("部门不存在"));
     List<IdentityDepartmentUserResult> items = users.findByDepartmentIdInOrderByIdAsc(List.of(departmentId)).stream()
@@ -69,9 +61,6 @@ public class StructuredIdentityDirectoryService implements IdentityDirectoryUseC
 
   @Override
   public IdentityUserResult lookupIdentityUser(Long userId) {
-    if (!authorization.canAccessApi("lookupIdentityUser")) {
-      throw BusinessException.forbidden("无权执行该操作");
-    }
     return identityOf(users.findById(userId).orElseThrow(() -> BusinessException.notFound("用户不存在")));
   }
 

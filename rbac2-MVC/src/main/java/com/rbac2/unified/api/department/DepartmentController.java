@@ -2,6 +2,7 @@ package com.rbac2.unified.api.department;
 
 import com.rbac2.unified.api.department.dto.ConfigureDepartmentDTO;
 import com.rbac2.unified.api.department.vo.DepartmentVO;
+import com.rbac2.unified.api.shared.security.ApiPermission;
 import com.rbac2.unified.service.port.department.DepartmentUseCase;
 import com.rbac2.unified.service.port.department.command.ConfigureDepartmentCommand;
 import com.rbac2.unified.service.port.department.result.DepartmentResult;
@@ -26,12 +27,14 @@ public class DepartmentController {
   private final DepartmentUseCase useCase;
 
   /** 查询部门树。 */
+  @ApiPermission("listDepartments")
   @GetMapping("/api/v1/departments")
   public List<DepartmentVO> listDepartments() {
     return useCase.listDepartments().stream().map(DepartmentVoMapper::toVO).toList();
   }
 
   /** 新增部门。 */
+  @ApiPermission("createDepartment")
   @PostMapping("/api/v1/departments")
   @ResponseStatus(HttpStatus.CREATED)
   public DepartmentVO createDepartment(
@@ -44,6 +47,7 @@ public class DepartmentController {
   }
 
   /** 查询部门详情。 */
+  @ApiPermission("getDepartment")
   @GetMapping("/api/v1/departments/{departmentId}")
   public DepartmentVO getDepartment(
       @PathVariable
@@ -53,6 +57,7 @@ public class DepartmentController {
   }
 
   /** 修改部门。 */
+  @ApiPermission("updateDepartment")
   @PutMapping("/api/v1/departments/{departmentId}")
   public DepartmentVO updateDepartment(
       @PathVariable
@@ -67,6 +72,7 @@ public class DepartmentController {
   }
 
   /** 删除部门。 */
+  @ApiPermission("deleteDepartment")
   @DeleteMapping("/api/v1/departments/{departmentId}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void deleteDepartment(

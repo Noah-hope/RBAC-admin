@@ -7,7 +7,6 @@ import com.rbac2.unified.infrastructure.persistence.repository.SessionJpaReposit
 import com.rbac2.unified.infrastructure.persistence.repository.UserJpaRepository;
 import com.rbac2.unified.infrastructure.persistence.repository.UserRoleJpaRepository;
 import com.rbac2.unified.infrastructure.security.ProtectedData;
-import com.rbac2.unified.service.port.common.Authorization;
 import com.rbac2.unified.service.port.common.CurrentIdentityGateway;
 import com.rbac2.unified.service.port.common.PageResult;
 import com.rbac2.unified.service.port.common.PasswordHasher;
@@ -48,7 +47,6 @@ import org.springframework.transaction.annotation.Transactional;
 @ConditionalOnProperty(name = "app.backend-strategy", havingValue = "structured", matchIfMissing = true)
 public class StructuredUserService implements UserUseCase {
   private final DepartmentScope scopeReader;
-  private final Authorization authorization;
   private final CurrentIdentityGateway identity;
   private final UserJpaRepository userRepository;
   private final UserRoleJpaRepository userRoleRepository;
@@ -61,7 +59,7 @@ public class StructuredUserService implements UserUseCase {
 
   @Override
   public PageResult<UserResult> listUsers(ListUsersQuery query) {
-    Set<Long> scope = managementScope("listUsers");
+    Set<Long> scope = managementScope();
     if (query.departmentId() != null) {
       requireCovered(scope, query.departmentId());
       scope = query.includeChildren() ? scopeReader.subtree(query.departmentId()) : Set.of(query.departmentId());
@@ -84,7 +82,7 @@ public class StructuredUserService implements UserUseCase {
   @Override
   @Transactional
   public UserResult createUser(CreateUserCommand command) {
-    requireCovered(managementScope("createUser"), command.departmentId());
+    requireCovered(managementScope(), command.departmentId());
     requireAvailable(command.username(), null);
     UserEntity user = new UserEntity();
     user.setUsername(command.username());
@@ -104,14 +102,14 @@ public class StructuredUserService implements UserUseCase {
 
   @Override
   public UserResult getUser(Long userId) {
-    UserEntity user = managedUser(managementScope("getUser"), userId);
+    UserEntity user = managedUser(managementScope(), userId);
     return result(user, roles(user));
   }
 
   @Override
   @Transactional
   public UserResult updateUser(Long userId, UpdateUserCommand command) {
-    Set<Long> scope = managementScope("updateUser");
+    Set<Long> scope = managementScope();
     UserEntity user = managedUser(scope, userId);
     requireCovered(scope, command.departmentId());
     requireAvailable(command.username(), userId);
@@ -131,7 +129,7 @@ public class StructuredUserService implements UserUseCase {
   @Override
   @Transactional
   public void deleteUser(Long userId) {
-    UserEntity user = managedUser(managementScope("deleteUser"), userId);
+    UserEntity user = managedUser(managementScope(), userId);
     if (!roles(user).isEmpty()) {
       throw BusinessException.conflict("请先解除用户的全部直接角色");
     }
@@ -142,7 +140,7 @@ public class StructuredUserService implements UserUseCase {
   @Override
   @Transactional
   public UserResult changeUserStatus(Long userId, ResourceStatus status) {
-    UserEntity user = managedUser(managementScope("changeUserStatus"), userId);
+    UserEntity user = managedUser(managementScope(), userId);
     Set<Long> direct = roles(user);
     if (status != user.getStatus()) {
       validateChanges(Map.of(userId, status == ResourceStatus.ACTIVE ? direct : Set.of()));
@@ -155,7 +153,7 @@ public class StructuredUserService implements UserUseCase {
   @Override
   @Transactional
   public UserResult replaceUserRoles(Long userId, List<Long> roleIds) {
-    UserEntity user = managedUser(managementScope("replaceUserRoles"), userId);
+    UserEntity user = managedUser(managementScope(), userId);
     Set<Long> before = roles(user);
     Set<Long> after = Set.copyOf(roleIds);
     grants.requireRoles(after);
@@ -169,7 +167,7 @@ public class StructuredUserService implements UserUseCase {
   @Override
   @Transactional
   public AssignmentResult batchAssignRoles(BatchAssignRolesCommand command) {
-    Set<Long> scope = managementScope("batchAssignRoles");
+    Set<Long> scope = managementScope();
     Map<Long, UserEntity> targets = userRepository.findAllById(command.userIds()).stream()
         .collect(Collectors.toMap(UserEntity::getId, user -> user));
     Map<Long, Set<Long>> before = verifiedAssignments(targets.values());
@@ -197,7 +195,7 @@ public class StructuredUserService implements UserUseCase {
 
   @Override
   public UserAuthorizationResult getUserAuthorization(Long userId, Long applicationId) {
-    UserEntity user = managedUser(managementScope("getUserAuthorization"), userId);
+    UserEntity user = managedUser(managementScope(), userId);
     return grants.describe(user, roles(user), applicationId, true);
   }
 
@@ -219,10 +217,7 @@ public class StructuredUserService implements UserUseCase {
     }
   }
 
-  private Set<Long> managementScope(String operationId) {
-    if (!authorization.canAccessApi(operationId)) {
-      throw BusinessException.forbidden("无权执行该用户操作");
-    }
+  private Set<Long> managementScope() {
     return scopeReader.subtree(requireUser(identity.currentIdentity().userId()).getDepartmentId());
   }
 
