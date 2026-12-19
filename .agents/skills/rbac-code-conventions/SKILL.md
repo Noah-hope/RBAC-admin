@@ -13,6 +13,18 @@ description: 编写或审查 RBAC2 双工程 Java 后端、共享用例契约、
 - 高频工程仅使用 FullPower、WebFlux 和 Spring Data R2DBC 实现高频组，避免阻塞。两工程独立构建部署，共用业务数据库和 Redis，重叠操作的鉴权和响应一致。
 - 原 rbac2 仅供参考。新增需求优先扩展所属业务模块，删除和启停回到对应资源，不另建生命周期模块。
 
+## WebFlux 高频工程
+
+- `rbac2-WebFlux` 独立构建，根包 `com.rbac2.webflux`。只实现双工程 OpenAPI 中标有 8081 的四个 GET 用例。MVC 管理共享库迁移、初始账号、登录、退出和授权写入。高频工程不依赖 MVC 工件或服务。
+- 用 `RouterFunction` 注册路由，`WebFilter` 验证会话后把可信身份写入 Reactor Context，`CurrentIdentityGateway` 在订阅时读取。四条路由都要认证，免管理端操作鉴权。Handler 负责边界校验、调用 UseCase 和返回 no-store，AuthVoMapper 映射结果，WebExceptionHandler 同时覆盖过滤器和路由异常。
+- 响应式端口允许依赖 Reactor Core。单个结果用 Mono，逐项数据用 Flux。接口列表对外一次返回 `Mono<List<String>>`，空列表也是可缓存的成功结果。简单路径标识直接传入，不传 Result、原始令牌或客户端指定的身份。
+- Reactor 和 Stream 的多步调用每行一个操作，简单委托可保留一行。用业务名称区分直接角色、有效权限、按角色分组的关联等数据。优先使用含义明确的方法引用。Lambda 嵌套超过两层时，优先按职责提取同类私有方法，避免为缩短链条增加新的协作层。层级遍历可保留清晰的循环。
+- 拆分方法时保留订阅时机、查询顺序、空结果和错误的处理位置、取消传播及 Reactor Context。不要把同一连接的顺序读取改成并发组合。缓存加载器只在未命中时订阅原查询。
+- FullPower 应用服务管理响应式只读事务并委托 Catalog。Catalog 加载入口对象、装配 Dependencies、映射 Result。用户和会话通过各自的协作者查询关联对象。角色层级、权限目录、接口判断保留为纯集合计算。按每个直接角色计算继承和菜单依赖，再合并去重。
+- R2DBC 只读接口命名为 XxxR2dbcRepository，领域仓储实现为 R2dbcXxxRepositoryAdapter，跨聚合目录使用 R2dbcPermissionCatalogGateway。事务内同一连接的查询顺序组合，独立的异步读取可用 zip。全量直接关联验签后才按应用、启停状态过滤。会话 DATETIME 按 UTC 还原。
+- 请求链禁止 block、主动 subscribe、普通 ThreadLocal、JDBC、JPA、同步 Redis 和包装阻塞 I/O。Spring Cache 通过支持异步读取和存储的 RedisCache.retrieve 加载，ReactiveStringRedisTemplate 读取版本。跨 CompletableFuture 边界传递订阅上下文。每次先查库认证，再按 MVC 的用户、应用、版本、方法名和 JSON 参数构键。沿用加密值格式和五分钟有效期，避免缓存认证成功状态。
+- 单元测试用 StepVerifier，HTTP 用 WebTestClient。区分 H2 R2DBC、缓存替身与真实 MySQL、Redis 联调。双工程对比应覆盖独立冷读、交叉命中、管理写入切换版本和退出后拒绝，避免只比较同一条缓存。测试不得清空现有业务库。
+
 ## 三套 Service 实现隔离
 
 - `service.structured`、`service.ddd`、`service.fullpower` 相互独立。Service 层跨实现只共用 `service.port` 中的接口和数据契约，包括 UseCase、协作端口、Command、Query、Result、record、enum 和错误契约。
