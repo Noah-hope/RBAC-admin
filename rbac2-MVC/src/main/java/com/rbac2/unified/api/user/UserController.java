@@ -23,12 +23,14 @@ import com.rbac2.unified.service.port.user.query.ListUsersQuery;
 import com.rbac2.unified.service.port.user.query.PreviewMyAccessQuery;
 import com.rbac2.unified.service.port.user.result.AccessPreviewResult;
 import com.rbac2.unified.service.port.user.result.AssignmentResult;
+import com.rbac2.unified.service.port.user.result.UserAuthorizationResult;
 import com.rbac2.unified.service.port.user.result.UserResult;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -97,7 +99,8 @@ public class UserController {
       @PathVariable
       @Positive(message = "userId 必须大于 0")
       Long userId) {
-    return UserVoMapper.toVO(useCase.getUser(userId));
+    UserResult result = useCase.getUser(userId);
+    return UserVoMapper.toVO(result);
   }
 
   /** 修改用户。 */
@@ -136,7 +139,9 @@ public class UserController {
       @Valid
       @RequestBody
       StatusChangeDTO input) {
-    return UserVoMapper.toVO(useCase.changeUserStatus(userId, input.status()));
+    ResourceStatus status = input.status();
+    UserResult result = useCase.changeUserStatus(userId, status);
+    return UserVoMapper.toVO(result);
   }
 
   /** 设置用户直接角色。 */
@@ -149,7 +154,9 @@ public class UserController {
       @Valid
       @RequestBody
       RoleAssignmentDTO input) {
-    return UserVoMapper.toVO(useCase.replaceUserRoles(userId, input.roleIds()));
+    List<Long> roleIds = input.roleIds();
+    UserResult result = useCase.replaceUserRoles(userId, roleIds);
+    return UserVoMapper.toVO(result);
   }
 
   /** 批量分配或撤销角色。 */
@@ -174,7 +181,8 @@ public class UserController {
       @RequestParam(required = false)
       @Positive(message = "applicationId 必须大于 0")
       Long applicationId) {
-    return UserVoMapper.toVO(useCase.getUserAuthorization(userId, applicationId));
+    UserAuthorizationResult result = useCase.getUserAuthorization(userId, applicationId);
+    return UserVoMapper.toVO(result);
   }
 
   /** 查看本人有效权限与来源。 */
@@ -183,7 +191,8 @@ public class UserController {
       @RequestParam(required = false)
       @Positive(message = "applicationId 必须大于 0")
       Long applicationId) {
-    return UserVoMapper.toVO(useCase.getMyAuthorization(applicationId));
+    UserAuthorizationResult result = useCase.getMyAuthorization(applicationId);
+    return UserVoMapper.toVO(result);
   }
 
   /** 预览本人应用访问资格。 */

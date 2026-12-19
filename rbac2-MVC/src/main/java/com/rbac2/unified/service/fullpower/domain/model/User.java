@@ -9,6 +9,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
@@ -56,6 +57,22 @@ public final class User {
   /** 创建账号，密码由调用方通过密码端口处理。 */
   public static User create(String username, String name, String phone, String passwordHash, Long departmentId) {
     return restore(null, username, name, phone, passwordHash, departmentId, ResourceStatus.ACTIVE, Set.of());
+  }
+
+  /** 按状态和直接角色筛选，关键字忽略大小写匹配账号或姓名。 */
+  public boolean matchesQuery(ResourceStatus requestedStatus, Long directRoleId, String keyword) {
+    if (requestedStatus != null && status != requestedStatus) {
+      return false;
+    }
+    if (directRoleId != null && !roleIds.contains(directRoleId)) {
+      return false;
+    }
+    if (keyword == null || keyword.isEmpty()) {
+      return true;
+    }
+    String normalized = keyword.toLowerCase(Locale.ROOT);
+    return username.toLowerCase(Locale.ROOT).contains(normalized)
+        || name.toLowerCase(Locale.ROOT).contains(normalized);
   }
 
   /** 更新基本信息。 */
@@ -108,12 +125,27 @@ public final class User {
         .collect(Collectors.toUnmodifiableSet());
   }
 
-  /** 当前应用的实时鉴权与本人预览使用同一条接口访问规则。 */
+  /** 登录与访问预览共用目标应用的登录资格判断。 */
+  public boolean canLogin(BusinessApplication app, RoleHierarchy roles, PermissionCatalog catalog) {
+    return app != null && hasPermission(app, Permission.LOGIN_CODE, roles, catalog);
+  }
+
+  /** 列出目标应用的全部可调用接口，按接口标识排序。 */
   public List<String> allowedOperations(BusinessApplication app, RoleHierarchy roles, PermissionCatalog catalog,
       List<Api> endpoints) {
+    return allowedOperations(app, roles, catalog, endpoints, null);
+  }
+
+  /** 按有效权限独立判断接口访问资格，指定接口标识时只返回匹配项。 */
+  public List<String> allowedOperations(BusinessApplication app, RoleHierarchy roles, PermissionCatalog catalog,
+      List<Api> endpoints, String operationId) {
     Set<Long> effective = effectivePermissions(app, roles, catalog);
-    return endpoints.stream().filter(api -> api.allows(app.getId(), effective))
-        .map(Api::getOperationId).sorted().toList();
+    return endpoints.stream()
+        .filter(api -> operationId == null || operationId.equals(api.getOperationId()))
+        .filter(api -> api.allows(app.getId(), effective))
+        .map(Api::getOperationId)
+        .sorted()
+        .toList();
   }
 
   /** 校验登录资格后签发单应用令牌，调用方持有明文用于响应。 */
@@ -122,7 +154,7 @@ public final class User {
     if (!dependencies.hasher().matches(password, passwordHash)) {
       throw BusinessException.unauthenticated("账号或密码不正确");
     }
-    if (app == null || !hasPermission(app, Permission.LOGIN_CODE, roles, catalog)) {
+    if (!canLogin(app, roles, catalog)) {
       throw BusinessException.forbidden("无权登录目标应用");
     }
     LoginSession session = LoginSession.create(dependencies.tokens().issueToken(id, app.getCode(), expiresAt),

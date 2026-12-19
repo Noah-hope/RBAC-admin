@@ -70,6 +70,49 @@ class AuthorizationTest {
   }
 
   @Test
+  @DisplayName("BE-R5j-06 / BE-R5k-04 继承失效后，管理者仍可见配置，本人只看到生效的直接角色")
+  void assignmentVisibility() {
+    Role parent = role(2L, Set.of(), Set.of());
+    Role child = Role.restore(1L, "子角色", null, ResourceStatus.DISABLED, Set.of(2L), Set.of());
+    RoleHierarchy hierarchy = new RoleHierarchy(List.of(child, parent));
+    User user = User.restore(3L, "alice", "甲", "123", "hash", 1L, ResourceStatus.ACTIVE, Set.of(1L, 2L));
+
+    assertThat(hierarchy.assignments(user, true)).containsExactly(
+        new RoleHierarchy.Assignment(1L, true, false, false, false),
+        new RoleHierarchy.Assignment(2L, true, true, true, false));
+    assertThat(hierarchy.assignments(user)).isEqualTo(hierarchy.assignments(user, true));
+    assertThat(hierarchy.assignments(user, false)).containsExactly(
+        new RoleHierarchy.Assignment(2L, true, false, true, false));
+
+    user.changeStatus(ResourceStatus.DISABLED);
+    assertThat(hierarchy.assignments(user, false)).isEmpty();
+    assertThat(hierarchy.assignments(user, true)).hasSize(2).noneMatch(RoleHierarchy.Assignment::effective);
+  }
+
+  @Test
+  @DisplayName("BE-R5j-07 / BE-R5k-05 按应用筛选权限来源，停用应用的配置仅管理者可见")
+  void permissionSourcesByApplication() {
+    RoleHierarchy hierarchy = new RoleHierarchy(List.of(
+        role(1L, Set.of(2L), Set.of(5L)), role(2L, Set.of(), Set.of(6L))));
+    User user = User.restore(3L, "alice", "甲", "123", "hash", 1L, ResourceStatus.ACTIVE, Set.of(1L));
+    Permission first = Permission.restore(5L, 8L, null, "查看", "view", PermissionType.BUTTON, ResourceStatus.ACTIVE);
+    Permission second = Permission.restore(6L, 9L, null, "查看", "view", PermissionType.BUTTON, ResourceStatus.ACTIVE);
+    PermissionCatalog catalog = new PermissionCatalog(List.of(first, second), Set.of(8L, 9L));
+
+    assertThat(hierarchy.permissionSources(user, catalog, false, null))
+        .extracting(RoleHierarchy.EffectivePermission::permissionId).containsExactlyInAnyOrder(5L, 6L);
+    assertThat(hierarchy.permissionSources(user, catalog, false, 8L))
+        .containsExactly(new RoleHierarchy.EffectivePermission(5L, true, List.of(List.of(1L))));
+    assertThat(hierarchy.permissionSources(user, catalog, true, 9L))
+        .containsExactly(new RoleHierarchy.EffectivePermission(6L, true, List.of(List.of(1L, 2L))));
+
+    PermissionCatalog disabled = new PermissionCatalog(List.of(first, second), Set.of(8L));
+    assertThat(hierarchy.permissionSources(user, disabled, false, 9L)).isEmpty();
+    assertThat(hierarchy.permissionSources(user, disabled, true, 9L))
+        .containsExactly(new RoleHierarchy.EffectivePermission(6L, false, List.of(List.of(1L, 2L))));
+  }
+
+  @Test
   @DisplayName("菱形继承去重权限，保留两条路径，禁用中间节点后仅保留有效路径")
   void diamond() {
     Role a = role(1, Set.of(2L, 3L), Set.of());

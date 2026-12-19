@@ -27,7 +27,7 @@ public final class AuthorizationConstraints {
   /** 只计算当前关系下的启用规则。 */
   public List<BusinessException.ConstraintViolation> validateAuthorization(List<AuthorizationRule> rules, TargetType type,
       Map<Long, Set<Long>> effective, Map<Long, Set<Long>> direct) {
-    return rules.stream().filter(rule -> rule.isActive() && rule.getTargetType() == type)
+    return rules.stream().filter(rule -> rule.appliesTo(type))
         .flatMap(rule -> policy(rule).evaluate(rule, effective, direct).stream()
             .map(reason -> new BusinessException.ConstraintViolation(rule.getId(), rule.getName(), reason))).toList();
   }

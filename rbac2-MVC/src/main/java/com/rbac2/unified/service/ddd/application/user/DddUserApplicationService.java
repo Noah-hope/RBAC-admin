@@ -6,7 +6,6 @@ import com.rbac2.unified.service.ddd.domain.model.AuthorizationConstraints;
 import com.rbac2.unified.service.ddd.domain.model.AuthorizationRule;
 import com.rbac2.unified.service.ddd.domain.model.BusinessApplication;
 import com.rbac2.unified.service.ddd.domain.model.DepartmentTree;
-import com.rbac2.unified.service.ddd.domain.model.Permission;
 import com.rbac2.unified.service.ddd.domain.model.PermissionCatalog;
 import com.rbac2.unified.service.ddd.domain.model.RoleHierarchy;
 import com.rbac2.unified.service.ddd.domain.model.RoleHierarchy.EffectivePermission;
@@ -38,9 +37,7 @@ import com.rbac2.unified.service.port.user.result.UserAuthorizationResult.Assign
 import com.rbac2.unified.service.port.user.result.UserResult;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -71,19 +68,12 @@ public class DddUserApplicationService implements UserUseCase {
   /** 在管理范围内按部门、直接角色、用户状态和关键词筛选。 */
   @Override
   public PageResult<UserResult> listUsers(ListUsersQuery query) {
-    Long manager = currentUser().getDepartmentId();
+    Long managerDepartmentId = currentUser().getDepartmentId();
     DepartmentTree tree = new DepartmentTree(departments.findAll());
-    Set<Long> scope = tree.subtreeOf(manager);
-    if (query.departmentId() != null) {
-      requireCovered(tree, manager, query.departmentId());
-      scope = query.includeChildren() ? tree.subtreeOf(query.departmentId()) : Set.of(query.departmentId());
-    }
-    String keyword = Objects.toString(query.keyword(), "").toLowerCase(Locale.ROOT);
+    Set<Long> scope = tree.userQueryScope(managerDepartmentId, query.departmentId(), query.includeChildren());
     List<User> matches = users.findByDepartmentIds(scope).stream()
-        .filter(user -> query.status() == null || user.getStatus() == query.status())
-        .filter(user -> query.roleId() == null || user.getRoleIds().contains(query.roleId()))
-        .filter(user -> user.getUsername().toLowerCase(Locale.ROOT).contains(keyword)
-            || user.getName().toLowerCase(Locale.ROOT).contains(keyword)).toList();
+        .filter(user -> user.matchesQuery(query.status(), query.roleId(), query.keyword()))
+        .toList();
     long offset = Math.min(query.page() - 1, matches.size()) * query.pageSize();
     List<UserResult> items = matches.stream().skip(offset).limit(query.pageSize())
         .map(this::toResult).toList();
@@ -135,10 +125,9 @@ public class DddUserApplicationService implements UserUseCase {
   @Transactional
   public UserResult changeUserStatus(Long userId, ResourceStatus status) {
     User user = managedUser(userId);
-    if (user.getStatus() == status) {
+    if (!user.changeStatus(status)) {
       return toResult(user);
     }
-    user.changeStatus(status);
     checkUserChanges(List.of(user));
     return toResult(users.save(user));
   }
@@ -150,10 +139,9 @@ public class DddUserApplicationService implements UserUseCase {
     User user = managedUser(userId);
     Set<Long> desired = Set.copyOf(roleIds);
     requireRoles(desired);
-    if (desired.equals(user.getRoleIds())) {
+    if (!user.replaceRoles(desired)) {
       return toResult(user);
     }
-    user.replaceRoles(desired);
     checkUserChanges(List.of(user));
     return toResult(users.save(user));
   }
@@ -169,12 +157,11 @@ public class DddUserApplicationService implements UserUseCase {
     for (Long id : command.userIds()) {
       User user = requireUser(id);
       requireCovered(tree, manager, user.getDepartmentId());
-      Set<Long> before = user.getRoleIds();
-      switch (command.action()) {
+      boolean modified = switch (command.action()) {
         case GRANT -> user.grantRoles(ids);
         case REVOKE -> user.revokeRoles(ids);
-      }
-      if (!before.equals(user.getRoleIds())) {
+      };
+      if (modified) {
         changed.add(user);
       }
     }
@@ -207,21 +194,18 @@ public class DddUserApplicationService implements UserUseCase {
     RoleHierarchy hierarchy = new RoleHierarchy(roles.findAll());
     PermissionCatalog catalog = PermissionCatalog.forApplications(
         permissions.findByApplicationId(app.getId()), List.of(app));
-    boolean login = user.hasPermission(app, Permission.LOGIN_CODE, hierarchy, catalog);
-    List<String> operations = user.allowedOperations(app, hierarchy, catalog, apis.findByApplicationId(app.getId()));
-    if (query.operationId() != null) {
-      operations = operations.stream().filter(query.operationId()::equals).toList();
-    }
-    return new AccessPreviewResult(login, operations);
+    boolean loginAllowed = user.canLogin(app, hierarchy, catalog);
+    List<Api> endpoints = apis.findByApplicationId(app.getId());
+    List<String> operations = user.allowedOperations(app, hierarchy, catalog, endpoints, query.operationId());
+    return new AccessPreviewResult(loginAllowed, operations);
   }
 
   /** 管理查询保留失效配置，本人查询只显示生效的角色与权限。 */
   private UserAuthorizationResult describeAuthorization(User user, Long applicationId, boolean management) {
     RoleHierarchy hierarchy = new RoleHierarchy(roles.findAll());
-    List<AssignedRole> assigned = hierarchy.assignments(user).stream()
-        .filter(item -> management || item.effective())
+    List<AssignedRole> assigned = hierarchy.assignments(user, management).stream()
         .map(item -> new AssignedRole(item.id(), hierarchy.require(item.id()).getName(), item.direct(),
-            management ? item.inherited() : item.inheritedEffective(), item.effective(), item.inheritedEffective()))
+            item.inherited(), item.effective(), item.inheritedEffective()))
         .toList();
     Map<Long, BusinessApplication> apps = applications.findAll().stream()
         .collect(Collectors.toMap(BusinessApplication::getId, Function.identity()));
@@ -229,10 +213,7 @@ public class DddUserApplicationService implements UserUseCase {
       throw BusinessException.notFound("应用不存在");
     }
     PermissionCatalog catalog = PermissionCatalog.forApplications(permissions.findAll(), apps.values());
-    List<EffectivePermission> grants = hierarchy
-        .permissionSources(user.getRoleIds(), catalog, management, user.isActive()).stream()
-        .filter(item -> applicationId == null || catalog.require(item.permissionId()).belongsTo(applicationId))
-        .toList();
+    List<EffectivePermission> grants = hierarchy.permissionSources(user, catalog, management, applicationId);
     List<Api> endpoints = applicationId == null ? apis.findAll() : apis.findByApplicationId(applicationId);
     return new UserAuthorizationResult(assigned,
         PermissionGrantResultMapper.toResults(grants, hierarchy, catalog, apps, endpoints));
@@ -240,16 +221,15 @@ public class DddUserApplicationService implements UserUseCase {
 
   /** 合并整批变更后的用户，再由领域服务检查用户角色约束。 */
   private void checkUserChanges(List<User> changes) {
-    List<AuthorizationRule> active = rules.findAll().stream()
-        .filter(rule -> rule.isActive() && rule.getTargetType() == TargetType.UR).toList();
-    if (active.isEmpty()) {
+    List<AuthorizationRule> all = rules.findAll();
+    if (all.stream().noneMatch(rule -> rule.appliesTo(TargetType.UR))) {
       return;
     }
     Map<Long, User> candidates = users.findAll().stream()
         .collect(Collectors.toMap(User::getId, Function.identity()));
     changes.forEach(user -> candidates.put(user.getId(), user));
     RoleHierarchy hierarchy = new RoleHierarchy(roles.findAll());
-    constraints.requireValidUserRoles(active, candidates.values(), hierarchy);
+    constraints.requireValidUserRoles(all, candidates.values(), hierarchy);
   }
 
   private User managedUser(Long id) {

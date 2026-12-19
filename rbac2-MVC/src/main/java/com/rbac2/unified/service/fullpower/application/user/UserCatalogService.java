@@ -4,7 +4,6 @@ import com.rbac2.unified.service.fullpower.application.role.PermissionGrantResul
 import com.rbac2.unified.service.fullpower.domain.collaboration.UserDependencies;
 import com.rbac2.unified.service.fullpower.domain.model.Api;
 import com.rbac2.unified.service.fullpower.domain.model.BusinessApplication;
-import com.rbac2.unified.service.fullpower.domain.model.Permission;
 import com.rbac2.unified.service.fullpower.domain.model.PermissionCatalog;
 import com.rbac2.unified.service.fullpower.domain.model.RoleHierarchy;
 import com.rbac2.unified.service.fullpower.domain.model.RoleHierarchy.EffectivePermission;
@@ -23,9 +22,7 @@ import com.rbac2.unified.service.port.user.result.UserAuthorizationResult;
 import com.rbac2.unified.service.port.user.result.UserAuthorizationResult.AssignedRole;
 import com.rbac2.unified.service.port.user.result.UserResult;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -59,15 +56,12 @@ public class UserCatalogService {
         .attach(dependencies).save();
   }
 
-  /** 仅筛选管理者可见的部门。 */
+  /** 在管理范围内查询用户，由用户判断是否匹配，再按页返回。 */
   public PageResult<UserResult> listUsers(ListUsersQuery query) {
     Set<Long> scope = currentUser().managedDepartments(query.departmentId(), query.includeChildren());
-    String keyword = Objects.toString(query.keyword(), "").toLowerCase(Locale.ROOT);
     List<User> matches = dependencies.users().findByDepartmentIds(scope).stream()
-        .filter(user -> query.status() == null || user.getStatus() == query.status())
-        .filter(user -> query.roleId() == null || user.getRoleIds().contains(query.roleId()))
-        .filter(user -> user.getUsername().toLowerCase(Locale.ROOT).contains(keyword)
-            || user.getName().toLowerCase(Locale.ROOT).contains(keyword)).toList();
+        .filter(user -> user.matchesQuery(query.status(), query.roleId(), query.keyword()))
+        .toList();
     long offset = Math.min(query.page() - 1, matches.size()) * query.pageSize();
     List<UserResult> items = matches.stream().skip(offset).limit(query.pageSize())
         .map(this::toResult).toList();
@@ -82,21 +76,18 @@ public class UserCatalogService {
     RoleHierarchy hierarchy = new RoleHierarchy(dependencies.roles().findAll());
     PermissionCatalog catalog = PermissionCatalog.forApplications(
         permissions.findByApplicationId(app.getId()), List.of(app));
-    boolean login = user.hasPermission(app, Permission.LOGIN_CODE, hierarchy, catalog);
-    List<String> operations = user.allowedOperations(app, hierarchy, catalog, apis.findByApplicationId(app.getId()));
-    if (query.operationId() != null) {
-      operations = operations.stream().filter(query.operationId()::equals).toList();
-    }
-    return new AccessPreviewResult(login, operations);
+    boolean loginAllowed = user.canLogin(app, hierarchy, catalog);
+    List<Api> endpoints = apis.findByApplicationId(app.getId());
+    List<String> operations = user.allowedOperations(app, hierarchy, catalog, endpoints, query.operationId());
+    return new AccessPreviewResult(loginAllowed, operations);
   }
 
   /** 管理端保留失效配置，本人查询只展示生效授权。 */
   public UserAuthorizationResult describeAuthorization(User user, Long applicationId, boolean management) {
     RoleHierarchy hierarchy = new RoleHierarchy(dependencies.roles().findAll());
-    List<AssignedRole> assigned = hierarchy.assignments(user).stream()
-        .filter(item -> management || item.effective())
+    List<AssignedRole> assigned = hierarchy.assignments(user, management).stream()
         .map(item -> new AssignedRole(item.id(), hierarchy.require(item.id()).getName(), item.direct(),
-            management ? item.inherited() : item.inheritedEffective(), item.effective(), item.inheritedEffective()))
+            item.inherited(), item.effective(), item.inheritedEffective()))
         .toList();
     Map<Long, BusinessApplication> apps = applications.findAll().stream()
         .collect(Collectors.toMap(BusinessApplication::getId, Function.identity()));
@@ -104,10 +95,7 @@ public class UserCatalogService {
       throw BusinessException.notFound("应用不存在");
     }
     PermissionCatalog catalog = PermissionCatalog.forApplications(permissions.findAll(), apps.values());
-    List<EffectivePermission> grants = hierarchy
-        .permissionSources(user.getRoleIds(), catalog, management, user.isActive()).stream()
-        .filter(item -> applicationId == null || catalog.require(item.permissionId()).belongsTo(applicationId))
-        .toList();
+    List<EffectivePermission> grants = hierarchy.permissionSources(user, catalog, management, applicationId);
     List<Api> endpoints = applicationId == null ? apis.findAll() : apis.findByApplicationId(applicationId);
     return new UserAuthorizationResult(assigned,
         PermissionGrantResultMapper.toResults(grants, hierarchy, catalog, apps, endpoints));

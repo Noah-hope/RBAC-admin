@@ -168,6 +168,22 @@ public abstract class UserUseCaseContract {
   }
 
   @Test
+  @DisplayName("BE-R5i-03/04 批量增撤仅返回直接角色发生变化的用户，重复撤销返回空列表")
+  protected void batchReportsOnlyChangedUsers() {
+    Long id = create("bob");
+    service.replaceUserRoles(admin, List.of(1L, 2L));
+    List<Long> targets = List.of(admin, id);
+    BatchAssignRolesCommand grant = new BatchAssignRolesCommand(targets, List.of(1L), AssignmentAction.GRANT);
+    BatchAssignRolesCommand revoke = new BatchAssignRolesCommand(targets, List.of(2L), AssignmentAction.REVOKE);
+
+    assertThat(service.batchAssignRoles(grant).changedUserIds()).containsExactly(id);
+    assertThat(service.batchAssignRoles(revoke).changedUserIds()).containsExactly(admin);
+    assertThat(service.batchAssignRoles(revoke).changedUserIds()).isEmpty();
+    assertThat(service.getUser(admin).roleIds()).containsExactly(1L);
+    assertThat(service.getUser(id).roleIds()).containsExactly(1L);
+  }
+
+  @Test
   @DisplayName("按整批最终状态计算继承基数，禁用后释放名额，重新启用时重验")
   protected void batch() {
     Long id = create("bob");
@@ -192,6 +208,17 @@ public abstract class UserUseCaseContract {
     jdbc.update("insert into sys_constraint_member(rule_id,member_id,member_kind) values (1,2,'MEMBER'),(1,3,'MEMBER'),(2,3,'DEPENDENT'),(2,2,'REQUIRED')");
     reject(ErrorCode.CONSTRAINT_VIOLATION, () -> service.replaceUserRoles(admin, List.of(1L)));
     reject(ErrorCode.CONSTRAINT_VIOLATION, () -> service.replaceUserRoles(admin, List.of(3L)));
+  }
+
+  @Test
+  @DisplayName("BE-R5l-13 预览时独立计算登录资格和接口权限，缺少登录权限仍列出已授权接口")
+  protected void previewWithoutLoginPermission() {
+    prepareAccess();
+    AccessPreviewResult preview = service.previewMyAccess(new PreviewMyAccessQuery("permission-center", null));
+    assertThat(preview.loginAllowed()).isFalse();
+    assertThat(preview.operationIds()).containsExactly("edit");
+    assertThat(service.previewMyAccess(new PreviewMyAccessQuery("permission-center", "edit"))).isEqualTo(preview);
+    assertThat(service.previewMyAccess(new PreviewMyAccessQuery("other", "edit")).operationIds()).isEmpty();
   }
 
   @Test

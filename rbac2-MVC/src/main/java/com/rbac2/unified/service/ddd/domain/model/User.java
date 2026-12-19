@@ -7,6 +7,7 @@ import com.rbac2.unified.service.port.error.BusinessException;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.AccessLevel;
@@ -45,6 +46,22 @@ public final class User {
     return restore(null, username, name, phone, passwordHash, departmentId, ResourceStatus.ACTIVE, Set.of());
   }
 
+  /** 按状态和直接角色筛选，关键字忽略大小写匹配账号或姓名。 */
+  public boolean matchesQuery(ResourceStatus requestedStatus, Long directRoleId, String keyword) {
+    if (requestedStatus != null && status != requestedStatus) {
+      return false;
+    }
+    if (directRoleId != null && !roleIds.contains(directRoleId)) {
+      return false;
+    }
+    if (keyword == null || keyword.isEmpty()) {
+      return true;
+    }
+    String normalized = keyword.toLowerCase(Locale.ROOT);
+    return username.toLowerCase(Locale.ROOT).contains(normalized)
+        || name.toLowerCase(Locale.ROOT).contains(normalized);
+  }
+
   /** 更新基本信息。 */
   public void updateProfile(String username, String name, String phone) {
     this.username = username;
@@ -60,23 +77,27 @@ public final class User {
     departmentId = target;
   }
 
-  /** 替换直接角色。 */
-  public void replaceRoles(Set<Long> ids) {
+  /** 全量替换直接角色，返回角色集合是否实际发生变化。 */
+  public boolean replaceRoles(Set<Long> ids) {
+    if (roleIds.equals(ids)) {
+      return false;
+    }
     roleIds = Set.copyOf(ids);
+    return true;
   }
 
-  /** 保留已有角色并增加指定项。 */
-  public void grantRoles(Set<Long> ids) {
+  /** 保留已有直接角色，返回是否新增了角色。 */
+  public boolean grantRoles(Set<Long> ids) {
     Set<Long> next = new HashSet<>(roleIds);
     next.addAll(ids);
-    replaceRoles(next);
+    return replaceRoles(next);
   }
 
-  /** 撤销指定直接角色。 */
-  public void revokeRoles(Set<Long> ids) {
+  /** 撤销指定直接角色，返回是否实际撤销了角色。 */
+  public boolean revokeRoles(Set<Long> ids) {
     Set<Long> next = new HashSet<>(roleIds);
     next.removeAll(ids);
-    replaceRoles(next);
+    return replaceRoles(next);
   }
 
   /** 按应用和权限标识判断最终权限。 */
@@ -95,12 +116,27 @@ public final class User {
         .collect(Collectors.toUnmodifiableSet());
   }
 
-  /** 按目标应用的有效权限筛选可调用接口，按接口标识排序。 */
+  /** 登录与访问预览共用目标应用的登录资格判断。 */
+  public boolean canLogin(BusinessApplication app, RoleHierarchy roles, PermissionCatalog catalog) {
+    return app != null && hasPermission(app, Permission.LOGIN_CODE, roles, catalog);
+  }
+
+  /** 列出目标应用的全部可调用接口，按接口标识排序。 */
   public List<String> allowedOperations(BusinessApplication app, RoleHierarchy roles, PermissionCatalog catalog,
       List<Api> endpoints) {
+    return allowedOperations(app, roles, catalog, endpoints, null);
+  }
+
+  /** 按有效权限独立判断接口访问资格，指定接口标识时只返回匹配项。 */
+  public List<String> allowedOperations(BusinessApplication app, RoleHierarchy roles, PermissionCatalog catalog,
+      List<Api> endpoints, String operationId) {
     Set<Long> effective = effectivePermissions(app, roles, catalog);
-    return endpoints.stream().filter(api -> api.allows(app.getId(), effective))
-        .map(Api::getOperationId).sorted().toList();
+    return endpoints.stream()
+        .filter(api -> operationId == null || operationId.equals(api.getOperationId()))
+        .filter(api -> api.allows(app.getId(), effective))
+        .map(Api::getOperationId)
+        .sorted()
+        .toList();
   }
 
   /** 校验登录资格后签发单应用令牌，调用方持有明文用于响应。 */
@@ -109,7 +145,7 @@ public final class User {
     if (!hasher.matches(password, passwordHash)) {
       throw BusinessException.unauthenticated("账号或密码不正确");
     }
-    if (app == null || !hasPermission(app, Permission.LOGIN_CODE, roles, catalog)) {
+    if (!canLogin(app, roles, catalog)) {
       throw BusinessException.forbidden("无权登录目标应用");
     }
     return LoginSession.create(tokens.issueToken(id, app.getCode(), expiresAt), id, app.getId(), expiresAt);
@@ -127,8 +163,12 @@ public final class User {
     return status == ResourceStatus.ACTIVE;
   }
 
-  /** 更新启停状态。 */
-  public void changeStatus(ResourceStatus status) {
+  /** 更新启停状态，返回状态是否实际发生变化。 */
+  public boolean changeStatus(ResourceStatus status) {
+    if (this.status == status) {
+      return false;
+    }
     this.status = status;
+    return true;
   }
 }

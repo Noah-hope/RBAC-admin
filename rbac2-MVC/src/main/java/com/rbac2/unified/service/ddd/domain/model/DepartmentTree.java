@@ -60,6 +60,17 @@ public final class DepartmentTree {
     return Set.copyOf(result);
   }
 
+  /** 未指定部门时查询整个管理范围，指定后可选择是否包含该部门的下级。 */
+  public Set<Long> userQueryScope(Long managerDepartmentId, Long requestedDepartmentId, boolean includeChildren) {
+    if (requestedDepartmentId == null) {
+      return subtreeOf(managerDepartmentId);
+    }
+    if (!covers(managerDepartmentId, requestedDepartmentId)) {
+      throw BusinessException.forbidden("超出用户管理范围");
+    }
+    return includeChildren ? subtreeOf(requestedDepartmentId) : Set.of(requestedDepartmentId);
+  }
+
   /** 根部门只能保留空上级，其他部门不能移动到自身及下级。 */
   public void ensureCanMove(Long id, Long parentId) {
     requireDepartment(id);

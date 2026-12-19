@@ -20,6 +20,23 @@ class DepartmentTest {
   private final DepartmentTree tree = new DepartmentTree(nodes);
 
   @Test
+  @DisplayName("BE-R5a-02/03/04 未指定部门时查全部管理范围，指定后才按需包含下级")
+  void userQueryScope() {
+    assertThat(tree.userQueryScope(1L, null, false)).containsExactlyInAnyOrder(1L, 2L, 3L, 4L);
+    assertThat(tree.userQueryScope(2L, null, false)).containsExactlyInAnyOrder(2L, 3L);
+    assertThat(tree.userQueryScope(2L, 2L, false)).containsExactly(2L);
+    assertThat(tree.userQueryScope(1L, 2L, true)).containsExactlyInAnyOrder(2L, 3L);
+  }
+
+  @Test
+  @DisplayName("BE-R5a-05 查询用户时区分管理范围外的部门和不存在的部门")
+  void rejectInvalidUserQueryScope() {
+    rejected(() -> tree.userQueryScope(2L, 4L, false), ErrorCode.FORBIDDEN);
+    rejected(() -> tree.userQueryScope(2L, 1L, true), ErrorCode.FORBIDDEN);
+    rejected(() -> tree.userQueryScope(2L, 9L, true), ErrorCode.NOT_FOUND);
+  }
+
+  @Test
   @DisplayName("直属下级与完整子树不同，管理范围包含自身，调动须同时覆盖两端")
   void scope() {
     assertThat(tree.childrenOf(1L)).extracting(Department::getId).containsExactlyInAnyOrder(2L, 4L);

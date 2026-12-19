@@ -88,6 +88,11 @@ public final class AuthorizationRule {
     return members.stream().filter(m -> m.kind() == use).map(Member::id).collect(Collectors.toUnmodifiableSet());
   }
 
+  /** 仅启用的规则参与对应授权关系的校验。 */
+  public boolean appliesTo(TargetType target) {
+    return isActive() && targetType == target;
+  }
+
   /** 检查指定类型的引用，包含已停用规则。 */
   public boolean references(TargetType target, Long memberId) {
     return targetType == target && members.stream().anyMatch(m -> m.id().equals(memberId));

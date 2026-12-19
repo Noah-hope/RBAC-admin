@@ -1,0 +1,250 @@
+@listUsers Service 确定部门范围，批量验签后按状态、直接角色和关键字筛选，再分页
+s:StructuredUserService scopeReader:DepartmentScope users:UserJpaRepository userRoles:UserRoleJpaRepository protection:ProtectedData
+s listUsers(query)
+  s scope = managementScope()
+    s manager = requireUser(managerId)
+    scopeReader scope = subtree(managerDept)
+  opt 已指定部门
+    s requireCovered(scope, deptId)
+      opt 部门存在但超出管理范围
+        ! FORBIDDEN · 超出用户管理范围
+    opt 包含下级部门
+      scopeReader scope = subtree(deptId)
+  users rows = findByDepartmentIdInOrderByIdAsc(scope)
+  s direct = verifiedAssignments(rows)
+    loop 每个候选用户
+      protection verify(profileMac, expected)
+    s direct = verifiedRoles(rows)
+      opt 候选用户非空
+        userRoles links = findByUserIdIn(ids)
+        loop 每个候选用户
+          protection verify(roleSetMac, expected)
+  opt 关键字非空
+    loop 状态和角色匹配且用户名未命中的用户
+      protection name = decrypt(nameCiphertext)
+  loop 筛选后当前页的用户
+    s item = result(user, roleIds)
+
+@createUser Service 校验管理范围与用户名，插入启用的用户后用生成的主键补齐两项签名
+s:StructuredUserService users:UserJpaRepository protection:ProtectedData passwords:PasswordHasher user:UserEntity
+s createUser(command)
+  s scope = managementScope()
+  s requireCovered(scope, deptId)
+  s requireAvailable(username, null)
+    users existing = findByUsername(username)
+    opt 用户名已被占用
+      ! CONFLICT · 用户名已存在
+  user setUsername(username)
+  protection nameCipher = encrypt(name)
+  protection phoneCipher = encrypt(phone)
+  user setDepartmentId(deptId)
+  passwords hash = hash(initialPassword)
+  user setPasswordHash(hash)
+  user setStatus(ACTIVE)
+  users save(user)
+  protection profileMac = profile(user)
+  user setProfileMac(profileMac)
+  protection roleSetMac = roles(id, emptySet)
+  user setRoleSetMac(roleSetMac)
+  s item = result(user, emptySet)
+
+@getUser Service 先校验目标用户的资料和部门范围，再读取直接角色、验签并解密资料
+s:StructuredUserService scopeReader:DepartmentScope users:UserJpaRepository protection:ProtectedData userRoles:UserRoleJpaRepository
+s getUser(userId)
+  s scope = managementScope()
+    s manager = requireUser(managerId)
+    scopeReader scope = subtree(managerDept)
+  s user = managedUser(scope, userId)
+    s user = requireUser(userId)
+      users user = findById(userId)
+      opt 用户不存在
+        ! NOT_FOUND · 用户不存在
+      protection verify(profileMac, expected)
+    s requireCovered(scope, deptId)
+      opt 部门存在但超出管理范围
+        ! FORBIDDEN · 超出用户管理范围
+  s direct = roles(user)
+    s assignments = verifiedRoles(users)
+      userRoles links = findByUserIdIn(ids)
+      protection verify(roleSetMac, expected)
+  s item = result(user, direct)
+    protection name = decrypt(nameCiphertext)
+    protection phone = decrypt(phoneCiphertext)
+
+@updateUser Service 校验调出和调入部门，直接修改托管实体并重算资料签名，保留原角色
+s:StructuredUserService users:UserJpaRepository user:UserEntity protection:ProtectedData
+s updateUser(userId, command)
+  s scope = managementScope()
+  s user = managedUser(scope, userId)
+    s user = requireUser(userId)
+    s requireCovered(scope, oldDept)
+  s requireCovered(scope, newDept)
+    opt 调入部门存在但超出管理范围
+      ! FORBIDDEN · 超出用户管理范围
+  s requireAvailable(username, userId)
+    users existing = findByUsername(username)
+    opt 其他用户占用了该用户名
+      ! CONFLICT · 用户名已存在
+  s direct = roles(user)
+  user setDepartmentId(newDept)
+  user setUsername(username)
+  opt 姓名变更
+    protection nameCipher = encrypt(name)
+    user setNameCiphertext(nameCipher)
+  opt 手机号变更
+    protection phoneCipher = encrypt(phone)
+    user setPhoneCiphertext(phoneCipher)
+  protection profileMac = profile(user)
+  user setProfileMac(profileMac)
+  s item = result(user, direct)
+
+@deleteUser Service 确认用户没有直接角色后，先注销全部会话，再删除用户
+s:StructuredUserService users:UserJpaRepository userRoles:UserRoleJpaRepository sessions:SessionJpaRepository
+s deleteUser(userId)
+  s scope = managementScope()
+  s user = managedUser(scope, userId)
+    s user = requireUser(userId)
+      users user = findById(userId)
+    s requireCovered(scope, deptId)
+  s direct = roles(user)
+    s assignments = verifiedRoles(users)
+      userRoles links = findByUserIdIn(ids)
+  opt 仍持有直接角色
+    ! CONFLICT · 请先解除用户的全部直接角色
+  sessions deleteByUserId(userId)
+  users delete(user)
+
+@changeUserStatus Service 先按新状态校验角色占用，启用时计入直接角色，停用时以空集参与校验
+s:StructuredUserService user:UserEntity constraints:StructuredConstraints grants:StructuredGrants protection:ProtectedData
+s changeUserStatus(userId, status)
+  s scope = managementScope()
+  s user = managedUser(scope, userId)
+  s direct = roles(user)
+  opt 状态变化
+    s validateChanges(changes)
+      constraints validateUserRoleChanges(changes)
+        opt 存在启用的用户角色约束
+          opt 存在全局规则
+            constraints all = activeUserRoleAssignments()
+          grants effective = effectiveRoles(assignments)
+          constraints violations = evaluate(rules, all, affected)
+          constraints rejectViolations(violations)
+            opt 违反约束
+              ! CONSTRAINT_VIOLATION · 授权违反约束
+    user setStatus(status)
+    protection profileMac = profile(user)
+    user setProfileMac(profileMac)
+  s item = result(user, direct)
+
+@replaceUserRoles Service 比较完整角色集合，校验后按差集增删用户角色关联并重算签名
+s:StructuredUserService grants:StructuredGrants constraints:StructuredConstraints userRoles:UserRoleJpaRepository protection:ProtectedData user:UserEntity
+s replaceUserRoles(userId, roleIds)
+  s scope = managementScope()
+  s user = managedUser(scope, userId)
+  s before = roles(user)
+  grants requireRoles(after)
+    opt 指定角色不存在
+      ! NOT_FOUND · 角色不存在
+  opt 新旧直接角色集合不同
+    s validateChanges(changes)
+      constraints validateUserRoleChanges(changes)
+    s saveRoles(user, before, after)
+      loop 仅旧集合中存在的角色
+        userRoles deleteById(key)
+      loop 仅新集合中存在的角色
+        userRoles save(link)
+      protection roleSetMac = roles(userId, after)
+      user setRoleSetMac(roleSetMac)
+  s item = result(user, after)
+
+@batchAssignRoles Service 批量加载并逐人计算角色增减，整批校验通过后只写入变化项
+s:StructuredUserService users:UserJpaRepository after:Set grants:StructuredGrants constraints:StructuredConstraints
+s batchAssignRoles(command)
+  s scope = managementScope()
+  users rows = findAllById(userIds)
+  s before = verifiedAssignments(rows)
+  loop 按请求顺序遍历目标用户
+    opt 批量查询未找到当前用户
+      ! NOT_FOUND · 用户不存在
+    s requireCovered(scope, deptId)
+      opt 部门存在但超出管理范围
+        ! FORBIDDEN · 超出用户管理范围
+    alt GRANT
+      after changed = addAll(roleIds)
+    else REVOKE
+      after changed = removeAll(roleIds)
+  grants requireRoles(roleIds)
+  s validateChanges(active)
+    opt 至少一名用户的角色发生变化
+      constraints validateUserRoleChanges(active)
+        opt 存在启用的用户角色约束
+          grants effective = effectiveRoles(assignments)
+          constraints violations = evaluate(rules, all, affected)
+          constraints rejectViolations(violations)
+            opt 违反约束
+              ! CONSTRAINT_VIOLATION · 整批不生效
+  loop 仅遍历角色发生变化的用户
+    s saveRoles(user, before, after)
+
+@getUserAuthorization Service 校验管理范围后委托 StructuredGrants 展开授权路径，保留失效配置
+s:StructuredUserService users:UserJpaRepository grants:StructuredGrants apps:ApplicationJpaRepository
+s getUserAuthorization(userId, appId)
+  s scope = managementScope()
+  s user = managedUser(scope, userId)
+    s user = requireUser(userId)
+      users user = findById(userId)
+    s requireCovered(scope, deptId)
+      opt 部门存在但超出管理范围
+        ! FORBIDDEN · 超出用户管理范围
+  s direct = roles(user)
+  grants result = describe(user, direct, appId, true)
+    grants result = describe(direct, appId, true, enabled)
+      apps apps = findAll()
+      opt 指定应用不存在
+        ! NOT_FOUND · 应用不存在
+      grants roles = roles()
+      grants paths = collectRolePaths(direct, enabled, roles)
+      grants assigned = buildAssignedRoles(paths, roles, direct, true)
+      grants perms = permissionsById()
+      grants sources = collectPermissionSources(paths, roles, perms, apps, appId)
+      grants items = buildPermissionGrants(sources, perms, apps, true)
+        grants links = associatedApis(visible)
+
+@getMyAuthorization Service 从登录身份取本人账号，StructuredGrants 只保留生效角色和有效授权路径
+s:StructuredUserService identity:CurrentIdentityGateway users:UserJpaRepository grants:StructuredGrants apps:ApplicationJpaRepository
+s getMyAuthorization(appId)
+  identity current = currentIdentity()
+  s user = requireUser(userId)
+    users user = findById(userId)
+  s direct = roles(user)
+  grants result = describe(user, direct, appId, false)
+    grants result = describe(direct, appId, false, enabled)
+      apps apps = findAll()
+      opt 指定应用不存在
+        ! NOT_FOUND · 应用不存在
+      grants roles = roles()
+      grants paths = collectRolePaths(direct, enabled, roles)
+      grants assigned = buildAssignedRoles(paths, roles, direct, false)
+      grants perms = permissionsById()
+      grants sources = collectPermissionSources(paths, roles, perms, apps, appId)
+      grants items = buildPermissionGrants(sources, perms, apps, false)
+        grants links = associatedApis(visible)
+
+@previewMyAccess StructuredGrants 从有效权限判断登录资格，独立筛选关联接口并去重排序
+s:StructuredUserService identity:CurrentIdentityGateway grants:StructuredGrants apps:ApplicationJpaRepository grant:PermissionGrantResult api:AssociatedApi
+s previewMyAccess(query)
+  identity current = currentIdentity()
+  s user = requireUser(userId)
+  s direct = roles(user)
+  grants result = preview(user, direct, query)
+    apps app = findByCode(code)
+    opt 目标应用不存在
+      ! NOT_FOUND · 应用不存在
+    grants auth = describe(user, direct, appId, false)
+      grants result = describe(direct, appId, false, enabled)
+    loop 检索有效权限直至命中 application:login 或遍历结束
+      grant code = code()
+    loop 逐项遍历生效权限
+      grant links = apis()
+      loop 遍历关联接口，指定标识时只保留匹配项
+        api id = operationId()

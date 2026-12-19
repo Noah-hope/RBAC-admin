@@ -114,10 +114,7 @@ public class DddRoleApplicationService implements RoleUseCase {
       throw BusinessException.notFound("应用不存在");
     }
     PermissionCatalog catalog = PermissionCatalog.forApplications(permissions.findAll(), apps.values());
-    List<EffectivePermission> grants = hierarchy
-        .permissionSources(Set.of(id), catalog, true).stream()
-        .filter(item -> applicationId == null || catalog.require(item.permissionId()).belongsTo(applicationId))
-        .toList();
+    List<EffectivePermission> grants = hierarchy.permissionSources(id, catalog, applicationId);
     List<Api> endpoints = applicationId == null ? apis.findAll() : apis.findByApplicationId(applicationId);
     return new RoleAuthorizationResult(
         PermissionGrantResultMapper.toResults(grants, hierarchy, catalog, apps, endpoints));
@@ -148,7 +145,7 @@ public class DddRoleApplicationService implements RoleUseCase {
   private RoleResult saveRole(Role role, PermissionCatalog catalog) {
     Role saved = roles.save(role);
     List<AuthorizationRule> all = rules.findAll();
-    boolean checkUsers = all.stream().anyMatch(rule -> rule.isActive() && rule.getTargetType() == TargetType.UR);
+    boolean checkUsers = all.stream().anyMatch(rule -> rule.appliesTo(TargetType.UR));
     List<User> accounts = checkUsers ? users.findAll() : List.of();
     constraints.requireValid(all, accounts, roles.findAll(), catalog);
     return toResult(saved);

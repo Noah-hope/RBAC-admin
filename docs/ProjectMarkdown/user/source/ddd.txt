@@ -1,0 +1,225 @@
+@listUsers DepartmentTree 确定可查范围，User 匹配条件，应用服务分页并转换结果
+s:DddUserApplicationService users:UserRepository departments:DepartmentRepository tree:DepartmentTree user:User
+s listUsers(query)
+  s manager = currentUser()
+    s manager = requireUser(managerId)
+      users manager = findById(managerId)
+  departments nodes = findAll()
+  tree scope = userQueryScope(managerDept, dept, children)
+    alt 未指定部门
+      tree scope = subtreeOf(managerDept)
+    else 指定部门
+      tree covered = covers(managerDept, dept)
+      opt 指定部门越界
+        ! FORBIDDEN · 超出用户管理范围
+      opt 包含下级部门
+        tree scope = subtreeOf(dept)
+  users candidates = findByDepartmentIds(scope)
+  loop 范围内的每个用户
+    user matches = matchesQuery(status, roleId, keyword)
+  loop 分页后的每个匹配用户
+    s item = toResult(user)
+
+@createUser 应用服务校验管理范围和用户名，User 工厂创建启用且无角色的账号
+s:DddUserApplicationService departments:DepartmentRepository tree:DepartmentTree users:UserRepository passwords:PasswordHasher factory:*User
+s createUser(command)
+  s manager = currentUser()
+  departments nodes = findAll()
+  s requireCovered(tree, managerDept, dept)
+    tree covered = covers(managerDept, dept)
+    opt 目标部门越界
+      ! FORBIDDEN · 超出用户管理范围
+  s requireAvailable(username, null)
+    users existing = findByUsername(username)
+    opt 用户名已被占用
+      ! CONFLICT · 用户名已存在
+  passwords hash = hash(initialPassword)
+  factory user = create(username, name, phone, hash, dept)
+  users saved = save(user)
+  s result = toResult(saved)
+
+@getUser 应用服务通过 managedUser 加载目标用户，再由 DepartmentTree 判断部门覆盖关系
+s:DddUserApplicationService users:UserRepository departments:DepartmentRepository tree:DepartmentTree
+s getUser(userId)
+  s user = managedUser(userId)
+    s manager = currentUser()
+    s user = requireUser(userId)
+      users user = findById(userId)
+      opt 目标用户不存在
+        ! NOT_FOUND · 用户不存在
+    departments nodes = findAll()
+    s requireCovered(tree, managerDept, dept)
+      tree covered = covers(managerDept, dept)
+      opt 目标部门越界
+        ! FORBIDDEN · 超出用户管理范围
+  s result = toResult(user)
+
+@updateUser User 校验调出与调入范围并保留角色，应用服务排除本人后检查用户名
+s:DddUserApplicationService users:UserRepository departments:DepartmentRepository user:User tree:DepartmentTree
+s updateUser(userId, command)
+  s manager = currentUser()
+  s user = requireUser(userId)
+    users user = findById(userId)
+  departments nodes = findAll()
+  user transferTo(newDept, managerDept, tree)
+    tree covered = covers(managerDept, oldDept, newDept)
+    opt 原部门或新部门超出管理范围
+      ! FORBIDDEN · 调动超出部门管理范围
+  s requireAvailable(username, userId)
+    users existing = findByUsername(username)
+    opt 其他用户已占用该用户名
+      ! CONFLICT · 用户名已存在
+  user updateProfile(username, name, phone)
+  users saved = save(user)
+  s result = toResult(saved)
+
+@deleteUser User 判断能否删除，应用服务在同一事务中先注销全部会话再删除用户
+s:DddUserApplicationService tree:DepartmentTree user:User sessions:LoginSessionRepository users:UserRepository
+s deleteUser(userId)
+  s user = managedUser(userId)
+    s manager = currentUser()
+    s user = requireUser(userId)
+      users user = findById(userId)
+    s requireCovered(tree, managerDept, dept)
+      tree covered = covers(managerDept, dept)
+      opt 目标部门越界
+        ! FORBIDDEN · 超出用户管理范围
+  user requireDeletable()
+    opt 仍持有直接角色
+      ! CONFLICT · 请先解除用户角色
+  sessions deleteByUserId(userId)
+  users delete(user)
+
+@changeUserStatus User 返回状态是否变化，应用服务只在有变化时检查约束并保存
+s:DddUserApplicationService user:User rules:AuthorizationRuleRepository rule:AuthorizationRule users:UserRepository roles:RoleRepository constraints:AuthorizationConstraints
+s changeUserStatus(userId, status)
+  s user = managedUser(userId)
+  user changed = changeStatus(status)
+  alt 状态未变
+    s result = toResult(user)
+  else 状态已变
+    s checkUserChanges(changes)
+      rules all = findAll()
+      loop 逐条检查，命中首条启用的用户角色规则即停止
+        rule applies = appliesTo(UR)
+      opt 存在启用的用户角色规则
+        users original = findAll()
+        roles roleList = findAll()
+        constraints requireValidUserRoles(all, candidates, hierarchy)
+          constraints rejectViolations(errors)
+            opt 违反授权约束
+              ! CONSTRAINT_VIOLATION · 授权违反约束
+    users saved = save(user)
+    s result = toResult(saved)
+
+@replaceUserRoles 应用服务检查角色是否存在，User 比较并替换直接角色，集合未变时跳过保存
+s:DddUserApplicationService roles:RoleRepository hierarchy:RoleHierarchy user:User rules:AuthorizationRuleRepository users:UserRepository constraints:AuthorizationConstraints
+s replaceUserRoles(userId, roleIds)
+  s user = managedUser(userId)
+  s requireRoles(desired)
+    opt 新角色集合非空
+      roles roleList = findAll()
+      loop 每个指定角色
+        hierarchy role = require(roleId)
+          opt 指定角色不存在
+            ! NOT_FOUND · 角色不存在
+  user changed = replaceRoles(desired)
+  alt 直接角色集合未变
+    s result = toResult(user)
+  else 直接角色集合已变
+    s checkUserChanges(changes)
+      rules all = findAll()
+      opt 存在启用的用户角色规则
+        users original = findAll()
+        roles roleList = findAll()
+        constraints requireValidUserRoles(all, candidates, hierarchy)
+          constraints rejectViolations(errors)
+            opt 违反授权约束
+              ! CONSTRAINT_VIOLATION · 授权违反约束
+    users saved = save(user)
+    s result = toResult(saved)
+
+@batchAssignRoles User 判断角色集合是否变化，应用服务按整批最终状态校验，只保存有变化的用户
+s:DddUserApplicationService departments:DepartmentRepository users:UserRepository tree:DepartmentTree user:User constraints:AuthorizationConstraints
+s batchAssignRoles(command)
+  s manager = currentUser()
+  departments nodes = findAll()
+  loop 每个目标用户
+    s user = requireUser(id)
+      users user = findById(id)
+    s requireCovered(tree, managerDept, dept)
+      tree covered = covers(managerDept, dept)
+      opt 任一目标用户越界
+        ! FORBIDDEN · 超出用户管理范围
+    alt GRANT 分配直接角色
+      user modified = grantRoles(ids)
+        user modified = replaceRoles(next)
+    else REVOKE 撤销直接角色
+      user modified = revokeRoles(ids)
+        user modified = replaceRoles(next)
+  s requireRoles(ids)
+  opt 至少一名用户的直接角色发生变化
+    s checkUserChanges(changed)
+      opt 存在启用的用户角色规则
+        constraints requireValidUserRoles(all, candidates, hierarchy)
+          constraints rejectViolations(errors)
+            opt 整批最终状态违反约束
+              ! CONSTRAINT_VIOLATION · 授权违反约束
+    loop 实际发生变化的每个用户
+      users save(user)
+
+@getUserAuthorization 应用服务先检查管理范围，RoleHierarchy 保留失效角色配置及未生效权限的原路径
+s:DddUserApplicationService roles:RoleRepository hierarchy:RoleHierarchy applications:BusinessApplicationRepository permissions:PermissionRepository factory:*PermissionCatalog apis:ApiRepository mapper:*PermissionGrantResultMapper
+s getUserAuthorization(userId, appId)
+  s user = managedUser(userId)
+  s result = describeAuthorization(user, appId, true)
+    roles roleList = findAll()
+    hierarchy assigned = assignments(user, true)
+    applications appList = findAll()
+    opt 指定的应用不存在
+      ! NOT_FOUND · 应用不存在
+    permissions items = findAll()
+    factory catalog = forApplications(items, appList)
+    hierarchy grants = permissionSources(user, catalog, true, appId)
+    alt 未指定应用
+      apis endpoints = findAll()
+    else 指定应用
+      apis endpoints = findByApplicationId(appId)
+    mapper results = toResults(grants, hierarchy, catalog, apps, endpoints)
+
+@getMyAuthorization 应用服务取当前用户，RoleHierarchy 只返回生效的角色、权限和继承路径
+s:DddUserApplicationService roles:RoleRepository hierarchy:RoleHierarchy applications:BusinessApplicationRepository permissions:PermissionRepository factory:*PermissionCatalog apis:ApiRepository mapper:*PermissionGrantResultMapper
+s getMyAuthorization(appId)
+  s user = currentUser()
+  s result = describeAuthorization(user, appId, false)
+    roles roleList = findAll()
+    hierarchy assigned = assignments(user, false)
+    applications appList = findAll()
+    opt 指定的应用不存在
+      ! NOT_FOUND · 应用不存在
+    permissions items = findAll()
+    factory catalog = forApplications(items, appList)
+    hierarchy grants = permissionSources(user, catalog, false, appId)
+    alt 未指定应用
+      apis endpoints = findAll()
+    else 指定应用
+      apis endpoints = findByApplicationId(appId)
+    mapper results = toResults(grants, hierarchy, catalog, apps, endpoints)
+
+@previewMyAccess 应用服务提供目标应用的数据，User 独立计算登录资格和可调用接口，不签发令牌
+s:DddUserApplicationService apps:BusinessApplicationRepository roles:RoleRepository permissions:PermissionRepository factory:*PermissionCatalog user:User apis:ApiRepository api:Api
+s previewMyAccess(query)
+  s user = currentUser()
+  apps app = findByCode(applicationCode)
+  opt 目标应用不存在
+    ! NOT_FOUND · 应用不存在
+  roles roleList = findAll()
+  permissions items = findByApplicationId(appId)
+  factory catalog = forApplications(items, [app])
+  user loginAllowed = canLogin(app, hierarchy, catalog)
+    user allowed = hasPermission(app, LOGIN_CODE, hierarchy, catalog)
+  apis endpoints = findByApplicationId(appId)
+  user ids = allowedOperations(app, hierarchy, catalog, endpoints, operationId)
+    user effective = effectivePermissions(app, hierarchy, catalog)
+    loop 每个符合 operationId 筛选条件的接口
+      api allowed = allows(appId, effective)

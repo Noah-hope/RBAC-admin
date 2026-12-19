@@ -100,6 +100,17 @@ public final class RoleHierarchy {
     return ids.stream().flatMap(id -> require(id).getPermissionIds().stream()).collect(Collectors.toSet());
   }
 
+  /** 查询用户的权限来源。管理者可查看失效配置，未指定应用时包含所有应用。 */
+  public List<EffectivePermission> permissionSources(User user, PermissionCatalog catalog,
+      boolean includeInactive, Long applicationId) {
+    return collectPermissionSources(user.getRoleIds(), catalog, includeInactive, user.isActive(), applicationId);
+  }
+
+  /** 查询角色在指定应用中的权限来源，保留失效配置。 */
+  public List<EffectivePermission> permissionSources(Long roleId, PermissionCatalog catalog, Long applicationId) {
+    return collectPermissionSources(Set.of(roleId), catalog, true, true, applicationId);
+  }
+
   /** 一项权限仅返回一次，存在有效路径时排除全部无效路径。 */
   public List<EffectivePermission> permissionSources(Set<Long> direct, PermissionCatalog catalog,
       boolean includeInactive) {
@@ -109,13 +120,21 @@ public final class RoleHierarchy {
   /** 停用用户保留所有配置路径，但没有生效的授权。 */
   public List<EffectivePermission> permissionSources(Set<Long> direct, PermissionCatalog catalog,
       boolean includeInactive, boolean enabled) {
+    return collectPermissionSources(direct, catalog, includeInactive, enabled, null);
+  }
+
+  /** 按权限归属筛选应用，独立判断权限及其来源路径是否生效。 */
+  private List<EffectivePermission> collectPermissionSources(Set<Long> direct, PermissionCatalog catalog,
+      boolean includeInactive, boolean enabled, Long applicationId) {
     Map<Long, List<List<Long>>> configured = new LinkedHashMap<>();
     Map<Long, List<List<Long>>> active = new LinkedHashMap<>();
     for (Long start : direct.stream().sorted().toList()) {
       Set<Long> valid = enabled ? effectivePermissions(Set.of(start), catalog) : Set.of();
       collect(start, new ArrayList<>(), enabled, valid, configured, active);
     }
-    return configured.entrySet().stream().filter(e -> includeInactive || active.containsKey(e.getKey()))
+    return configured.entrySet().stream()
+        .filter(e -> includeInactive || active.containsKey(e.getKey()))
+        .filter(e -> applicationId == null || catalog.require(e.getKey()).belongsTo(applicationId))
         .map(e -> new EffectivePermission(e.getKey(), active.containsKey(e.getKey()),
             List.copyOf(active.getOrDefault(e.getKey(), e.getValue())))).toList();
   }
@@ -145,21 +164,32 @@ public final class RoleHierarchy {
 
   /** 同时保留直接分配和继承两种来源，包括没有直接权限的角色。 */
   public List<Assignment> assignments(User user) {
+    return assignments(user, true);
+  }
+
+  /** 管理者可见全部配置，本人只可见生效的角色和继承途径。 */
+  public List<Assignment> assignments(User user, boolean includeInactive) {
     Set<Long> direct = user.getRoleIds();
-    Set<Long> inherited = new HashSet<>();
+    Set<Long> configuredInherited = new HashSet<>();
     Set<Long> activeParents = new HashSet<>();
     for (Long id : direct) {
-      inherited.addAll(ancestorsOf(id));
+      if (includeInactive) {
+        configuredInherited.addAll(ancestorsOf(id));
+      }
       if (user.isActive() && require(id).isActive()) {
         activeParents.addAll(parentsOf(id));
       }
     }
     Set<Long> effectiveInherited = effectiveRoles(activeParents);
+    Set<Long> inherited = includeInactive ? configuredInherited : effectiveInherited;
     Set<Long> all = new HashSet<>(direct);
     all.addAll(inherited);
-    return all.stream().sorted().map(id -> new Assignment(id, direct.contains(id), inherited.contains(id),
-        user.isActive() && require(id).isActive() && direct.contains(id) || effectiveInherited.contains(id),
-        effectiveInherited.contains(id))).toList();
+    return all.stream().sorted()
+        .map(id -> new Assignment(id, direct.contains(id), inherited.contains(id),
+            user.isActive() && require(id).isActive() && direct.contains(id) || effectiveInherited.contains(id),
+            effectiveInherited.contains(id)))
+        .filter(item -> includeInactive || item.effective())
+        .toList();
   }
 
   /** 角色的配置来源和生效情况。 */

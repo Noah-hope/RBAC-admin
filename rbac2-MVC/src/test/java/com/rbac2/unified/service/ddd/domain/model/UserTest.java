@@ -20,7 +20,7 @@ import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-@DisplayName("DDD 用户登录资格与接口访问权限")
+@DisplayName("DDD 用户查询、启停、角色分配、登录资格与接口访问权限")
 class UserTest {
   private final PasswordHasher hasher = mock(PasswordHasher.class);
   private final TokenService tokens = mock(TokenService.class);
@@ -32,6 +32,79 @@ class UserTest {
       Role.restore(3L, "教师", null, ResourceStatus.ACTIVE, Set.of(), Set.of(5L))));
   private final PermissionCatalog catalog = new PermissionCatalog(List.of(Permission.restore(
       5L, 4L, null, "登录", "application:login", PermissionType.BUTTON, ResourceStatus.ACTIVE)), Set.of(4L));
+
+  @Test
+  @DisplayName("BE-R5a-06/07 用户须同时匹配状态、直接角色和账号或姓名关键字")
+  void matchesQuery() {
+    assertThat(user.matchesQuery(null, null, null)).isTrue();
+    assertThat(user.matchesQuery(ResourceStatus.ACTIVE, 3L, "LIC")).isTrue();
+    assertThat(user.matchesQuery(null, null, "甲")).isTrue();
+    assertThat(user.matchesQuery(ResourceStatus.DISABLED, 3L, "甲")).isFalse();
+    assertThat(user.matchesQuery(ResourceStatus.ACTIVE, 6L, "甲")).isFalse();
+    assertThat(user.matchesQuery(ResourceStatus.ACTIVE, 3L, "123")).isFalse();
+
+    user.changeStatus(ResourceStatus.DISABLED);
+    assertThat(user.matchesQuery(ResourceStatus.DISABLED, 3L, "甲")).isTrue();
+  }
+
+  @Test
+  @DisplayName("BE-R5f-01/02 用户仅在状态变化时返回 true，启停保留直接角色")
+  void changeStatus() {
+    assertThat(user.changeStatus(ResourceStatus.ACTIVE)).isFalse();
+    assertThat(user.changeStatus(ResourceStatus.DISABLED)).isTrue();
+    assertThat(user.isActive()).isFalse();
+    assertThat(user.changeStatus(ResourceStatus.DISABLED)).isFalse();
+    assertThat(user.getRoleIds()).containsExactly(3L);
+
+    assertThat(user.changeStatus(ResourceStatus.ACTIVE)).isTrue();
+    assertThat(user.isActive()).isTrue();
+    assertThat(user.getRoleIds()).containsExactly(3L);
+  }
+
+  @Test
+  @DisplayName("BE-R5h-02/03 全量替换或清空直接角色，仅在集合变化时返回 true")
+  void replaceRoles() {
+    assertThat(user.replaceRoles(Set.of(3L))).isFalse();
+    assertThat(user.replaceRoles(Set.of(4L, 5L))).isTrue();
+    assertThat(user.getRoleIds()).containsExactlyInAnyOrder(4L, 5L);
+    assertThat(user.replaceRoles(Set.of(5L, 4L))).isFalse();
+
+    assertThat(user.replaceRoles(Set.of())).isTrue();
+    assertThat(user.getRoleIds()).isEmpty();
+    assertThat(user.replaceRoles(Set.of())).isFalse();
+  }
+
+  @Test
+  @DisplayName("BE-R5i-01/04 新增直接角色时返回 true，重复授予时返回 false")
+  void grantRoles() {
+    assertThat(user.grantRoles(Set.of(4L, 5L))).isTrue();
+    assertThat(user.getRoleIds()).containsExactlyInAnyOrder(3L, 4L, 5L);
+    assertThat(user.grantRoles(Set.of(4L, 5L))).isFalse();
+  }
+
+  @Test
+  @DisplayName("BE-R5i-02/04 撤销已有直接角色时返回 true，重复撤销时返回 false")
+  void revokeRoles() {
+    user.replaceRoles(Set.of(3L, 4L, 5L));
+    assertThat(user.revokeRoles(Set.of(3L, 4L))).isTrue();
+    assertThat(user.getRoleIds()).containsExactly(5L);
+    assertThat(user.revokeRoles(Set.of(3L, 4L))).isFalse();
+  }
+
+  @Test
+  @DisplayName("BE-R5l-01/03/04 登录资格要求账号和应用启用且持有目标应用的登录权限")
+  void canLogin() {
+    assertThat(user.canLogin(app, roles, catalog)).isTrue();
+    assertThat(user.canLogin(null, roles, catalog)).isFalse();
+    app.changeStatus(ResourceStatus.DISABLED);
+    assertThat(user.canLogin(app, roles, catalog)).isFalse();
+    app.changeStatus(ResourceStatus.ACTIVE);
+    user.changeStatus(ResourceStatus.DISABLED);
+    assertThat(user.canLogin(app, roles, catalog)).isFalse();
+    user.changeStatus(ResourceStatus.ACTIVE);
+    user.revokeRoles(Set.of(3L));
+    assertThat(user.canLogin(app, roles, catalog)).isFalse();
+  }
 
   @Test
   @DisplayName("仅列出目标应用可访问的接口，继承权限可命中任一关联项，结果按标识排序")
@@ -46,6 +119,9 @@ class UserTest {
         Api.restore(10L, 20L, "other", RequestMethod.GET, "/other", Set.of(5L)));
 
     assertThat(user.allowedOperations(app, hierarchy, catalog, endpoints)).containsExactly("login", "read");
+    assertThat(user.allowedOperations(app, hierarchy, catalog, endpoints, "read")).containsExactly("read");
+    assertThat(user.allowedOperations(app, hierarchy, catalog, endpoints, "edit")).isEmpty();
+    assertThat(user.allowedOperations(app, hierarchy, catalog, endpoints, "other")).isEmpty();
     user.changeStatus(ResourceStatus.DISABLED);
     assertThat(user.allowedOperations(app, hierarchy, catalog, endpoints)).isEmpty();
     user.changeStatus(ResourceStatus.ACTIVE);

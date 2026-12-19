@@ -134,13 +134,10 @@ public class DddConstraintApplicationService implements ConstraintUseCase {
 
   /** 在事务内检查存量授权，违规时返回实际规则标识并回滚。 */
   private void checkAssignments(AuthorizationRule rule) {
-    if (!rule.isActive()) {
-      return;
-    }
-    if (rule.getTargetType() == TargetType.UR) {
+    if (rule.appliesTo(TargetType.UR)) {
       RoleHierarchy hierarchy = new RoleHierarchy(roles.findAll());
       constraints.requireValidUserRoles(List.of(rule), users.findAll(), hierarchy);
-    } else {
+    } else if (rule.appliesTo(TargetType.RP)) {
       PermissionCatalog catalog = permissionCatalogGateway.loadAll();
       constraints.requireValidRolePermissions(List.of(rule), roles.findAll(), catalog);
     }
