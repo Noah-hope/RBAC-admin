@@ -1,10 +1,10 @@
 package com.rbac2.unified.service.ddd.application.api;
 
+import com.rbac2.unified.service.ddd.domain.gateway.PermissionCatalogGateway;
 import com.rbac2.unified.service.ddd.domain.model.Api;
 import com.rbac2.unified.service.ddd.domain.model.PermissionCatalog;
 import com.rbac2.unified.service.ddd.domain.repository.ApiRepository;
 import com.rbac2.unified.service.ddd.domain.repository.BusinessApplicationRepository;
-import com.rbac2.unified.service.ddd.domain.repository.PermissionRepository;
 import com.rbac2.unified.service.port.api.ApiUseCase;
 import com.rbac2.unified.service.port.api.command.ConfigureApiCommand;
 import com.rbac2.unified.service.port.api.query.ListApisQuery;
@@ -30,7 +30,7 @@ public class DddApiApplicationService implements ApiUseCase {
 
   private final ApiRepository apis;
   private final BusinessApplicationRepository applications;
-  private final PermissionRepository permissions;
+  private final PermissionCatalogGateway permissionCatalogGateway;
 
   /** 按方法、关联权限及关键词筛选接口。 */
   @Override
@@ -85,7 +85,7 @@ public class DddApiApplicationService implements ApiUseCase {
   /** 提供同应用接口和权限目录，由接口聚合校验唯一性与权限归属。 */
   private ApiResult configureAndSave(Api api, ConfigureApiCommand command) {
     api.requireUniqueAmong(apis.findByApplicationId(api.getApplicationId()));
-    PermissionCatalog catalog = PermissionCatalog.forApplications(permissions.findAll(), applications.findAll());
+    PermissionCatalog catalog = permissionCatalogGateway.loadAll();
     api.configurePermissions(Set.copyOf(command.permissionIds()), catalog);
     return toResult(apis.save(api));
   }

@@ -3,6 +3,7 @@ package com.rbac2.unified.service.ddd.application.department;
 import com.rbac2.unified.service.ddd.domain.model.Department;
 import com.rbac2.unified.service.ddd.domain.model.DepartmentTree;
 import com.rbac2.unified.service.ddd.domain.repository.DepartmentRepository;
+import com.rbac2.unified.service.port.department.DepartmentUsageGateway;
 import com.rbac2.unified.service.port.department.DepartmentUseCase;
 import com.rbac2.unified.service.port.department.command.ConfigureDepartmentCommand;
 import com.rbac2.unified.service.port.department.result.DepartmentResult;
@@ -22,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class DddDepartmentApplicationService implements DepartmentUseCase {
 
   private final DepartmentRepository departmentRepository;
+  private final DepartmentUsageGateway usageGateway;
 
   /** 平铺返回完整部门树的节点。 */
   @Override
@@ -60,7 +62,7 @@ public class DddDepartmentApplicationService implements DepartmentUseCase {
   @Transactional
   public void deleteDepartment(Long departmentId) {
     Department department = requireDepartment(departmentId);
-    department.requireDeletable(loadTree(), departmentRepository.hasUsers(departmentId));
+    department.requireDeletable(loadTree(), usageGateway.hasUsers(departmentId));
     departmentRepository.delete(department);
   }
 

@@ -10,8 +10,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.rbac2.unified.service.fullpower.domain.collaboration.DepartmentDependencies;
-import com.rbac2.unified.service.fullpower.domain.gateway.DepartmentUsageGateway;
 import com.rbac2.unified.service.fullpower.domain.repository.DepartmentRepository;
+import com.rbac2.unified.service.port.department.DepartmentUsageGateway;
 import com.rbac2.unified.service.port.error.BusinessException;
 import com.rbac2.unified.service.port.error.ErrorCode;
 import java.util.List;

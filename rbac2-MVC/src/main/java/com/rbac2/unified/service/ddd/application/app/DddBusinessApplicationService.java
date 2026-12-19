@@ -1,13 +1,14 @@
 package com.rbac2.unified.service.ddd.application.app;
 
+import com.rbac2.unified.service.ddd.domain.gateway.PermissionCatalogGateway;
 import com.rbac2.unified.service.ddd.domain.model.AuthorizationConstraints;
 import com.rbac2.unified.service.ddd.domain.model.BusinessApplication;
 import com.rbac2.unified.service.ddd.domain.model.PermissionCatalog;
 import com.rbac2.unified.service.ddd.domain.repository.AuthorizationRuleRepository;
 import com.rbac2.unified.service.ddd.domain.repository.BusinessApplicationRepository;
 import com.rbac2.unified.service.ddd.domain.repository.LoginSessionRepository;
-import com.rbac2.unified.service.ddd.domain.repository.PermissionRepository;
 import com.rbac2.unified.service.ddd.domain.repository.RoleRepository;
+import com.rbac2.unified.service.port.app.ApplicationUsageGateway;
 import com.rbac2.unified.service.port.app.ApplicationUseCase;
 import com.rbac2.unified.service.port.app.command.CreateApplicationCommand;
 import com.rbac2.unified.service.port.app.result.ApplicationResult;
@@ -30,8 +31,9 @@ public class DddBusinessApplicationService implements ApplicationUseCase {
   private final LoginSessionRepository sessions;
   private final AuthorizationRuleRepository rules;
   private final RoleRepository roles;
-  private final PermissionRepository permissions;
   private final AuthorizationConstraints constraints;
+  private final ApplicationUsageGateway usageGateway;
+  private final PermissionCatalogGateway permissionCatalogGateway;
 
   /** 列出全部接入应用。 */
   @Override
@@ -72,7 +74,7 @@ public class DddBusinessApplicationService implements ApplicationUseCase {
     BusinessApplication app = requireApplication(id);
     app.changeStatus(status);
     BusinessApplication saved = applications.save(app);
-    PermissionCatalog catalog = PermissionCatalog.forApplications(permissions.findAll(), applications.findAll());
+    PermissionCatalog catalog = permissionCatalogGateway.loadAll();
     constraints.requireValidRolePermissions(rules.findAll(), roles.findAll(), catalog);
     return toResult(saved);
   }
@@ -82,7 +84,7 @@ public class DddBusinessApplicationService implements ApplicationUseCase {
   @Transactional
   public void deleteApplication(Long id) {
     BusinessApplication app = requireApplication(id);
-    app.requireDeletable(applications.hasPermissions(id), applications.hasApis(id));
+    app.requireDeletable(usageGateway.hasPermissions(id), usageGateway.hasApis(id));
     sessions.deleteByApplicationId(id);
     applications.delete(app);
   }

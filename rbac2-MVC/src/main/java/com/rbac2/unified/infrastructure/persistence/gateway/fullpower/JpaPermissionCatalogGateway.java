@@ -8,7 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
 /** 从 FullPower 的权限和应用仓储加载完整权限目录。 */
-@Repository
+@Repository("fullpowerPermissionCatalogGateway")
 @RequiredArgsConstructor
 public class JpaPermissionCatalogGateway implements PermissionCatalogGateway {
   private final PermissionRepository permissions;

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.rbac2.unified.infrastructure.config.FullPowerConstraintConfiguration;
 import com.rbac2.unified.infrastructure.security.ProtectedData;
+import com.rbac2.unified.service.ddd.domain.gateway.PermissionCatalogGateway;
 import com.rbac2.unified.service.ddd.domain.model.*;
 import com.rbac2.unified.service.ddd.domain.repository.*;
 import com.rbac2.unified.service.fullpower.application.app.BusinessApplicationCatalogService;
@@ -12,8 +13,6 @@ import com.rbac2.unified.service.fullpower.domain.collaboration.AuthorizationRul
 import com.rbac2.unified.service.fullpower.domain.collaboration.BusinessApplicationDependencies;
 import com.rbac2.unified.service.fullpower.domain.collaboration.PermissionDependencies;
 import com.rbac2.unified.service.fullpower.domain.collaboration.RoleDependencies;
-import com.rbac2.unified.service.fullpower.domain.gateway.PermissionUsageGateway;
-import com.rbac2.unified.service.fullpower.domain.gateway.RoleUsageGateway;
 import com.rbac2.unified.service.port.app.command.CreateApplicationCommand;
 import com.rbac2.unified.service.port.common.RequestMethod;
 import com.rbac2.unified.service.port.common.ResourceStatus;
@@ -21,6 +20,8 @@ import com.rbac2.unified.service.port.constraint.TargetType;
 import com.rbac2.unified.service.port.error.BusinessException;
 import com.rbac2.unified.service.port.error.ErrorCode;
 import com.rbac2.unified.service.port.permission.PermissionType;
+import com.rbac2.unified.service.port.permission.PermissionUsageGateway;
+import com.rbac2.unified.service.port.role.RoleUsageGateway;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.util.List;
@@ -47,7 +48,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 @ComponentScan({
     "com.rbac2.unified.infrastructure.persistence.adapter.ddd",
     "com.rbac2.unified.infrastructure.persistence.adapter.fullpower",
-    "com.rbac2.unified.infrastructure.persistence.gateway.fullpower"
+    "com.rbac2.unified.infrastructure.persistence.gateway.ddd",
+    "com.rbac2.unified.infrastructure.persistence.gateway.fullpower",
+    "com.rbac2.unified.infrastructure.persistence.gateway.shared"
 })
 @Import({ProtectedData.class, FullPowerConstraintConfiguration.class, BusinessApplicationDependencies.class, PermissionDependencies.class,
     RoleDependencies.class, AuthorizationRuleDependencies.class})
@@ -233,6 +236,42 @@ class AggregateAdapterTest {
     assertThat(reloaded.getCode()).isEqualTo("course");
     assertThat(reloaded.getName()).isEqualTo("课程管理系统");
     assertThat(reloaded.getStatus()).isEqualTo(ResourceStatus.DISABLED);
+  }
+
+  @Test
+  @DisplayName("两套目录各自恢复完整配置，保留停用项并按应用和权限状态计算有效集合")
+  void independentPermissionCatalogs(
+      @Autowired
+      BusinessApplicationRepository applications,
+      @Autowired
+      PermissionRepository permissions,
+      @Autowired
+      PermissionCatalogGateway ddd,
+      @Autowired
+      com.rbac2.unified.service.fullpower.domain.gateway.PermissionCatalogGateway fullPower) {
+    BusinessApplication course = applications.save(BusinessApplication.register("course", "课程"));
+    BusinessApplication grade = applications.save(BusinessApplication.register("grade", "成绩"));
+    Long view = permissions.save(Permission.create(course.getId(), "查看", "view", PermissionType.MENU, null)).getId();
+    Long score = permissions.save(Permission.create(grade.getId(), "成绩", "view", PermissionType.MENU, null)).getId();
+    Permission edit = Permission.create(course.getId(), "编辑", "edit", PermissionType.BUTTON, null);
+    edit.changeStatus(ResourceStatus.DISABLED);
+    Set<Long> ids = Set.of(view, score, permissions.save(edit).getId());
+    grade.changeStatus(ResourceStatus.DISABLED);
+    applications.save(grade);
+    em.flush();
+    em.clear();
+
+    PermissionCatalog dddCatalog = ddd.loadAll();
+    com.rbac2.unified.service.fullpower.domain.model.PermissionCatalog fullCatalog = fullPower.loadAll();
+    dddCatalog.ensureAllExist(ids);
+    fullCatalog.ensureAllExist(ids);
+    assertThat(dddCatalog.filterActivePermissions(ids)).containsExactly(view);
+    assertThat(fullCatalog.filterActivePermissions(ids)).containsExactly(view);
+
+    grade.changeStatus(ResourceStatus.ACTIVE);
+    applications.save(grade);
+    assertThat(ddd.loadAll().filterActivePermissions(ids)).containsExactlyInAnyOrder(view, score);
+    assertThat(fullPower.loadAll().filterActivePermissions(ids)).containsExactlyInAnyOrder(view, score);
   }
 
   @Test
@@ -473,6 +512,9 @@ class AggregateAdapterTest {
     original.changeStatus(ResourceStatus.DISABLED);
     AuthorizationRule saved = rules.save(original);
     Long id = saved.getId();
+    assertThat(roleUsage.isReferencedByRule(1L)).isTrue();
+    assertThat(permissionUsage.isReferencedByRule(1L)).isFalse();
+
     AuthorizationRule dependency = AuthorizationRule.requires("权限共现", TargetType.RP, 2L, Set.of(1L));
     saved.update(dependency.getName(), dependency.getKind(), dependency.getTargetType(),
         dependency.getMaxCount(), dependency.getMembers());
@@ -487,8 +529,7 @@ class AggregateAdapterTest {
     assertThat(loaded.getTargetType()).isEqualTo(TargetType.RP);
     assertThat(loaded.getMembers()).isEqualTo(com.rbac2.unified.service.fullpower.domain.model.AuthorizationRule
         .requires("权限共现", TargetType.RP, 2L, Set.of(1L)).getMembers());
-    assertThat(rules.references(TargetType.UR, 1L)).isFalse();
-    assertThat(rules.references(TargetType.RP, 1L)).isTrue();
+    assertThat(roleUsage.isReferencedByRule(1L)).isFalse();
     assertThat(roleUsage.isReferencedByRule(2L)).isFalse();
     assertThat(permissionUsage.isReferencedByRule(2L)).isTrue();
     assertThat(permissionUsage.isReferencedByRule(1L)).isTrue();
@@ -510,6 +551,8 @@ class AggregateAdapterTest {
     assertThat(permissionUsage.isReferencedByRule(1L)).isFalse();
     assertThat(permissionUsage.isReferencedByRule(2L)).isFalse();
     assertThat(roleUsage.isReferencedByRule(2L)).isTrue();
+    rules.delete(reloaded);
+    assertThat(roleUsage.isReferencedByRule(2L)).isFalse();
   }
 
   @Test

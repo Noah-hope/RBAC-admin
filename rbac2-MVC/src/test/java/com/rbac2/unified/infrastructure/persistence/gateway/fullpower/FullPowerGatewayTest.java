@@ -10,7 +10,6 @@ import com.rbac2.unified.service.fullpower.domain.collaboration.AuthorizationRul
 import com.rbac2.unified.service.fullpower.domain.collaboration.BusinessApplicationDependencies;
 import com.rbac2.unified.service.fullpower.domain.collaboration.PermissionDependencies;
 import com.rbac2.unified.service.fullpower.domain.collaboration.RoleDependencies;
-import com.rbac2.unified.service.fullpower.domain.gateway.DepartmentUsageGateway;
 import com.rbac2.unified.service.fullpower.domain.model.Api;
 import com.rbac2.unified.service.fullpower.domain.model.AuthorizationRule;
 import com.rbac2.unified.service.fullpower.domain.model.BusinessApplication;
@@ -22,6 +21,7 @@ import com.rbac2.unified.service.fullpower.domain.repository.UserRepository;
 import com.rbac2.unified.service.port.common.RequestMethod;
 import com.rbac2.unified.service.port.common.ResourceStatus;
 import com.rbac2.unified.service.port.constraint.TargetType;
+import com.rbac2.unified.service.port.department.DepartmentUsageGateway;
 import com.rbac2.unified.service.port.error.BusinessException;
 import com.rbac2.unified.service.port.error.ErrorCode;
 import com.rbac2.unified.service.port.permission.PermissionType;
@@ -47,7 +47,8 @@ import org.springframework.context.annotation.Import;
 })
 @ComponentScan({
     "com.rbac2.unified.infrastructure.persistence.adapter.fullpower",
-    "com.rbac2.unified.infrastructure.persistence.gateway.fullpower"
+    "com.rbac2.unified.infrastructure.persistence.gateway.fullpower",
+    "com.rbac2.unified.infrastructure.persistence.gateway.shared"
 })
 @Import({
     ProtectedData.class,

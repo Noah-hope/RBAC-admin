@@ -10,6 +10,8 @@ import com.rbac2.unified.infrastructure.persistence.adapter.ddd.JpaApiRepository
 import com.rbac2.unified.infrastructure.persistence.adapter.ddd.JpaAuthorizationRuleRepositoryAdapter;
 import com.rbac2.unified.infrastructure.persistence.adapter.ddd.JpaBusinessApplicationRepositoryAdapter;
 import com.rbac2.unified.infrastructure.persistence.adapter.ddd.JpaPermissionRepositoryAdapter;
+import com.rbac2.unified.infrastructure.persistence.gateway.ddd.JpaPermissionCatalogGateway;
+import com.rbac2.unified.infrastructure.persistence.gateway.shared.JpaPermissionUsageGateway;
 import com.rbac2.unified.service.ddd.domain.model.AuthorizationConstraints;
 import com.rbac2.unified.service.ddd.domain.repository.RoleRepository;
 import com.rbac2.unified.service.port.permission.PermissionUseCaseContract;
@@ -24,6 +26,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 })
 @Import({
     DddPermissionApplicationService.class,
+    JpaPermissionCatalogGateway.class,
+    JpaPermissionUsageGateway.class,
     JpaApiRepositoryAdapter.class,
     JpaBusinessApplicationRepositoryAdapter.class,
     JpaPermissionRepositoryAdapter.class,

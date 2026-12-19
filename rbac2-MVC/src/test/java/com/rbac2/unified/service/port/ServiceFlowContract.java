@@ -185,6 +185,8 @@ public abstract class ServiceFlowContract {
       verifyMenuChanges(catalog, roleService, constraints, app.id(), api.id());
       RoleResult role = roleService.createRole(new ConfigureRoleCommand("甲", null, List.of(), List.of(button.id())));
       RoleResult child = roleService.createRole(new ConfigureRoleCommand("乙", null, List.of(role.id()), List.of()));
+      expectDeleteConflict(() -> roleService.deleteRole(role.id()));
+      expectDeleteConflict(() -> roleService.deleteRole(child.id()));
       verifyUniqueRoleName(roleService, role, child);
       assertThat(roleService.listRoles(new ListRolesQuery("更新描述", ResourceStatus.ACTIVE, 1, 10)).items())
           .extracting(RoleResult::id).containsExactly(child.id());
@@ -196,6 +198,8 @@ public abstract class ServiceFlowContract {
       DepartmentResult team = organization.createDepartment(new ConfigureDepartmentCommand("本部门", admin.departmentId()));
       UserResult manager = userService.createUser(
           new CreateUserCommand("manager", "经理", "123", team.id(), "test-only"));
+      expectDeleteConflict(() -> organization.deleteDepartment(team.id()));
+      verifyDeletionReferences(manager.id());
       verifyDirectory(directory, admin, manager);
       verifyOperationAccess(token, manager.id());
       userService.replaceUserRoles(manager.id(), admin.roleIds());
@@ -290,6 +294,47 @@ public abstract class ServiceFlowContract {
     } finally {
       RequestContextHolder.resetRequestAttributes();
     }
+  }
+
+  /** 每一步只留下待验证的引用，解除后应允许删除。 */
+  private void verifyDeletionReferences(Long userId) {
+    Long app = applications.createApplication(new CreateApplicationCommand("实验系统", "lab")).id();
+    Long menu = catalog.createPermission(app, new ConfigurePermissionCommand(
+        "实验", "lab:view", PermissionType.MENU, null, List.of())).id();
+    expectDeleteConflict(() -> applications.deleteApplication(app));
+
+    Long role = roleService.createRole(new ConfigureRoleCommand("实验员", null, List.of(), List.of(menu))).id();
+    expectDeleteConflict(() -> catalog.deletePermission(app, menu));
+    userService.replaceUserRoles(userId, List.of(role));
+    expectDeleteConflict(() -> roleService.deleteRole(role));
+    userService.replaceUserRoles(userId, List.of());
+
+    Long ur = constraints.createConstraint(new ConfigureConstraintCommand(
+        "角色引用", TargetType.UR, new RuleSpec.Cardinality(role, 1))).id();
+    constraints.changeConstraintStatus(ur, ResourceStatus.DISABLED);
+    expectDeleteConflict(() -> roleService.deleteRole(role));
+    constraints.deleteConstraint(ur);
+    roleService.deleteRole(role);
+
+    Long rp = constraints.createConstraint(new ConfigureConstraintCommand(
+        "权限引用", TargetType.RP, new RuleSpec.Cardinality(menu, 1))).id();
+    constraints.changeConstraintStatus(rp, ResourceStatus.DISABLED);
+    expectDeleteConflict(() -> catalog.deletePermission(app, menu));
+    constraints.deleteConstraint(rp);
+
+    Long api = apis.createApi(app, new ConfigureApiCommand("list", RequestMethod.GET, "/lab", List.of(menu))).id();
+    expectDeleteConflict(() -> catalog.deletePermission(app, menu));
+    apis.updateApi(app, api, new ConfigureApiCommand("list", RequestMethod.GET, "/lab", List.of()));
+    catalog.deletePermission(app, menu);
+    expectDeleteConflict(() -> applications.deleteApplication(app));
+    apis.deleteApi(app, api);
+    applications.deleteApplication(app);
+    assertThat(applications.listApplications()).extracting(ApplicationResult::id).doesNotContain(app);
+  }
+
+  private void expectDeleteConflict(Runnable delete) {
+    assertThatThrownBy(delete::run).isInstanceOfSatisfying(BusinessException.class,
+        error -> assertThat(error.errorCode()).isEqualTo(ErrorCode.CONFLICT));
   }
 
   /** 仅授予登录权的用户可查询本人，访问管理操作时应在参数绑定和目标查询前被拒绝。 */

@@ -16,12 +16,6 @@ public interface BusinessApplicationRepository {
   /** 按编码加载。 */
   Optional<BusinessApplication> findByCode(String code);
 
-  /** 检查应用下的权限。 */
-  boolean hasPermissions(Long id);
-
-  /** 检查应用下的接口。 */
-  boolean hasApis(Long id);
-
   /** 保存并返回生效的聚合。 */
   BusinessApplication save(BusinessApplication value);
 

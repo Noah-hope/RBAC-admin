@@ -2,7 +2,6 @@ package com.rbac2.unified.infrastructure.persistence.adapter.ddd;
 
 import com.rbac2.unified.infrastructure.persistence.entity.DepartmentEntity;
 import com.rbac2.unified.infrastructure.persistence.repository.DepartmentJpaRepository;
-import com.rbac2.unified.infrastructure.persistence.repository.UserJpaRepository;
 import com.rbac2.unified.service.ddd.domain.model.Department;
 import com.rbac2.unified.service.ddd.domain.repository.DepartmentRepository;
 import com.rbac2.unified.service.port.error.BusinessException;
@@ -17,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class JpaDepartmentRepositoryAdapter implements DepartmentRepository {
   private final DepartmentJpaRepository department;
-  private final UserJpaRepository user;
 
   @Override
   public Optional<Department> findById(Long id) {
@@ -27,11 +25,6 @@ public class JpaDepartmentRepositoryAdapter implements DepartmentRepository {
   @Override
   public List<Department> findAll() {
     return department.findAll().stream().map(this::restore).toList();
-  }
-
-  @Override
-  public boolean hasUsers(Long departmentId) {
-    return user.existsByDepartmentId(departmentId);
   }
 
   private Department restore(DepartmentEntity row) {

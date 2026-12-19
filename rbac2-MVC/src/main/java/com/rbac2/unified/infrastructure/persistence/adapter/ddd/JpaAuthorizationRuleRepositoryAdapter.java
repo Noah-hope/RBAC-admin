@@ -6,7 +6,6 @@ import com.rbac2.unified.infrastructure.persistence.repository.ConstraintMemberJ
 import com.rbac2.unified.infrastructure.persistence.repository.ConstraintRuleJpaRepository;
 import com.rbac2.unified.service.ddd.domain.model.AuthorizationRule;
 import com.rbac2.unified.service.ddd.domain.repository.AuthorizationRuleRepository;
-import com.rbac2.unified.service.port.constraint.TargetType;
 import com.rbac2.unified.service.port.error.BusinessException;
 import java.util.List;
 import java.util.Map;
@@ -41,11 +40,6 @@ public class JpaAuthorizationRuleRepositoryAdapter implements AuthorizationRuleR
             Collectors.mapping(this::member, Collectors.toSet())));
     return values.stream().map(row -> restore(row,
         members.getOrDefault(row.getId(), Set.of()))).toList();
-  }
-
-  @Override
-  public boolean references(TargetType type, Long memberId) {
-    return constraintMember.existsReference(type, memberId);
   }
 
   private AuthorizationRule restore(ConstraintRuleEntity row) {

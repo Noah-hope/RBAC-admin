@@ -7,7 +7,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.rbac2.unified.service.fullpower.domain.collaboration.RoleDependencies;
-import com.rbac2.unified.service.fullpower.domain.gateway.RoleUsageGateway;
 import com.rbac2.unified.service.fullpower.domain.model.Role;
 import com.rbac2.unified.service.fullpower.domain.repository.ApiRepository;
 import com.rbac2.unified.service.fullpower.domain.repository.BusinessApplicationRepository;
@@ -16,6 +15,7 @@ import com.rbac2.unified.service.fullpower.domain.repository.RoleRepository;
 import com.rbac2.unified.service.port.common.ResourceStatus;
 import com.rbac2.unified.service.port.error.BusinessException;
 import com.rbac2.unified.service.port.error.ErrorCode;
+import com.rbac2.unified.service.port.role.RoleUsageGateway;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
@@ -41,6 +41,7 @@ class RoleCatalogServiceTest {
 
     verify(roles).findById(5L);
     verify(usage).hasUsers(5L);
+    verify(roles).hasChildren(5L);
     verify(usage).isReferencedByRule(5L);
     verify(roles).delete(role);
     assertThatThrownBy(() -> catalog.load(6L))

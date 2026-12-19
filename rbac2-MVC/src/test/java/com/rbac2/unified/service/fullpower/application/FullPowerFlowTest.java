@@ -2,6 +2,26 @@ package com.rbac2.unified.service.fullpower.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.rbac2.unified.service.fullpower.application.api.ApiCatalogService;
+import com.rbac2.unified.service.fullpower.application.api.FullPowerApiApplicationService;
+import com.rbac2.unified.service.fullpower.application.app.BusinessApplicationCatalogService;
+import com.rbac2.unified.service.fullpower.application.app.FullPowerBusinessApplicationService;
+import com.rbac2.unified.service.fullpower.application.auth.FullPowerIdentityDirectoryApplicationService;
+import com.rbac2.unified.service.fullpower.application.auth.FullPowerPermissionCheckApplicationService;
+import com.rbac2.unified.service.fullpower.application.auth.FullPowerSessionApplicationService;
+import com.rbac2.unified.service.fullpower.application.auth.IdentityDirectoryCatalogService;
+import com.rbac2.unified.service.fullpower.application.auth.PermissionCheckCatalogService;
+import com.rbac2.unified.service.fullpower.application.auth.SessionCatalogService;
+import com.rbac2.unified.service.fullpower.application.constraint.ConstraintCatalogService;
+import com.rbac2.unified.service.fullpower.application.constraint.FullPowerConstraintApplicationService;
+import com.rbac2.unified.service.fullpower.application.department.DepartmentCatalogService;
+import com.rbac2.unified.service.fullpower.application.department.FullPowerDepartmentApplicationService;
+import com.rbac2.unified.service.fullpower.application.permission.FullPowerPermissionApplicationService;
+import com.rbac2.unified.service.fullpower.application.permission.PermissionCatalogService;
+import com.rbac2.unified.service.fullpower.application.role.FullPowerRoleApplicationService;
+import com.rbac2.unified.service.fullpower.application.role.RoleCatalogService;
+import com.rbac2.unified.service.fullpower.application.user.FullPowerUserApplicationService;
+import com.rbac2.unified.service.fullpower.application.user.UserCatalogService;
 import com.rbac2.unified.service.port.ServiceFlowContract;
 import com.rbac2.unified.service.port.api.ApiUseCase;
 import com.rbac2.unified.service.port.app.ApplicationUseCase;
@@ -14,7 +34,6 @@ import com.rbac2.unified.service.port.permission.PermissionUseCase;
 import com.rbac2.unified.service.port.role.RoleUseCase;
 import com.rbac2.unified.service.port.user.UserUseCase;
 import java.lang.reflect.Field;
-import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.aop.support.AopUtils;
@@ -34,21 +53,36 @@ class FullPowerFlowTest extends ServiceFlowContract {
   void strategy(
       @Autowired
       ApplicationContext context) {
-    List<Class<?>> ports = List.of(ApiUseCase.class, ApplicationUseCase.class, ConstraintUseCase.class,
-        DepartmentUseCase.class, IdentityDirectoryUseCase.class, PermissionCheckUseCase.class,
-        PermissionUseCase.class, RoleUseCase.class, SessionUseCase.class, UserUseCase.class);
-    for (Class<?> port : ports) {
-      assertThat(context.getBeansOfType(port).values()).as(port.getSimpleName()).singleElement()
-          .satisfies(bean -> {
-            Class<?> service = AopUtils.getTargetClass(bean);
-            assertThat(service.getPackageName()).startsWith("com.rbac2.unified.service.fullpower.application.");
-            assertThat(service.getDeclaredFields()).as(service.getSimpleName())
-                .extracting(Field::getType)
-                .extracting(Class::getPackageName)
-                .doesNotContain("com.rbac2.unified.service.fullpower.domain.collaboration",
-                    "com.rbac2.unified.service.fullpower.domain.repository",
-                    "com.rbac2.unified.service.fullpower.domain.gateway");
-          });
-    }
+    assertService(context, ApiUseCase.class, FullPowerApiApplicationService.class,
+        ApiCatalogService.class);
+    assertService(context, ApplicationUseCase.class, FullPowerBusinessApplicationService.class,
+        BusinessApplicationCatalogService.class);
+    assertService(context, ConstraintUseCase.class, FullPowerConstraintApplicationService.class,
+        ConstraintCatalogService.class);
+    assertService(context, DepartmentUseCase.class, FullPowerDepartmentApplicationService.class,
+        DepartmentCatalogService.class);
+    assertService(context, IdentityDirectoryUseCase.class, FullPowerIdentityDirectoryApplicationService.class,
+        IdentityDirectoryCatalogService.class);
+    assertService(context, PermissionCheckUseCase.class, FullPowerPermissionCheckApplicationService.class,
+        PermissionCheckCatalogService.class);
+    assertService(context, PermissionUseCase.class, FullPowerPermissionApplicationService.class,
+        PermissionCatalogService.class);
+    assertService(context, RoleUseCase.class, FullPowerRoleApplicationService.class,
+        RoleCatalogService.class);
+    assertService(context, SessionUseCase.class, FullPowerSessionApplicationService.class,
+        SessionCatalogService.class);
+    assertService(context, UserUseCase.class, FullPowerUserApplicationService.class,
+        UserCatalogService.class);
+  }
+
+  /** 检查实际用例实现仅通过对应目录取得已装配对象。 */
+  private <T> void assertService(ApplicationContext context, Class<T> port, Class<? extends T> implementation,
+      Class<?> catalog) {
+    assertThat(context.getBeansOfType(port).values()).as(port.getSimpleName()).singleElement()
+        .satisfies(bean -> assertThat(AopUtils.getTargetClass(bean)).isEqualTo(implementation));
+    assertThat(implementation.getDeclaredFields()).as(implementation.getSimpleName())
+        .filteredOn(field -> !field.getType().isPrimitive())
+        .extracting(Field::getType)
+        .containsOnly(catalog);
   }
 }

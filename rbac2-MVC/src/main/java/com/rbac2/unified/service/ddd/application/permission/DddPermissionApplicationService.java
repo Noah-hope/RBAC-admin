@@ -1,5 +1,6 @@
 package com.rbac2.unified.service.ddd.application.permission;
 
+import com.rbac2.unified.service.ddd.domain.gateway.PermissionCatalogGateway;
 import com.rbac2.unified.service.ddd.domain.model.Api;
 import com.rbac2.unified.service.ddd.domain.model.AuthorizationConstraints;
 import com.rbac2.unified.service.ddd.domain.model.Permission;
@@ -10,8 +11,8 @@ import com.rbac2.unified.service.ddd.domain.repository.BusinessApplicationReposi
 import com.rbac2.unified.service.ddd.domain.repository.PermissionRepository;
 import com.rbac2.unified.service.ddd.domain.repository.RoleRepository;
 import com.rbac2.unified.service.port.common.ResourceStatus;
-import com.rbac2.unified.service.port.constraint.TargetType;
 import com.rbac2.unified.service.port.error.BusinessException;
+import com.rbac2.unified.service.port.permission.PermissionUsageGateway;
 import com.rbac2.unified.service.port.permission.PermissionUseCase;
 import com.rbac2.unified.service.port.permission.command.ConfigurePermissionCommand;
 import com.rbac2.unified.service.port.permission.result.PermissionResult;
@@ -38,6 +39,8 @@ public class DddPermissionApplicationService implements PermissionUseCase {
   private final AuthorizationRuleRepository rules;
   private final RoleRepository roles;
   private final AuthorizationConstraints constraints;
+  private final PermissionUsageGateway usageGateway;
+  private final PermissionCatalogGateway permissionCatalogGateway;
 
   /** 返回指定应用的权限树节点和关联接口标识。 */
   @Override
@@ -102,14 +105,14 @@ public class DddPermissionApplicationService implements PermissionUseCase {
   @Transactional
   public void deletePermission(Long applicationId, Long permissionId) {
     Permission permission = requirePermission(applicationId, permissionId);
-    permission.requireDeletable(permissions.hasRoles(permissionId), permissions.hasApis(permissionId),
-        rules.references(TargetType.RP, permissionId), permissions.hasButtons(permissionId));
+    permission.requireDeletable(usageGateway.hasRoles(permissionId), usageGateway.hasApis(permissionId),
+        usageGateway.isReferencedByRule(permissionId), permissions.hasButtons(permissionId));
     permissions.delete(permission);
   }
 
   /** 读取刚保存的权限配置，校验所有受影响的角色。 */
   private void checkRolePermissions() {
-    PermissionCatalog catalog = PermissionCatalog.forApplications(permissions.findAll(), applications.findAll());
+    PermissionCatalog catalog = permissionCatalogGateway.loadAll();
     constraints.requireValidRolePermissions(rules.findAll(), roles.findAll(), catalog);
   }
 

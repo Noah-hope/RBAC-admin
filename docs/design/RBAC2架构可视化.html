@@ -1,0 +1,1428 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RBAC2 · 架构探索器</title>
+<style>
+:root{--ink:#182842;--muted:#586981;--line:#dfe5ee;--blue:#265fdb;--paper:#f7f9fc;--mono:Consolas,'SFMono-Regular',monospace;--a:var(--blue);--soft:#edf3ff;--edge:#adc7ff;font:14px/1.55 'Microsoft YaHei','PingFang SC',system-ui,sans-serif;color:var(--ink)}
+*{box-sizing:border-box}
+body,h1,h2,h3,p,pre{margin:0}
+body{background:white}
+button,select,a{color:inherit;font:inherit;cursor:pointer}
+button,select{border:0;background:none;padding:0}
+button,a,.flex,header,nav,.tool,.brand,.control,.choice,.endpoint,.node,.transport,.tag,.sectionHead{display:inline-flex;align-items:center;gap:8px}
+button{justify-content:center}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible,a:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #eb911b;outline-offset:3px}
+svg{display:block;flex:none}
+.ico{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+h1{font-size:24px}h2{font-size:19px;line-height:1.45}h3{font-size:15px}
+small,.muted{color:var(--muted);font-size:13px}
+code,.mono{font-family:var(--mono)}
+header{width:100%;height:66px;justify-content:space-between;padding:0 26px;border-bottom:1px solid var(--line);background:#fff;gap:20px}
+.brand{font-size:16px;white-space:nowrap;font-weight:600;gap:10px}
+.brand b{font:bold 22px 'Segoe UI',sans-serif;letter-spacing:-.7px}
+.brand span{border-left:1px solid #cdd6e4;padding-left:13px;margin-left:3px}
+.brand svg{width:34px;height:36px}
+nav{height:100%;gap:clamp(14px,2.3vw,42px)}
+nav button{position:relative;color:#51617a;white-space:nowrap;height:100%;font-weight:500}
+nav button.on,nav button:hover,.link:hover{color:var(--blue)}
+nav .on{font-weight:bold}
+nav .on:after{content:"";position:absolute;bottom:0;height:3px;left:0;right:0;background:var(--blue);border-radius:3px}
+.icon{width:34px;height:34px;border-radius:6px;color:#465875;flex:none}
+.icon:hover:not(:disabled),.flat:hover,.outline:hover{background:#eef3fb;color:var(--blue)}
+.outline,.choice{border:1px solid #d6deeb;border-radius:7px;background:white;min-height:36px;padding:0 12px;font-size:13px;font-weight:600}
+.tool{display:flex;min-height:68px;border-bottom:1px solid var(--line);padding:12px 26px;gap:14px;flex-wrap:wrap}
+.choice{position:relative;padding:0;gap:0}
+.choice>.ico{position:absolute;pointer-events:none;right:10px;width:15px}
+select{appearance:none;padding:7px 32px 7px 12px;min-height:35px;border-radius:6px;font-weight:600}
+#scene{min-width:149px;font-size:14px}
+.endpoint{font:14px var(--mono);overflow-wrap:anywhere;color:#3d506a;gap:10px}
+.endpoint b{font:bold 12px var(--mono);background:#e5f6f0;color:#087962;padding:4px 7px;border-radius:4px}
+.endpoint .POST{color:#a45700;background:#fff0d8}.endpoint .PUT{color:#235dc8;background:#eaf1ff}
+.divider{height:21px;border-left:1px solid var(--line)}
+.push{margin-left:auto}
+#app{display:flex;flex-direction:column;min-height:calc(100dvh - 66px)}
+.work{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,26vw,410px)}
+.canvas{position:relative;overflow:hidden;background:radial-gradient(#d8e1ee .85px,transparent 1px) 0 0/18px 18px,var(--paper);min-height:530px;cursor:grab;touch-action:none;user-select:none}
+.canvas.drag{cursor:grabbing}
+.map{position:absolute;transform-origin:0 0;display:grid;align-content:center;width:100%;min-width:810px;min-height:100%;gap:0;padding:22px 4%;pointer-events:none}
+.map button{pointer-events:auto}
+.bus{place-self:center;display:flex;flex-direction:column;gap:0;color:white;border-radius:10px;background:#1c304f;box-shadow:0 4px 8px #1828421a;min-width:295px;min-height:62px;padding:8px 18px}
+.bus .ico{color:#a4beef}
+.bus strong{font:600 16px 'Segoe UI',sans-serif}
+.bus code{font-size:13px;color:#c8d9f5}
+.bus:hover,.bus.active{box-shadow:0 0 0 3px #91b5ff}
+.fork{width:100%;overflow:visible;height:clamp(35px,5vh,64px)}
+.triple{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:3.5%}
+.c0{--a:#2563db;--soft:#ebf3ff;--edge:#a7c6fc}
+.c1{--a:#7646ce;--soft:#f3eeff;--edge:#c7b3f2}
+.c2{--a:#007e72;--soft:#e3f7f3;--edge:#91d6cc}
+.c3{--a:#31764c;--soft:#e9f8ed;--edge:#aad8bc}
+.lane{color:var(--a);gap:9px;font:650 18px 'Segoe UI',sans-serif;letter-spacing:-.3px;min-height:32px}
+.lane .ico{width:23px;height:23px}
+.lane small{font:13px 'Microsoft YaHei',sans-serif;letter-spacing:0;color:var(--a);font-weight:500}
+.branch{display:flex;flex-direction:column;align-items:center}
+.pipe{width:16px;height:clamp(23px,3.45vh,43px);color:var(--edge);overflow:visible}
+
+.node{flex:1;position:relative;width:100%;min-height:clamp(60px,7.4vh,80px);padding:9px clamp(8px,1.05vw,19px);gap:10px;background:white;border:1px solid #d4deeb;border-radius:9px;justify-content:flex-start;text-align:left;box-shadow:0 2px 3px #18284208;transition:background .2s,box-shadow .2s}
+.glyph{width:32px;height:32px;display:grid;place-items:center;border-radius:8px;flex:none;background:var(--soft);color:var(--a)}
+.node strong,.traceItem strong{display:block;font:600 clamp(12px,1vw,16px)/1.32 'Segoe UI',Arial,sans-serif;overflow-wrap:anywhere}
+.node code,.traceItem code{display:block;color:#566983;font-size:13px;overflow-wrap:anywhere;line-height:1.35;margin-top:3px}
+.active.node,.active.traceItem,.node:focus-visible{background:var(--soft);border-color:var(--a);box-shadow:0 0 0 1px var(--a),0 4px 12px #20325309}
+.node:hover:not(.active),.traceItem:hover:not(.active){border-color:var(--a);box-shadow:0 2px 6px #26355915}
+.active.node .glyph,.active.traceItem .glyph{background:var(--a);color:white}
+.active.node code,.active.traceItem code,.lane:hover{color:var(--a)}
+.lane:hover{text-decoration:underline;text-underline-offset:5px}
+.activeLine .pipe{color:var(--a)}
+.running .activeLine .pipe path:first-child{stroke-dasharray:6 4;animation:flow .65s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-20}}
+.zoom{display:flex;align-items:center;gap:1px;font:13px var(--mono);border:1px solid var(--line);border-radius:7px;background:#fff}
+.zoom button:not(.icon){min-width:46px}
+.zoom .icon{width:32px;height:32px}
+aside{background:white;border-left:1px solid var(--line);min-width:0;padding:0 clamp(19px,1.75vw,30px) 16px}
+.sectionHead{display:flex;height:58px;border-bottom:1px solid var(--line);font-weight:600;font-size:15px;gap:9px}
+.sectionHead>.ico{color:var(--blue)}
+.count{font-size:12px;color:#536782;font-weight:500;font-family:var(--mono)}
+aside h2{margin:19px 0 4px}
+.explain{padding:16px 0 15px;border-bottom:1px solid #e7ebf2}
+.explain:last-child{border:0}
+.explain b{font:650 15px 'Segoe UI',sans-serif;color:var(--a)}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;background:var(--a);flex:none}
+.explain p,.info p,.reading p{font-size:14px;line-height:1.8;color:#455570;margin:6px 0 7px;overflow-wrap:anywhere}
+.link{font-size:13px;gap:5px;font-weight:500;color:var(--a);text-decoration:none}
+.link:hover{text-decoration:underline;text-underline-offset:3px}
+.link .ico{height:15px;width:15px}
+.tag{font-size:12px;padding:3px 8px;background:var(--soft);color:var(--a);border-radius:5px;font-weight:600}
+.transport{display:flex;gap:18px;padding:16px 26px;border-top:1px solid var(--line);background:#fff;position:sticky;bottom:0;z-index:3;min-height:78px;box-shadow:0 -3px 10px #16284803}
+.primary{background:var(--blue);color:white;border-radius:7px;min-height:38px;font-weight:600;padding:0 16px;gap:7px}
+.primary:hover{background:#194fc9}
+.primary .ico{width:16px}
+.transport .control{gap:6px}
+.timeline{flex:1;display:flex;align-items:center;min-width:120px;position:relative;align-self:stretch;margin:0 10px}
+.timeline button{flex:1;position:relative;align-self:stretch;display:flex;align-items:flex-end;white-space:nowrap;font-size:12px;color:#5a6b84}
+.timeline button:before,.timeline button:after{content:"";position:absolute;top:9px;background:#d9e2f0;left:0;right:0;height:3px}
+.timeline button:first-child:before{left:50%}.timeline button:last-child:before{right:50%}
+.timeline button:after{width:9px;height:9px;left:calc(50% - 4.5px);top:6px;border-radius:100%;background:#acbacf}
+.timeline button.done:before,.timeline button.done:after,.timeline button.on:after,.timeline button:hover:after{background:var(--blue)}
+.timeline button.on:before{background:linear-gradient(to right,var(--blue) 50%,#d9e2f0 50%)}
+.timeline button.on:first-child:before{background:#d9e2f0}.timeline button.on:last-child:before{background:var(--blue)}
+.timeline button.on:after{box-shadow:0 0 0 3px #d5e3ff,0 0 0 5px #f7faff}
+.timeline .on span{font-weight:600;color:var(--blue)}
+.transport .choice{border:0}
+.trace{display:grid;grid-template-columns:clamp(340px,31vw,510px) 1fr;flex:1;min-height:0}
+.route{padding:8px 24px 24px;border-right:1px solid var(--line);background:var(--paper)}
+.route .sectionHead{border:0}
+.traceItem{border:1px solid var(--line);padding:10px 13px;width:100%;gap:12px;background:white;border-radius:8px;text-align:left;justify-content:flex-start;position:relative}
+.traceItem+.traceItem{margin-top:15px}
+.traceItem+.traceItem:before{content:"";position:absolute;width:2px;background:var(--edge);top:-16px;height:15px;left:28px}
+.traceItem .glyph{font:600 14px var(--mono)}
+.traceItem strong{font-size:14px}
+.traceItem.visited:before,.traceItem.active:before{background:var(--a)}
+.traceItem.visited .glyph{box-shadow:inset 0 0 0 1px var(--edge)}
+.running .traceItem.active:before{background:repeating-linear-gradient(var(--a) 0 5px,transparent 5px 8px);animation:descend .7s linear infinite}
+@keyframes descend{to{background-position:0 16px}}
+.traceItem code{font-size:12px}
+.reading{min-width:0;padding:30px clamp(18px,3vw,54px);overflow-wrap:anywhere}
+.reading h2{font:600 23px 'Segoe UI',sans-serif;margin:14px 0 10px}
+.reading p{font-size:15px;margin-bottom:20px}
+.src{background:#16253d;color:#ecf1fb;overflow:hidden;border-radius:9px;margin-top:15px}
+.src .file{padding:12px 16px;font:13px/1.5 var(--mono);overflow-wrap:anywhere;border-bottom:1px solid #34435a;color:#cbd9ee}
+.file a{color:#adcaff;text-decoration:none;gap:3px}
+.file a:hover{text-decoration:underline}
+.src pre{overflow:auto;font:14px/1.85 var(--mono);padding:12px 20px 17px 0;tab-size:2}
+.src pre i{display:inline-block;width:52px;text-align:right;padding-right:15px;color:#93a6c5;font-style:normal;user-select:none}
+.src pre em{color:#8de4cb;font-style:normal}
+.src pre b{font-weight:400;color:#c2acff}
+.src pre span{color:#fbcf9a}
+dialog{border:0;border-radius:14px;padding:0;color:var(--ink);width:min(880px,94vw);max-height:88dvh;box-shadow:0 20px 90px #1325453b}
+dialog::backdrop{background:#12203975}
+dialog .sectionHead{height:54px;background:#fff;padding:0 24px;position:sticky;top:0}
+dialog .reading{padding:20px 26px 28px}
+dialog .reading h2{margin-top:0}
+kbd{font:14px var(--mono);border:1px solid #c4cfe0;padding:2px 7px;border-radius:4px;background:#f4f7fc}
+
+ .info{flex:1;background:var(--paper);padding:32px clamp(20px,6vw,110px)}
+.info>div{max-width:1240px;margin:auto}
+.info h1{margin-bottom:8px}
+.infoGrid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(260px,1fr);margin-top:24px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:white}
+.infoGrid .reading{padding:22px 26px;border-left:1px solid var(--line)}
+.schema{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:34px;gap:9px;background:radial-gradient(#d6e0f1 .8px,transparent 1px) 0 0/17px 17px,#f9fbff}
+.boxes{display:flex;gap:12px;width:100%;justify-content:center;flex-wrap:wrap}
+.boxes button{background:white;border:1px solid var(--edge);border-radius:8px;flex:1;padding:14px 10px;flex-direction:column;color:var(--a);font-weight:600;min-width:120px;overflow-wrap:anywhere;gap:4px}
+.boxes button.on,.boxes button:hover{background:var(--soft);border-color:var(--a);box-shadow:0 0 0 1px var(--a)}
+.boxes small{font-weight:400;font-size:12px}
+.rel{color:#586987;font-size:13px}
+.tableNames{margin-top:20px;display:flex;flex-wrap:wrap;gap:6px}
+@media(min-width:1001px){
+ #app.live{height:calc(100dvh - 66px);min-height:676px}
+ .work{min-height:0}.route,aside,.trace .reading{overflow:auto;scrollbar-width:thin}
+ .canvas{min-height:0}
+ .map{min-height:100%}
+}
+@media(max-height:820px) and (min-width:1001px){
+ .tool{min-height:58px;padding-block:10px}
+ .transport{min-height:68px;padding-block:12px}
+ .map{padding-block:15px}.pipe{height:21px}.fork{height:34px}
+ .explain{padding:11px 0}.explain p{margin:4px 0;font-size:13px}
+ .sectionHead{height:47px}aside h2{margin-top:12px;font-size:18px}
+}
+@media(max-width:1200px){
+ .tool,header,.transport{padding-inline:18px}.tool{gap:10px}
+ .transport{gap:9px}.timeline{margin:0}
+ .timeline span{font-size:11px}
+ .brand span{display:none}
+}
+@media(max-width:1000px){
+ header{height:auto;flex-wrap:wrap;padding:12px 18px 0;gap:4px}
+ nav{order:3;width:100%;height:44px;overflow-x:auto;gap:24px}
+ #app{min-height:calc(100dvh - 96px)}
+ .work,.infoGrid{display:block}
+ .canvas{height:565px}
+ aside,.infoGrid .reading{border-left:0;border-top:1px solid var(--line)}
+ aside{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+ aside .sectionHead,aside h2,aside .solo{grid-column:1/-1;margin:0}
+ .explain{padding:0 0 10px;border:0}
+ .timeline span{display:none}.timeline{align-self:center;height:24px}
+ .tool .endpoint{font-size:12px}.transport{padding-block:10px;min-height:60px}
+ .trace{grid-template-columns:300px minmax(0,1fr)}
+ .route{padding-inline:12px}
+ .trace .reading{position:sticky;top:0;align-self:start}
+}
+@media(max-width:740px){
+ .brand span{display:block;font-size:14px}nav{gap:20px}
+ .tool{padding:12px 14px;gap:8px}.tool>.divider,.tool>small{display:none}
+ .tool .endpoint{order:4;flex-basis:100%;font-size:12px}
+ .tool .outline{font-size:12px;padding-inline:9px}
+ .choice select,#scene{font-size:13px;min-width:0}
+ .zoom .icon{width:28px}
+ .canvas{height:510px;touch-action:pan-y}
+ .map{min-width:0;padding:8px 14px}
+ .bus{min-width:0;max-width:100%;padding:8px 10px}
+ .bus code{font-size:12px;overflow-wrap:anywhere}
+ .triple{display:flex;gap:4px}
+ .lane{flex:1;font-size:14px;gap:4px;border-radius:5px;background:white;border:1px solid var(--edge)}
+ .lane .ico{width:15px}
+ .lane.chosen{background:var(--a);color:#fff}
+ .branch{display:none;width:100%}.branch.chosen{display:flex}
+ .map .node{padding-inline:14px}
+ .map .node .glyph{display:grid}
+ .tool .zoom{display:none}
+ .map .fork{height:25px}
+ nav{font-size:12px;justify-content:space-between;gap:3px}
+ .work aside .sectionHead{height:42px}
+ .work aside h2{margin:8px 0}
+ .work aside .explain.chosen{border-left:3px solid var(--a);padding-left:12px}
+ .tool .push:has(#hit){width:100%;justify-content:space-between}
+ .trace .reading .src{max-height:320px;overflow:auto}
+ .trace .reading .src .file{font-size:12px}
+ .timeline{display:none}
+ .node{padding:8px;gap:6px;min-height:68px}
+ .node .glyph,.lane small{display:none}
+ .node strong{font-size:14px}
+ .node code{font-size:12px}
+ .fork{height:32px}.pipe{height:20px}
+ aside{display:block;padding:0 18px 15px}
+ aside h2{margin:14px 0}
+ .explain{padding:9px 0;border-bottom:1px solid var(--line)}
+ .transport{padding:8px 12px;gap:2px;justify-content:space-between}
+ .transport .control{gap:2px}.primary{padding-inline:12px}
+ .timeline,.transport .divider,.transport .static{display:none}
+ .transport select{padding-left:5px}
+ .trace{display:flex;flex-direction:column}
+ .trace .reading{order:-1;position:static;padding:15px;width:100%}
+ .reading h2{font-size:19px}.route{padding:0 15px 18px}
+ .schema{padding:18px 12px}.boxes{gap:8px}.infoGrid .reading,dialog .reading{padding:18px}
+ .info{padding:20px 14px}.src pre{font-size:12px}
+}
+@media(max-width:370px){header{padding-inline:8px}nav{font-size:11px;gap:2px}.lane .ico{display:none}.lane{font-size:13px}.choice select,#scene{font-size:12px;padding-left:7px;padding-right:23px}.brand span{font-size:12px}.transport .icon{width:29px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+<div class="brand">
+<svg viewBox="0 0 36 36" aria-hidden="true"><path fill="#2863dd" d="M18 1 34 7v9c0 9-7 15-16 19C9 31 2 25 2 16V7Z"/><g stroke="white" stroke-width="1.8" fill="none" stroke-linejoin="round"><path d="m18 8 9 5-9 5-9-5zM9 17l9 5 9-5M9 21l9 5 9-5"/></g></svg>
+<b>RBAC2</b><span>架构探索器</span>
+</div>
+<nav aria-label="架构视图"></nav><div class="flex" id="utils"></div>
+</header>
+<main id="app"></main>
+<dialog aria-labelledby="dialogTitle"></dialog>
+<script>
+'use strict'
+
+const paths={
+ layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+ box:'M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5',
+ bolt:'M14 2 4 14h7l-1 8 10-12h-7z',
+ code:'m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16',
+ database:'M4 6a8 3 0 0 0 16 0 8 3 0 0 0-16 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0',
+ rules:'m12 2 9 4v5q0 7-9 11-9-4-9-11V6zM8 12l3 3 5-6',
+ route:'M8 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm14 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM8 6h9a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h9',
+ book:'M12 6q-4-3-10-2v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15',
+ branch:'M4 4h6v5H4zM14 15h6v5h-6zM7 9v5q0 3.5 4 3.5h3M15 6h6M18 3v6',
+ plus:'M5 12h14M12 5v14',minus:'M5 12h14',close:'M6 6l12 12M6 18 18 6',
+ fit:'M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4M9 9h6v6H9z',
+ full:'M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6',
+ down:'m6 9 6 6 6-6',upRight:'M6 18 18 6M7 6h11v11',
+ next:'M6 5l10 7-10 7zM19 5v14',prev:'M18 5 8 12l10 7zM5 5v14',
+ play:'M6 4v16l14-8z',pause:'M6 5h4v14H6zM14 5h4v14h-4z',
+ replay:'M3 10a9 9 0 1 1 2 8M3 4v6h6',
+ help:'M22 12A10 10 0 1 1 2 12a10 10 0 0 1 20 0ZM9 9a3 3 0 1 1 5 2.2Q12 12 12 14M12 17h.01',
+ columns:'M3 4h18v16H3zM9 4v16m6-16v16',
+ arrow:'M12 3v18m-6-6 6 6 6-6',file:'M5 3h10l4 4v14H5zM9 12h6M9 16h5'
+}
+function icon(id){return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[id]+'" '+(['play','pause','prev','next'].includes(id)?'fill="currentColor"':'')+'/></svg>'}
+function ib(action,id,label,disabled=false){return '<button class="icon" data-action="'+action+'" title="'+label+'" aria-label="'+label+'" '+(disabled?'disabled':'')+'>'+icon(id)+'</button>'}
+
+// 每行代表同一个业务阶段。每列只记录该实现实际经过的源码位置。
+const strategies=['Structured','DDD','FullPower','WebFlux']
+const scene=(name,verb,url,port,entry,rows,output,web=[])=>({name,verb,url,port,entry,rows,output,web})
+const node=(method,ref,text,more='')=>({method,ref,text,more})
+const step=(name,...nodes)=>({name,nodes})
+const MVC='MVC'
+const scenes=[
+scene('创建角色','POST','/api/v1/roles','RoleUseCase',
+ node('createRole','RoleController:61-71','控制器把角色名称、父角色和直接权限转换为命令，调用 RoleUseCase。成功时返回 201。','RoleUseCase:11-17'),[
+ step('创建角色对象',
+  node('createRole','StructuredRoleService:79-86','服务直接新建 RoleEntity，设为启用状态，再交给内部的 save 方法。'),
+  node('createRole','DddRoleApplicationService:80-85','应用服务用 Role.create 创建聚合，再调用自己的 configureAndSave。','d.Role:33-36'),
+  node('createRole','FullPowerRoleApplicationService:38-43','应用服务把创建交给 RoleCatalogService。Catalog 创建角色并装配 RoleDependencies。','RoleCatalogService:54-58')),
+ step('校验角色配置',
+  node('save','StructuredRoleService:123-133','服务查重，确认父角色和权限存在。继承图与菜单的完整性留到写入后检查。'),
+  node('configureAndSave','DddRoleApplicationService:136-145','应用服务查重并加载角色图和权限目录，再把校验所需的数据传给 Role。','d.Role:44-54'),
+  node('configureAndSave','f.Role:86-95','Role 通过自身依赖查询同名角色、继承关系和权限目录，并决定何时保存。','f.Role:56-66')),
+ step('保存角色与关联',
+  node('saveRole','StructuredRoleService:135-147','服务调用 JPA 获取新角色 ID，再按差异写入继承边和直接权限，更新权限集合签名。','StructuredRoleService:153-156'),
+  node('saveRole','DddRoleApplicationService:147-154','应用服务发起 roles.save(role)。JPA 适配器同步权限和父角色，再还原领域对象。','d.JpaRoleRepositoryAdapter:94-105'),
+  node('saveAndValidate','f.Role:104-111','Role 调用仓储保存自身，并给返回的对象重新装配依赖。关联同步由 JPA 适配器完成。','f.JpaRoleRepositoryAdapter:94-105')),
+ step('检查授权约束',
+  node('validateRoleChange','StructuredConstraints:58-63','汇总角色权限与用户角色两类违规结果。继承和菜单配置也在此阶段检查。','StructuredConstraints:75-85'),
+  node('requireValid','d.AuthorizationConstraints:35-47','应用服务把保存后的角色图、规则、所需用户和权限目录交给领域对象检查。','DddRoleApplicationService:149-154'),
+  node('requireValid','f.AuthorizationConstraints:35-46','Role 从依赖中获取最新数据并触发约束检查。违反规则时，外层事务回滚。','f.Role:106-111'))
+ ],'返回新角色 · 201'),
+scene('分配用户角色','PUT','/api/v1/users/{userId}/roles','UserUseCase',
+ node('replaceUserRoles','UserController:143-153','用请求中的角色 ID 集合整体替换目标用户的直接角色。这里演示集合有变化的路径。'),[
+ step('确定管理范围',
+  node('replaceUserRoles','StructuredUserService:153-159','服务计算管理范围并读取受管用户，获取变更前后的直接角色集合。'),
+  node('replaceUserRoles','DddUserApplicationService:146-155','应用服务取得可管理的用户，确认角色存在。相同集合直接返回。'),
+  node('replaceUserRoles','FullPowerUserApplicationService:72-77','Catalog 装配当前操作者，再由操作者调用 assignRoles 找到目标用户。','UserCatalogService:48-52')),
+ step('替换直接角色',
+  node('replaceUserRoles','StructuredUserService:157-164','服务比较前后集合，停用用户按空集合参与约束检查。'),
+  node('replaceRoles','d.User:63-67','应用服务调用用户对象替换直接角色。随后用候选用户进行规则检查。','DddUserApplicationService:156-159'),
+  node('assignRoles','f.User:203-212','操作者检查目标与角色，替换目标用户的直接角色，随后发起校验和保存。')),
+ step('校验用户角色约束',
+  node('validateUserRoleChanges','StructuredConstraints:44-56','将候选分配覆盖到原关系上，展开有效角色，按启用的 UR 规则校验。','StructuredUserService:269-273'),
+  node('checkUserChanges','DddUserApplicationService:242-253','应用服务准备候选用户集合和角色图，交给领域约束对象。'),
+  node('validateChanges','f.User:239-250','用户对象按需读取启用的 UR 规则，组装候选集合并触发检查。')),
+ step('持久化角色分配',
+  node('saveRoles','StructuredUserService:275-282','服务删除旧关联、插入新关联并更新用户角色集合签名。'),
+  node('replaceUserRoles','DddUserApplicationService:156-159','应用服务调用 users.save，适配器同步关联并返回新的用户对象。','d.JpaUserRepositoryAdapter:104-108'),
+  node('save','f.User:277-279','目标用户调用仓储保存自身，再把依赖装回返回的对象。','f.JpaUserRepositoryAdapter:104-108'))
+ ],'返回用户资料 · 200'),
+scene('用户登录','POST','/auth/login','SessionUseCase',
+ node('login','SessionController:24-33','登录入口将账号、密码和目标应用转换为 LoginCommand。此入口不要求已有会话。'),[
+ step('读取登录信息',
+  node('login','StructuredSessionService:44-49','服务按账号查询用户实体，并验证用户资料的完整性。'),
+  node('login','DddSessionApplicationService:45-56','应用服务读取用户、目标应用、角色图和权限目录，将登录判断交给 User。'),
+  node('login','FullPowerSessionApplicationService:28-34','应用服务计算过期时间，Catalog 查询和装配用户，加载登录所需的数据。','SessionCatalogService:32-40')),
+ step('检查密码与登录资格',
+  node('login','StructuredSessionService:50-57','服务先比对密码，再通过 StructuredGrants 检查目标应用的登录权限。','StructuredGrants:68-73'),
+  node('login','d.User:106-114','User 使用传入的密码校验器，检查密码与目标应用的登录权限。'),
+  node('login','f.User:119-127','User 从自身依赖获取密码校验器，再依据角色图和权限目录判断能否登录。')),
+ step('签发令牌',
+  node('login','StructuredSessionService:58-64','服务签发令牌，构造 SessionEntity，填入用户、应用、令牌摘要和到期时间。'),
+  node('login','d.User:112-116','User 使用应用服务传入的令牌服务，返回新的 LoginSession。'),
+  node('login','f.User:125-131','User 通过 dependencies.tokens() 签发令牌并创建 LoginSession。')),
+ step('保存登录会话',
+  node('login','StructuredSessionService:60-67','服务直接保存会话实体，再构造包含 Bearer 令牌的结果。'),
+  node('login','DddSessionApplicationService:55-59','应用服务接收 User 创建的会话，调用会话仓储保存。','d.JpaLoginSessionRepositoryAdapter:33-41'),
+  node('login','f.User:128-132','User 在返回会话前主动保存。Catalog 为返回的会话装配依赖。','f.JpaLoginSessionRepositoryAdapter:33-41'))
+ ],'返回 Bearer 令牌 · 200'),
+scene('角色权限与继承','GET','/api/v1/roles/{roleId}/authorization','RoleUseCase',
+ node('getRoleAuthorization','RoleController:123-133','查询角色的直接权限和继承来源。可以传 applicationId 只查看某个应用。'),[
+ step('读取角色配置',
+  node('getRoleAuthorization','StructuredRoleService:103-107','服务检查目标角色是否存在，再请求 StructuredGrants 生成管理视角的权限明细。'),
+  node('getRoleAuthorization','DddRoleApplicationService:106-111','应用服务读取全部角色，构造 RoleHierarchy，确认角色存在。'),
+  node('getRoleAuthorization','FullPowerRoleApplicationService:61-65','应用服务把读操作委托给 RoleCatalogService。')),
+ step('构建继承视图',
+  node('describe','StructuredGrants:205-217','读取应用和角色，沿每个起始角色的继承边收集路径。','StructuredGrants:220-228'),
+  node('getRoleAuthorization','DddRoleApplicationService:111-120','应用服务核对应用范围，加载权限目录，再发起来源查询。'),
+  node('getRoleAuthorization','RoleCatalogService:74-86','Catalog 通过依赖加载角色图与应用目录，调用角色图查询来源。')),
+ step('追溯权限来源',
+  node('collectPermissionSources','StructuredGrants:245-257','区分已配置和已生效的来源。按起始角色收集生效的可达权限。'),
+  node('permissionSources','d.RoleHierarchy:110-121','角色图逐条收集继承路径，存在生效路径时优先展示有效来源。'),
+  node('permissionSources','f.RoleHierarchy:110-121','FullPower 复用相同的路径语义，来源计算仍在 RoleHierarchy 中。')),
+ step('组装权限明细',
+  node('buildPermissionGrants','StructuredGrants:278-291','授权辅助组件把权限来源、应用与关联接口整理成结果。'),
+  node('toResults','d.PermissionGrantResultMapper:24-40','应用服务查询关联接口，用 Mapper 组织角色来源与接口详情。'),
+  node('toResults','f.PermissionGrantResultMapper:24-40','Catalog 查询接口并调用对应 Mapper，保留权限的来源路径。'))
+ ],'返回角色授权明细 · 200'),
+scene('查询当前身份','GET','/auth/me','PermissionCheckUseCase',
+ node('getIdentityCurrentUser','PermissionCheckController:22-26','查询当前应用内的用户身份、角色名称和权限标识。以下展示授权缓存未命中的路径。'),[
+ step('接收身份查询',
+  node('getIdentityCurrentUser','StructuredPermissionCheckService:35-43','服务从请求身份定位用户和应用，委托 StructuredGrants 查询授权。'),
+  node('getIdentityCurrentUser','DddPermissionCheckApplicationService:40-46','应用服务读取用户、应用、角色图和权限目录。'),
+  node('getIdentityCurrentUser','FullPowerPermissionCheckApplicationService:20-24','应用服务把整个查询委托给 PermissionCheckCatalogService。')),
+ step('读取角色关系',
+  node('current','StructuredGrants:57-66','读取用户直接持有的角色，校验角色集合后再展开授权。'),
+  node('getIdentityCurrentUser','DddPermissionCheckApplicationService:45-49','通过 RoleHierarchy 的分配视图筛出有效角色，按名称去重。'),
+  node('getIdentityCurrentUser','PermissionCheckCatalogService:37-45','Catalog 负责读取数据并根据角色图提取有效的角色名称。')),
+ step('计算有效权限',
+  node('describe','StructuredGrants:199-217','按用户状态和应用范围汇总角色路径、有效授权及关联接口。'),
+  node('effectivePermissions','d.User:88-96','User 排除停用的用户或应用，使用角色图算出权限，再限定到目标应用。'),
+  node('effectivePermissions','f.User:101-109','Catalog 将查询数据传入 User，由角色图逐个起始角色检查菜单与按钮。','f.RoleHierarchy:84-88')),
+ step('返回身份资料',
+  node('getIdentityCurrentUser','StructuredPermissionCheckService:39-44','服务整理角色和权限标识，解密姓名并构造身份结果。'),
+  node('getIdentityCurrentUser','DddPermissionCheckApplicationService:50-54','应用服务将权限 ID 转为权限标识，返回身份结果。'),
+  node('getIdentityCurrentUser','PermissionCheckCatalogService:46-50','Catalog 组装最终结果，应用服务直接返回。'))
+ ],'返回当前身份 · 200',[
+ node('getIdentityCurrentUser','w.PermissionCheckHandler:21-26','函数式路由调用 Handler，响应由 AuthVoMapper 映射。'),
+ node('getIdentityCurrentUser','w.FullPowerPermissionCheckApplicationService:18-22','应用服务组合授权查询和身份结果映射。'),
+ node('currentAuthorization','w.PermissionCheckCatalogService:23-41','从 Reactor 上下文取得当前身份，加载用户并装配依赖。'),
+ node('grants','w.User:38-45','按顺序读取角色与目标应用的权限目录。','w.R2dbcRoleRepositoryAdapter:25-38'),
+ node('calculateGrants','w.User:47-57','计算角色名称、有效权限 ID 和标识。','w.RoleHierarchy:45-53'),
+ node('toResult','w.PermissionCheckCatalogService:49-54','将本次授权快照映射为身份结果。')]),
+scene('API 鉴权','GET','/auth/api-permissions/{operationId}','PermissionCheckUseCase',
+ node('getApiAuthority','PermissionCheckController:44-52','检查当前用户能否调用指定接口。这里演示缓存未命中且接口已登记的路径。'),[
+ step('接收鉴权请求',
+  node('getApiAuthority','StructuredPermissionCheckService:60-64','服务确定当前用户和应用，调用授权辅助组件。'),
+  node('getApiAuthority','DddPermissionCheckApplicationService:83-88','应用服务读取用户与应用，再通过仓储按应用和 operationId 查接口。'),
+  node('getApiAuthority','FullPowerPermissionCheckApplicationService:38-42','应用服务把 operationId 交给 Catalog 处理。')),
+ step('定位目标接口',
+  node('canAccessApi','StructuredGrants:75-82','读取指定接口的关联权限，仅把这些候选权限交给 hasAny。'),
+  node('getApiAuthority','DddPermissionCheckApplicationService:88-94','找不到接口就返回 false，已登记时再构造角色图。'),
+  node('getApiAuthority','PermissionCheckCatalogService:78-87','Catalog 查接口并准备角色图和应用权限目录，接口缺失时返回 false。')),
+ step('计算有效权限',
+  node('hasAny','StructuredGrants:85-99','检查用户、应用和候选权限的状态，并验证用户的直接角色集合。'),
+  node('effectivePermissions','d.User:88-96','User 根据角色图计算有效权限集合，再按当前应用过滤。','d.RoleHierarchy:84-88'),
+  node('effectivePermissions','f.User:101-109','User 接受 Catalog 传入的角色图与权限目录，计算应用范围内的权限。','f.RoleHierarchy:84-88')),
+ step('判断能否访问',
+  node('hasAny','StructuredGrants:107-120','逐个直接角色检查候选权限及其菜单，命中任意一项即可通过。'),
+  node('allows','d.Api:92-96','Api 确认属于目标应用，并检查关联权限和有效权限是否有交集。'),
+  node('allows','f.Api:102-106','Catalog 调用 Api.allows。判定规则与 DDD 一致，编排位置不同。'))
+ ],'返回 operationId 和 allowed · 200',[
+ node('getApiAuthority','w.PermissionCheckHandler:43-49','Handler 校验路径标识。读取成功后把布尔结果映射为响应。'),
+ node('getApiAuthority','w.FullPowerPermissionCheckApplicationService:36-40','组合可访问接口流，订阅后用 any 匹配目标标识。'),
+ node('allowedOperations','w.PermissionCheckCatalogService:43-47','先查询当前授权，再把授权快照交给 User。','w.PermissionCheckCatalogService:23-41'),
+ node('grants','w.User:38-45','通过 R2DBC 读取角色和权限目录，计算当前授权。','w.R2dbcRoleRepositoryAdapter:25-38'),
+ node('allowedOperations','w.User:59-65','读取应用的接口并用 Api.allows 过滤，输出去重的可访问接口标识。','w.Api:7-12'),
+ node('getApiAuthority','w.FullPowerPermissionCheckApplicationService:36-40','any 遇到匹配标识就结束，否则在流结束时返回 false。')])
+]
+const session=node('preHandle','SessionAuthentication:26-40','MVC 验证 Bearer 会话并绑定身份。管理接口还要求当前应用为权限管理系统。')
+const guard=node('preHandle','ApiPermissionInterceptor:17-26','按控制器上的 @ApiPermission 校验操作权限。这里略去内部鉴权分支。')
+const filter=node('filter','w.SessionAuthenticationFilter:26-38','WebFilter 验证会话，并将可信身份写入 Reactor 上下文。')
+const cache=node('read','AuthorizationCache:54-69','按用户、应用、版本、方法和参数查 Redis。命中时直接解密返回，未命中才继续调用。')
+const reactiveCache=node('read','w.AuthorizationCache:38-47','为查询组合缓存读取逻辑。命中时从缓存还原结果，未命中才订阅数据加载流程。','w.AuthorizationCache:64-74')
+const invalidate=node('invalidateAfterWrite','AuthorizationCache:39-45','写用例成功返回后，提交时更新全局版本，使之前的授权缓存失效。','AuthorizationCache:87-100')
+const audit=node('record','OperationLogAspect:26-43','操作切面在 finally 中将结果写入 MongoDB 的 operation_logs，位于应用事务外。')
+const snapshots={
+ "RoleController:61-71": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/api/role/RoleController.java",
+  "code": "@ApiPermission(\"createRole\")\n@PostMapping(\"/api/v1/roles\")\n@ResponseStatus(HttpStatus.CREATED)\npublic RoleVO createRole(\n    @Valid\n    @RequestBody\n    ConfigureRoleDTO input) {\n  ConfigureRoleCommand command = RoleVoMapper.toCommand(input);\n  RoleResult result = useCase.createRole(command);\n  return RoleVoMapper.toVO(result);\n}"
+ },
+ "RoleUseCase:11-17": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/port/role/RoleUseCase.java",
+  "code": "public interface RoleUseCase {\n\n  /** 按关键字和状态分页查询角色。 */\n  PageResult<RoleResult> listRoles(ListRolesQuery query);\n\n  /** 校验继承无环、按钮所属菜单（含继承）及授权约束，保存后立即生效。 */\n  RoleResult createRole(ConfigureRoleCommand command);"
+ },
+ "StructuredRoleService:79-86": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/role/StructuredRoleService.java",
+  "code": "@Override\n@Transactional\npublic RoleResult createRole(ConfigureRoleCommand command) {\n  RoleEntity role = new RoleEntity();\n  role.setStatus(ResourceStatus.ACTIVE);\n  role.setPermissionSetMac(new byte[32]);\n  return save(role, command);\n}"
+ },
+ "DddRoleApplicationService:80-85": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/role/DddRoleApplicationService.java",
+  "code": "/** 新增角色并配置父角色与直接权限。 */\n@Override\n@Transactional\npublic RoleResult createRole(ConfigureRoleCommand command) {\n  return configureAndSave(Role.create(command.name(), command.description()), command);\n}"
+ },
+ "d.Role:33-36": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/Role.java",
+  "code": "/** 创建未配置的角色。 */\npublic static Role create(String name, String description) {\n  return restore(null, name.strip(), description, ResourceStatus.ACTIVE, Set.of(), Set.of());\n}"
+ },
+ "FullPowerRoleApplicationService:38-43": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/role/FullPowerRoleApplicationService.java",
+  "code": "/** 新增角色并配置父角色与直接权限。 */\n@Override\n@Transactional\npublic RoleResult createRole(ConfigureRoleCommand command) {\n  return catalog.toResult(catalog.createRole(command));\n}"
+ },
+ "RoleCatalogService:54-58": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/role/RoleCatalogService.java",
+  "code": "/** 装配新角色，由角色校验继承与直接授权并保存。 */\npublic Role createRole(ConfigureRoleCommand command) {\n  Role role = Role.create(command.name(), command.description()).attach(dependencies);\n  return role.configureAndSave(Set.copyOf(command.parentRoleIds()), Set.copyOf(command.permissionIds()));\n}"
+ },
+ "StructuredRoleService:123-133": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/role/StructuredRoleService.java",
+  "code": "private RoleResult save(RoleEntity role, ConfigureRoleCommand command) {\n  String name = command.name().strip();\n  if (roles.findByName(name).filter(existing -> !existing.getId().equals(role.getId())).isPresent()) {\n    throw BusinessException.conflict(\"角色名称已存在\");\n  }\n  Set<Long> parents = Set.copyOf(command.parentRoleIds());\n  Set<Long> direct = Set.copyOf(command.permissionIds());\n  grants.requireRoles(parents);\n  if (catalog.findAllById(direct).size() != direct.size()) {\n    throw BusinessException.notFound(\"权限不存在\");\n  }"
+ },
+ "DddRoleApplicationService:136-145": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/role/DddRoleApplicationService.java",
+  "code": "private RoleResult configureAndSave(Role role, ConfigureRoleCommand command) {\n  if (roles.findByName(role.getName()).filter(other -> !other.getId().equals(role.getId())).isPresent()) {\n    throw BusinessException.conflict(\"角色名称已存在\");\n  }\n  RoleHierarchy hierarchy = new RoleHierarchy(roles.findAll());\n  role.configureParents(Set.copyOf(command.parentRoleIds()), hierarchy);\n  PermissionCatalog catalog = permissionCatalogGateway.loadAll();\n  role.configurePermissions(Set.copyOf(command.permissionIds()), catalog);\n  return saveRole(role, catalog);\n}"
+ },
+ "d.Role:44-54": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/Role.java",
+  "code": "/** 配置直接权限，菜单完整性按变更后的整棵继承图校验。 */\npublic void configurePermissions(Set<Long> ids, PermissionCatalog catalog) {\n  catalog.ensureAllExist(ids);\n  permissionIds = Set.copyOf(ids);\n}\n\n/** 配置直属父角色。 */\npublic void configureParents(Set<Long> ids, RoleHierarchy hierarchy) {\n  hierarchy.validateInheritance(id, ids);\n  parentIds = Set.copyOf(ids);\n}"
+ },
+ "f.Role:86-95": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/Role.java",
+  "code": "/** 新增和编辑均按完整配置检查名称、继承与直接授权，再保存并校验约束。 */\npublic Role configureAndSave(Set<Long> parents, Set<Long> permissions) {\n  if (dependencies.roles().findByName(name).filter(existing -> !existing.getId().equals(id)).isPresent()) {\n    throw BusinessException.conflict(\"角色名称已存在\");\n  }\n  configureParents(parents, new RoleHierarchy(dependencies.roles().findAll()));\n  PermissionCatalog catalog = dependencies.permissionCatalogGateway().loadAll();\n  configurePermissions(permissions, catalog);\n  return saveAndValidate(catalog);\n}"
+ },
+ "f.Role:56-66": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/Role.java",
+  "code": "/** 配置直接权限，菜单完整性按变更后的整棵继承图校验。 */\npublic void configurePermissions(Set<Long> ids, PermissionCatalog catalog) {\n  catalog.ensureAllExist(ids);\n  permissionIds = Set.copyOf(ids);\n}\n\n/** 配置直属父角色。 */\npublic void configureParents(Set<Long> ids, RoleHierarchy hierarchy) {\n  hierarchy.validateInheritance(id, ids);\n  parentIds = Set.copyOf(ids);\n}"
+ },
+ "StructuredRoleService:135-147": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/role/StructuredRoleService.java",
+  "code": "role.setName(name);\nrole.setDescription(command.description());\nLong id = saveRole(role);\nif (parents.contains(id)) {\n  throw BusinessException.conflict(\"角色不能继承自身\");\n}\nList<Long> previous = old == null ? List.of() : old.parentRoleIds();\nList<Long> assigned = old == null ? List.of() : old.permissionIds();\nprevious.stream().filter(p -> !parents.contains(p)).forEach(p -> inheritance.deleteById(new RoleInheritanceEntity.Key(id, p)));\nparents.stream().filter(p -> !previous.contains(p)).forEach(p -> inheritance.save(new RoleInheritanceEntity(id, p)));\nassigned.stream().filter(p -> !direct.contains(p)).forEach(p -> permissions.deleteById(new RolePermissionEntity.Key(id, p)));\ndirect.stream().filter(p -> !assigned.contains(p)).forEach(p -> permissions.save(new RolePermissionEntity(id, p)));\nrole.setPermissionSetMac(protection.permissions(id, direct));"
+ },
+ "StructuredRoleService:153-156": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/role/StructuredRoleService.java",
+  "code": "private Long saveRole(RoleEntity role) {\n  try {\n    return roles.saveAndFlush(role).getId();\n  } catch (DataIntegrityViolationException error) {"
+ },
+ "DddRoleApplicationService:147-154": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/role/DddRoleApplicationService.java",
+  "code": "/** 用事务内保存后的完整关系校验，违规时一并回滚。 */\nprivate RoleResult saveRole(Role role, PermissionCatalog catalog) {\n  Role saved = roles.save(role);\n  List<AuthorizationRule> all = rules.findAll();\n  boolean checkUsers = all.stream().anyMatch(rule -> rule.isActive() && rule.getTargetType() == TargetType.UR);\n  List<User> accounts = checkUsers ? users.findAll() : List.of();\n  constraints.requireValid(all, accounts, roles.findAll(), catalog);\n  return toResult(saved);"
+ },
+ "d.JpaRoleRepositoryAdapter:94-105": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/infrastructure/persistence/adapter/ddd/JpaRoleRepositoryAdapter.java",
+  "code": "  // 自增标识参与签名，首次插入后在同一事务内完成签名。\n  if (previous == null) {\n    row.setPermissionSetMac(new byte[32]);\n  }\n  if (previous == null || !previous.getName().equals(value.getName())) {\n    saveRole(row);\n  }\n  row.setPermissionSetMac(protection.permissions(row.getId(), value.getPermissionIds()));\n  syncPermissionIds(row.getId(), previous == null ? Set.of() : previous.getPermissionIds(), value.getPermissionIds());\n  syncParentIds(row.getId(), previous == null ? Set.of() : previous.getParentIds(), value.getParentIds());\n  return restore(row);\n}"
+ },
+ "f.Role:104-111": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/Role.java",
+  "code": "/** 使用写入后的完整角色图校验两种关系，违规由外层事务回滚。 */\nprivate Role saveAndValidate(PermissionCatalog catalog) {\n  Role saved = dependencies.roles().save(this).attach(dependencies);\n  List<AuthorizationRule> rules = dependencies.rules().findAll();\n  boolean checkUsers = rules.stream().anyMatch(rule -> rule.isActive() && rule.getTargetType() == TargetType.UR);\n  List<User> users = checkUsers ? dependencies.users().findAll() : List.of();\n  dependencies.constraints().requireValid(rules, users, dependencies.roles().findAll(), catalog);\n  return saved;"
+ },
+ "f.JpaRoleRepositoryAdapter:94-105": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/infrastructure/persistence/adapter/fullpower/JpaRoleRepositoryAdapter.java",
+  "code": "  // 自增标识参与签名，首次插入后在同一事务内完成签名。\n  if (previous == null) {\n    row.setPermissionSetMac(new byte[32]);\n  }\n  if (previous == null || !previous.getName().equals(value.getName())) {\n    saveRole(row);\n  }\n  row.setPermissionSetMac(protection.permissions(row.getId(), value.getPermissionIds()));\n  syncPermissionIds(row.getId(), previous == null ? Set.of() : previous.getPermissionIds(), value.getPermissionIds());\n  syncParentIds(row.getId(), previous == null ? Set.of() : previous.getParentIds(), value.getParentIds());\n  return restore(row);\n}"
+ },
+ "StructuredConstraints:58-63": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/constraint/StructuredConstraints.java",
+  "code": "/** 角色变更会同时影响 RP 和 UR，一次返回两种关系下的违规规则。 */\npublic void validateRoleChange() {\n  List<ConstraintViolation> violations = new ArrayList<>(rolePermissionViolations());\n  violations.addAll(userRoleViolations());\n  rejectViolations(violations);\n}"
+ },
+ "StructuredConstraints:75-85": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/constraint/StructuredConstraints.java",
+  "code": "/** 继承和菜单配置始终要合法。RP 基数只统计直接获权的角色。 */\nprivate List<ConstraintViolation> rolePermissionViolations() {\n  Map<Long, Set<Long>> direct = grants.directPermissionsByRole();\n  grants.validateRoleConfiguration(direct);\n  List<ConstraintRuleEntity> rules = ruleRepository.findByTargetTypeAndStatus(TargetType.RP, ResourceStatus.ACTIVE);\n  if (rules.isEmpty()) {\n    return List.of();\n  }\n  Collection<Set<Long>> effective = rules.stream().map(this::resolvePolicy).allMatch(ConstraintPolicy::global)\n      ? List.of() : grants.effectivePermissionsByRole(direct).values();\n  return evaluate(rules, direct.values(), effective);"
+ },
+ "d.AuthorizationConstraints:35-47": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/AuthorizationConstraints.java",
+  "code": "/** 用整批变更后的快照计算持有关系。角色权限基数只统计直接配置。 */\npublic void requireValid(List<AuthorizationRule> rules, Collection<User> users,\n    Collection<Role> roles, PermissionCatalog permissions) {\n  validateConfiguration(rules);\n  RoleHierarchy hierarchy = new RoleHierarchy(roles);\n  hierarchy.validateMenus(permissions);\n  Map<Long, Set<Long>> directPermissions = directPermissionsByRole(roles);\n  Set<Long> knownRoles = directPermissions.keySet();\n  Map<Long, Set<Long>> effectivePermissions = new HashMap<>();\n  for (Role role : roles) {\n    Long id = role.getId();\n    effectivePermissions.put(id, hierarchy.effectivePermissions(Set.of(id), permissions));\n  }"
+ },
+ "DddRoleApplicationService:149-154": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/role/DddRoleApplicationService.java",
+  "code": "Role saved = roles.save(role);\nList<AuthorizationRule> all = rules.findAll();\nboolean checkUsers = all.stream().anyMatch(rule -> rule.isActive() && rule.getTargetType() == TargetType.UR);\nList<User> accounts = checkUsers ? users.findAll() : List.of();\nconstraints.requireValid(all, accounts, roles.findAll(), catalog);\nreturn toResult(saved);"
+ },
+ "f.AuthorizationConstraints:35-46": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/AuthorizationConstraints.java",
+  "code": "/** 用整批变更后的快照计算持有关系。角色权限基数只统计直接配置。 */\npublic void requireValid(List<AuthorizationRule> rules, Collection<User> users,\n    Collection<Role> roles, PermissionCatalog permissions) {\n  validateConfiguration(rules);\n  RoleHierarchy hierarchy = new RoleHierarchy(roles);\n  hierarchy.validateMenus(permissions);\n  Map<Long, Set<Long>> directPermissions = directPermissionsByRole(roles);\n  Map<Long, Set<Long>> effectivePermissions = new HashMap<>();\n  for (Role role : roles) {\n    Long id = role.getId();\n    effectivePermissions.put(id, hierarchy.effectivePermissions(Set.of(id), permissions));\n  }"
+ },
+ "f.Role:106-111": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/Role.java",
+  "code": "Role saved = dependencies.roles().save(this).attach(dependencies);\nList<AuthorizationRule> rules = dependencies.rules().findAll();\nboolean checkUsers = rules.stream().anyMatch(rule -> rule.isActive() && rule.getTargetType() == TargetType.UR);\nList<User> users = checkUsers ? dependencies.users().findAll() : List.of();\ndependencies.constraints().requireValid(rules, users, dependencies.roles().findAll(), catalog);\nreturn saved;"
+ },
+ "UserController:143-153": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/api/user/UserController.java",
+  "code": "@ApiPermission(\"replaceUserRoles\")\n@PutMapping(\"/api/v1/users/{userId}/roles\")\npublic UserVO replaceUserRoles(\n    @PathVariable\n    @Positive(message = \"userId 必须大于 0\")\n    Long userId,\n    @Valid\n    @RequestBody\n    RoleAssignmentDTO input) {\n  return UserVoMapper.toVO(useCase.replaceUserRoles(userId, input.roleIds()));\n}"
+ },
+ "StructuredUserService:153-159": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java",
+  "code": "@Override\n@Transactional\npublic UserResult replaceUserRoles(Long userId, List<Long> roleIds) {\n  UserEntity user = managedUser(managementScope(), userId);\n  Set<Long> before = roles(user);\n  Set<Long> after = Set.copyOf(roleIds);\n  grants.requireRoles(after);"
+ },
+ "DddUserApplicationService:146-155": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java",
+  "code": "/** 替换用户的直接角色，停用角色仍可保留配置。 */\n@Override\n@Transactional\npublic UserResult replaceUserRoles(Long userId, List<Long> roleIds) {\n  User user = managedUser(userId);\n  Set<Long> desired = Set.copyOf(roleIds);\n  requireRoles(desired);\n  if (desired.equals(user.getRoleIds())) {\n    return toResult(user);\n  }"
+ },
+ "FullPowerUserApplicationService:72-77": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/user/FullPowerUserApplicationService.java",
+  "code": "/** 替换用户的直接角色，停用角色仍可保留配置。 */\n@Override\n@Transactional\npublic UserResult replaceUserRoles(Long userId, List<Long> roleIds) {\n  return catalog.toResult(catalog.currentUser().assignRoles(userId, Set.copyOf(roleIds)));\n}"
+ },
+ "UserCatalogService:48-52": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/user/UserCatalogService.java",
+  "code": "/** 当前用户既可以管理辖区内的用户，也可以查询自己的有效权限。 */\npublic User currentUser() {\n  return dependencies.users().findById(identity.currentIdentity().userId())\n      .orElseThrow(() -> BusinessException.notFound(\"用户不存在\")).attach(dependencies);\n}"
+ },
+ "StructuredUserService:157-164": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java",
+  "code": "Set<Long> before = roles(user);\nSet<Long> after = Set.copyOf(roleIds);\ngrants.requireRoles(after);\nif (!before.equals(after)) {\n  validateChanges(Map.of(userId, user.getStatus() == ResourceStatus.ACTIVE ? after : Set.of()));\n  saveRoles(user, before, after);\n}\nreturn result(user, after);"
+ },
+ "d.User:63-67": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/User.java",
+  "code": "/** 替换直接角色。 */\npublic void replaceRoles(Set<Long> ids) {\n  roleIds = Set.copyOf(ids);\n}\n"
+ },
+ "DddUserApplicationService:156-159": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java",
+  "code": "  user.replaceRoles(desired);\n  checkUserChanges(List.of(user));\n  return toResult(users.save(user));\n}"
+ },
+ "f.User:203-212": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/User.java",
+  "code": "public User assignRoles(Long userId, Set<Long> desired) {\n  User target = viewUser(userId);\n  requireRoles(desired);\n  if (desired.equals(target.roleIds)) {\n    return target;\n  }\n  target.replaceRoles(desired);\n  validateChanges(List.of(target));\n  return target.save();\n}"
+ },
+ "StructuredConstraints:44-56": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/constraint/StructuredConstraints.java",
+  "code": "/** 用本批次变更后的直接角色覆盖原分配，再按有效角色检查 UR 规则。 */\npublic void validateUserRoleChanges(Map<Long, Set<Long>> changes) {\n  List<ConstraintRuleEntity> rules = ruleRepository.findByTargetTypeAndStatus(TargetType.UR, ResourceStatus.ACTIVE);\n  if (rules.isEmpty()) {\n    return;\n  }\n  Map<Long, Set<Long>> assignments = rules.stream().map(this::resolvePolicy).anyMatch(ConstraintPolicy::global)\n      ? activeUserRoleAssignments() : new HashMap<>();\n  assignments.putAll(changes);\n  Map<Long, Set<Long>> effective = grants.effectiveRoles(assignments);\n  List<Set<Long>> affected = changes.keySet().stream().map(effective::get).toList();\n  rejectViolations(evaluate(rules, effective.values(), affected));\n}"
+ },
+ "StructuredUserService:269-273": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java",
+  "code": "private void validateChanges(Map<Long, Set<Long>> changes) {\n  if (!changes.isEmpty()) {\n    constraints.validateUserRoleChanges(changes);\n  }\n}"
+ },
+ "DddUserApplicationService:242-253": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java",
+  "code": "private void checkUserChanges(List<User> changes) {\n  List<AuthorizationRule> active = rules.findAll().stream()\n      .filter(rule -> rule.isActive() && rule.getTargetType() == TargetType.UR).toList();\n  if (active.isEmpty()) {\n    return;\n  }\n  Map<Long, User> candidates = users.findAll().stream()\n      .collect(Collectors.toMap(User::getId, Function.identity()));\n  changes.forEach(user -> candidates.put(user.getId(), user));\n  RoleHierarchy hierarchy = new RoleHierarchy(roles.findAll());\n  constraints.requireValidUserRoles(active, candidates.values(), hierarchy);\n}"
+ },
+ "f.User:239-250": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/User.java",
+  "code": "private void validateChanges(List<User> changes) {\n  List<AuthorizationRule> active = dependencies.rules().findAll().stream()\n      .filter(rule -> rule.isActive() && rule.getTargetType() == TargetType.UR).toList();\n  if (active.isEmpty()) {\n    return;\n  }\n  Map<Long, User> candidates = dependencies.users().findAll().stream()\n      .collect(Collectors.toMap(User::getId, Function.identity()));\n  changes.forEach(user -> candidates.put(user.getId(), user));\n  RoleHierarchy hierarchy = new RoleHierarchy(dependencies.roles().findAll());\n  dependencies.constraints().requireValidUserRoles(active, candidates.values(), hierarchy);\n}"
+ },
+ "StructuredUserService:275-282": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java",
+  "code": "private void saveRoles(UserEntity user, Set<Long> before, Set<Long> after) {\n  Long id = user.getId();\n  before.stream().filter(role -> !after.contains(role))\n      .forEach(role -> userRoleRepository.deleteById(new UserRoleEntity.Key(id, role)));\n  after.stream().filter(role -> !before.contains(role))\n      .forEach(role -> userRoleRepository.save(new UserRoleEntity(id, role)));\n  user.setRoleSetMac(protection.roles(id, after));\n}"
+ },
+ "d.JpaUserRepositoryAdapter:104-108": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/infrastructure/persistence/adapter/ddd/JpaUserRepositoryAdapter.java",
+  "code": "  row.setProfileMac(protection.profile(row));\n  row.setRoleSetMac(protection.roles(row.getId(), value.getRoleIds()));\n  syncRoleIds(row.getId(), previous == null ? Set.of() : previous.getRoleIds(), value.getRoleIds());\n  return restore(row);\n}"
+ },
+ "f.User:277-279": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/User.java",
+  "code": "public User save() {\n  return dependencies.users().save(this).attach(dependencies);\n}"
+ },
+ "f.JpaUserRepositoryAdapter:104-108": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/infrastructure/persistence/adapter/fullpower/JpaUserRepositoryAdapter.java",
+  "code": "  row.setProfileMac(protection.profile(row));\n  row.setRoleSetMac(protection.roles(row.getId(), value.getRoleIds()));\n  syncRoleIds(row.getId(), previous == null ? Set.of() : previous.getRoleIds(), value.getRoleIds());\n  return restore(row);\n}"
+ },
+ "SessionController:24-33": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/api/auth/SessionController.java",
+  "code": "/** 登录指定应用。 */\n@PostMapping(\"/auth/login\")\npublic LoginVO login(\n    @Valid\n    @RequestBody\n    LoginDTO input) {\n  LoginCommand command = AuthVoMapper.toCommand(input);\n  LoginResult result = useCase.login(command);\n  return AuthVoMapper.toVO(result);\n}"
+ },
+ "StructuredSessionService:44-49": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/auth/StructuredSessionService.java",
+  "code": "@Override\n@Transactional\npublic LoginResult login(LoginCommand command) {\n  UserEntity user = users.findByUsername(command.username())\n      .orElseThrow(() -> BusinessException.unauthenticated(\"账号或密码错误\"));\n  protection.verify(user.getProfileMac(), protection.profile(user));"
+ },
+ "DddSessionApplicationService:45-56": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/auth/DddSessionApplicationService.java",
+  "code": "/** 校验账号密码后再判断应用资格，明文令牌只用于本次响应。 */\n@Override\n@Transactional\npublic LoginResult login(LoginCommand command) {\n  User user = users.findByUsername(command.username())\n      .orElseThrow(() -> BusinessException.unauthenticated(\"账号或密码不正确\"));\n  BusinessApplication app = applications.findByCode(command.applicationCode()).orElse(null);\n  Instant expiresAt = Instant.ofEpochSecond(Instant.now().getEpochSecond() + ttlSeconds);\n  RoleHierarchy hierarchy = new RoleHierarchy(roles.findAll());\n  PermissionCatalog catalog = permissionCatalogGateway.loadAll();\n  LoginSession session = user.login(command.password(), app, hierarchy, catalog,\n      passwords, tokens, expiresAt);"
+ },
+ "FullPowerSessionApplicationService:28-34": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/auth/FullPowerSessionApplicationService.java",
+  "code": "@Override\n@Transactional\npublic LoginResult login(LoginCommand command) {\n  Instant expiresAt = Instant.ofEpochSecond(Instant.now().getEpochSecond() + ttlSeconds);\n  LoginSession session = catalog.login(command, expiresAt);\n  return new LoginResult(session.getIssuedToken().rawToken(), \"Bearer\", ttlSeconds);\n}"
+ },
+ "SessionCatalogService:32-40": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/auth/SessionCatalogService.java",
+  "code": "/** 交由用户先核对密码，目标应用缺失与无登录权限采用同一拒绝语义。 */\npublic LoginSession login(LoginCommand command, Instant expiry) {\n  User user = userDependencies.users().findByUsername(command.username())\n      .orElseThrow(() -> BusinessException.unauthenticated(\"账号或密码不正确\")).attach(userDependencies);\n  BusinessApplication app = applications.findByCode(command.applicationCode()).orElse(null);\n  RoleHierarchy roles = new RoleHierarchy(userDependencies.roles().findAll());\n  PermissionCatalog catalog = permissionCatalogGateway.loadAll();\n  return user.login(command.password(), app, roles, catalog, expiry).attach(sessionDependencies);\n}"
+ },
+ "StructuredSessionService:50-57": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/auth/StructuredSessionService.java",
+  "code": "if (!passwords.matches(command.password(), user.getPasswordHash())) {\n  throw BusinessException.unauthenticated(\"账号或密码错误\");\n}\nApplicationEntity app = applications.findByCode(command.applicationCode())\n    .orElseThrow(() -> BusinessException.forbidden(\"应用不可用\"));\nif (!grants.hasPermission(user, app.getId(), \"application:login\")) {\n  throw BusinessException.forbidden(\"不允许登录该应用\");\n}"
+ },
+ "StructuredGrants:68-73": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/role/StructuredGrants.java",
+  "code": "/** 按应用和权限标识检查单项权限，登录与会话内鉴权共用。 */\npublic boolean hasPermission(UserEntity user, Long applicationId, String code) {\n  return permissionRepository.findByApplicationIdAndCode(applicationId, code)\n      .map(permission -> hasAny(user, applicationId, List.of(permission)))\n      .orElse(false);\n}"
+ },
+ "d.User:106-114": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/User.java",
+  "code": "/** 校验登录资格后签发单应用令牌，调用方持有明文用于响应。 */\npublic LoginSession login(String password, BusinessApplication app, RoleHierarchy roles,\n    PermissionCatalog catalog, PasswordHasher hasher, TokenService tokens, Instant expiresAt) {\n  if (!hasher.matches(password, passwordHash)) {\n    throw BusinessException.unauthenticated(\"账号或密码不正确\");\n  }\n  if (app == null || !hasPermission(app, Permission.LOGIN_CODE, roles, catalog)) {\n    throw BusinessException.forbidden(\"无权登录目标应用\");\n  }"
+ },
+ "f.User:119-127": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/User.java",
+  "code": "/** 校验登录资格后签发单应用令牌，调用方持有明文用于响应。 */\npublic LoginSession login(String password, BusinessApplication app, RoleHierarchy roles,\n    PermissionCatalog catalog, Instant expiresAt) {\n  if (!dependencies.hasher().matches(password, passwordHash)) {\n    throw BusinessException.unauthenticated(\"账号或密码不正确\");\n  }\n  if (app == null || !hasPermission(app, Permission.LOGIN_CODE, roles, catalog)) {\n    throw BusinessException.forbidden(\"无权登录目标应用\");\n  }"
+ },
+ "StructuredSessionService:58-64": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/auth/StructuredSessionService.java",
+  "code": "Instant expiresAt = Instant.ofEpochSecond(Instant.now().getEpochSecond() + ttlSeconds);\nTokenService.IssuedToken token = tokens.issueToken(user.getId(), app.getCode(), expiresAt);\nSessionEntity session = new SessionEntity();\nsession.setUserId(user.getId());\nsession.setApplicationId(app.getId());\nsession.setTokenHash(token.tokenHash());\nsession.setExpiresAt(expiresAt);"
+ },
+ "d.User:112-116": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/User.java",
+  "code": "  if (app == null || !hasPermission(app, Permission.LOGIN_CODE, roles, catalog)) {\n    throw BusinessException.forbidden(\"无权登录目标应用\");\n  }\n  return LoginSession.create(tokens.issueToken(id, app.getCode(), expiresAt), id, app.getId(), expiresAt);\n}"
+ },
+ "f.User:125-131": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/User.java",
+  "code": "if (app == null || !hasPermission(app, Permission.LOGIN_CODE, roles, catalog)) {\n  throw BusinessException.forbidden(\"无权登录目标应用\");\n}\nLoginSession session = LoginSession.create(dependencies.tokens().issueToken(id, app.getCode(), expiresAt),\n    id, app.getId(), expiresAt);\ndependencies.sessions().save(session);\nreturn session;"
+ },
+ "StructuredSessionService:60-67": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/auth/StructuredSessionService.java",
+  "code": "  SessionEntity session = new SessionEntity();\n  session.setUserId(user.getId());\n  session.setApplicationId(app.getId());\n  session.setTokenHash(token.tokenHash());\n  session.setExpiresAt(expiresAt);\n  sessions.save(session);\n  return new LoginResult(token.rawToken(), \"Bearer\", ttlSeconds);\n}"
+ },
+ "DddSessionApplicationService:55-59": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/auth/DddSessionApplicationService.java",
+  "code": "  LoginSession session = user.login(command.password(), app, hierarchy, catalog,\n      passwords, tokens, expiresAt);\n  sessions.save(session);\n  return new LoginResult(session.getIssuedToken().rawToken(), \"Bearer\", ttlSeconds);\n}"
+ },
+ "d.JpaLoginSessionRepositoryAdapter:33-41": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/infrastructure/persistence/adapter/ddd/JpaLoginSessionRepositoryAdapter.java",
+  "code": "public LoginSession save(LoginSession value) {\n  SessionEntity row = new SessionEntity();\n  row.setTokenHash(value.getTokenHash());\n  row.setUserId(value.getUserId());\n  row.setApplicationId(value.getApplicationId());\n  row.setExpiresAt(value.getExpiresAt());\n  session.save(row);\n  return value;\n}"
+ },
+ "f.User:128-132": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/User.java",
+  "code": "  LoginSession session = LoginSession.create(dependencies.tokens().issueToken(id, app.getCode(), expiresAt),\n      id, app.getId(), expiresAt);\n  dependencies.sessions().save(session);\n  return session;\n}"
+ },
+ "f.JpaLoginSessionRepositoryAdapter:33-41": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/infrastructure/persistence/adapter/fullpower/JpaLoginSessionRepositoryAdapter.java",
+  "code": "public LoginSession save(LoginSession value) {\n  SessionEntity row = new SessionEntity();\n  row.setTokenHash(value.getTokenHash());\n  row.setUserId(value.getUserId());\n  row.setApplicationId(value.getApplicationId());\n  row.setExpiresAt(value.getExpiresAt());\n  session.save(row);\n  return value;\n}"
+ },
+ "RoleController:123-133": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/api/role/RoleController.java",
+  "code": "@ApiPermission(\"getRoleAuthorization\")\n@GetMapping(\"/api/v1/roles/{roleId}/authorization\")\npublic RoleAuthorizationVO getRoleAuthorization(\n    @PathVariable\n    @Positive(message = \"roleId 必须大于 0\")\n    Long roleId,\n    @RequestParam(required = false)\n    @Positive(message = \"applicationId 必须大于 0\")\n    Long applicationId) {\n  return RoleVoMapper.toVO(useCase.getRoleAuthorization(roleId, applicationId));\n}"
+ },
+ "StructuredRoleService:103-107": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/role/StructuredRoleService.java",
+  "code": "@Override\npublic RoleAuthorizationResult getRoleAuthorization(Long id, Long applicationId) {\n  require(id);\n  return new RoleAuthorizationResult(grants.describe(Set.of(id), applicationId, true, true).permissions());\n}"
+ },
+ "DddRoleApplicationService:106-111": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/role/DddRoleApplicationService.java",
+  "code": "/** 查询角色的权限与全部来源。 */\n@Override\npublic RoleAuthorizationResult getRoleAuthorization(Long id, Long applicationId) {\n  RoleHierarchy hierarchy = new RoleHierarchy(roles.findAll());\n  hierarchy.require(id);\n  Map<Long, BusinessApplication> apps = applications.findAll().stream()"
+ },
+ "FullPowerRoleApplicationService:61-65": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/role/FullPowerRoleApplicationService.java",
+  "code": "/** 查询角色的权限与全部来源。 */\n@Override\npublic RoleAuthorizationResult getRoleAuthorization(Long id, Long applicationId) {\n  return catalog.getRoleAuthorization(id, applicationId);\n}"
+ },
+ "StructuredGrants:205-217": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/role/StructuredGrants.java",
+  "code": "public UserAuthorizationResult describe(Set<Long> directRoleIds, Long applicationId, boolean management,\n    boolean enabled) {\n  Map<Long, ApplicationEntity> applications = applicationRepository.findAll().stream()\n      .collect(Collectors.toMap(ApplicationEntity::getId, app -> app));\n  if (applicationId != null && !applications.containsKey(applicationId)) {\n    throw BusinessException.notFound(\"应用不存在\");\n  }\n  Map<Long, RoleEntity> roles = roles();\n  List<Path> paths = collectRolePaths(directRoleIds, enabled, roles);\n  List<AssignedRole> assigned = buildAssignedRoles(paths, roles, directRoleIds, management);\n  Map<Long, PermissionEntity> permissions = permissionsById();\n  PermissionSources sources = collectPermissionSources(paths, roles, permissions, applications, applicationId);\n  return new UserAuthorizationResult(assigned, buildPermissionGrants(sources, permissions, applications, management));"
+ },
+ "StructuredGrants:220-228": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/role/StructuredGrants.java",
+  "code": "/** 保留每条继承路径，停用节点之后的路径仅用于回显配置。 */\nprivate List<Path> collectRolePaths(Set<Long> directRoleIds, boolean enabled, Map<Long, RoleEntity> roles) {\n  Map<Long, List<Long>> parents = parents();\n  List<Path> paths = new ArrayList<>();\n  for (Long start : directRoleIds.stream().sorted().toList()) {\n    expand(start, new ArrayList<>(), enabled, roles, parents, paths);\n  }\n  return paths;\n}"
+ },
+ "DddRoleApplicationService:111-120": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/role/DddRoleApplicationService.java",
+  "code": "Map<Long, BusinessApplication> apps = applications.findAll().stream()\n    .collect(Collectors.toMap(BusinessApplication::getId, Function.identity()));\nif (applicationId != null && !apps.containsKey(applicationId)) {\n  throw BusinessException.notFound(\"应用不存在\");\n}\nPermissionCatalog catalog = PermissionCatalog.forApplications(permissions.findAll(), apps.values());\nList<EffectivePermission> grants = hierarchy\n    .permissionSources(Set.of(id), catalog, true).stream()\n    .filter(item -> applicationId == null || catalog.require(item.permissionId()).belongsTo(applicationId))\n    .toList();"
+ },
+ "RoleCatalogService:74-86": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/role/RoleCatalogService.java",
+  "code": "/** 使用角色图计算直接和继承权限，按应用组装接口与来源路径。 */\npublic RoleAuthorizationResult getRoleAuthorization(Long id, Long applicationId) {\n  RoleHierarchy hierarchy = new RoleHierarchy(dependencies.roles().findAll());\n  hierarchy.require(id);\n  Map<Long, BusinessApplication> apps = applications.findAll().stream()\n      .collect(Collectors.toMap(BusinessApplication::getId, Function.identity()));\n  if (applicationId != null && !apps.containsKey(applicationId)) {\n    throw BusinessException.notFound(\"应用不存在\");\n  }\n  PermissionCatalog catalog = PermissionCatalog.forApplications(permissions.findAll(), apps.values());\n  List<EffectivePermission> grants = hierarchy\n      .permissionSources(Set.of(id), catalog, true).stream()\n      .filter(item -> applicationId == null || catalog.require(item.permissionId()).belongsTo(applicationId))"
+ },
+ "StructuredGrants:245-257": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/role/StructuredGrants.java",
+  "code": "private PermissionSources collectPermissionSources(List<Path> paths, Map<Long, RoleEntity> roles,\n    Map<Long, PermissionEntity> permissions, Map<Long, ApplicationEntity> applications, Long applicationId) {\n  Set<Long> roleIds = paths.stream().map(Path::end).collect(Collectors.toSet());\n  Map<Long, Set<Long>> grants = verifiedGrants(roles, roleIds);\n  Map<Long, List<Source>> configured = new HashMap<>();\n  Map<Long, List<Source>> effective = new HashMap<>();\n  // 菜单可以通过同一起始角色的另一条路径获得，不能跨直接角色拼接。\n  Map<Long, Set<Long>> reachable = new HashMap<>();\n  for (Path path : paths) {\n    if (path.active()) {\n      reachable.computeIfAbsent(path.start(), key -> new HashSet<>()).addAll(grants.get(path.end()));\n    }\n  }"
+ },
+ "d.RoleHierarchy:110-121": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/RoleHierarchy.java",
+  "code": "public List<EffectivePermission> permissionSources(Set<Long> direct, PermissionCatalog catalog,\n    boolean includeInactive, boolean enabled) {\n  Map<Long, List<List<Long>>> configured = new LinkedHashMap<>();\n  Map<Long, List<List<Long>>> active = new LinkedHashMap<>();\n  for (Long start : direct.stream().sorted().toList()) {\n    Set<Long> valid = enabled ? effectivePermissions(Set.of(start), catalog) : Set.of();\n    collect(start, new ArrayList<>(), enabled, valid, configured, active);\n  }\n  return configured.entrySet().stream().filter(e -> includeInactive || active.containsKey(e.getKey()))\n      .map(e -> new EffectivePermission(e.getKey(), active.containsKey(e.getKey()),\n          List.copyOf(active.getOrDefault(e.getKey(), e.getValue())))).toList();\n}"
+ },
+ "f.RoleHierarchy:110-121": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/RoleHierarchy.java",
+  "code": "public List<EffectivePermission> permissionSources(Set<Long> direct, PermissionCatalog catalog,\n    boolean includeInactive, boolean enabled) {\n  Map<Long, List<List<Long>>> configured = new LinkedHashMap<>();\n  Map<Long, List<List<Long>>> active = new LinkedHashMap<>();\n  for (Long start : direct.stream().sorted().toList()) {\n    Set<Long> valid = enabled ? effectivePermissions(Set.of(start), catalog) : Set.of();\n    collect(start, new ArrayList<>(), enabled, valid, configured, active);\n  }\n  return configured.entrySet().stream().filter(e -> includeInactive || active.containsKey(e.getKey()))\n      .map(e -> new EffectivePermission(e.getKey(), active.containsKey(e.getKey()),\n          List.copyOf(active.getOrDefault(e.getKey(), e.getValue())))).toList();\n}"
+ },
+ "StructuredGrants:278-291": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/role/StructuredGrants.java",
+  "code": "private List<PermissionGrantResult> buildPermissionGrants(PermissionSources sources,\n    Map<Long, PermissionEntity> permissions, Map<Long, ApplicationEntity> applications, boolean management) {\n  Set<Long> visible = management ? sources.configured().keySet() : sources.effective().keySet();\n  Map<Long, List<AssociatedApi>> apis = associatedApis(visible);\n  return visible.stream().sorted().map(permissionId -> {\n    PermissionEntity permission = permissions.get(permissionId);\n    ApplicationEntity app = applications.get(permission.getApplicationId());\n    List<Source> paths = sources.effective().getOrDefault(permissionId, sources.configured().get(permissionId));\n    return new PermissionGrantResult(permissionId, app.getId(), app.getName(), permission.getName(),\n        permission.getCode(), sources.effective().containsKey(permissionId), paths,\n        apis.getOrDefault(permissionId, List.of()));\n  }).toList();\n}\n"
+ },
+ "d.PermissionGrantResultMapper:24-40": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/role/PermissionGrantResultMapper.java",
+  "code": "/** 每项权限保留领域模型给出的全部来源路径。 */\npublic static List<PermissionGrantResult> toResults(List<EffectivePermission> grants,\n    RoleHierarchy hierarchy, PermissionCatalog permissions, Map<Long, BusinessApplication> apps,\n    List<Api> endpoints) {\n  Map<Long, List<AssociatedApi>> links = new HashMap<>();\n  for (Api api : endpoints) {\n    AssociatedApi link = new AssociatedApi(api.getOperationId(), api.getHttpMethod(), api.getPath());\n    for (Long id : api.getPermissionIds()) {\n      links.computeIfAbsent(id, key -> new ArrayList<>()).add(link);\n    }\n  }\n  return grants.stream()\n      .sorted(Comparator.comparing(EffectivePermission::permissionId))\n      .map(item -> {\n        Permission p = permissions.require(item.permissionId());\n        List<Source> sources = item.rolePaths().stream()\n            .map(path -> new Source(path.getLast(), hierarchy.require(path.getLast()).getName(), path)).toList();"
+ },
+ "f.PermissionGrantResultMapper:24-40": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/role/PermissionGrantResultMapper.java",
+  "code": "/** 每项权限保留领域模型给出的全部来源路径。 */\npublic static List<PermissionGrantResult> toResults(List<EffectivePermission> grants,\n    RoleHierarchy hierarchy, PermissionCatalog permissions, Map<Long, BusinessApplication> apps,\n    List<Api> endpoints) {\n  Map<Long, List<AssociatedApi>> links = new HashMap<>();\n  for (Api api : endpoints) {\n    AssociatedApi link = new AssociatedApi(api.getOperationId(), api.getHttpMethod(), api.getPath());\n    for (Long id : api.getPermissionIds()) {\n      links.computeIfAbsent(id, key -> new ArrayList<>()).add(link);\n    }\n  }\n  return grants.stream()\n      .sorted(Comparator.comparing(EffectivePermission::permissionId))\n      .map(item -> {\n        Permission p = permissions.require(item.permissionId());\n        List<Source> sources = item.rolePaths().stream()\n            .map(path -> new Source(path.getLast(), hierarchy.require(path.getLast()).getName(), path)).toList();"
+ },
+ "PermissionCheckController:22-26": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/api/auth/PermissionCheckController.java",
+  "code": "/** 获取当前身份和前端权限。 */\n@GetMapping(\"/auth/me\")\npublic IdentityCurrentUserVO getIdentityCurrentUser() {\n  return AuthVoMapper.toVO(useCase.getIdentityCurrentUser());\n}"
+ },
+ "StructuredPermissionCheckService:35-43": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/auth/StructuredPermissionCheckService.java",
+  "code": "/** 查询当前身份以及当前应用的有效权限。 */\n@Override\npublic IdentityCurrentUserResult getIdentityCurrentUser() {\n  UserEntity user = currentUser();\n  UserAuthorizationResult result = grants.current(user, currentApplication().getId());\n  return new IdentityCurrentUserResult(user.getId().toString(),\n      result.roles().stream().map(AssignedRole::roleName).distinct().toList(),\n      result.permissions().stream().map(PermissionGrantResult::code).toList(),\n      user.getUsername(), protection.decrypt(user.getNameCiphertext()));"
+ },
+ "DddPermissionCheckApplicationService:40-46": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/auth/DddPermissionCheckApplicationService.java",
+  "code": "/** 返回当前用户的统一身份、有效角色和应用内权限。 */\n@Override\npublic IdentityCurrentUserResult getIdentityCurrentUser() {\n  User user = currentUser();\n  BusinessApplication app = currentApplication();\n  RoleHierarchy hierarchy = new RoleHierarchy(roles.findAll());\n  PermissionCatalog catalog = applicationPermissions(app);"
+ },
+ "FullPowerPermissionCheckApplicationService:20-24": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/auth/FullPowerPermissionCheckApplicationService.java",
+  "code": "/** 返回当前用户的统一身份、有效角色和应用内权限。 */\n@Override\npublic IdentityCurrentUserResult getIdentityCurrentUser() {\n  return catalog.getIdentityCurrentUser();\n}"
+ },
+ "StructuredGrants:57-66": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/role/StructuredGrants.java",
+  "code": "public UserAuthorizationResult current(UserEntity user, Long applicationId) {\n  return describe(user, verifiedRoles(user), applicationId, false);\n}\n\nprivate Set<Long> verifiedRoles(UserEntity user) {\n  Set<Long> direct = userRoles.findByUserIdIn(List.of(user.getId())).stream()\n      .map(UserRoleEntity::getRoleId).collect(Collectors.toSet());\n  protection.verify(user.getRoleSetMac(), protection.roles(user.getId(), direct));\n  return direct;\n}"
+ },
+ "DddPermissionCheckApplicationService:45-49": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/auth/DddPermissionCheckApplicationService.java",
+  "code": "RoleHierarchy hierarchy = new RoleHierarchy(roles.findAll());\nPermissionCatalog catalog = applicationPermissions(app);\nList<String> roleNames = hierarchy.assignments(user).stream()\n    .filter(RoleHierarchy.Assignment::effective)\n    .map(item -> hierarchy.require(item.id()).getName()).distinct().toList();"
+ },
+ "PermissionCheckCatalogService:37-45": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/auth/PermissionCheckCatalogService.java",
+  "code": "/** 返回当前用户的统一身份、有效角色和应用内权限。 */\npublic IdentityCurrentUserResult getIdentityCurrentUser() {\n  User user = currentUser();\n  BusinessApplication app = currentApplication();\n  RoleHierarchy hierarchy = new RoleHierarchy(roles.findAll());\n  PermissionCatalog catalog = applicationPermissions(app);\n  List<String> roleNames = hierarchy.assignments(user).stream()\n      .filter(RoleHierarchy.Assignment::effective)\n      .map(item -> hierarchy.require(item.id()).getName()).distinct().toList();"
+ },
+ "StructuredGrants:199-217": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/role/StructuredGrants.java",
+  "code": "public UserAuthorizationResult describe(UserEntity user, Set<Long> directRoleIds, Long applicationId,\n    boolean management) {\n  return describe(directRoleIds, applicationId, management, user.getStatus() == ResourceStatus.ACTIVE);\n}\n\n/** 按起始角色展开路径，分别汇总角色状态与权限来源。 */\npublic UserAuthorizationResult describe(Set<Long> directRoleIds, Long applicationId, boolean management,\n    boolean enabled) {\n  Map<Long, ApplicationEntity> applications = applicationRepository.findAll().stream()\n      .collect(Collectors.toMap(ApplicationEntity::getId, app -> app));\n  if (applicationId != null && !applications.containsKey(applicationId)) {\n    throw BusinessException.notFound(\"应用不存在\");\n  }\n  Map<Long, RoleEntity> roles = roles();\n  List<Path> paths = collectRolePaths(directRoleIds, enabled, roles);\n  List<AssignedRole> assigned = buildAssignedRoles(paths, roles, directRoleIds, management);\n  Map<Long, PermissionEntity> permissions = permissionsById();\n  PermissionSources sources = collectPermissionSources(paths, roles, permissions, applications, applicationId);\n  return new UserAuthorizationResult(assigned, buildPermissionGrants(sources, permissions, applications, management));"
+ },
+ "d.User:88-96": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/User.java",
+  "code": "/** 单项鉴权和接口列表使用同一组应用内有效权限。 */\npublic Set<Long> effectivePermissions(BusinessApplication app, RoleHierarchy roles, PermissionCatalog catalog) {\n  if (!isActive() || !app.isActive()) {\n    return Set.of();\n  }\n  return roles.effectivePermissions(roleIds, catalog).stream()\n      .filter(id -> catalog.require(id).belongsTo(app.getId()))\n      .collect(Collectors.toUnmodifiableSet());\n}"
+ },
+ "f.User:101-109": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/User.java",
+  "code": "/** 单项鉴权和接口列表使用同一组应用内有效权限。 */\npublic Set<Long> effectivePermissions(BusinessApplication app, RoleHierarchy roles, PermissionCatalog catalog) {\n  if (!isActive() || !app.isActive()) {\n    return Set.of();\n  }\n  return roles.effectivePermissions(roleIds, catalog).stream()\n      .filter(id -> catalog.require(id).belongsTo(app.getId()))\n      .collect(Collectors.toUnmodifiableSet());\n}"
+ },
+ "f.RoleHierarchy:84-88": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/RoleHierarchy.java",
+  "code": "/** 按直接角色分别检查菜单归属，避免跨角色拼接按钮和菜单。 */\npublic Set<Long> effectivePermissions(Set<Long> direct, PermissionCatalog catalog) {\n  return direct.stream().flatMap(id -> catalog.filterActivePermissions(\n      permissionsOf(effectiveRoles(Set.of(id)))).stream()).collect(Collectors.toUnmodifiableSet());\n}"
+ },
+ "StructuredPermissionCheckService:39-44": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/auth/StructuredPermissionCheckService.java",
+  "code": "  UserAuthorizationResult result = grants.current(user, currentApplication().getId());\n  return new IdentityCurrentUserResult(user.getId().toString(),\n      result.roles().stream().map(AssignedRole::roleName).distinct().toList(),\n      result.permissions().stream().map(PermissionGrantResult::code).toList(),\n      user.getUsername(), protection.decrypt(user.getNameCiphertext()));\n}"
+ },
+ "DddPermissionCheckApplicationService:50-54": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/auth/DddPermissionCheckApplicationService.java",
+  "code": "  List<String> codes = user.effectivePermissions(app, hierarchy, catalog).stream().sorted()\n      .map(id -> catalog.require(id).getCode()).toList();\n  return new IdentityCurrentUserResult(user.getId().toString(), roleNames, codes,\n      user.getUsername(), user.getName());\n}"
+ },
+ "PermissionCheckCatalogService:46-50": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/auth/PermissionCheckCatalogService.java",
+  "code": "  List<String> codes = user.effectivePermissions(app, hierarchy, catalog).stream().sorted()\n      .map(id -> catalog.require(id).getCode()).toList();\n  return new IdentityCurrentUserResult(user.getId().toString(), roleNames, codes,\n      user.getUsername(), user.getName());\n}"
+ },
+ "w.PermissionCheckHandler:21-26": {
+  "path": "rbac2-WebFlux/src/main/java/com/rbac2/webflux/api/auth/PermissionCheckHandler.java",
+  "code": "/** 获取当前身份。 */\npublic Mono<ServerResponse> getIdentityCurrentUser(ServerRequest request) {\n  return useCase.getIdentityCurrentUser()\n      .map(AuthVoMapper::toVO)\n      .flatMap(this::ok);\n}"
+ },
+ "w.FullPowerPermissionCheckApplicationService:18-22": {
+  "path": "rbac2-WebFlux/src/main/java/com/rbac2/webflux/service/fullpower/application/auth/FullPowerPermissionCheckApplicationService.java",
+  "code": "/** 当前身份与有效授权。 */\n@Override\npublic Mono<IdentityCurrentUserResult> getIdentityCurrentUser() {\n  return catalog.currentAuthorization().map(catalog::toResult);\n}"
+ },
+ "w.PermissionCheckCatalogService:23-41": {
+  "path": "rbac2-WebFlux/src/main/java/com/rbac2/webflux/service/fullpower/application/auth/PermissionCheckCatalogService.java",
+  "code": "/** 仅在本次订阅内组合用户及其授权结果。 */\npublic Mono<CurrentAuthorization> currentAuthorization() {\n  return identities.currentIdentity()\n      .flatMap(this::loadAuthorization);\n}\n\n/** 先装配用户，再由用户读取当前应用的有效授权。 */\nprivate Mono<CurrentAuthorization> loadAuthorization(CurrentIdentity identity) {\n  return loadUser(identity.userId())\n      .flatMap(user -> user.grants(identity.applicationCode())\n          .switchIfEmpty(Mono.error(BusinessException.unauthenticated(\"应用不存在\")))\n          .map(grants -> new CurrentAuthorization(user, grants)));\n}\n\nprivate Mono<User> loadUser(Long userId) {\n  return users.findById(userId)\n      .switchIfEmpty(Mono.error(BusinessException.unauthenticated(\"用户不存在\")))\n      .map(user -> user.attach(dependencies));\n}"
+ },
+ "w.User:38-45": {
+  "path": "rbac2-WebFlux/src/main/java/com/rbac2/webflux/service/fullpower/domain/model/User.java",
+  "code": "/** 单次只读事务内顺序读取完整角色集合及目标应用权限。 */\npublic Mono<Grants> grants(String applicationCode) {\n  return dependencies.roles().findAll()\n      .collectList()\n      .map(RoleHierarchy::new)\n      .flatMap(roles -> dependencies.permissions().load(applicationCode)\n          .map(catalog -> calculateGrants(roles, catalog)));\n}"
+ },
+ "w.R2dbcRoleRepositoryAdapter:25-38": {
+  "path": "rbac2-WebFlux/src/main/java/com/rbac2/webflux/infrastructure/persistence/adapter/R2dbcRoleRepositoryAdapter.java",
+  "code": "@Override\npublic Flux<Role> findAll() {\n  return role.findInheritance()\n      .collectMultimap(RoleInheritanceEntity::roleId, RoleInheritanceEntity::parentRoleId)\n      .flatMapMany(this::loadRolesWithGrants);\n}\n\n/** 收齐直接授权后再读角色，保留没有父角色或直接权限的记录。 */\nprivate Flux<Role> loadRolesWithGrants(Map<Long, Collection<Long>> parentIdsByRole) {\n  return role.findGrants()\n      .collectMultimap(RolePermissionEntity::roleId, RolePermissionEntity::permissionId)\n      .flatMapMany(permissionIdsByRole -> role.findAll()\n          .map(row -> restore(row, parentIdsByRole, permissionIdsByRole)));\n}"
+ },
+ "w.User:47-57": {
+  "path": "rbac2-WebFlux/src/main/java/com/rbac2/webflux/service/fullpower/domain/model/User.java",
+  "code": "/** 算出同一快照中的角色名称、权限标识及接口鉴权所需的权限 ID。 */\nprivate Grants calculateGrants(RoleHierarchy roles, PermissionCatalog catalog) {\n  BusinessApplication app = catalog.getApplication();\n  Set<Long> directRoleIds = isActive() && app.isActive() ? roleIds : Set.of();\n  Set<Long> effectivePermissionIds = roles.effectivePermissions(directRoleIds, catalog);\n  List<String> permissionCodes = effectivePermissionIds.stream()\n      .sorted()\n      .map(catalog::codeOf)\n      .toList();\n  return new Grants(app.id(), roles.roleNames(directRoleIds), permissionCodes, effectivePermissionIds);\n}"
+ },
+ "w.RoleHierarchy:45-53": {
+  "path": "rbac2-WebFlux/src/main/java/com/rbac2/webflux/service/fullpower/domain/model/RoleHierarchy.java",
+  "code": "/** 逐个直接角色满足菜单依赖后再合并，避免跨直接角色拼接菜单和按钮。 */\npublic Set<Long> effectivePermissions(Set<Long> directRoleIds, PermissionCatalog catalog) {\n  return directRoleIds.stream()\n      .map(roleId -> effectiveRoles(Set.of(roleId)))\n      .map(this::permissionsOf)\n      .map(catalog::filterActivePermissions)\n      .flatMap(Collection::stream)\n      .collect(Collectors.toUnmodifiableSet());\n}"
+ },
+ "w.PermissionCheckCatalogService:49-54": {
+  "path": "rbac2-WebFlux/src/main/java/com/rbac2/webflux/service/fullpower/application/auth/PermissionCheckCatalogService.java",
+  "code": "/** 只投影接入方需要的身份字段。 */\npublic IdentityCurrentUserResult toResult(CurrentAuthorization auth) {\n  User user = auth.user();\n  return new IdentityCurrentUserResult(user.getId().toString(), auth.grants().roles(),\n      auth.grants().permissions(), user.getUsername(), user.getName());\n}"
+ },
+ "PermissionCheckController:44-52": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/api/auth/PermissionCheckController.java",
+  "code": "/** 检查单个接口调用权限。 */\n@GetMapping(\"/auth/api-permissions/{operationId}\")\npublic ApiAuthorityCheckVO getApiAuthority(\n    @PathVariable\n    @Size(min = 1, max = 128, message = \"operationId 长度须为 {min} 至 {max} 个字符\")\n    @Pattern(regexp = IdentifierPatterns.PATH_IDENTIFIER, message = \"接口标识格式不正确\")\n    String operationId) {\n  return AuthVoMapper.toVO(operationId, useCase.getApiAuthority(operationId));\n}"
+ },
+ "StructuredPermissionCheckService:60-64": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/auth/StructuredPermissionCheckService.java",
+  "code": "/** 按接口标识单独鉴权。 */\n@Override\npublic boolean getApiAuthority(String operationId) {\n  return grants.canAccessApi(currentUser(), currentApplication().getId(), operationId);\n}"
+ },
+ "DddPermissionCheckApplicationService:83-88": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/auth/DddPermissionCheckApplicationService.java",
+  "code": "/** 由接口根据用户在当前应用的有效权限判断访问资格。 */\n@Override\npublic boolean getApiAuthority(String operationId) {\n  User user = currentUser();\n  BusinessApplication app = currentApplication();\n  Api api = apis.findByApplicationIdAndOperationId(app.getId(), operationId).orElse(null);"
+ },
+ "FullPowerPermissionCheckApplicationService:38-42": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/auth/FullPowerPermissionCheckApplicationService.java",
+  "code": "/** 由接口根据用户在当前应用的有效权限判断访问资格。 */\n@Override\npublic boolean getApiAuthority(String operationId) {\n  return catalog.getApiAuthority(operationId);\n}"
+ },
+ "StructuredGrants:75-82": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/role/StructuredGrants.java",
+  "code": "/** 只读取指定接口的关联权限，拥有任一有效权限即可访问。 */\npublic boolean canAccessApi(UserEntity user, Long applicationId, String operationId) {\n  return apiRepository.findByApplicationIdAndOperationId(applicationId, operationId).map(api -> {\n    List<Long> ids = apiPermissionRepository.findByApiIdIn(List.of(api.getId())).stream()\n        .map(ApiPermissionEntity::getPermissionId).toList();\n    return !ids.isEmpty() && hasAny(user, applicationId, permissionRepository.findAllById(ids));\n  }).orElse(false);\n}"
+ },
+ "DddPermissionCheckApplicationService:88-94": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/auth/DddPermissionCheckApplicationService.java",
+  "code": "Api api = apis.findByApplicationIdAndOperationId(app.getId(), operationId).orElse(null);\nif (api == null) {\n  return false;\n}\nRoleHierarchy hierarchy = new RoleHierarchy(roles.findAll());\nSet<Long> effective = user.effectivePermissions(app, hierarchy, applicationPermissions(app));\nreturn api.allows(app.getId(), effective);"
+ },
+ "PermissionCheckCatalogService:78-87": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/auth/PermissionCheckCatalogService.java",
+  "code": "public boolean getApiAuthority(String operationId) {\n  User user = currentUser();\n  BusinessApplication app = currentApplication();\n  Api api = apis.findByApplicationIdAndOperationId(app.getId(), operationId).orElse(null);\n  if (api == null) {\n    return false;\n  }\n  RoleHierarchy hierarchy = new RoleHierarchy(roles.findAll());\n  Set<Long> effective = user.effectivePermissions(app, hierarchy, applicationPermissions(app));\n  return api.allows(app.getId(), effective);"
+ },
+ "StructuredGrants:85-99": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/role/StructuredGrants.java",
+  "code": "private boolean hasAny(UserEntity user, Long applicationId, List<PermissionEntity> candidates) {\n  if (user.getStatus() != ResourceStatus.ACTIVE || applicationRepository.findById(applicationId)\n      .filter(app -> app.getStatus() == ResourceStatus.ACTIVE).isEmpty()) {\n    return false;\n  }\n  List<PermissionEntity> targets = candidates.stream()\n      .filter(p -> applicationId.equals(p.getApplicationId()) && p.getStatus() == ResourceStatus.ACTIVE)\n      .toList();\n  if (targets.isEmpty()) {\n    return false;\n  }\n  Set<Long> direct = verifiedRoles(user);\n  if (direct.isEmpty()) {\n    return false;\n  }"
+ },
+ "d.RoleHierarchy:84-88": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/RoleHierarchy.java",
+  "code": "/** 按直接角色分别检查菜单归属，避免跨角色拼接按钮和菜单。 */\npublic Set<Long> effectivePermissions(Set<Long> direct, PermissionCatalog catalog) {\n  return direct.stream().flatMap(id -> catalog.filterActivePermissions(\n      permissionsOf(effectiveRoles(Set.of(id)))).stream()).collect(Collectors.toUnmodifiableSet());\n}"
+ },
+ "StructuredGrants:107-120": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/role/StructuredGrants.java",
+  "code": "  Map<Long, RoleEntity> roles = new HashMap<>();\n  Map<Long, List<Long>> parents = new HashMap<>();\n  loadRoleHierarchy(direct, roles, parents);\n  // 签名覆盖各角色的完整直接权限集合，不能只用目标权限验签。\n  Map<Long, Set<Long>> grants = verifiedGrants(roles, roles.keySet());\n  for (Long start : direct) {\n    Set<Long> active = activeRoles(Set.of(start), roles, parents);\n    Predicate<Long> held = id -> active.stream().anyMatch(role -> grants.get(role).contains(id));\n    if (targets.stream().anyMatch(p -> held.test(p.getId()) && menuAvailable(p, held, menus))) {\n      return true;\n    }\n  }\n  return false;\n}"
+ },
+ "d.Api:92-96": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/Api.java",
+  "code": "/** 目标应用一致且任一有效权限命中即可访问。 */\npublic boolean allows(Long appId, Set<Long> effectivePermissions) {\n  return belongsTo(appId) && !Collections.disjoint(permissionIds, effectivePermissions);\n}\n"
+ },
+ "f.Api:102-106": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/Api.java",
+  "code": "/** 目标应用一致且任一有效权限命中即可访问。 */\npublic boolean allows(Long appId, Set<Long> effectivePermissions) {\n  return belongsTo(appId) && !Collections.disjoint(permissionIds, effectivePermissions);\n}\n"
+ },
+ "w.PermissionCheckHandler:43-49": {
+  "path": "rbac2-WebFlux/src/main/java/com/rbac2/webflux/api/auth/PermissionCheckHandler.java",
+  "code": "/** 查询指定接口。 */\npublic Mono<ServerResponse> getApiAuthority(ServerRequest request) {\n  String operationId = identifier(request, \"operationId\", 128, \"接口\");\n  return useCase.getApiAuthority(operationId)\n      .map(allowed -> AuthVoMapper.toVO(operationId, allowed))\n      .flatMap(this::ok);\n}"
+ },
+ "w.FullPowerPermissionCheckApplicationService:36-40": {
+  "path": "rbac2-WebFlux/src/main/java/com/rbac2/webflux/service/fullpower/application/auth/FullPowerPermissionCheckApplicationService.java",
+  "code": "/** 只要存在同名且可访问的接口即通过。 */\n@Override\npublic Mono<Boolean> getApiAuthority(String operationId) {\n  return catalog.allowedOperations().any(operationId::equals);\n}"
+ },
+ "w.PermissionCheckCatalogService:43-47": {
+  "path": "rbac2-WebFlux/src/main/java/com/rbac2/webflux/service/fullpower/application/auth/PermissionCheckCatalogService.java",
+  "code": "/** 由用户使用本次授权结果筛选接口。 */\npublic Flux<String> allowedOperations() {\n  return currentAuthorization()\n      .flatMapMany(auth -> auth.user().allowedOperations(auth.grants()));\n}"
+ },
+ "w.User:59-65": {
+  "path": "rbac2-WebFlux/src/main/java/com/rbac2/webflux/service/fullpower/domain/model/User.java",
+  "code": "/** 列表和单项鉴权共用同一个访问判定。 */\npublic Flux<String> allowedOperations(Grants grants) {\n  return dependencies.apis().findByApplicationId(grants.applicationId())\n      .filter(api -> api.allows(grants.applicationId(), grants.permissionIds()))\n      .map(Api::operationId)\n      .distinct();\n}"
+ },
+ "w.Api:7-12": {
+  "path": "rbac2-WebFlux/src/main/java/com/rbac2/webflux/service/fullpower/domain/model/Api.java",
+  "code": "public record Api(Long applicationId, String operationId, Set<Long> permissionIds) {\n  /** 同应用的任一关联权限生效即可访问。 */\n  public boolean allows(Long appId, Set<Long> effectivePermissions) {\n    return applicationId.equals(appId) && !Collections.disjoint(permissionIds, effectivePermissions);\n  }\n}"
+ },
+ "SessionAuthentication:26-40": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/infrastructure/security/SessionAuthentication.java",
+  "code": "public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {\n  if (!(handler instanceof HandlerMethod method)\n      || !method.getBeanType().getPackageName().startsWith(\"com.rbac2.unified.api.\")) {\n    return true;\n  }\n  if (method.getBeanType() == SessionController.class && method.getMethod().getName().equals(\"login\")) {\n    return true;\n  }\n  AuthenticatedSessionResult session = sessions.getObject().authenticate(BearerToken.require(request));\n  if (!method.getBeanType().getPackageName().equals(\"com.rbac2.unified.api.auth\")\n      && !\"permission-center\".equals(session.applicationCode())) {\n    throw BusinessException.forbidden(\"请登录权限管理系统\");\n  }\n  request.setAttribute(IDENTITY, new CurrentIdentity(session.userId(), session.applicationCode()));\n  return true;"
+ },
+ "ApiPermissionInterceptor:17-26": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/infrastructure/security/ApiPermissionInterceptor.java",
+  "code": "@Override\npublic boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {\n  if (handler instanceof HandlerMethod method) {\n    ApiPermission permission = method.getMethodAnnotation(ApiPermission.class);\n    if (permission != null && !permissionCheck.getApiAuthority(permission.value())) {\n      throw BusinessException.forbidden(\"无权执行该操作\");\n    }\n  }\n  return true;\n}"
+ },
+ "w.SessionAuthenticationFilter:26-38": {
+  "path": "rbac2-WebFlux/src/main/java/com/rbac2/webflux/api/auth/SessionAuthenticationFilter.java",
+  "code": "public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {\n  ServerHttpRequest request = exchange.getRequest();\n  if (!AuthRoutes.matches(request.getPath().pathWithinApplication())) {\n    return chain.filter(exchange);\n  }\n  if (request.getMethod() != HttpMethod.GET) {\n    return Mono.error(new MethodNotAllowedException(request.getMethod(), Set.of(HttpMethod.GET)));\n  }\n  return Mono.defer(() -> sessions.authenticate(requireToken(request)))\n      .map(session -> new CurrentIdentity(session.userId(), session.applicationCode()))\n      .flatMap(identity -> chain.filter(exchange)\n          .contextWrite(context -> context.put(CurrentIdentity.class, identity)));\n}"
+ },
+ "AuthorizationCache:54-69": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/infrastructure/cache/AuthorizationCache.java",
+  "code": "@Around(\"execution(* com.rbac2.unified.service.port.auth.PermissionCheckUseCase+.*(..))\")\npublic Object read(ProceedingJoinPoint call) throws Throwable {\n  CurrentIdentity identity = identities.currentIdentity();\n  MethodSignature method = (MethodSignature) call.getSignature();\n  String key = identity.userId() + \":\" + identity.applicationCode() + \":\"\n      + version(\"all\") + \":\" + version(\"user:\" + identity.userId()) + \":\"\n      + method.getName() + \":\" + json.writeValueAsString(call.getArgs());\n  Cache cache = caches.getCache(\"rbac:auth\");\n  String value = cache.get(key, String.class);\n  if (value != null) {\n    JavaType type = json.constructType(method.getMethod().getGenericReturnType());\n    return json.readValue(protection.decrypt(Base64.getDecoder().decode(value)), type);\n  }\n  Object result = call.proceed();\n  cache.put(key, Base64.getEncoder().encodeToString(protection.encrypt(json.writeValueAsString(result))));\n  return result;"
+ },
+ "w.AuthorizationCache:38-47": {
+  "path": "rbac2-WebFlux/src/main/java/com/rbac2/webflux/infrastructure/cache/AuthorizationCache.java",
+  "code": "@Around(\"execution(* com.rbac2.webflux.service.port.auth.PermissionCheckUseCase+.*(..))\")\npublic Mono<?> read(ProceedingJoinPoint call) throws Throwable {\n  MethodSignature method = (MethodSignature) call.getSignature();\n  JavaType resultType = json.constructType(method.getMethod().getGenericReturnType()).containedType(0);\n  String suffix = method.getName() + \":\" + serialize(call.getArgs());\n  Mono<?> query = (Mono<?>) call.proceed();\n  return identities.currentIdentity()\n      .flatMap(identity -> cacheKey(identity, suffix))\n      .flatMap(key -> retrieve(key, query))\n      .map(encrypted -> decode(encrypted, resultType));"
+ },
+ "w.AuthorizationCache:64-74": {
+  "path": "rbac2-WebFlux/src/main/java/com/rbac2/webflux/infrastructure/cache/AuthorizationCache.java",
+  "code": "/** Spring Cache 使用异步加载器，跨 CompletableFuture 边界显式传递本次订阅的身份。 */\nprivate Mono<String> retrieve(String key, Mono<?> query) {\n  Cache cache = caches.getCache(\"rbac:auth\");\n  return Mono.deferContextual(context -> {\n    Supplier<CompletableFuture<String>> loadOnMiss = () -> query\n        .map(this::encode)\n        .contextWrite(context)\n        .toFuture();\n    return Mono.fromFuture(cache.retrieve(key, loadOnMiss));\n  });\n}"
+ },
+ "AuthorizationCache:39-45": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/infrastructure/cache/AuthorizationCache.java",
+  "code": "/** 三套实现共用同一写入失效策略。 */\n@AfterReturning(\"execution(* com.rbac2.unified.service.port..*UseCase+.*(..))\"\n    + \" && (execution(* create*(..)) || execution(* update*(..)) || execution(* delete*(..))\"\n    + \" || execution(* change*(..)) || execution(* replace*(..)) || execution(* batch*(..)))\")\npublic void invalidateAfterWrite() {\n  invalidateAllAuthorizations();\n}"
+ },
+ "AuthorizationCache:87-100": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/infrastructure/cache/AuthorizationCache.java",
+  "code": "@Override\npublic void invalidateAllAuthorizations() {\n  rotate(\"all\");\n}\n\n@Override\npublic void invalidateSession(byte[] tokenHash) {\n  String key = HexFormat.of().formatHex(tokenHash);\n  afterCommit(() -> caches.getCache(\"rbac:session\").evict(key));\n}\n\nprivate void rotate(String scope) {\n  afterCommit(() -> redis.opsForValue().set(VERSION + scope, UUID.randomUUID().toString()));\n}"
+ },
+ "OperationLogAspect:26-43": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/infrastructure/logging/OperationLogAspect.java",
+  "code": "/** 在应用事务外记录最终结果。 */\n@Around(\"execution(* com.rbac2.unified.service.port..*UseCase+.*(..))\"\n    + \" && !execution(* get*(..)) && !execution(* list*(..)) && !execution(* check*(..))\"\n    + \" && !execution(* lookup*(..)) && !execution(* preview*(..)) && !execution(* authenticate(..))\")\npublic Object record(ProceedingJoinPoint call) throws Throwable {\n  String action = call.getSignature().getName();\n  Long actor = action.equals(\"login\") ? null : identities.currentIdentity().userId();\n  boolean success = false;\n  try {\n    Object result = call.proceed();\n    success = true;\n    return result;\n  } finally {\n    try {\n      mongo.insert(new Entry(actor, action, Instant.now(), success ? \"SUCCESS\" : \"FAILURE\"), \"operation_logs\");\n    } catch (DataAccessException error) {\n      log.error(\"操作日志写入失败，操作 {}，异常类型 {}\", action, error.getClass().getSimpleName());\n    }"
+ },
+ "StructuredRoleService:152-163": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/role/StructuredRoleService.java",
+  "code": "/** 并发写入同名角色时，只将角色名称唯一键冲突转换为业务错误。 */\nprivate Long saveRole(RoleEntity role) {\n  try {\n    return roles.saveAndFlush(role).getId();\n  } catch (DataIntegrityViolationException error) {\n    if (error.getCause() instanceof ConstraintViolationException violation\n        && (\"uq_role_name\".equals(violation.getConstraintName())\n            || \"sys_role.uq_role_name\".equals(violation.getConstraintName()))) {\n      throw BusinessException.conflict(\"角色名称已存在\");\n    }\n    throw error;\n  }"
+ },
+ "f.Role:27-31": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/Role.java",
+  "code": "/** 装配本次操作需要的仓储与授权能力。 */\npublic Role attach(RoleDependencies dependencies) {\n  this.dependencies = dependencies;\n  return this;\n}"
+ },
+ "d.Role:50-54": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/Role.java",
+  "code": "/** 配置直属父角色。 */\npublic void configureParents(Set<Long> ids, RoleHierarchy hierarchy) {\n  hierarchy.validateInheritance(id, ids);\n  parentIds = Set.copyOf(ids);\n}"
+ },
+ "f.Role:62-66": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/Role.java",
+  "code": "/** 配置直属父角色。 */\npublic void configureParents(Set<Long> ids, RoleHierarchy hierarchy) {\n  hierarchy.validateInheritance(id, ids);\n  parentIds = Set.copyOf(ids);\n}"
+ },
+ "d.RoleHierarchy:62-69": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/RoleHierarchy.java",
+  "code": "public void validateInheritance(Long id, Set<Long> parents) {\n  for (Long parent : parents) {\n    require(parent);\n    if (id != null && (id.equals(parent) || ancestorsOf(parent).contains(id))) {\n      throw BusinessException.conflict(\"角色继承不能成环\");\n    }\n  }\n}"
+ },
+ "f.RoleHierarchy:62-69": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/RoleHierarchy.java",
+  "code": "public void validateInheritance(Long id, Set<Long> parents) {\n  for (Long parent : parents) {\n    require(parent);\n    if (id != null && (id.equals(parent) || ancestorsOf(parent).contains(id))) {\n      throw BusinessException.conflict(\"角色继承不能成环\");\n    }\n  }\n}"
+ },
+ "d.Role:44-48": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/Role.java",
+  "code": "/** 配置直接权限，菜单完整性按变更后的整棵继承图校验。 */\npublic void configurePermissions(Set<Long> ids, PermissionCatalog catalog) {\n  catalog.ensureAllExist(ids);\n  permissionIds = Set.copyOf(ids);\n}"
+ },
+ "f.Role:56-60": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/Role.java",
+  "code": "/** 配置直接权限，菜单完整性按变更后的整棵继承图校验。 */\npublic void configurePermissions(Set<Long> ids, PermissionCatalog catalog) {\n  catalog.ensureAllExist(ids);\n  permissionIds = Set.copyOf(ids);\n}"
+ },
+ "d.JpaRoleRepositoryAdapter:87-105": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/infrastructure/persistence/adapter/ddd/JpaRoleRepositoryAdapter.java",
+  "code": "public Role save(Role value) {\n  RoleEntity row = value.getId() == null ? new RoleEntity() : role.findById(value.getId())\n      .orElseThrow(() -> BusinessException.notFound(\"角色不存在\"));\n  Role previous = value.getId() == null ? null : restore(row);\n  row.setName(value.getName());\n  row.setDescription(value.getDescription());\n  row.setStatus(value.getStatus());\n  // 自增标识参与签名，首次插入后在同一事务内完成签名。\n  if (previous == null) {\n    row.setPermissionSetMac(new byte[32]);\n  }\n  if (previous == null || !previous.getName().equals(value.getName())) {\n    saveRole(row);\n  }\n  row.setPermissionSetMac(protection.permissions(row.getId(), value.getPermissionIds()));\n  syncPermissionIds(row.getId(), previous == null ? Set.of() : previous.getPermissionIds(), value.getPermissionIds());\n  syncParentIds(row.getId(), previous == null ? Set.of() : previous.getParentIds(), value.getParentIds());\n  return restore(row);\n}"
+ },
+ "f.JpaRoleRepositoryAdapter:87-105": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/infrastructure/persistence/adapter/fullpower/JpaRoleRepositoryAdapter.java",
+  "code": "public Role save(Role value) {\n  RoleEntity row = value.getId() == null ? new RoleEntity() : role.findById(value.getId())\n      .orElseThrow(() -> BusinessException.notFound(\"角色不存在\"));\n  Role previous = value.getId() == null ? null : restore(row);\n  row.setName(value.getName());\n  row.setDescription(value.getDescription());\n  row.setStatus(value.getStatus());\n  // 自增标识参与签名，首次插入后在同一事务内完成签名。\n  if (previous == null) {\n    row.setPermissionSetMac(new byte[32]);\n  }\n  if (previous == null || !previous.getName().equals(value.getName())) {\n    saveRole(row);\n  }\n  row.setPermissionSetMac(protection.permissions(row.getId(), value.getPermissionIds()));\n  syncPermissionIds(row.getId(), previous == null ? Set.of() : previous.getPermissionIds(), value.getPermissionIds());\n  syncParentIds(row.getId(), previous == null ? Set.of() : previous.getParentIds(), value.getParentIds());\n  return restore(row);\n}"
+ },
+ "d.RoleHierarchy:124-140": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/RoleHierarchy.java",
+  "code": "private void collect(Long id, List<Long> path, boolean enabled, Set<Long> valid,\n    Map<Long, List<List<Long>>> configured, Map<Long, List<List<Long>>> active) {\n  Role role = require(id);\n  path.add(id);\n  boolean live = enabled && role.isActive();\n  for (Long permission : role.getPermissionIds()) {\n    List<Long> source = List.copyOf(path);\n    configured.computeIfAbsent(permission, key -> new ArrayList<>()).add(source);\n    if (live && valid.contains(permission)) {\n      active.computeIfAbsent(permission, key -> new ArrayList<>()).add(source);\n    }\n  }\n  for (Long parent : role.getParentIds().stream().sorted().toList()) {\n    collect(parent, path, live, valid, configured, active);\n  }\n  path.removeLast();\n}"
+ },
+ "f.RoleHierarchy:124-140": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/RoleHierarchy.java",
+  "code": "private void collect(Long id, List<Long> path, boolean enabled, Set<Long> valid,\n    Map<Long, List<List<Long>>> configured, Map<Long, List<List<Long>>> active) {\n  Role role = require(id);\n  path.add(id);\n  boolean live = enabled && role.isActive();\n  for (Long permission : role.getPermissionIds()) {\n    List<Long> source = List.copyOf(path);\n    configured.computeIfAbsent(permission, key -> new ArrayList<>()).add(source);\n    if (live && valid.contains(permission)) {\n      active.computeIfAbsent(permission, key -> new ArrayList<>()).add(source);\n    }\n  }\n  for (Long parent : role.getParentIds().stream().sorted().toList()) {\n    collect(parent, path, live, valid, configured, active);\n  }\n  path.removeLast();\n}"
+ },
+ "AuthorizationCache:67-69": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/infrastructure/cache/AuthorizationCache.java",
+  "code": "Object result = call.proceed();\ncache.put(key, Base64.getEncoder().encodeToString(protection.encrypt(json.writeValueAsString(result))));\nreturn result;"
+ },
+ "vite:4-17": {
+  "path": "frontend/vite.config.ts",
+  "code": "export default defineConfig(({ mode }) => {\n  const env = loadEnv(mode, process.cwd(), '')\n  const target = env.RBAC_API_TARGET || 'http://127.0.0.1:8080'\n  const reads = env.RBAC_WEBFLUX_TARGET || target\n  return {\n    plugins: [vue()],\n    server: {\n      port: 5173,\n      strictPort: true,\n      proxy: {\n        '^/auth/(?:me|permissions/[^/?]+|api-permissions(?:/[^/?]+)?)(?:\\\\?|$)': { target: reads },\n        '/auth': { target },\n        '/api/v1': { target },\n      },"
+ },
+ "StructuredRoleService:37-47": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/role/StructuredRoleService.java",
+  "code": "/** 管理角色、直接权限与继承关系，在同一事务内检查授权变更。 */\n@Service\n@RequiredArgsConstructor\n@Transactional(readOnly = true)\n@ConditionalOnProperty(name = \"app.backend-strategy\", havingValue = \"structured\", matchIfMissing = true)\npublic class StructuredRoleService implements RoleUseCase {\n\n  private final RoleJpaRepository roles;\n  private final RolePermissionJpaRepository permissions;\n  private final PermissionJpaRepository catalog;\n  private final RoleInheritanceJpaRepository inheritance;"
+ },
+ "w.AuthRoutes:24-33": {
+  "path": "rbac2-WebFlux/src/main/java/com/rbac2/webflux/api/auth/AuthRoutes.java",
+  "code": "/** 仅声明高频查询，登录与管理端请求留给 MVC。 */\n@Bean\nRouterFunction<ServerResponse> authRouter(PermissionCheckHandler handler) {\n  return RouterFunctions.route()\n      .GET(ME, handler::getIdentityCurrentUser)\n      .GET(PERMISSION, handler::checkIdentityPermission)\n      .GET(APIS, handler::listApiAuthorities)\n      .GET(API, handler::getApiAuthority)\n      .build();\n}"
+ },
+ "w.AuthorizationCache:38-56": {
+  "path": "rbac2-WebFlux/src/main/java/com/rbac2/webflux/infrastructure/cache/AuthorizationCache.java",
+  "code": "@Around(\"execution(* com.rbac2.webflux.service.port.auth.PermissionCheckUseCase+.*(..))\")\npublic Mono<?> read(ProceedingJoinPoint call) throws Throwable {\n  MethodSignature method = (MethodSignature) call.getSignature();\n  JavaType resultType = json.constructType(method.getMethod().getGenericReturnType()).containedType(0);\n  String suffix = method.getName() + \":\" + serialize(call.getArgs());\n  Mono<?> query = (Mono<?>) call.proceed();\n  return identities.currentIdentity()\n      .flatMap(identity -> cacheKey(identity, suffix))\n      .flatMap(key -> retrieve(key, query))\n      .map(encrypted -> decode(encrypted, resultType));\n}\n\n/** 全局和用户版本独立读取，键的字段顺序与 MVC 一致。 */\nprivate Mono<String> cacheKey(CurrentIdentity identity, String suffix) {\n  Mono<String> globalVersion = version(\"all\");\n  Mono<String> userVersion = version(\"user:\" + identity.userId());\n  return Mono.zip(globalVersion, userVersion, (global, user) ->\n      identity.userId() + \":\" + identity.applicationCode() + \":\" + global + \":\" + user + \":\" + suffix);\n}"
+ },
+ "RoleUseCase:10-23": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/port/role/RoleUseCase.java",
+  "code": "/** 角色名称全局唯一，停用期间保留名称。角色不绑定应用，不以角色名或类型判权。 */\npublic interface RoleUseCase {\n\n  /** 按关键字和状态分页查询角色。 */\n  PageResult<RoleResult> listRoles(ListRolesQuery query);\n\n  /** 校验继承无环、按钮所属菜单（含继承）及授权约束，保存后立即生效。 */\n  RoleResult createRole(ConfigureRoleCommand command);\n\n  /** 查询角色基本信息、直接父角色及直接权限。 */\n  RoleResult getRole(Long roleId);\n\n  /** 按最终完整配置校验继承无环、按钮所属菜单及受影响的授权约束。 */\n  RoleResult updateRole(Long roleId, ConfigureRoleCommand command);"
+ },
+ "StructuredRoleService:37-53": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/role/StructuredRoleService.java",
+  "code": "/** 管理角色、直接权限与继承关系，在同一事务内检查授权变更。 */\n@Service\n@RequiredArgsConstructor\n@Transactional(readOnly = true)\n@ConditionalOnProperty(name = \"app.backend-strategy\", havingValue = \"structured\", matchIfMissing = true)\npublic class StructuredRoleService implements RoleUseCase {\n\n  private final RoleJpaRepository roles;\n  private final RolePermissionJpaRepository permissions;\n  private final PermissionJpaRepository catalog;\n  private final RoleInheritanceJpaRepository inheritance;\n  private final UserRoleJpaRepository users;\n  private final ConstraintMemberJpaRepository members;\n\n  private final StructuredConstraints constraints;\n  private final StructuredGrants grants;\n  private final ProtectedData protection;"
+ },
+ "DddRoleApplicationService:135-154": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/role/DddRoleApplicationService.java",
+  "code": "/** 提供角色图与权限目录，聚合校验继承关系和引用。 */\nprivate RoleResult configureAndSave(Role role, ConfigureRoleCommand command) {\n  if (roles.findByName(role.getName()).filter(other -> !other.getId().equals(role.getId())).isPresent()) {\n    throw BusinessException.conflict(\"角色名称已存在\");\n  }\n  RoleHierarchy hierarchy = new RoleHierarchy(roles.findAll());\n  role.configureParents(Set.copyOf(command.parentRoleIds()), hierarchy);\n  PermissionCatalog catalog = permissionCatalogGateway.loadAll();\n  role.configurePermissions(Set.copyOf(command.permissionIds()), catalog);\n  return saveRole(role, catalog);\n}\n\n/** 用事务内保存后的完整关系校验，违规时一并回滚。 */\nprivate RoleResult saveRole(Role role, PermissionCatalog catalog) {\n  Role saved = roles.save(role);\n  List<AuthorizationRule> all = rules.findAll();\n  boolean checkUsers = all.stream().anyMatch(rule -> rule.isActive() && rule.getTargetType() == TargetType.UR);\n  List<User> accounts = checkUsers ? users.findAll() : List.of();\n  constraints.requireValid(all, accounts, roles.findAll(), catalog);\n  return toResult(saved);"
+ },
+ "RoleCatalogService:47-58": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/role/RoleCatalogService.java",
+  "code": "/** 加载角色并装配协作者。 */\npublic Role load(Long roleId) {\n  return dependencies.roles().findById(roleId)\n      .orElseThrow(() -> BusinessException.notFound(\"角色不存在\"))\n      .attach(dependencies);\n}\n\n/** 装配新角色，由角色校验继承与直接授权并保存。 */\npublic Role createRole(ConfigureRoleCommand command) {\n  Role role = Role.create(command.name(), command.description()).attach(dependencies);\n  return role.configureAndSave(Set.copyOf(command.parentRoleIds()), Set.copyOf(command.permissionIds()));\n}"
+ },
+ "d.RoleHierarchy:84-96": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/RoleHierarchy.java",
+  "code": "/** 按直接角色分别检查菜单归属，避免跨角色拼接按钮和菜单。 */\npublic Set<Long> effectivePermissions(Set<Long> direct, PermissionCatalog catalog) {\n  return direct.stream().flatMap(id -> catalog.filterActivePermissions(\n      permissionsOf(effectiveRoles(Set.of(id)))).stream()).collect(Collectors.toUnmodifiableSet());\n}\n\n/** 检查每个角色配置的全部权限，包括暂时停用的配置。 */\npublic void validateMenus(PermissionCatalog catalog) {\n  for (Long id : roles.keySet()) {\n    Set<Long> lineage = new HashSet<>(ancestorsOf(id));\n    lineage.add(id);\n    catalog.ensureMenusIncluded(permissionsOf(lineage));\n  }"
+ },
+ "d.RoleHierarchy:90-97": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/RoleHierarchy.java",
+  "code": "/** 检查每个角色配置的全部权限，包括暂时停用的配置。 */\npublic void validateMenus(PermissionCatalog catalog) {\n  for (Long id : roles.keySet()) {\n    Set<Long> lineage = new HashSet<>(ancestorsOf(id));\n    lineage.add(id);\n    catalog.ensureMenusIncluded(permissionsOf(lineage));\n  }\n}"
+ },
+ "d.AuthorizationRule:16-28": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/AuthorizationRule.java",
+  "code": "public final class AuthorizationRule {\n  /** 内置规则的持久化标识，扩展策略可以自行定义新标识。 */\n  public static final String CARDINALITY = \"CARDINALITY\";\n  public static final String MUTEX = \"MUTEX\";\n  public static final String COOCCURRENCE = \"COOCCURRENCE\";\n\n  private final Long id;\n  private String name;\n  private String kind;\n  private TargetType targetType;\n  private ResourceStatus status;\n  private Integer maxCount;\n  private Set<Member> members;"
+ },
+ "schema:87-113": {
+  "path": "rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql",
+  "code": "CREATE TABLE sys_user_role (\n    user_id BIGINT NOT NULL,\n    role_id BIGINT NOT NULL,\n    PRIMARY KEY (user_id, role_id),\n    INDEX ix_user_role_reverse (role_id),\n    FOREIGN KEY (user_id) REFERENCES sys_user (id),\n    FOREIGN KEY (role_id) REFERENCES sys_role (id)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;\n\nCREATE TABLE sys_role_permission (\n    role_id BIGINT NOT NULL,\n    permission_id BIGINT NOT NULL,\n    PRIMARY KEY (role_id, permission_id),\n    INDEX ix_role_permission_reverse (permission_id),\n    FOREIGN KEY (role_id) REFERENCES sys_role (id),\n    FOREIGN KEY (permission_id) REFERENCES sys_permission (id)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;\n\nCREATE TABLE sys_role_inheritance (\n    role_id BIGINT NOT NULL,\n    parent_role_id BIGINT NOT NULL,\n    PRIMARY KEY (role_id, parent_role_id),\n    INDEX ix_role_inheritance_reverse (parent_role_id),\n    FOREIGN KEY (role_id) REFERENCES sys_role (id),\n    FOREIGN KEY (parent_role_id) REFERENCES sys_role (id)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;\n"
+ },
+ "AuthorizationCache:54-74": {
+  "path": "rbac2-MVC/src/main/java/com/rbac2/unified/infrastructure/cache/AuthorizationCache.java",
+  "code": "@Around(\"execution(* com.rbac2.unified.service.port.auth.PermissionCheckUseCase+.*(..))\")\npublic Object read(ProceedingJoinPoint call) throws Throwable {\n  CurrentIdentity identity = identities.currentIdentity();\n  MethodSignature method = (MethodSignature) call.getSignature();\n  String key = identity.userId() + \":\" + identity.applicationCode() + \":\"\n      + version(\"all\") + \":\" + version(\"user:\" + identity.userId()) + \":\"\n      + method.getName() + \":\" + json.writeValueAsString(call.getArgs());\n  Cache cache = caches.getCache(\"rbac:auth\");\n  String value = cache.get(key, String.class);\n  if (value != null) {\n    JavaType type = json.constructType(method.getMethod().getGenericReturnType());\n    return json.readValue(protection.decrypt(Base64.getDecoder().decode(value)), type);\n  }\n  Object result = call.proceed();\n  cache.put(key, Base64.getEncoder().encodeToString(protection.encrypt(json.writeValueAsString(result))));\n  return result;\n}\n\nprivate String version(String scope) {\n  return redis.opsForValue().get(VERSION + scope);\n}"
+ },
+ "schema:2-9": {
+  "path": "rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql",
+  "code": "CREATE TABLE sys_department (\n    id BIGINT NOT NULL AUTO_INCREMENT,\n    parent_id BIGINT NULL,\n    name VARCHAR(64) NOT NULL,\n    PRIMARY KEY (id),\n    UNIQUE KEY uq_department_root ((IF(parent_id IS NULL, 1, NULL))),\n    FOREIGN KEY (parent_id) REFERENCES sys_department (id)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
+ },
+ "schema:11-19": {
+  "path": "rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql",
+  "code": "CREATE TABLE sys_application (\n    id BIGINT NOT NULL AUTO_INCREMENT,\n    code VARCHAR(64) COLLATE utf8mb4_bin NOT NULL,\n    name VARCHAR(64) NOT NULL,\n    status VARCHAR(8) NOT NULL,\n    PRIMARY KEY (id),\n    UNIQUE (code),\n    CHECK (status IN ('ACTIVE', 'DISABLED'))\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
+ },
+ "schema:21-35": {
+  "path": "rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql",
+  "code": "CREATE TABLE sys_user (\n    id BIGINT NOT NULL AUTO_INCREMENT,\n    department_id BIGINT NOT NULL,\n    username VARCHAR(32) NOT NULL,\n    password_hash CHAR(60) NOT NULL,\n    name_ciphertext VARBINARY(255) NOT NULL,\n    phone_ciphertext VARBINARY(255) NOT NULL,\n    status VARCHAR(8) NOT NULL,\n    profile_mac BINARY(32) NOT NULL,\n    role_set_mac BINARY(32) NOT NULL,\n    PRIMARY KEY (id),\n    UNIQUE (username),\n    FOREIGN KEY (department_id) REFERENCES sys_department (id),\n    CHECK (status IN ('ACTIVE', 'DISABLED'))\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
+ },
+ "schema:37-45": {
+  "path": "rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql",
+  "code": "CREATE TABLE sys_role (\n    id BIGINT NOT NULL AUTO_INCREMENT,\n    name VARCHAR(64) NOT NULL,\n    description VARCHAR(255) NULL,\n    status VARCHAR(8) NOT NULL,\n    permission_set_mac BINARY(32) NOT NULL,\n    PRIMARY KEY (id),\n    CHECK (status IN ('ACTIVE', 'DISABLED'))\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
+ },
+ "schema:47-62": {
+  "path": "rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql",
+  "code": "CREATE TABLE sys_permission (\n    id BIGINT NOT NULL AUTO_INCREMENT,\n    application_id BIGINT NOT NULL,\n    parent_id BIGINT NULL,\n    code VARCHAR(96) COLLATE utf8mb4_bin NOT NULL,\n    name VARCHAR(64) NOT NULL,\n    type VARCHAR(8) NOT NULL,\n    status VARCHAR(8) NOT NULL,\n    PRIMARY KEY (id),\n    UNIQUE (application_id, code),\n    FOREIGN KEY (application_id) REFERENCES sys_application (id),\n    FOREIGN KEY (parent_id) REFERENCES sys_permission (id),\n    CHECK (status IN ('ACTIVE', 'DISABLED')),\n    CHECK (type IN ('MENU', 'BUTTON')),\n    CHECK (type = 'BUTTON' OR parent_id IS NULL)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
+ },
+ "schema:64-74": {
+  "path": "rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql",
+  "code": "CREATE TABLE sys_api (\n    id BIGINT NOT NULL AUTO_INCREMENT,\n    application_id BIGINT NOT NULL,\n    operation_id VARCHAR(128) COLLATE utf8mb4_bin NOT NULL,\n    http_method VARCHAR(10) NOT NULL,\n    path VARCHAR(512) COLLATE utf8mb4_bin NOT NULL,\n    PRIMARY KEY (id),\n    UNIQUE (application_id, operation_id),\n    UNIQUE (application_id, http_method, path),\n    FOREIGN KEY (application_id) REFERENCES sys_application (id)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
+ },
+ "schema:76-85": {
+  "path": "rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql",
+  "code": "CREATE TABLE sys_session (\n    token_hash BINARY(32) NOT NULL,\n    user_id BIGINT NOT NULL,\n    application_id BIGINT NOT NULL,\n    expires_at DATETIME(6) NOT NULL,\n    PRIMARY KEY (token_hash),\n    INDEX ix_session_expiry (expires_at),\n    FOREIGN KEY (user_id) REFERENCES sys_user (id) ON DELETE CASCADE,\n    FOREIGN KEY (application_id) REFERENCES sys_application (id) ON DELETE CASCADE\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
+ },
+ "schema:87-94": {
+  "path": "rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql",
+  "code": "CREATE TABLE sys_user_role (\n    user_id BIGINT NOT NULL,\n    role_id BIGINT NOT NULL,\n    PRIMARY KEY (user_id, role_id),\n    INDEX ix_user_role_reverse (role_id),\n    FOREIGN KEY (user_id) REFERENCES sys_user (id),\n    FOREIGN KEY (role_id) REFERENCES sys_role (id)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
+ },
+ "schema:96-103": {
+  "path": "rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql",
+  "code": "CREATE TABLE sys_role_permission (\n    role_id BIGINT NOT NULL,\n    permission_id BIGINT NOT NULL,\n    PRIMARY KEY (role_id, permission_id),\n    INDEX ix_role_permission_reverse (permission_id),\n    FOREIGN KEY (role_id) REFERENCES sys_role (id),\n    FOREIGN KEY (permission_id) REFERENCES sys_permission (id)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
+ },
+ "schema:105-112": {
+  "path": "rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql",
+  "code": "CREATE TABLE sys_role_inheritance (\n    role_id BIGINT NOT NULL,\n    parent_role_id BIGINT NOT NULL,\n    PRIMARY KEY (role_id, parent_role_id),\n    INDEX ix_role_inheritance_reverse (parent_role_id),\n    FOREIGN KEY (role_id) REFERENCES sys_role (id),\n    FOREIGN KEY (parent_role_id) REFERENCES sys_role (id)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
+ },
+ "schema:114-121": {
+  "path": "rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql",
+  "code": "CREATE TABLE sys_api_permission (\n    api_id BIGINT NOT NULL,\n    permission_id BIGINT NOT NULL,\n    PRIMARY KEY (api_id, permission_id),\n    INDEX ix_api_permission_reverse (permission_id),\n    FOREIGN KEY (api_id) REFERENCES sys_api (id),\n    FOREIGN KEY (permission_id) REFERENCES sys_permission (id)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
+ },
+ "schema:123-134": {
+  "path": "rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql",
+  "code": "CREATE TABLE sys_constraint_rule (\n    id BIGINT NOT NULL AUTO_INCREMENT,\n    name VARCHAR(24) NOT NULL,\n    kind VARCHAR(24) NOT NULL,\n    max_count INT UNSIGNED NULL,\n    status VARCHAR(8) NOT NULL,\n    target_type CHAR(2) NOT NULL,\n    PRIMARY KEY (id),\n    CHECK (status IN ('ACTIVE', 'DISABLED')),\n    CHECK (target_type IN ('UR', 'RP')),\n    CHECK ((kind = 'CARDINALITY') = (max_count IS NOT NULL))\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
+ },
+ "schema:136-143": {
+  "path": "rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql",
+  "code": "CREATE TABLE sys_constraint_member (\n    rule_id BIGINT NOT NULL,\n    member_id BIGINT NOT NULL,\n    member_kind VARCHAR(12) NOT NULL,\n    PRIMARY KEY (rule_id, member_id),\n    FOREIGN KEY (rule_id) REFERENCES sys_constraint_rule (id),\n    CHECK (member_kind IN ('MEMBER', 'DEPENDENT', 'REQUIRED'))\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
+ }
+}
+
+const $=s=>document.querySelector(s)
+const app=$('#app'), dialog=$('dialog')
+const tabs=['系统总览','架构分层','实现对比','调用链路','领域模型','数据存储']
+let view=2, sceneIndex=0, lane=0, pos=2, speed=1, timer, initial=true, hit=false, detail=0
+let zoom=1, offsetX=0, offsetY=0, drag=null, moved=false
+const current=()=>scenes[sceneIndex]
+const classOf=n=>n.ref.split(':')[0].split('.').pop()
+const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const wrap=s=>s.replace(/([a-z])([A-Z])/g,'$1<wbr>$2')
+const num=n=>String(n).padStart(2,'0')
+const choice=(id,label,values,selected)=>`<label class="choice"><select id="${id}" aria-label="${label}">${values.map((v,i)=>`<option value="${i}" ${i===selected?'selected':''}>${v}</option>`).join('')}</select>${icon('down')}</label>`
+const srcLink=(id,text='查看源码')=>`<button class="link" data-action="source:${id}">${icon('code')}${text}</button>`
+function source(ref){
+ const {path,code}=snapshots[ref], line=Number(ref.split(':')[1].split('-')[0])
+ const lines=code.split('\n').map((s,i)=>{
+   let t=esc(s).replace(/("[^"]*"|\/\/.*|\/\*.*|\b(?:final|return|if|for|new|throw|private|class|public|void|boolean|true|false|null|static)\b|@[A-Za-z]+)/g,m=>m[0]==='"'?`<span>${m}</span>`:m[0]==='/'||m[0]==='@'?`<em>${m}</em>`:`<b>${m}</b>`)
+   return `<i>${line+i}</i>${t}`
+ }).join('\n')
+ return `<div class="src"><div class="file">${path.slice(0,path.lastIndexOf('/')+1)}<a href="../../${path}" target="_blank" rel="noopener" title="打开本地源文件">${path.split('/').pop()} ${icon('upRight')}</a> · L${ref.split(':')[1]}</div><pre tabindex="0">${lines}</pre></div>`
+}
+function reading(n){
+ return `<h2>${classOf(n)}.${n.method}()</h2><p>${n.text}</p>${source(n.ref)}${n.more?source(n.more):''}`
+}
+function modal(title,html){
+ stop()
+ dialog.innerHTML=`<div class="sectionHead"><span id="dialogTitle">${title}</span>${ib('close','close','关闭')}</div><div class="reading">${html}</div>`
+ dialog.querySelector('button').classList.add('push')
+ dialog.showModal()
+ dialog.scrollTop=0
+}
+function toolbar(){
+ const s=current()
+ const names=strategies.slice(0,s.web.length?4:3).map((n,i)=>i===3?'WebFlux · FullPower':'MVC · '+n)
+ return `<div class="tool"><small>业务场景</small>${choice('scene','业务场景',scenes.map(x=>x.name),sceneIndex)}
+ ${view===3?choice('strategy','执行路径',names,lane):''}
+ <span class="divider"></span><span class="endpoint"><b class="${s.verb}">${s.verb}</b>${s.url}</span>
+ <div class="push flex">${view===2?`<div class="zoom">${ib('minus','minus','缩小')}<button data-action="reset" id="ratio" title="还原缩放">100%</button>${ib('plus','plus','放大')}<span class="divider"></span>${ib('fit','fit','适应画布')}</div>`:
+ s.web.length?choice('hit','授权缓存',['缓存未命中','缓存命中'],+hit):''}
+ <button class="outline" data-action="${view===2?'trace:'+lane:'view:2'}">${view===2?icon('route')+'调用链路':icon('columns')+'并排对比'}</button></div></div>`
+}
+// 三列是同一用例的备选实现，连接线只表示阶段推进。
+function comparison(){
+ const s=current()
+ const line=`<svg class="pipe" preserveAspectRatio="none" viewBox="0 0 16 28" aria-hidden="true"><path d="M8 0V24" stroke="currentColor" stroke-width="1.7"/><path d="M4 20L8 26 12 20" fill="currentColor"/></svg>`
+ const fork=`<svg class="fork" viewBox="0 0 1000 50" preserveAspectRatio="none" aria-hidden="true">${['M500 0V10Q500 21 484 21H171Q155 21 155 36V49','M500 0V49','M500 0V10Q500 21 516 21H829Q845 21 845 36V49'].map((p,i)=>`<path d="${p}" class="c${i}" fill="none" stroke="var(--edge)" stroke-width="2" vector-effect="non-scaling-stroke"/>`).join('')}</svg>`
+ const lanes=strategies.slice(0,3).map((n,i)=>`<button class="lane c${i}" data-action="lane:${i}" title="展开 ${n} 调用链">${icon(['layers','box','bolt'][i])}${n}<small>${['结构化','领域驱动','全能力领域模型'][i]}</small></button>`).join('')
+ return `<div class="work"><section class="canvas" aria-label="三种 MVC 实现对比图">
+ <div class="map"><button class="bus" data-step="0" data-action="jump:0"><strong class="flex">${icon('route')}${classOf(s.entry)}</strong><code>${s.port}.${s.entry.method}()</code></button>
+ ${fork}<div class="triple">${lanes}</div>
+ ${s.rows.map((r,j)=>`<div class="triple">${r.nodes.map((n,i)=>`<div class="branch c${i}">${line}<button class="node" data-step="${j+1}" data-action="jump:${j+1}:${i}" title="${r.name} · ${n.text}"><span class="glyph">${icon(['layers','branch',sceneIndex<2?'database':'box',sceneIndex===0||sceneIndex===5?'rules':sceneIndex<3?'database':'file'][j])}</span><span><strong>${wrap(classOf(n))}</strong><code>${wrap(n.method)}()</code></span></button></div>`).join('')}</div>`).join('')}
+ </div></section><aside></aside></div>`
+}
+function markLane(){
+ document.querySelectorAll('.branch,.lane').forEach(b=>b.classList.toggle('chosen',b.classList.contains('c'+lane)))
+ document.querySelectorAll('.lane').forEach((b,i)=>b.title=(innerWidth<=740?'切换到 ':'展开调用链 · ')+strategies[i])
+}
+function inspect(){
+ markLane()
+ const s=current(), row=s.rows[pos-1]
+ const title=row?row.name:'统一请求入口'
+ $('aside').innerHTML=`<div class="sectionHead">${icon('book')}对比解读<span class="count push">${num(pos+1)} / ${num(s.rows.length+1)}</span></div>
+ <h2 aria-live="polite">${title}</h2>
+ ${(row?row.nodes:[s.entry]).map((n,i)=>`<div class="explain c${i} ${row?'':'solo'}"><b class="flex"><i class="dot"></i>${row?strategies[i]:'Spring MVC'}</b><p>${n.text}</p>${srcLink(i)}</div>`).join('')}
+ ${row?'':`<div class="solo explain"><h3>${s.port}</h3><p>三列分别实现同一用例，每次运行只启用一种。由 app.backend-strategy 选择，默认使用 structured。</p><p>${s.web.length?'可在调用链路中切换到 WebFlux，对照响应式查询。':'切换到调用链路，可查看入口前后的拦截与切面。'}</p></div>`}`
+ if(innerWidth<=740&&pos){
+   const selected=$('aside .c'+lane)
+   selected.classList.add('chosen')
+   $('aside h2').after(selected)
+ }
+ $('aside').scrollTop=0
+}
+// 并排图压缩了跨层调用，单链演示按执行顺序展开关键方法。
+function mvcPath(s){
+ const steps=s.rows.map((r,j)=>({...r.nodes[lane],stage:r.name}))
+ const [entry,configure,save,check]=steps
+ if(sceneIndex===0){
+   if(lane===0)return [entry,configure,
+    node('saveRole','StructuredRoleService:152-163','调用 saveAndFlush 获取 ID。若名称唯一键冲突，转换为业务错误。'),
+    {...save,method:'save',text:'回到 save。按角色 ID 同步父角色和直接授权，更新权限集合签名。'},check]
+   return [entry,
+    lane===1?node('create','d.Role:33-36','创建启用状态的聚合，初始父角色与直接权限集合为空。'):
+     node('createRole','RoleCatalogService:54-58','Catalog 创建 Role，把仓储、权限目录与约束检查器等依赖装配给角色。','f.Role:27-31'),
+    configure,
+    node('configureParents',lane===1?'d.Role:50-54':'f.Role:62-66','用角色图校验父角色并设置继承关系。',lane===1?'d.RoleHierarchy:62-69':'f.RoleHierarchy:62-69'),
+    node('configurePermissions',lane===1?'d.Role:44-48':'f.Role:56-60','确认直接权限存在，保存为角色的直接权限集合。'),
+    save,
+    node('save',lane===1?'d.JpaRoleRepositoryAdapter:87-105':'f.JpaRoleRepositoryAdapter:87-105','适配器负责创建实体、同步权限与继承边、还原角色。'),check]
+ }
+ if(sceneIndex===1&&lane>0){
+   return [entry,...(lane===2?[node('currentUser','UserCatalogService:48-52','按当前身份读取操作者并装配依赖。')]:[]),
+    configure,save,check,node('save',lane===1?'d.JpaUserRepositoryAdapter:104-108':'f.JpaUserRepositoryAdapter:104-108','更新用户角色集合签名并同步关联表。')]
+ }
+ if(sceneIndex===2&&lane>0){
+   return [entry,...(lane===2?[node('login','SessionCatalogService:32-40','加载用户、应用、角色层级和权限目录。')]:[]),
+    configure,save,check,node('save',lane===1?'d.JpaLoginSessionRepositoryAdapter:33-41':'f.JpaLoginSessionRepositoryAdapter:33-41','映射会话数据，通过 JPA 保存令牌摘要和到期时间。')]
+ }
+ if(sceneIndex===3&&lane>0){
+   return [entry,configure,save,node('collect',lane===1?'d.RoleHierarchy:124-140':'f.RoleHierarchy:124-140','沿每一条父角色路径递归，记录已配置和已生效的来源。'),check]
+ }
+ return steps
+}
+function route(){
+ const s=current(), web=lane===3, query=s.web.length>0
+ const list=web?[filter,s.web[0]]:[...(sceneIndex===2?[]:query?[session]:[session,guard]),s.entry]
+ if(query)list.push(web?reactiveCache:cache)
+ if(!query||!hit){
+   list.push(...(web?s.web.slice(1):mvcPath(s)))
+   if(query&&!web)list.push(node('read','AuthorizationCache:67-69','业务调用成功后，把结果序列化并加密，写入授权缓存。'))
+   if(sceneIndex<2) list.push(invalidate)
+   if(sceneIndex<3) list.push(audit)
+ }
+ const entry=web?s.web[0]:s.entry
+ list.push(node(entry.method,entry.ref,s.output+'。'+(query&&hit?'直接使用缓存结果，跳过授权计算。':'将用例结果映射为 HTTP 响应。')))
+ return list
+}
+function trace(){
+ const list=route()
+ return `<section class="trace c${lane}"><div class="route"><div class="sectionHead">${icon('route')}${lane===3?'WebFlux · FullPower':'MVC · '+strategies[lane]}<small class="push">${list.length} 步</small></div>
+ ${list.map((n,i)=>`<button class="traceItem" data-action="jump:${i}" data-step="${i}"><span class="glyph">${num(i+1)}</span><span>${n.stage?'<small>'+n.stage+'</small>':''}<strong>${wrap(classOf(n))}</strong><code>${wrap(n.method)}()</code></span></button>`).join('')}</div>
+ <div class="reading"></div></section>`
+}
+const stages=()=>view===2?['统一入口',...current().rows.map(r=>r.name)]:route().map(n=>n.method)
+function player(){
+ const list=stages()
+ return `<div class="transport">
+ <div class="control">${ib('restart','replay','回到起点')}${ib('prev','prev','上一步（←）')}<button data-action="play" class="primary"></button>${ib('next','next','下一步（→）')}</div><span class="divider"></span>
+ <div class="timeline">${list.map((s,i)=>`<button data-action="jump:${i}" aria-label="第 ${i+1} 步 ${s}" title="${s}">${view===2?'<span>'+s+'</span>':''}</button>`).join('')}</div>
+ <span class="count"></span>${choice('speed','播放速度',['0.5×','1.0×','1.5×','2.0×'],speed)}
+ </div>`
+}
+function showStep(){
+ const list=stages()
+ document.querySelectorAll('[data-step]').forEach(b=>{
+   const active=+b.dataset.step===pos
+   b.classList.toggle('active',active)
+   b.classList.toggle('visited',+b.dataset.step<pos)
+   b.setAttribute('aria-pressed',String(active))
+   if(b.classList.contains('node'))b.parentElement.classList.toggle('activeLine',active)
+ })
+ if(view===2) inspect()
+ else{
+   const n=route()[pos]
+   $('.reading').innerHTML=`<span class="tag">${num(pos+1)} / ${num(list.length)}　${pos===list.length-1?'响应':n.stage||strategies[lane]}</span>${reading(n)}`
+   $('.reading').scrollTop=0
+   const box=$('.route'), b=$('.traceItem.active')
+   if(box.scrollHeight>box.clientHeight)box.scrollTop+=b.getBoundingClientRect().top-box.getBoundingClientRect().top-box.clientHeight*.38
+ }
+ document.querySelectorAll('.timeline button').forEach((b,i)=>b.className=i===pos?'on':i<pos?'done':'')
+ $('.transport .count').textContent=num(pos+1)+' / '+num(list.length)
+ $('[data-action="prev"]').disabled=!pos
+ $('[data-action="next"]').disabled=pos===list.length-1
+ playLabel()
+}
+function playLabel(){
+ const b=$('[data-action="play"]')
+ if(b)b.innerHTML=timer?icon('pause')+'暂停':icon('play')+(pos===stages().length-1?'重播':'播放')
+ app.classList.toggle('running',!!timer)
+}
+function stop(){clearInterval(timer);timer=null;playLabel()}
+function go(i){
+ stop();initial=false
+ pos=Math.max(0,Math.min(stages().length-1,i))
+ showStep()
+}
+function play(){
+ if(timer){stop();return}
+ if(initial||pos===stages().length-1)go(0)
+ timer=setInterval(()=>{
+   pos++
+   if(pos===stages().length-1)stop()
+   showStep()
+ },3200/[.5,1,1.5,2][speed])
+ playLabel()
+}
+
+// 其他视图使用同一套源码索引。
+const pages={
+0:['两个独立后端，共享业务数据。选择组件查看连接方式和职责。',[
+ [['Vue 3','frontend · 5173','开发环境通过 Vite 代理访问后端。默认请求发往 MVC。设置 RBAC_WEBFLUX_TARGET 后，四类高频查询改走 WebFlux。','vite:4-17','layers']],
+ 'HTTP 请求 ↓',
+ [['Spring MVC','rbac2-MVC · 8080','负责登录、退出、管理写入、身份查询和鉴权。启动时按配置装配一套用例实现。','StructuredRoleService:37-47','route'],
+ ['Spring WebFlux','rbac2-WebFlux · 8081','独立处理当前身份、单项权限、接口列表与单个接口鉴权。通过函数式路由进入 FullPower 响应式实现。','w.AuthRoutes:24-33','bolt']],
+ '两个工程共享 MySQL 和 Redis，只有 MVC 写操作日志 ↓',
+ [['MySQL','JPA / R2DBC','MVC 负责数据库迁移，WebFlux 通过 R2DBC 查询同一业务库。','w.R2dbcRoleRepositoryAdapter:25-38','database'],
+ ['Redis','授权结果缓存','两端按用户、应用、版本、方法和参数构造缓存键。会话认证先于高频查询。','w.AuthorizationCache:38-56','database'],
+ ['MongoDB','MVC 操作日志','MVC 的操作切面记录操作者、操作名、时间和最终结果。','OperationLogAspect:26-43','database']]
+]],
+1:['以创建角色为例，从 HTTP 入口向下阅读。中间三列是可切换的实现。',[
+ [['Controller','api.role','接收并校验输入，把 DTO 映射为命令，通过 RoleUseCase 调用业务。','RoleController:61-71','route']],
+ '调用 ↓',
+ [['RoleUseCase','service.port.role','共享接口定义角色用例及返回类型。通过 app.backend-strategy 选择实现，默认 structured。','RoleUseCase:10-23','code']],
+ '由一种策略实现 ↓',
+ [['Structured','service.structured','业务服务直接依赖 JPA 仓储和授权辅助组件。','StructuredRoleService:37-53','layers'],
+ ['DDD','service.ddd','应用服务组织领域对象和仓储，角色对象接收角色图与权限目录。','DddRoleApplicationService:135-154','box'],
+ ['FullPower','service.fullpower','Catalog 创建并装配 Role，角色通过依赖主动完成规则判断和持久化。','RoleCatalogService:47-58','bolt']],
+ 'Structured 直接使用 JPA，另两套通过仓储适配器访问 ↓',
+ [['JPA','infrastructure.persistence','DDD 和 FullPower 各有角色仓储适配器，将模型转换为实体并同步关联表。这里展示 DDD 的保存实现。','d.JpaRoleRepositoryAdapter:87-105','database']]
+]],
+4:['从直接角色追溯权限，再看接口如何判定访问资格。以下以 MVC 的 DDD 模型为例。',[
+ [['User','用户','用户保留直接角色集合。用户或应用停用时，有效权限为空。','d.User:88-96','box']],
+ '用户角色分配 · 多对多 ↓',
+ [['Role','角色','角色维护直接父角色和直接权限。配置父角色时由角色图检查继承。','d.Role:44-54','box'],
+ ['RoleHierarchy','角色继承','每个直接角色单独展开有效祖先并检查菜单依赖，之后合并权限，避免跨角色拼接。','d.RoleHierarchy:84-96','branch']],
+ '角色授权 · 多对多 ↓',
+ [['Permission','菜单与按钮','权限归属应用，按钮依赖父菜单。角色图用完整继承关系检查菜单配置。','d.RoleHierarchy:90-97','rules']],
+ '权限与 API 关联 · 多对多 ↓',
+ [['Api','接入应用接口','Api 要求目标应用一致，且接口关联权限至少有一项在用户的有效权限中。','d.Api:92-96','route']],
+ '横向约束',
+ [['AuthorizationRule','用户角色 UR / 角色权限 RP','两类关系均受约束规则控制。规则类型包括基数、互斥、共现。角色变更后重新检查受影响的授权。','d.AuthorizationRule:16-28','rules']]
+]],
+5:['选择存储查看访问路径。下方列出 V1 迁移脚本定义的业务表。',[
+ [['MySQL','业务数据','MVC 使用 JPA 写入角色和关联，WebFlux 用 R2DBC 读取。同一库由 MVC 运行 Flyway 迁移。','schema:87-113','database']],
+ 'MVC 写入业务数据，两个工程共用授权缓存',
+ [['Redis','rbac:auth','查询命中后解密并返回，未命中时执行业务调用、加密后缓存。MVC 在授权变更后更新缓存版本。','AuthorizationCache:54-74','database'],
+ ['MongoDB','operation_logs','MVC 在事务外记录业务操作的成功或失败。查询和会话认证不属于此切面记录范围。','OperationLogAspect:26-43','database']]
+]]
+}
+const tables=[["sys_department","schema:2-9"],["sys_application","schema:11-19"],["sys_user","schema:21-35"],["sys_role","schema:37-45"],["sys_permission","schema:47-62"],["sys_api","schema:64-74"],["sys_session","schema:76-85"],["sys_user_role","schema:87-94"],["sys_role_permission","schema:96-103"],["sys_role_inheritance","schema:105-112"],["sys_api_permission","schema:114-121"],["sys_constraint_rule","schema:123-134"],["sys_constraint_member","schema:136-143"]]
+function component(){return pages[view][1].filter(Array.isArray).flat()[detail]}
+function info(){
+ const [intro,groups]=pages[view]
+ let index=0
+ return `<section class="info"><div><h1>${tabs[view]}</h1><p>${intro}</p><div class="infoGrid"><div class="schema">
+ ${groups.map(g=>typeof g==='string'?`<div class="rel">${g}</div>`:`<div class="boxes">${g.map(([name,sub,,,type],i)=>`<button data-action="detail:${index++}" class="c${i}">${icon(type)}${name}<small>${sub}</small></button>`).join('')}</div>`).join('')}
+ </div><div class="reading"></div></div>
+ ${view===5?`<div class="tableNames">${tables.map((t,i)=>`<button class="outline mono" data-action="table:${i}">${t[0]}</button>`).join('')}</div>`:''}
+ </div></section>`
+}
+function showInfo(){
+ const [name,sub,text,ref]=component()
+ document.querySelectorAll('.boxes button').forEach((b,i)=>{b.classList.toggle('on',i===detail);b.setAttribute('aria-pressed',String(i===detail))})
+ $('.reading').innerHTML=`<span class="tag">${sub}</span><h2>${name}</h2><p>${text}</p>${srcLink(0)}<div class="sectionHead">相关场景</div>${[0,1,3,5].map(i=>`<p><button class="link" data-action="scenario:${i}">${icon('columns')}${scenes[i].name}${icon('upRight')}</button></p>`).join('')}`
+}
+
+function positionMap(mode){
+ const map=$('.map'), box=$('.canvas')
+ if(!map)return
+ markLane()
+ const w=box.clientWidth,h=box.clientHeight,mw=map.offsetWidth,mh=map.offsetHeight
+ if(innerWidth<=740){zoom=1;offsetX=0;offsetY=0}
+ else if(mode==='reset'||mode==='fit'||mode==='init'){
+   zoom=mode==='reset'?1:Math.min(1,w/mw,h/mh)
+
+   offsetX=0
+   offsetY=0
+ }
+ const bound=(v,limit)=>Math.max(-limit,Math.min(limit,v))
+ offsetX=bound(offsetX,Math.max(0,(mw*zoom-w)/2))
+ offsetY=bound(offsetY,Math.max(0,(mh*zoom-h)/2))
+ map.style.transform=`translate(${(w-mw*zoom)/2+offsetX}px,${(h-mh*zoom)/2+offsetY}px) scale(${zoom})`
+ $('#ratio').textContent=Math.round(zoom*100)+'%'
+}
+function scaleBy(factor){
+ zoom=Math.max(.35,Math.min(2.5,zoom*factor))
+ positionMap()
+}
+function render(){
+ $('nav').innerHTML=tabs.map((v,i)=>`<button data-action="view:${i}" ${i===view?'class="on" aria-current="page"':''}>${v}</button>`).join('')
+ const live=view===2||view===3
+ app.className=live?'live':''
+ app.innerHTML=live?toolbar()+(view===2?comparison():trace())+player():info()
+ if(!live){showInfo();return}
+ showStep()
+ if(view===2){
+   positionMap('init')
+   const c=$('.canvas')
+   c.onpointerdown=e=>{
+     if(e.button!==0||innerWidth<=740)return
+     moved=false;drag=[e.clientX-offsetX,e.clientY-offsetY,e.clientX,e.clientY]
+   }
+   c.onpointermove=e=>{
+     if(!drag||!e.buttons)return
+     if(!moved&&Math.hypot(e.clientX-drag[2],e.clientY-drag[3])<5)return
+     moved=true
+     c.setPointerCapture(e.pointerId)
+     c.classList.add('drag')
+     offsetX=e.clientX-drag[0];offsetY=e.clientY-drag[1];positionMap()
+   }
+   c.onpointerup=c.onpointercancel=()=>{drag=null;c.classList.remove('drag')}
+   c.onwheel=e=>{if(innerWidth>740&&(e.ctrlKey||e.metaKey)){e.preventDefault();scaleBy(e.deltaY<0?1.1:1/1.1)}}
+ }
+}
+function switchTo(next){
+ stop()
+ if(next===2&&lane===3)lane=2
+ view=next;pos=0;detail=0;initial=false
+ render()
+ window.scrollTo(0,0)
+}
+function changeScene(i,next=view){
+ sceneIndex=i
+ if(!current().web.length&&lane===3)lane=2
+ hit=false
+ switchTo(next)
+}
+function help(){
+ modal('使用说明',`<h2>按业务阶段读源码</h2>
+ <p>在「实现对比」中选择一个业务场景。三列是互斥的 MVC 策略，每行按业务职责对齐，连线表示阶段顺序。点击节点同步切换三列，点击列名展开单条调用链。手机上点击列名切换实现，再点击「调用链路」。</p>
+ <p>「调用链路」按主流程演示关键方法和返回阶段。它来自本地源码快照，省略框架内部调用、部分辅助方法及异常分支。响应式路径展示订阅时的数据处理过程。播放间隔仅用于讲解。</p>
+ <p>「查询当前身份」与「API 鉴权」可切换到 WebFlux，也可切换缓存状态。源码面板中点击文件名可打开仓库内的源文件，浏览器可能将其下载。</p>
+ <p>拖动画布平移，使用缩放按钮或 Ctrl 加滚轮缩放。<kbd>←</kbd> 上一步　<kbd>→</kbd> 下一步　<kbd>空格</kbd> 播放或暂停　<kbd>Esc</kbd> 关闭弹窗。</p>`)
+}
+function utils(){
+ $('#utils').innerHTML=ib('help','help','使用说明')+'<span class="divider"></span><button class="flat icon" data-action="full" aria-label="切换全屏" title="'+(document.fullscreenElement?'退出全屏':'全屏演示')+'">'+icon('full')+'</button>'
+}
+document.addEventListener('fullscreenchange',utils)
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-action]')
+ if(!b){if(e.target===dialog)dialog.close();return}
+ if(moved&&b.closest('.map')&&e.detail){moved=false;return}
+ const [action,a,c]=b.dataset.action.split(':'),i=Number(a)
+ switch(action){
+ case 'view': if(i!==view)switchTo(i);break
+ case 'lane':
+   if(innerWidth<=740){lane=i;go(pos);positionMap('init');break}
+   lane=i;switchTo(3);break
+ case 'trace':lane=i;switchTo(3);break
+ case 'scenario':changeScene(i,2);break
+ case 'detail':detail=i;showInfo();break
+ case 'table':modal(tables[i][0],source(tables[i][1]));break
+ case 'jump':
+   if(c!==undefined)lane=+c
+   go(i)
+   if(view===3&&innerWidth<=740)$('.reading').scrollIntoView({block:'start'})
+   break
+ case 'restart':go(0);break
+ case 'prev':go(pos-1);break
+ case 'next':go(pos+1);break
+ case 'play':play();break
+ case 'source':{
+   if(view===2){
+     const n=pos?current().rows[pos-1].nodes[i]:current().entry
+     modal((pos?strategies[i]:MVC)+' · '+current().name,reading(n))
+   }else modal(component()[0],source(component()[3]))
+   break
+ }
+ case 'help':help();break
+ case 'close':dialog.close();break
+ case 'full':
+   try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+   catch{modal('全屏演示','<p>当前浏览器限制了页面全屏，请使用浏览器的全屏功能。</p>')}
+   break
+ case 'plus':case 'minus':scaleBy(action==='plus'?1.12:1/1.12);break
+ case 'fit':case 'reset':positionMap(action);break
+ }
+})
+app.addEventListener('change',e=>{
+ const i=Number(e.target.value)
+ switch(e.target.id){
+ case 'scene':changeScene(i);break
+ case 'strategy':lane=i;switchTo(3);break
+ case 'hit':hit=!!i;switchTo(3);break
+ case 'speed':speed=i;if(timer){stop();play()}break
+ }
+})
+document.addEventListener('keydown',e=>{
+ if(dialog.open||e.target.closest('select, a')||e.ctrlKey||e.altKey||e.metaKey||![2,3].includes(view))return
+ if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();go(pos+(e.code==='ArrowLeft'?-1:1))}
+ if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();play()}
+})
+window.addEventListener('resize',()=>positionMap('init'))
+window.matchMedia('(max-width:740px)').addEventListener('change',()=>{
+ if(view===2)inspect()
+})
+utils()
+render()
+</script>
+</body>
+</html>

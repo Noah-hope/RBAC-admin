@@ -13,7 +13,7 @@ import com.rbac2.unified.infrastructure.persistence.adapter.fullpower.JpaAuthori
 import com.rbac2.unified.infrastructure.persistence.adapter.fullpower.JpaBusinessApplicationRepositoryAdapter;
 import com.rbac2.unified.infrastructure.persistence.adapter.fullpower.JpaPermissionRepositoryAdapter;
 import com.rbac2.unified.infrastructure.persistence.gateway.fullpower.JpaPermissionCatalogGateway;
-import com.rbac2.unified.infrastructure.persistence.gateway.fullpower.JpaPermissionUsageGateway;
+import com.rbac2.unified.infrastructure.persistence.gateway.shared.JpaPermissionUsageGateway;
 import com.rbac2.unified.service.fullpower.domain.collaboration.PermissionDependencies;
 import com.rbac2.unified.service.fullpower.domain.model.AuthorizationConstraints;
 import com.rbac2.unified.service.fullpower.domain.repository.RoleRepository;

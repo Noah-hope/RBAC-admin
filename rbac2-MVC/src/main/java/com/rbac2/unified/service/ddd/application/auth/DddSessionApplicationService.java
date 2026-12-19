@@ -1,5 +1,6 @@
 package com.rbac2.unified.service.ddd.application.auth;
 
+import com.rbac2.unified.service.ddd.domain.gateway.PermissionCatalogGateway;
 import com.rbac2.unified.service.ddd.domain.model.BusinessApplication;
 import com.rbac2.unified.service.ddd.domain.model.LoginSession;
 import com.rbac2.unified.service.ddd.domain.model.PermissionCatalog;
@@ -7,7 +8,6 @@ import com.rbac2.unified.service.ddd.domain.model.RoleHierarchy;
 import com.rbac2.unified.service.ddd.domain.model.User;
 import com.rbac2.unified.service.ddd.domain.repository.BusinessApplicationRepository;
 import com.rbac2.unified.service.ddd.domain.repository.LoginSessionRepository;
-import com.rbac2.unified.service.ddd.domain.repository.PermissionRepository;
 import com.rbac2.unified.service.ddd.domain.repository.RoleRepository;
 import com.rbac2.unified.service.ddd.domain.repository.UserRepository;
 import com.rbac2.unified.service.port.auth.SessionUseCase;
@@ -35,9 +35,9 @@ public class DddSessionApplicationService implements SessionUseCase {
   private final BusinessApplicationRepository applications;
   private final LoginSessionRepository sessions;
   private final RoleRepository roles;
-  private final PermissionRepository permissions;
   private final PasswordHasher passwords;
   private final TokenService tokens;
+  private final PermissionCatalogGateway permissionCatalogGateway;
 
   @Value("${app.session.ttl-seconds:3600}")
   private long ttlSeconds;
@@ -51,7 +51,7 @@ public class DddSessionApplicationService implements SessionUseCase {
     BusinessApplication app = applications.findByCode(command.applicationCode()).orElse(null);
     Instant expiresAt = Instant.ofEpochSecond(Instant.now().getEpochSecond() + ttlSeconds);
     RoleHierarchy hierarchy = new RoleHierarchy(roles.findAll());
-    PermissionCatalog catalog = PermissionCatalog.forApplications(permissions.findAll(), applications.findAll());
+    PermissionCatalog catalog = permissionCatalogGateway.loadAll();
     LoginSession session = user.login(command.password(), app, hierarchy, catalog,
         passwords, tokens, expiresAt);
     sessions.save(session);

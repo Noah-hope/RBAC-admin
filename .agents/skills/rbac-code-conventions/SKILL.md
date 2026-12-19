@@ -50,8 +50,11 @@ description: 编写或审查 RBAC2 双工程 Java 后端、共享用例契约、
 - 有独立职责的映射和策略可以单独定义。结果映射器只转换已加载的数据和已计算的结果，不访问仓储或决定授权。规则类型转换与领域校验策略各自独立扩展。
 - FullPower 的 ApplicationService 实现 UseCase，控制事务、调用 CatalogService 或已装配的领域对象并返回结果。不直接持有、构造或传递 Dependencies，不直接注入领域 Repository 或 Gateway。集合、详情、身份目录及实时鉴权查询由对应 CatalogService 准备数据。
 - FullPower 的领域对象通过 Dependencies 获取所需端口。加载、保存、删除聚合及查询同类对象关系仍走 Repository，如 RoleRepository.hasChildren 和 PermissionRepository.hasButtons。需要操作关联聚合时可保留其仓储。仅供 CatalogService 定位应用或映射查询结果的仓储由目录直接注入。
-- 跨聚合引用由 DepartmentUsageGateway、ApplicationUsageGateway、RoleUsageGateway、PermissionUsageGateway 提供。角色查 UR，权限查 RP，停用规则仍计入引用。Gateway 只返回引用事实，领域对象决定能否删除。完整权限目录通过 PermissionCatalogGateway.loadAll() 加载，保留停用项，交给 PermissionCatalog 判断有效性。单应用查询或已加载应用用于结果映射时可直接用现有数据构造目录。
-- MVC 的这五个端口放在 service.fullpower.domain.gateway，实现在 infrastructure.persistence.gateway.fullpower，命名为 JpaXxxGateway。引用查询使用共享 JPA 仓储，完整权限目录复用 FullPower 自己的权限和应用仓储。DDD 继续由应用服务直接编排，不共用 FullPower 的端口或实现。
+- 按数据归属划分 Repository 和 Gateway。仓储负责本聚合的恢复、保存、删除和查询，包括按外部 ID 筛选本聚合。角色的子角色、菜单下的按钮留在对应仓储。跨表、参数带其他聚合 ID、调用点多都不能单独作为抽取依据。禁止单纯为减少行数、重复代码或依赖数量，或为统一两套实现的外观而抽取。
+- MVC 的 DDD 和 FullPower 共用四个中立引用端口。DepartmentUsageGateway、ApplicationUsageGateway、RoleUsageGateway、PermissionUsageGateway 分别放在 service.port 的 department、app、role、permission 包。infrastructure.persistence.gateway.shared 下的 JpaXxxUsageGateway 只查询引用事实。角色查 UR，权限查 RP，停用规则仍计入引用。
+- DDD 应用服务直接查询引用和本聚合关系，将事实交给聚合判断，再调用仓储删除。FullPower 由 CatalogService 加载并装配对象，领域对象通过 Dependencies 查询引用、判断并发起删除。Gateway 不决定能否删除或授权，不执行约束策略、编排写入或返回用例 Result。
+- 完整权限目录需要同时读取权限配置和应用状态。DDD 和 FullPower 在各自的 domain.gateway 定义 PermissionCatalogGateway，在 infrastructure.persistence.gateway.ddd 和 infrastructure.persistence.gateway.fullpower 分别实现 JpaPermissionCatalogGateway，显式区分 Bean 名。loadAll() 使用本套仓储和 PermissionCatalog.forApplications(...)，两套领域类型相互隔离，不进入 service.port。
+- 完整目录保留停用项，由 PermissionCatalog 判断有效性和菜单依赖。DDD 应用服务直接调用目录端口。需按变更后状态校验时，在同一事务内先保存再读取目录。单应用查询、指定权限查询及授权详情映射可按已有数据构造目录。
 - FullPower 的 CatalogService 负责加载用例的初始领域对象并通过 attach(dependencies) 装配协作者。按 ID 加载同一聚合时，详情、修改、启停和删除统一复用 load(...)。详情查询返回 Result，写入调用实例方法 update、changeStatus、delete。所属应用等业务定位参数保留，加载方法不接收鉴权标识。领域对象通过已装配的 Dependencies 获取关联数据、执行业务规则并保存或删除自身，避免用静态方法传入 ID 和 Dependencies 再加载自己。
 - 管理端创建独立聚合根时，ApplicationService 调用同模块与用例同名的 XxxCatalogService.createXxx(...)，再由 catalog.toResult(...) 映射保存结果。Catalog 准备关联数据，调用静态工厂 create 或 register，装配协作者并调用对象的保存或配置方法。约束通过 RuleMapping 选择工厂。保留静态工厂和 restore，避免另设一个接收全部用例参数和 Dependencies 的静态创建重载。
 - 独立的创建用例与业务行为产生的对象分开处理。例如创建账号由 UserCatalogService.createUser 组织。用户登录时，User.login 创建并保存会话，SessionCatalogService 为新签发和重新加载的会话装配同一套 LoginSessionDependencies。

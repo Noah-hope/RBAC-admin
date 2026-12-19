@@ -1,5 +1,6 @@
 package com.rbac2.unified.service.ddd.application.constraint;
 
+import com.rbac2.unified.service.ddd.domain.gateway.PermissionCatalogGateway;
 import com.rbac2.unified.service.ddd.domain.model.AuthorizationConstraints;
 import com.rbac2.unified.service.ddd.domain.model.AuthorizationRule;
 import com.rbac2.unified.service.ddd.domain.model.DepartmentTree;
@@ -8,9 +9,7 @@ import com.rbac2.unified.service.ddd.domain.model.Role;
 import com.rbac2.unified.service.ddd.domain.model.RoleHierarchy;
 import com.rbac2.unified.service.ddd.domain.model.User;
 import com.rbac2.unified.service.ddd.domain.repository.AuthorizationRuleRepository;
-import com.rbac2.unified.service.ddd.domain.repository.BusinessApplicationRepository;
 import com.rbac2.unified.service.ddd.domain.repository.DepartmentRepository;
-import com.rbac2.unified.service.ddd.domain.repository.PermissionRepository;
 import com.rbac2.unified.service.ddd.domain.repository.RoleRepository;
 import com.rbac2.unified.service.ddd.domain.repository.UserRepository;
 import com.rbac2.unified.service.port.common.CurrentIdentityGateway;
@@ -21,9 +20,9 @@ import com.rbac2.unified.service.port.constraint.RuleSpec;
 import com.rbac2.unified.service.port.constraint.TargetType;
 import com.rbac2.unified.service.port.constraint.command.ConfigureConstraintCommand;
 import com.rbac2.unified.service.port.constraint.query.ListConstraintsQuery;
-import com.rbac2.unified.service.port.constraint.result.ConstraintResult;
 import com.rbac2.unified.service.port.constraint.result.ConstraintResult.Holder;
 import com.rbac2.unified.service.port.constraint.result.ConstraintResult.Usage;
+import com.rbac2.unified.service.port.constraint.result.ConstraintResult;
 import com.rbac2.unified.service.port.error.BusinessException;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -48,10 +47,9 @@ public class DddConstraintApplicationService implements ConstraintUseCase {
   private final RoleRepository roles;
   private final UserRepository users;
   private final DepartmentRepository departments;
-  private final PermissionRepository permissions;
-  private final BusinessApplicationRepository applications;
   private final AuthorizationConstraints constraints;
   private final List<RuleMapping<?>> mappings;
+  private final PermissionCatalogGateway permissionCatalogGateway;
 
   /** 按规则名称、关系、类型和状态分页。 */
   @Override
@@ -125,7 +123,7 @@ public class DddConstraintApplicationService implements ConstraintUseCase {
       RoleHierarchy hierarchy = new RoleHierarchy(roles.findAll());
       rule.getMembers().forEach(member -> hierarchy.require(member.id()));
     } else {
-      PermissionCatalog catalog = PermissionCatalog.forApplications(permissions.findAll(), applications.findAll());
+      PermissionCatalog catalog = permissionCatalogGateway.loadAll();
       rule.getMembers().forEach(member -> catalog.require(member.id()));
     }
     constraints.validateConfiguration(proposed);
@@ -143,7 +141,7 @@ public class DddConstraintApplicationService implements ConstraintUseCase {
       RoleHierarchy hierarchy = new RoleHierarchy(roles.findAll());
       constraints.requireValidUserRoles(List.of(rule), users.findAll(), hierarchy);
     } else {
-      PermissionCatalog catalog = PermissionCatalog.forApplications(permissions.findAll(), applications.findAll());
+      PermissionCatalog catalog = permissionCatalogGateway.loadAll();
       constraints.requireValidRolePermissions(List.of(rule), roles.findAll(), catalog);
     }
   }

@@ -1,13 +1,14 @@
 package com.rbac2.unified.service.ddd.application.role;
 
+import com.rbac2.unified.service.ddd.domain.gateway.PermissionCatalogGateway;
 import com.rbac2.unified.service.ddd.domain.model.Api;
 import com.rbac2.unified.service.ddd.domain.model.AuthorizationConstraints;
 import com.rbac2.unified.service.ddd.domain.model.AuthorizationRule;
 import com.rbac2.unified.service.ddd.domain.model.BusinessApplication;
 import com.rbac2.unified.service.ddd.domain.model.PermissionCatalog;
 import com.rbac2.unified.service.ddd.domain.model.Role;
-import com.rbac2.unified.service.ddd.domain.model.RoleHierarchy;
 import com.rbac2.unified.service.ddd.domain.model.RoleHierarchy.EffectivePermission;
+import com.rbac2.unified.service.ddd.domain.model.RoleHierarchy;
 import com.rbac2.unified.service.ddd.domain.model.User;
 import com.rbac2.unified.service.ddd.domain.repository.ApiRepository;
 import com.rbac2.unified.service.ddd.domain.repository.AuthorizationRuleRepository;
@@ -19,6 +20,7 @@ import com.rbac2.unified.service.port.common.PageResult;
 import com.rbac2.unified.service.port.common.ResourceStatus;
 import com.rbac2.unified.service.port.constraint.TargetType;
 import com.rbac2.unified.service.port.error.BusinessException;
+import com.rbac2.unified.service.port.role.RoleUsageGateway;
 import com.rbac2.unified.service.port.role.RoleUseCase;
 import com.rbac2.unified.service.port.role.command.ConfigureRoleCommand;
 import com.rbac2.unified.service.port.role.query.ListRolesQuery;
@@ -51,6 +53,8 @@ public class DddRoleApplicationService implements RoleUseCase {
   private final PermissionRepository permissions;
   private final ApiRepository apis;
   private final AuthorizationConstraints constraints;
+  private final RoleUsageGateway usageGateway;
+  private final PermissionCatalogGateway permissionCatalogGateway;
 
   /** 按名称、描述和状态查询角色。 */
   @Override
@@ -95,7 +99,7 @@ public class DddRoleApplicationService implements RoleUseCase {
   public RoleResult changeRoleStatus(Long id, ResourceStatus status) {
     Role role = requireRole(id);
     role.changeStatus(status);
-    PermissionCatalog catalog = PermissionCatalog.forApplications(permissions.findAll(), applications.findAll());
+    PermissionCatalog catalog = permissionCatalogGateway.loadAll();
     return saveRole(role, catalog);
   }
 
@@ -124,7 +128,7 @@ public class DddRoleApplicationService implements RoleUseCase {
   @Transactional
   public void deleteRole(Long id) {
     Role role = requireRole(id);
-    role.requireDeletable(roles.hasUsers(id), roles.hasChildren(id), rules.references(TargetType.UR, id));
+    role.requireDeletable(usageGateway.hasUsers(id), roles.hasChildren(id), usageGateway.isReferencedByRule(id));
     roles.delete(role);
   }
 
@@ -135,7 +139,7 @@ public class DddRoleApplicationService implements RoleUseCase {
     }
     RoleHierarchy hierarchy = new RoleHierarchy(roles.findAll());
     role.configureParents(Set.copyOf(command.parentRoleIds()), hierarchy);
-    PermissionCatalog catalog = PermissionCatalog.forApplications(permissions.findAll(), applications.findAll());
+    PermissionCatalog catalog = permissionCatalogGateway.loadAll();
     role.configurePermissions(Set.copyOf(command.permissionIds()), catalog);
     return saveRole(role, catalog);
   }
