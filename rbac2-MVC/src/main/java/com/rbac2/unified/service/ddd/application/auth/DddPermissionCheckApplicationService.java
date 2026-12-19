@@ -77,10 +77,7 @@ public class DddPermissionCheckApplicationService implements PermissionCheckUseC
     User user = currentUser();
     BusinessApplication app = currentApplication();
     RoleHierarchy hierarchy = new RoleHierarchy(roles.findAll());
-    Set<Long> effective = user.effectivePermissions(app, hierarchy, applicationPermissions(app));
-    return apis.findByApplicationId(app.getId()).stream()
-        .filter(api -> api.allows(app.getId(), effective))
-        .map(Api::getOperationId).sorted().toList();
+    return user.allowedOperations(app, hierarchy, applicationPermissions(app), apis.findByApplicationId(app.getId()));
   }
 
   /** 由接口根据用户在当前应用的有效权限判断访问资格。 */

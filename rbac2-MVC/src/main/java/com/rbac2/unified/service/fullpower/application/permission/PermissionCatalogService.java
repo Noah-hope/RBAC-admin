@@ -3,6 +3,7 @@ package com.rbac2.unified.service.fullpower.application.permission;
 import com.rbac2.unified.service.fullpower.domain.collaboration.PermissionDependencies;
 import com.rbac2.unified.service.fullpower.domain.model.Api;
 import com.rbac2.unified.service.fullpower.domain.model.Permission;
+import com.rbac2.unified.service.fullpower.domain.repository.BusinessApplicationRepository;
 import com.rbac2.unified.service.port.error.BusinessException;
 import com.rbac2.unified.service.port.permission.command.ConfigurePermissionCommand;
 import com.rbac2.unified.service.port.permission.result.PermissionResult;
@@ -21,6 +22,7 @@ import org.springframework.stereotype.Service;
 public class PermissionCatalogService {
 
   private final PermissionDependencies dependencies;
+  private final BusinessApplicationRepository applications;
 
   /** 查询权限详情，向调用方返回只读结果。 */
   public PermissionResult getPermission(Long applicationId, Long permissionId) {
@@ -35,21 +37,16 @@ public class PermissionCatalogService {
         .attach(dependencies);
   }
 
-  /** 先确认应用和标识可用，再为新权限准备所属菜单。 */
+  /** 确认所属应用，装配新权限，由权限配置菜单和接口。 */
   public Permission createPermission(Long applicationId, ConfigurePermissionCommand command) {
     requireApplication(applicationId);
-    if (dependencies.permissions().findByApplicationIdAndCode(applicationId, command.code()).isPresent()) {
-      throw BusinessException.conflict("应用内权限标识已存在");
-    }
-    Permission menu = command.parentId() == null ? null : dependencies.permissions().findById(command.parentId())
-        .orElseThrow(() -> BusinessException.notFound("权限不存在"));
-    Permission permission = Permission.create(applicationId, command.name(), command.code(), command.type(), menu);
-    return permission.attach(dependencies).saveWithApis(command.apiIds());
+    Permission permission = Permission.create(applicationId, command.name(), command.code(), command.type());
+    return permission.attach(dependencies).configureAndSave(command.parentId(), command.apiIds());
   }
 
   /** 确认目标应用存在。 */
   private void requireApplication(Long applicationId) {
-    dependencies.applications().findById(applicationId).orElseThrow(() -> BusinessException.notFound("应用不存在"));
+    applications.findById(applicationId).orElseThrow(() -> BusinessException.notFound("应用不存在"));
   }
 
   /** 组装权限树节点与接口标识。 */

@@ -5,9 +5,11 @@ import com.rbac2.unified.service.fullpower.domain.model.Api;
 import com.rbac2.unified.service.fullpower.domain.model.BusinessApplication;
 import com.rbac2.unified.service.fullpower.domain.model.PermissionCatalog;
 import com.rbac2.unified.service.fullpower.domain.model.Role;
-import com.rbac2.unified.service.fullpower.domain.model.RoleHierarchy;
 import com.rbac2.unified.service.fullpower.domain.model.RoleHierarchy.EffectivePermission;
+import com.rbac2.unified.service.fullpower.domain.model.RoleHierarchy;
 import com.rbac2.unified.service.fullpower.domain.repository.ApiRepository;
+import com.rbac2.unified.service.fullpower.domain.repository.BusinessApplicationRepository;
+import com.rbac2.unified.service.fullpower.domain.repository.PermissionRepository;
 import com.rbac2.unified.service.port.common.PageResult;
 import com.rbac2.unified.service.port.error.BusinessException;
 import com.rbac2.unified.service.port.role.command.ConfigureRoleCommand;
@@ -34,6 +36,8 @@ public class RoleCatalogService {
 
   private final RoleDependencies dependencies;
   private final ApiRepository apis;
+  private final BusinessApplicationRepository applications;
+  private final PermissionRepository permissions;
 
   /** 查询角色详情，向调用方返回只读结果。 */
   public RoleResult getRole(Long roleId) {
@@ -71,12 +75,12 @@ public class RoleCatalogService {
   public RoleAuthorizationResult getRoleAuthorization(Long id, Long applicationId) {
     RoleHierarchy hierarchy = new RoleHierarchy(dependencies.roles().findAll());
     hierarchy.require(id);
-    Map<Long, BusinessApplication> apps = dependencies.applications().findAll().stream()
+    Map<Long, BusinessApplication> apps = applications.findAll().stream()
         .collect(Collectors.toMap(BusinessApplication::getId, Function.identity()));
     if (applicationId != null && !apps.containsKey(applicationId)) {
       throw BusinessException.notFound("应用不存在");
     }
-    PermissionCatalog catalog = PermissionCatalog.forApplications(dependencies.permissions().findAll(), apps.values());
+    PermissionCatalog catalog = PermissionCatalog.forApplications(permissions.findAll(), apps.values());
     List<EffectivePermission> grants = hierarchy
         .permissionSources(Set.of(id), catalog, true).stream()
         .filter(item -> applicationId == null || catalog.require(item.permissionId()).belongsTo(applicationId))

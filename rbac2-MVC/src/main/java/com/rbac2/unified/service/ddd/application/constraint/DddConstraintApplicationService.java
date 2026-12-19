@@ -4,6 +4,7 @@ import com.rbac2.unified.service.ddd.domain.model.AuthorizationConstraints;
 import com.rbac2.unified.service.ddd.domain.model.AuthorizationRule;
 import com.rbac2.unified.service.ddd.domain.model.DepartmentTree;
 import com.rbac2.unified.service.ddd.domain.model.PermissionCatalog;
+import com.rbac2.unified.service.ddd.domain.model.Role;
 import com.rbac2.unified.service.ddd.domain.model.RoleHierarchy;
 import com.rbac2.unified.service.ddd.domain.model.User;
 import com.rbac2.unified.service.ddd.domain.repository.AuthorizationRuleRepository;
@@ -160,25 +161,28 @@ public class DddConstraintApplicationService implements ConstraintUseCase {
   private ConstraintResult toResult(AuthorizationRule rule) {
     RuleSpec spec = mappings.stream().filter(item -> item.kind().equals(rule.getKind()))
         .findFirst().orElseThrow(() -> BusinessException.invalidInput("未注册的约束类型")).read(rule);
-    Usage usage = spec instanceof RuleSpec.Cardinality limit ? usage(rule.getTargetType(), limit.memberId()) : null;
+    Usage usage = spec instanceof RuleSpec.Cardinality ? usage(rule) : null;
     return new ConstraintResult(rule.getId(), rule.getStatus(), rule.getName(), rule.getTargetType(), spec, usage);
   }
 
-  /** 权限按直接授权的角色计数，角色按有效持有的用户去重，范围外用户只计数。 */
-  private Usage usage(TargetType type, Long memberId) {
-    if (type == TargetType.RP) {
-      List<Holder> holders = roles.findAll().stream().filter(role -> role.getPermissionIds().contains(memberId))
+  /** 由领域层确定全部持有人，范围外用户仅计入总数。 */
+  private Usage usage(AuthorizationRule rule) {
+    if (rule.getTargetType() == TargetType.RP) {
+      List<Role> allRoles = roles.findAll();
+      Set<Long> ids = constraints.cardinalityHolders(rule, List.of(), allRoles);
+      List<Holder> holders = allRoles.stream().filter(role -> ids.contains(role.getId()))
           .map(role -> new Holder(role.getId(), role.getName())).toList();
-      return new Usage(holders.size(), holders);
+      return new Usage(ids.size(), holders);
     }
     User manager = users.findById(identity.currentIdentity().userId())
         .orElseThrow(() -> BusinessException.unauthenticated("用户不存在"));
     Set<Long> scope = new DepartmentTree(departments.findAll()).subtreeOf(manager.getDepartmentId());
-    RoleHierarchy hierarchy = new RoleHierarchy(roles.findAll());
-    List<User> all = users.findAll().stream().filter(User::isActive)
-        .filter(user -> hierarchy.effectiveRoles(user.getRoleIds()).contains(memberId)).toList();
-    List<Holder> visible = all.stream().filter(user -> scope.contains(user.getDepartmentId()))
+    List<Role> allRoles = roles.findAll();
+    List<User> allUsers = users.findAll();
+    Set<Long> ids = constraints.cardinalityHolders(rule, allUsers, allRoles);
+    List<Holder> visible = allUsers.stream().filter(user -> ids.contains(user.getId()))
+        .filter(user -> scope.contains(user.getDepartmentId()))
         .map(user -> new Holder(user.getId(), user.getName())).toList();
-    return new Usage(all.size(), visible);
+    return new Usage(ids.size(), visible);
   }
 }

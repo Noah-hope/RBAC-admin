@@ -6,6 +6,7 @@ import com.rbac2.unified.service.port.common.ResourceStatus;
 import com.rbac2.unified.service.port.error.BusinessException;
 import java.time.Instant;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.AccessLevel;
@@ -92,6 +93,14 @@ public final class User {
     return roles.effectivePermissions(roleIds, catalog).stream()
         .filter(id -> catalog.require(id).belongsTo(app.getId()))
         .collect(Collectors.toUnmodifiableSet());
+  }
+
+  /** 按目标应用的有效权限筛选可调用接口，按接口标识排序。 */
+  public List<String> allowedOperations(BusinessApplication app, RoleHierarchy roles, PermissionCatalog catalog,
+      List<Api> endpoints) {
+    Set<Long> effective = effectivePermissions(app, roles, catalog);
+    return endpoints.stream().filter(api -> api.allows(app.getId(), effective))
+        .map(Api::getOperationId).sorted().toList();
   }
 
   /** 校验登录资格后签发单应用令牌，调用方持有明文用于响应。 */

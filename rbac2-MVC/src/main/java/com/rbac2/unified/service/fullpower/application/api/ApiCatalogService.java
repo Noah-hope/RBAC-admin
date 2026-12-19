@@ -2,6 +2,7 @@ package com.rbac2.unified.service.fullpower.application.api;
 
 import com.rbac2.unified.service.fullpower.domain.collaboration.ApiDependencies;
 import com.rbac2.unified.service.fullpower.domain.model.Api;
+import com.rbac2.unified.service.fullpower.domain.repository.BusinessApplicationRepository;
 import com.rbac2.unified.service.port.api.command.ConfigureApiCommand;
 import com.rbac2.unified.service.port.api.query.ListApisQuery;
 import com.rbac2.unified.service.port.api.result.ApiResult;
@@ -23,6 +24,7 @@ import org.springframework.stereotype.Service;
 public class ApiCatalogService {
 
   private final ApiDependencies dependencies;
+  private final BusinessApplicationRepository applications;
 
   /** 查询接口详情，向调用方返回只读结果。 */
   public ApiResult getApi(Long applicationId, Long apiId) {
@@ -46,7 +48,7 @@ public class ApiCatalogService {
 
   /** 确认目标应用存在。 */
   private void requireApplication(Long applicationId) {
-    dependencies.applications().findById(applicationId).orElseThrow(() -> BusinessException.notFound("应用不存在"));
+    applications.findById(applicationId).orElseThrow(() -> BusinessException.notFound("应用不存在"));
   }
 
   /** 在应用内筛选并分页。 */

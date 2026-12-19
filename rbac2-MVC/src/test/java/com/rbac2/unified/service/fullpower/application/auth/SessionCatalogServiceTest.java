@@ -10,12 +10,13 @@ import static org.mockito.Mockito.when;
 
 import com.rbac2.unified.service.fullpower.domain.collaboration.LoginSessionDependencies;
 import com.rbac2.unified.service.fullpower.domain.collaboration.UserDependencies;
+import com.rbac2.unified.service.fullpower.domain.gateway.PermissionCatalogGateway;
 import com.rbac2.unified.service.fullpower.domain.model.BusinessApplication;
 import com.rbac2.unified.service.fullpower.domain.model.LoginSession;
+import com.rbac2.unified.service.fullpower.domain.model.PermissionCatalog;
 import com.rbac2.unified.service.fullpower.domain.model.User;
 import com.rbac2.unified.service.fullpower.domain.repository.BusinessApplicationRepository;
 import com.rbac2.unified.service.fullpower.domain.repository.LoginSessionRepository;
-import com.rbac2.unified.service.fullpower.domain.repository.PermissionRepository;
 import com.rbac2.unified.service.fullpower.domain.repository.RoleRepository;
 import com.rbac2.unified.service.fullpower.domain.repository.UserRepository;
 import com.rbac2.unified.service.port.auth.TokenService;
@@ -36,8 +37,11 @@ class SessionCatalogServiceTest {
     UserRepository users = mock(UserRepository.class);
     LoginSessionRepository sessions = mock(LoginSessionRepository.class);
     BusinessApplicationRepository applications = mock(BusinessApplicationRepository.class);
+    PermissionCatalogGateway gateway = mock(PermissionCatalogGateway.class);
+    PermissionCatalog permissions = mock(PermissionCatalog.class);
+    when(gateway.loadAll()).thenReturn(permissions);
     SessionCatalogService catalog = new SessionCatalogService(dependencies, new LoginSessionDependencies(sessions),
-        applications, mock(PermissionRepository.class));
+        applications, gateway);
     when(dependencies.users()).thenReturn(users);
     when(dependencies.roles()).thenReturn(mock(RoleRepository.class));
     BusinessApplication app = BusinessApplication.restore(2L, "course", "课程", ResourceStatus.ACTIVE);
@@ -47,7 +51,7 @@ class SessionCatalogServiceTest {
     when(user.attach(dependencies)).thenReturn(user);
     Instant expiry = Instant.parse("2030-01-01T00:00:00Z");
     LoginSession issued = LoginSession.create(new TokenService.IssuedToken("test", new byte[32]), 1L, 2L, expiry);
-    when(user.login(eq("password"), eq(app), any(), any(), eq(expiry))).thenReturn(issued);
+    when(user.login(eq("password"), eq(app), any(), eq(permissions), eq(expiry))).thenReturn(issued);
 
     LoginSession session = catalog.login(new LoginCommand("alice", "password", "course"), expiry);
     assertThat(session).isSameAs(issued);

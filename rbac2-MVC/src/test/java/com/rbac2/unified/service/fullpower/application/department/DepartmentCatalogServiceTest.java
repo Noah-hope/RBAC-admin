@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import com.rbac2.unified.service.fullpower.domain.collaboration.DepartmentDependencies;
+import com.rbac2.unified.service.fullpower.domain.gateway.DepartmentUsageGateway;
 import com.rbac2.unified.service.fullpower.domain.model.Department;
 import com.rbac2.unified.service.fullpower.domain.repository.DepartmentRepository;
 import com.rbac2.unified.service.port.department.command.ConfigureDepartmentCommand;
@@ -23,7 +24,7 @@ import org.junit.jupiter.api.Test;
 class DepartmentCatalogServiceTest {
   private final DepartmentRepository departments = mock(DepartmentRepository.class);
   private final DepartmentCatalogService catalog = new DepartmentCatalogService(
-      new DepartmentDependencies(departments));
+      new DepartmentDependencies(departments, mock(DepartmentUsageGateway.class)));
   private final ConfigureDepartmentCommand command = new ConfigureDepartmentCommand("新系", 1L);
 
   @Test

@@ -44,7 +44,9 @@
 - [ ] DDD 应用服务直接编排加载、装配、调用领域行为和保存。可用类内私有方法组织步骤，没有仅为减少重复代码而抽取的辅助类。
 - [ ] DDD 结果映射器只转换已加载的数据和已计算的结果，不访问仓储或承担用例编排。
 - [ ] FullPower 管理端的独立创建用例由 ApplicationService 控制事务并转发到同名的 CatalogService.createXxx。Catalog 准备关联数据、调用领域工厂并装配 Dependencies，领域对象负责初始状态、核心规则和保存。登录产生会话仍由 User.login 组织。
-- [ ] FullPower 的 ApplicationService 不直接持有或传递 Dependencies，不直接查仓储。Catalog 通过统一的 load(...) 加载同一聚合并装配依赖，修改、启停、删除由实例完成。领域对象可查询关联数据，不再以静态方法加载自身。
+- [ ] FullPower 的 ApplicationService 不直接持有或传递 Dependencies，不直接访问领域 Repository 或 Gateway。Catalog 通过统一的 load(...) 加载同一聚合并装配依赖，修改、启停、删除由实例完成。领域对象可查询关联数据，不再以静态方法加载自身。
+- [ ] FullPower 的跨聚合引用由 UsageGateway 查询，删除条件由领域对象判断。同类层级关系保留在仓储。测试区分同 ID 的 UR 和 RP 成员，覆盖停用规则和解除引用后的删除。
+- [ ] 完整权限目录由 PermissionCatalogGateway 加载，保留停用配置。有效权限仍由 PermissionCatalog 判定。局部查询及已有应用数据的结果映射避免重复加载。
 - [ ] MVC 先认证再做操作鉴权。逐个核对 Controller 上的 @ApiPermission 与契约 operationId。除登录、退出、四个高频鉴权接口及两个本人查询外均应检查，包含身份目录查询。只有登录免认证。
 - [ ] 用 MockMvc 验证每次请求只检查本次操作一次，拒绝后不调用业务方法，目标不存在仍返回 FORBIDDEN。详情权限不能代替写权限，只有写权限也能执行对应操作。
 - [ ] 三套 Service、Catalog 和领域对象中不重复执行 API 操作鉴权。业务测试保留登录资格、部门范围、应用归属、初始状态、无效关联、重复标识及约束违规回滚等适用场景。

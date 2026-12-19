@@ -2,7 +2,6 @@ package com.rbac2.unified.service.fullpower.domain.model;
 
 import com.rbac2.unified.service.fullpower.domain.collaboration.PermissionDependencies;
 import com.rbac2.unified.service.port.common.ResourceStatus;
-import com.rbac2.unified.service.port.constraint.TargetType;
 import com.rbac2.unified.service.port.error.BusinessException;
 import com.rbac2.unified.service.port.permission.PermissionType;
 import java.util.HashMap;
@@ -50,9 +49,14 @@ public final class Permission {
         id, applicationId, parentId, name, code, type, status, null);
   }
 
-  /** 建立菜单或按钮。 */
+  /** 创建待配置的权限，装配后由 configureAndSave 按最终菜单归属校验。 */
+  public static Permission create(Long applicationId, String name, String code, PermissionType type) {
+    return restore(null, applicationId, null, name, code, type, ResourceStatus.ACTIVE);
+  }
+
+  /** 已有菜单对象时直接完成归属校验。 */
   public static Permission create(Long applicationId, String name, String code, PermissionType type, Permission menu) {
-    Permission permission = restore(null, applicationId, null, name, code, type, ResourceStatus.ACTIVE);
+    Permission permission = create(applicationId, name, code, type);
     permission.changeMenu(menu);
     return permission;
   }
@@ -134,18 +138,32 @@ public final class Permission {
     return applicationId.equals(appId);
   }
 
-  /** 菜单归属变更后检查原有角色的授权。 */
+  /** 按初始资料配置菜单和接口。 */
+  public Permission configureAndSave(Long menuId, List<Long> apiIds) {
+    requireAvailable(code);
+    Long oldMenu = parentId;
+    changeMenu(menu(menuId));
+    return saveConfiguration(oldMenu, apiIds);
+  }
+
+  /** 按修改后的标识、类型和菜单校验最终配置。 */
   public Permission update(String name, String code, PermissionType type, Long menuId, List<Long> apiIds) {
     requireAvailable(code);
     Long oldMenu = parentId;
     update(name, code, type, menu(menuId), dependencies.permissions().hasButtons(id));
+    return saveConfiguration(oldMenu, apiIds);
+  }
+
+  /** 新增权限没有存量授权，只有已有权限调整菜单时才复核角色权限。 */
+  private Permission saveConfiguration(Long oldMenu, List<Long> apiIds) {
     Permission saved = saveWithApis(apiIds);
-    if (!Objects.equals(oldMenu, parentId)) {
+    if (id != null && !Objects.equals(oldMenu, parentId)) {
       checkRolePermissions();
     }
     return saved;
   }
 
+  /** 同一应用内的权限标识唯一，编辑时允许保留自身标识。 */
   private void requireAvailable(String newCode) {
     if (dependencies.permissions().findByApplicationIdAndCode(applicationId, newCode)
         .filter(other -> !other.getId().equals(id)).isPresent()) {
@@ -159,7 +177,7 @@ public final class Permission {
   }
 
   /** 先验证全部接口，再保存权限并仅修改变化的关联。 */
-  public Permission saveWithApis(List<Long> desired) {
+  private Permission saveWithApis(List<Long> desired) {
     Map<Long, Api> additions = new HashMap<>();
     for (Long apiId : desired) {
       Api api = dependencies.apis().findById(apiId).orElseThrow(() -> BusinessException.notFound("接口不存在"));
@@ -190,16 +208,15 @@ public final class Permission {
   }
 
   private void checkRolePermissions() {
-    PermissionCatalog catalog = PermissionCatalog.forApplications(
-        dependencies.permissions().findAll(), dependencies.applications().findAll());
+    PermissionCatalog catalog = dependencies.permissionCatalogGateway().loadAll();
     dependencies.constraints().requireValidRolePermissions(
         dependencies.rules().findAll(), dependencies.roles().findAll(), catalog);
   }
 
   /** 只有解除所有引用才能删除。 */
   public void delete() {
-    requireDeletable(dependencies.permissions().hasRoles(id), dependencies.permissions().hasApis(id),
-        dependencies.rules().references(TargetType.RP, id), dependencies.permissions().hasButtons(id));
+    requireDeletable(dependencies.usageGateway().hasRoles(id), dependencies.usageGateway().hasApis(id),
+        dependencies.usageGateway().isReferencedByRule(id), dependencies.permissions().hasButtons(id));
     dependencies.permissions().delete(this);
   }
 }

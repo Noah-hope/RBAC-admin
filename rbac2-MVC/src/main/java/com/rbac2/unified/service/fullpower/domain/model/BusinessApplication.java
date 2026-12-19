@@ -67,8 +67,7 @@ public final class BusinessApplication {
   public BusinessApplication changeStatus(ResourceStatus status) {
     this.status = status;
     BusinessApplication saved = save();
-    PermissionCatalog catalog = PermissionCatalog.forApplications(
-        dependencies.permissions().findAll(), dependencies.applications().findAll());
+    PermissionCatalog catalog = dependencies.permissionCatalogGateway().loadAll();
     dependencies.constraints().requireValidRolePermissions(
         dependencies.rules().findAll(), dependencies.roles().findAll(), catalog);
     return saved;
@@ -81,7 +80,7 @@ public final class BusinessApplication {
 
   /** 删除无权限和接口的应用并注销其会话。 */
   public void delete() {
-    requireDeletable(dependencies.applications().hasPermissions(id), dependencies.applications().hasApis(id));
+    requireDeletable(dependencies.usageGateway().hasPermissions(id), dependencies.usageGateway().hasApis(id));
     dependencies.sessions().deleteByApplicationId(id);
     dependencies.applications().delete(this);
   }

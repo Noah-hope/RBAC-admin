@@ -13,9 +13,6 @@ public interface DepartmentRepository {
   /** 加载完整组织，供构造部门树或返回平铺节点。 */
   List<Department> findAll();
 
-  /** 检查是否仍有用户直接归属该部门，包括停用账号。 */
-  boolean hasUsers(Long departmentId);
-
   /** 保存部门，新增时返回已取得标识的部门。 */
   Department save(Department department);
 

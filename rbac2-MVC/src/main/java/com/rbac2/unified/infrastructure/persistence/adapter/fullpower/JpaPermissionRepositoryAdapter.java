@@ -1,9 +1,7 @@
 package com.rbac2.unified.infrastructure.persistence.adapter.fullpower;
 
 import com.rbac2.unified.infrastructure.persistence.entity.PermissionEntity;
-import com.rbac2.unified.infrastructure.persistence.repository.ApiPermissionJpaRepository;
 import com.rbac2.unified.infrastructure.persistence.repository.PermissionJpaRepository;
-import com.rbac2.unified.infrastructure.persistence.repository.RolePermissionJpaRepository;
 import com.rbac2.unified.service.fullpower.domain.model.Permission;
 import com.rbac2.unified.service.fullpower.domain.repository.PermissionRepository;
 import com.rbac2.unified.service.port.error.BusinessException;
@@ -18,8 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class JpaPermissionRepositoryAdapter implements PermissionRepository {
   private final PermissionJpaRepository permission;
-  private final RolePermissionJpaRepository rolePermission;
-  private final ApiPermissionJpaRepository apiPermission;
 
   @Override
   public Optional<Permission> findById(Long id) {
@@ -39,16 +35,6 @@ public class JpaPermissionRepositoryAdapter implements PermissionRepository {
   @Override
   public Optional<Permission> findByApplicationIdAndCode(Long applicationId, String code) {
     return permission.findByApplicationIdAndCode(applicationId, code).map(this::restore);
-  }
-
-  @Override
-  public boolean hasRoles(Long id) {
-    return rolePermission.existsByPermissionId(id);
-  }
-
-  @Override
-  public boolean hasApis(Long id) {
-    return apiPermission.existsByPermissionId(id);
   }
 
   @Override

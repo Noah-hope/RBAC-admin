@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.rbac2.unified.service.fullpower.domain.collaboration.DepartmentDependencies;
+import com.rbac2.unified.service.fullpower.domain.gateway.DepartmentUsageGateway;
 import com.rbac2.unified.service.fullpower.domain.repository.DepartmentRepository;
 import com.rbac2.unified.service.port.error.BusinessException;
 import com.rbac2.unified.service.port.error.ErrorCode;
@@ -70,7 +71,8 @@ class DepartmentTest {
   }
 
   private final DepartmentRepository repository = mock(DepartmentRepository.class);
-  private final DepartmentDependencies dependencies = new DepartmentDependencies(repository);
+  private final DepartmentUsageGateway usage = mock(DepartmentUsageGateway.class);
+  private final DepartmentDependencies dependencies = new DepartmentDependencies(repository, usage);
 
   @BeforeEach
   void setUp() {
@@ -110,7 +112,7 @@ class DepartmentTest {
   @DisplayName("删除前检查根部门、下级和用户，仅合法时调用删除")
   void deletion() {
     when(repository.findAll()).thenReturn(nodes);
-    when(repository.hasUsers(3L)).thenReturn(true, false);
+    when(usage.hasUsers(3L)).thenReturn(true, false);
     rejected(root::delete, ErrorCode.CONFLICT);
     rejected(cs::delete, ErrorCode.CONFLICT);
     rejected(lab::delete, ErrorCode.CONFLICT);

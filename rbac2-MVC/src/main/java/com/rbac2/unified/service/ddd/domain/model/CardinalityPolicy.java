@@ -5,6 +5,7 @@ import com.rbac2.unified.service.port.error.BusinessException;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /** 授权规则的配置检查与持有关系校验。 */
 public final class CardinalityPolicy implements ConstraintPolicy {
@@ -27,9 +28,16 @@ public final class CardinalityPolicy implements ConstraintPolicy {
   @Override
   public List<String> evaluate(AuthorizationRule rule, Map<Long, Set<Long>> effective,
       Map<Long, Set<Long>> direct) {
-    Long member = rule.ids(AuthorizationRule.MemberKind.MEMBER).iterator().next();
-    Map<Long, Set<Long>> holders = rule.getTargetType() == TargetType.UR ? effective : direct;
-    long count = holders.values().stream().filter(set -> set.contains(member)).count();
+    int count = holderIds(rule, effective, direct).size();
     return count > rule.getMaxCount() ? List.of("超过基数上限") : List.of();
+  }
+
+  /** UR 统计有效持有角色的用户，RP 统计直接获授权限的角色。 */
+  static Set<Long> holderIds(AuthorizationRule rule, Map<Long, Set<Long>> effective,
+      Map<Long, Set<Long>> direct) {
+    Long member = rule.ids(AuthorizationRule.MemberKind.MEMBER).iterator().next();
+    Map<Long, Set<Long>> assignments = rule.getTargetType() == TargetType.UR ? effective : direct;
+    return assignments.entrySet().stream().filter(entry -> entry.getValue().contains(member))
+        .map(Map.Entry::getKey).collect(Collectors.toUnmodifiableSet());
   }
 }

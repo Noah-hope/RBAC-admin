@@ -16,9 +16,6 @@ public interface RoleRepository {
   /** 加载全部聚合。 */
   List<Role> findAll();
 
-  /** 检查直接用户。 */
-  boolean hasUsers(Long id);
-
   /** 检查直属下级。 */
   boolean hasChildren(Long id);
 

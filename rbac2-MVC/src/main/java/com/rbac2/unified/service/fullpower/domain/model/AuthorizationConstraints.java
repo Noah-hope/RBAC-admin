@@ -5,7 +5,6 @@ import com.rbac2.unified.service.port.error.BusinessException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -39,20 +38,17 @@ public final class AuthorizationConstraints {
     validateConfiguration(rules);
     RoleHierarchy hierarchy = new RoleHierarchy(roles);
     hierarchy.validateMenus(permissions);
-    Set<Long> knownRoles = new HashSet<>();
-    Map<Long, Set<Long>> directPermissions = new HashMap<>();
+    Map<Long, Set<Long>> directPermissions = directPermissionsByRole(roles);
     Map<Long, Set<Long>> effectivePermissions = new HashMap<>();
     for (Role role : roles) {
       Long id = role.getId();
-      knownRoles.add(id);
-      directPermissions.put(id, role.getPermissionIds());
       effectivePermissions.put(id, hierarchy.effectivePermissions(Set.of(id), permissions));
     }
     for (AuthorizationRule rule : rules) {
       for (AuthorizationRule.Member member : rule.getMembers()) {
         if (rule.getTargetType() == TargetType.RP) {
           permissions.require(member.id());
-        } else if (!knownRoles.contains(member.id())) {
+        } else if (!directPermissions.containsKey(member.id())) {
           throw BusinessException.notFound("约束引用的角色不存在");
         }
       }
@@ -76,15 +72,32 @@ public final class AuthorizationConstraints {
     rejectViolations(userRoleViolations(rules, users, hierarchy));
   }
 
-  private List<BusinessException.ConstraintViolation> userRoleViolations(List<AuthorizationRule> rules,
-      Collection<User> users, RoleHierarchy hierarchy) {
+  /** 查询基数规则的全部持有人，管理范围只影响展示明细。 */
+  public Set<Long> cardinalityHolders(AuthorizationRule rule, Collection<User> users, Collection<Role> roles) {
+    if (rule.getTargetType() == TargetType.RP) {
+      return CardinalityPolicy.holderIds(rule, Map.of(), directPermissionsByRole(roles));
+    }
+    return CardinalityPolicy.holderIds(rule, effectiveRolesByUser(users, new RoleHierarchy(roles)), Map.of());
+  }
+
+  /** 角色停用仍保留直接配置的权限。 */
+  private Map<Long, Set<Long>> directPermissionsByRole(Collection<Role> roles) {
+    return roles.stream().collect(Collectors.toMap(Role::getId, Role::getPermissionIds));
+  }
+
+  /** 停用用户没有有效角色，启用用户合并直接和继承的角色。 */
+  private Map<Long, Set<Long>> effectiveRolesByUser(Collection<User> users, RoleHierarchy hierarchy) {
     Map<Long, Set<Long>> effectiveRoles = new HashMap<>();
-    Map<Long, Set<Long>> directRoles = new HashMap<>();
     for (User user : users) {
-      directRoles.put(user.getId(), user.getRoleIds());
       effectiveRoles.put(user.getId(), user.isActive() ? hierarchy.effectiveRoles(user.getRoleIds()) : Set.of());
     }
-    return validateAuthorization(rules, TargetType.UR, effectiveRoles, directRoles);
+    return effectiveRoles;
+  }
+
+  private List<BusinessException.ConstraintViolation> userRoleViolations(List<AuthorizationRule> rules,
+      Collection<User> users, RoleHierarchy hierarchy) {
+    Map<Long, Set<Long>> directRoles = users.stream().collect(Collectors.toMap(User::getId, User::getRoleIds));
+    return validateAuthorization(rules, TargetType.UR, effectiveRolesByUser(users, hierarchy), directRoles);
   }
 
   private void rejectViolations(List<BusinessException.ConstraintViolation> errors) {

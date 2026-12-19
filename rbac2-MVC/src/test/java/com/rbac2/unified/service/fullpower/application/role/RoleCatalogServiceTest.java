@@ -7,9 +7,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.rbac2.unified.service.fullpower.domain.collaboration.RoleDependencies;
+import com.rbac2.unified.service.fullpower.domain.gateway.RoleUsageGateway;
 import com.rbac2.unified.service.fullpower.domain.model.Role;
 import com.rbac2.unified.service.fullpower.domain.repository.ApiRepository;
-import com.rbac2.unified.service.fullpower.domain.repository.AuthorizationRuleRepository;
+import com.rbac2.unified.service.fullpower.domain.repository.BusinessApplicationRepository;
+import com.rbac2.unified.service.fullpower.domain.repository.PermissionRepository;
 import com.rbac2.unified.service.fullpower.domain.repository.RoleRepository;
 import com.rbac2.unified.service.port.common.ResourceStatus;
 import com.rbac2.unified.service.port.error.BusinessException;
@@ -28,14 +30,18 @@ class RoleCatalogServiceTest {
     RoleRepository roles = mock(RoleRepository.class);
     RoleDependencies dependencies = mock(RoleDependencies.class);
     when(dependencies.roles()).thenReturn(roles);
-    when(dependencies.rules()).thenReturn(mock(AuthorizationRuleRepository.class));
-    RoleCatalogService catalog = new RoleCatalogService(dependencies, mock(ApiRepository.class));
+    RoleUsageGateway usage = mock(RoleUsageGateway.class);
+    when(dependencies.usageGateway()).thenReturn(usage);
+    RoleCatalogService catalog = new RoleCatalogService(dependencies, mock(ApiRepository.class),
+        mock(BusinessApplicationRepository.class), mock(PermissionRepository.class));
     Role role = Role.restore(5L, "教师", null, ResourceStatus.ACTIVE, Set.of(), Set.of());
     when(roles.findById(5L)).thenReturn(Optional.of(role));
 
     catalog.load(5L).delete();
 
     verify(roles).findById(5L);
+    verify(usage).hasUsers(5L);
+    verify(usage).isReferencedByRule(5L);
     verify(roles).delete(role);
     assertThatThrownBy(() -> catalog.load(6L))
         .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.NOT_FOUND));

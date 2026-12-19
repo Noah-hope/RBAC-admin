@@ -208,11 +208,10 @@ public class DddUserApplicationService implements UserUseCase {
     PermissionCatalog catalog = PermissionCatalog.forApplications(
         permissions.findByApplicationId(app.getId()), List.of(app));
     boolean login = user.hasPermission(app, Permission.LOGIN_CODE, hierarchy, catalog);
-    Set<Long> effective = user.effectivePermissions(app, hierarchy, catalog);
-    List<String> operations = apis.findByApplicationId(app.getId()).stream()
-        .filter(api -> query.operationId() == null || query.operationId().equals(api.getOperationId()))
-        .filter(api -> api.allows(app.getId(), effective))
-        .map(Api::getOperationId).sorted().toList();
+    List<String> operations = user.allowedOperations(app, hierarchy, catalog, apis.findByApplicationId(app.getId()));
+    if (query.operationId() != null) {
+      operations = operations.stream().filter(query.operationId()::equals).toList();
+    }
     return new AccessPreviewResult(login, operations);
   }
 

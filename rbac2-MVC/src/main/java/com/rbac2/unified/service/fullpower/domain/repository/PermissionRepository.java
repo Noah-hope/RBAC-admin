@@ -19,12 +19,6 @@ public interface PermissionRepository {
   /** 按应用和应用内唯一的权限标识查询。 */
   Optional<Permission> findByApplicationIdAndCode(Long applicationId, String code);
 
-  /** 检查角色引用。 */
-  boolean hasRoles(Long id);
-
-  /** 检查接口关联。 */
-  boolean hasApis(Long id);
-
   /** 检查所属按钮。 */
   boolean hasButtons(Long id);
 

@@ -46,7 +46,8 @@ class FullPowerFlowTest extends ServiceFlowContract {
                 .extracting(Field::getType)
                 .extracting(Class::getPackageName)
                 .doesNotContain("com.rbac2.unified.service.fullpower.domain.collaboration",
-                    "com.rbac2.unified.service.fullpower.domain.repository");
+                    "com.rbac2.unified.service.fullpower.domain.repository",
+                    "com.rbac2.unified.service.fullpower.domain.gateway");
           });
     }
   }

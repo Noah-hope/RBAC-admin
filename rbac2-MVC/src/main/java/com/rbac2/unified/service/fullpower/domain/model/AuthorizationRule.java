@@ -132,7 +132,7 @@ public final class AuthorizationRule {
       RoleHierarchy hierarchy = new RoleHierarchy(dependencies.roles().findAll());
       members.forEach(member -> hierarchy.require(member.id()));
     } else {
-      PermissionCatalog catalog = permissionCatalog();
+      PermissionCatalog catalog = dependencies.permissionCatalogGateway().loadAll();
       members.forEach(member -> catalog.require(member.id()));
     }
     dependencies.constraints().validateConfiguration(proposed);
@@ -157,14 +157,10 @@ public final class AuthorizationRule {
       dependencies.constraints().requireValidUserRoles(List.of(this), dependencies.users().findAll(), hierarchy);
     } else {
       dependencies.constraints().requireValidRolePermissions(
-          List.of(this), dependencies.roles().findAll(), permissionCatalog());
+          List.of(this), dependencies.roles().findAll(), dependencies.permissionCatalogGateway().loadAll());
     }
   }
 
-  private PermissionCatalog permissionCatalog() {
-    return PermissionCatalog.forApplications(
-        dependencies.permissions().findAll(), dependencies.applications().findAll());
-  }
 
   /** 删除已经停用的规则。 */
   public void delete() {

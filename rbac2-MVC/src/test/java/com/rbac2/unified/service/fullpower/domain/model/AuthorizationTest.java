@@ -28,14 +28,22 @@ class AuthorizationTest {
     List<AuthorizationRule> rules = List.of(
         AuthorizationRule.cardinality("用户限制", TargetType.UR, 1L, 1),
         AuthorizationRule.cardinality("角色限制", TargetType.RP, 5L, 1));
-    checks.requireValid(rules, List.of(alice), List.of(parent, child), catalog);
-    assertThatThrownBy(() -> checks.requireValid(rules, List.of(alice, bob), List.of(parent, child), catalog))
+    List<Role> roles = List.of(parent, child);
+    List<User> users = List.of(alice, bob);
+    assertThat(checks.cardinalityHolders(rules.getFirst(), users, roles)).containsExactlyInAnyOrder(3L, 4L);
+    assertThat(checks.cardinalityHolders(rules.getLast(), List.of(), roles)).containsExactly(1L);
+    checks.requireValid(rules, List.of(alice), roles, catalog);
+    assertThatThrownBy(() -> checks.requireValid(rules, users, roles, catalog))
         .isInstanceOfSatisfying(BusinessException.class, error ->
             assertThat(error.violations()).extracting(BusinessException.ConstraintViolation::ruleName)
                 .containsExactly("用户限制"));
     bob.changeStatus(ResourceStatus.DISABLED);
-    child.configurePermissions(Set.of(5L), catalog);
-    assertThatThrownBy(() -> checks.requireValid(rules, List.of(alice, bob), List.of(parent, child), catalog))
+    assertThat(checks.cardinalityHolders(rules.getFirst(), users, roles)).containsExactly(3L);
+    checks.requireValid(rules, users, roles, catalog);
+    Role disabled = Role.restore(2L, "停用角色", null, ResourceStatus.DISABLED, Set.of(1L), Set.of(5L));
+    List<Role> changed = List.of(parent, disabled);
+    assertThat(checks.cardinalityHolders(rules.getLast(), List.of(), changed)).containsExactlyInAnyOrder(1L, 2L);
+    assertThatThrownBy(() -> checks.requireValid(rules, users, changed, catalog))
         .isInstanceOfSatisfying(BusinessException.class, error ->
             assertThat(error.violations()).extracting(BusinessException.ConstraintViolation::ruleName)
                 .containsExactly("角色限制"));

@@ -8,9 +8,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.rbac2.unified.service.fullpower.domain.collaboration.ApiDependencies;
+import com.rbac2.unified.service.fullpower.domain.gateway.PermissionCatalogGateway;
 import com.rbac2.unified.service.fullpower.domain.repository.ApiRepository;
-import com.rbac2.unified.service.fullpower.domain.repository.BusinessApplicationRepository;
-import com.rbac2.unified.service.fullpower.domain.repository.PermissionRepository;
 import com.rbac2.unified.service.port.common.RequestMethod;
 import com.rbac2.unified.service.port.common.ResourceStatus;
 import com.rbac2.unified.service.port.error.BusinessException;
@@ -83,8 +82,7 @@ class ApiTest {
   @DisplayName("接口保存前检查应用内标识，冲突时不写入仓储")
   void validateBeforeSave() {
     ApiRepository apis = mock(ApiRepository.class);
-    ApiDependencies dependencies = new ApiDependencies(apis, mock(PermissionRepository.class),
-        mock(BusinessApplicationRepository.class));
+    ApiDependencies dependencies = new ApiDependencies(apis, mock(PermissionCatalogGateway.class));
     when(apis.findByApplicationId(10L)).thenReturn(List.of(
         Api.restore(1L, 10L, "listCourses", RequestMethod.GET, "/other", Set.of())));
     rejected(() -> api.attach(dependencies).saveWithPermissions(Set.of()), ErrorCode.CONFLICT);

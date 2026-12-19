@@ -6,7 +6,6 @@ import com.rbac2.unified.infrastructure.persistence.entity.RolePermissionEntity;
 import com.rbac2.unified.infrastructure.persistence.repository.RoleInheritanceJpaRepository;
 import com.rbac2.unified.infrastructure.persistence.repository.RoleJpaRepository;
 import com.rbac2.unified.infrastructure.persistence.repository.RolePermissionJpaRepository;
-import com.rbac2.unified.infrastructure.persistence.repository.UserRoleJpaRepository;
 import com.rbac2.unified.infrastructure.security.ProtectedData;
 import com.rbac2.unified.service.fullpower.domain.model.Role;
 import com.rbac2.unified.service.fullpower.domain.repository.RoleRepository;
@@ -29,7 +28,6 @@ public class JpaRoleRepositoryAdapter implements RoleRepository {
   private final RoleJpaRepository role;
   private final RolePermissionJpaRepository rolePermission;
   private final RoleInheritanceJpaRepository roleInheritance;
-  private final UserRoleJpaRepository userRole;
   private final ProtectedData protection;
 
   @Override
@@ -58,11 +56,6 @@ public class JpaRoleRepositoryAdapter implements RoleRepository {
     return values.stream().map(row -> restore(row,
         permissionIds.getOrDefault(row.getId(), Set.of()),
         parentIds.getOrDefault(row.getId(), Set.of()))).toList();
-  }
-
-  @Override
-  public boolean hasUsers(Long id) {
-    return userRole.existsByRoleId(id);
   }
 
   @Override

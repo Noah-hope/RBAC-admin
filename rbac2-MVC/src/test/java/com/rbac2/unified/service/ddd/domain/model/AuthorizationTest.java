@@ -25,17 +25,26 @@ class AuthorizationTest {
     PermissionCatalog catalog = new PermissionCatalog(List.of(menu), Set.of(8L));
     User alice = User.restore(3L, "alice", "甲", "123", "hash", 1L, ResourceStatus.ACTIVE, Set.of(1L, 2L));
     User bob = User.restore(4L, "bob", "乙", "456", "hash", 1L, ResourceStatus.ACTIVE, Set.of(2L));
-    List<AuthorizationRule> rules = List.of(
-        AuthorizationRule.cardinality("用户限制", TargetType.UR, 1L, 1),
-        AuthorizationRule.cardinality("角色限制", TargetType.RP, 5L, 1));
-    checks.requireValid(rules, List.of(alice), List.of(parent, child), catalog);
-    assertThatThrownBy(() -> checks.requireValid(rules, List.of(alice, bob), List.of(parent, child), catalog))
+    AuthorizationRule userLimit = AuthorizationRule.cardinality("用户限制", TargetType.UR, 1L, 1);
+    AuthorizationRule roleLimit = AuthorizationRule.cardinality("角色限制", TargetType.RP, 5L, 1);
+    List<AuthorizationRule> rules = List.of(userLimit, roleLimit);
+    List<Role> roles = List.of(parent, child);
+    List<User> users = List.of(alice, bob);
+
+    assertThat(checks.cardinalityHolders(userLimit, users, roles)).containsExactlyInAnyOrder(3L, 4L);
+    assertThat(checks.cardinalityHolders(roleLimit, List.of(), roles)).containsExactly(1L);
+    checks.requireValid(rules, List.of(alice), roles, catalog);
+    assertThatThrownBy(() -> checks.requireValid(rules, users, roles, catalog))
         .isInstanceOfSatisfying(BusinessException.class, error ->
             assertThat(error.violations()).extracting(BusinessException.ConstraintViolation::ruleName)
                 .containsExactly("用户限制"));
     bob.changeStatus(ResourceStatus.DISABLED);
+    assertThat(checks.cardinalityHolders(userLimit, users, roles)).containsExactly(3L);
+    checks.requireValid(rules, users, roles, catalog);
     child.configurePermissions(Set.of(5L), catalog);
-    assertThatThrownBy(() -> checks.requireValid(rules, List.of(alice, bob), List.of(parent, child), catalog))
+    child.changeStatus(ResourceStatus.DISABLED);
+    assertThat(checks.cardinalityHolders(roleLimit, List.of(), roles)).containsExactlyInAnyOrder(1L, 2L);
+    assertThatThrownBy(() -> checks.requireValid(rules, users, roles, catalog))
         .isInstanceOfSatisfying(BusinessException.class, error ->
             assertThat(error.violations()).extracting(BusinessException.ConstraintViolation::ruleName)
                 .containsExactly("角色限制"));

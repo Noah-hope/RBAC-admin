@@ -12,6 +12,8 @@ import com.rbac2.unified.service.fullpower.domain.collaboration.AuthorizationRul
 import com.rbac2.unified.service.fullpower.domain.collaboration.BusinessApplicationDependencies;
 import com.rbac2.unified.service.fullpower.domain.collaboration.PermissionDependencies;
 import com.rbac2.unified.service.fullpower.domain.collaboration.RoleDependencies;
+import com.rbac2.unified.service.fullpower.domain.gateway.PermissionUsageGateway;
+import com.rbac2.unified.service.fullpower.domain.gateway.RoleUsageGateway;
 import com.rbac2.unified.service.port.app.command.CreateApplicationCommand;
 import com.rbac2.unified.service.port.common.RequestMethod;
 import com.rbac2.unified.service.port.common.ResourceStatus;
@@ -42,7 +44,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
     "rbac.aes-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
     "rbac.mac-key=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="
 })
-@ComponentScan({"com.rbac2.unified.infrastructure.persistence.adapter.ddd", "com.rbac2.unified.infrastructure.persistence.adapter.fullpower"})
+@ComponentScan({
+    "com.rbac2.unified.infrastructure.persistence.adapter.ddd",
+    "com.rbac2.unified.infrastructure.persistence.adapter.fullpower",
+    "com.rbac2.unified.infrastructure.persistence.gateway.fullpower"
+})
 @Import({ProtectedData.class, FullPowerConstraintConfiguration.class, BusinessApplicationDependencies.class, PermissionDependencies.class,
     RoleDependencies.class, AuthorizationRuleDependencies.class})
 class AggregateAdapterTest {
@@ -371,7 +377,7 @@ class AggregateAdapterTest {
     em.clear();
 
     assertThat(dependencies.applications().findById(id).orElseThrow().isActive()).isTrue();
-    assertThat(dependencies.applications().hasPermissions(id)).isFalse();
+    assertThat(dependencies.usageGateway().hasPermissions(id)).isFalse();
     assertThatThrownBy(() -> registerFullPowerApplication(dependencies, "test"))
         .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.CONFLICT));
     assertThat(dependencies.applications().findAll()).hasSize(1);
@@ -458,7 +464,11 @@ class AggregateAdapterTest {
       @Autowired
       AuthorizationRuleRepository rules,
       @Autowired
-      AuthorizationRuleDependencies dependencies) {
+      AuthorizationRuleDependencies dependencies,
+      @Autowired
+      RoleUsageGateway roleUsage,
+      @Autowired
+      PermissionUsageGateway permissionUsage) {
     AuthorizationRule original = AuthorizationRule.mutex("角色互斥", TargetType.UR, Set.of(1L, 2L));
     original.changeStatus(ResourceStatus.DISABLED);
     AuthorizationRule saved = rules.save(original);
@@ -479,6 +489,9 @@ class AggregateAdapterTest {
         .requires("权限共现", TargetType.RP, 2L, Set.of(1L)).getMembers());
     assertThat(rules.references(TargetType.UR, 1L)).isFalse();
     assertThat(rules.references(TargetType.RP, 1L)).isTrue();
+    assertThat(roleUsage.isReferencedByRule(2L)).isFalse();
+    assertThat(permissionUsage.isReferencedByRule(2L)).isTrue();
+    assertThat(permissionUsage.isReferencedByRule(1L)).isTrue();
 
     com.rbac2.unified.service.fullpower.domain.model.AuthorizationRule limit =
         com.rbac2.unified.service.fullpower.domain.model.AuthorizationRule.cardinality("角色上限", TargetType.UR, 2L, 3);
@@ -494,8 +507,9 @@ class AggregateAdapterTest {
     assertThat(reloaded.getTargetType()).isEqualTo(TargetType.UR);
     assertThat(reloaded.getMaxCount()).isEqualTo(3);
     assertThat(reloaded.getMembers()).containsExactly(new AuthorizationRule.Member(2L, AuthorizationRule.MemberKind.MEMBER));
-    assertThat(dependencies.rules().references(TargetType.RP, 1L)).isFalse();
-    assertThat(dependencies.rules().references(TargetType.UR, 2L)).isTrue();
+    assertThat(permissionUsage.isReferencedByRule(1L)).isFalse();
+    assertThat(permissionUsage.isReferencedByRule(2L)).isFalse();
+    assertThat(roleUsage.isReferencedByRule(2L)).isTrue();
   }
 
   @Test

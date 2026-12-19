@@ -84,7 +84,7 @@ public final class Department {
   /** 获取关联事实，校验通过后删除当前部门。 */
   public void delete() {
     requireDeletable(new DepartmentTree(dependencies.departments().findAll()),
-        dependencies.departments().hasUsers(id));
+        dependencies.usageGateway().hasUsers(id));
     dependencies.departments().delete(this);
   }
 }

@@ -89,7 +89,7 @@ public final class Role {
       throw BusinessException.conflict("角色名称已存在");
     }
     configureParents(parents, new RoleHierarchy(dependencies.roles().findAll()));
-    PermissionCatalog catalog = permissionCatalog();
+    PermissionCatalog catalog = dependencies.permissionCatalogGateway().loadAll();
     configurePermissions(permissions, catalog);
     return saveAndValidate(catalog);
   }
@@ -97,13 +97,9 @@ public final class Role {
   /** 启停会同时影响角色继承链和用户的有效授权。 */
   public Role changeStatus(ResourceStatus status) {
     this.status = status;
-    return saveAndValidate(permissionCatalog());
+    return saveAndValidate(dependencies.permissionCatalogGateway().loadAll());
   }
 
-  private PermissionCatalog permissionCatalog() {
-    return PermissionCatalog.forApplications(
-        dependencies.permissions().findAll(), dependencies.applications().findAll());
-  }
 
   /** 使用写入后的完整角色图校验两种关系，违规由外层事务回滚。 */
   private Role saveAndValidate(PermissionCatalog catalog) {
@@ -117,8 +113,8 @@ public final class Role {
 
   /** 检查持有人、继承和规则引用，再删除当前角色。 */
   public void delete() {
-    requireDeletable(dependencies.roles().hasUsers(id), dependencies.roles().hasChildren(id),
-        dependencies.rules().references(TargetType.UR, id));
+    requireDeletable(dependencies.usageGateway().hasUsers(id), dependencies.roles().hasChildren(id),
+        dependencies.usageGateway().isReferencedByRule(id));
     dependencies.roles().delete(this);
   }
 }

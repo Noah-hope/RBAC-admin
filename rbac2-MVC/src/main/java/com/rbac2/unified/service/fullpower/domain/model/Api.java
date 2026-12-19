@@ -125,8 +125,7 @@ public final class Api {
   /** 校验应用内接口标识及路由唯一性，配置权限后保存。 */
   public Api saveWithPermissions(Set<Long> desired) {
     requireUniqueAmong(dependencies.apis().findByApplicationId(applicationId));
-    PermissionCatalog catalog = PermissionCatalog.forApplications(
-        dependencies.permissions().findAll(), dependencies.applications().findAll());
+    PermissionCatalog catalog = dependencies.permissionCatalogGateway().loadAll();
     configurePermissions(desired, catalog);
     return dependencies.apis().save(this).attach(dependencies);
   }

@@ -1,6 +1,7 @@
 package com.rbac2.unified.service.fullpower.application.department;
 
 import com.rbac2.unified.infrastructure.persistence.adapter.fullpower.JpaDepartmentRepositoryAdapter;
+import com.rbac2.unified.infrastructure.persistence.gateway.fullpower.JpaDepartmentUsageGateway;
 import com.rbac2.unified.service.fullpower.domain.collaboration.DepartmentDependencies;
 import com.rbac2.unified.service.port.department.DepartmentUseCaseContract;
 import org.springframework.context.annotation.Import;
@@ -15,6 +16,7 @@ import org.springframework.test.context.TestPropertySource;
     FullPowerDepartmentApplicationService.class,
     DepartmentCatalogService.class,
     DepartmentDependencies.class,
+    JpaDepartmentUsageGateway.class,
     JpaDepartmentRepositoryAdapter.class
 })
 class FullPowerDepartmentApplicationServiceTest extends DepartmentUseCaseContract {

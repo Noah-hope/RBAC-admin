@@ -36,7 +36,10 @@ description: 编写或审查 RBAC2 双工程 Java 后端、共享用例契约、
 - DDD 采用直接编排风格。应用服务控制事务，直接通过本套领域仓储加载对象、装配协作对象、调用领域行为并保存结果。聚合和领域服务负责业务规则。
 - DDD 应用服务可以用类内私有方法组织步骤。即使多个用例有相似代码，也不要单纯为了减少代码量抽取辅助类，或把加载、校验和保存的编排移到 Catalog、Checker、Query 等类中。
 - 有独立职责的映射和策略可以单独定义。结果映射器只转换已加载的数据和已计算的结果，不访问仓储或决定授权。规则类型转换与领域校验策略各自独立扩展。
-- FullPower 的 ApplicationService 实现 UseCase，控制事务、调用 CatalogService 或已装配的领域对象并返回结果。不直接持有、构造或传递 Dependencies，不注入仓储加载领域对象。集合、详情、身份目录及实时鉴权查询由对应 CatalogService 准备数据。
+- FullPower 的 ApplicationService 实现 UseCase，控制事务、调用 CatalogService 或已装配的领域对象并返回结果。不直接持有、构造或传递 Dependencies，不直接注入领域 Repository 或 Gateway。集合、详情、身份目录及实时鉴权查询由对应 CatalogService 准备数据。
+- FullPower 的领域对象通过 Dependencies 获取所需端口。加载、保存、删除聚合及查询同类对象关系仍走 Repository，如 RoleRepository.hasChildren 和 PermissionRepository.hasButtons。需要操作关联聚合时可保留其仓储。仅供 CatalogService 定位应用或映射查询结果的仓储由目录直接注入。
+- 跨聚合引用由 DepartmentUsageGateway、ApplicationUsageGateway、RoleUsageGateway、PermissionUsageGateway 提供。角色查 UR，权限查 RP，停用规则仍计入引用。Gateway 只返回引用事实，领域对象决定能否删除。完整权限目录通过 PermissionCatalogGateway.loadAll() 加载，保留停用项，交给 PermissionCatalog 判断有效性。单应用查询或已加载应用用于结果映射时可直接用现有数据构造目录。
+- MVC 的这五个端口放在 service.fullpower.domain.gateway，实现在 infrastructure.persistence.gateway.fullpower，命名为 JpaXxxGateway。引用查询使用共享 JPA 仓储，完整权限目录复用 FullPower 自己的权限和应用仓储。DDD 继续由应用服务直接编排，不共用 FullPower 的端口或实现。
 - FullPower 的 CatalogService 负责加载用例的初始领域对象并通过 attach(dependencies) 装配协作者。按 ID 加载同一聚合时，详情、修改、启停和删除统一复用 load(...)。详情查询返回 Result，写入调用实例方法 update、changeStatus、delete。所属应用等业务定位参数保留，加载方法不接收鉴权标识。领域对象通过已装配的 Dependencies 获取关联数据、执行业务规则并保存或删除自身，避免用静态方法传入 ID 和 Dependencies 再加载自己。
 - 管理端创建独立聚合根时，ApplicationService 调用同模块与用例同名的 XxxCatalogService.createXxx(...)，再由 catalog.toResult(...) 映射保存结果。Catalog 准备关联数据，调用静态工厂 create 或 register，装配协作者并调用对象的保存或配置方法。约束通过 RuleMapping 选择工厂。保留静态工厂和 restore，避免另设一个接收全部用例参数和 Dependencies 的静态创建重载。
 - 独立的创建用例与业务行为产生的对象分开处理。例如创建账号由 UserCatalogService.createUser 组织。用户登录时，User.login 创建并保存会话，SessionCatalogService 为新签发和重新加载的会话装配同一套 LoginSessionDependencies。
