@@ -2,7 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { Plus, Search } from '@element-plus/icons-vue'
 import { api } from '../api'
-import type { Page, RoleDetails, RoleInput, RoleSummary } from '../api/types'
+import type { Page, Role, RoleInput, RoleAuthorization } from '../api/types'
 import { useSession } from '../stores/session'
 import { confirmAction, useTask } from '../composables/useTask'
 import ActionButton from '../components/ActionButton.vue'
@@ -11,19 +11,20 @@ import AuthorizationPermissions from '../components/AuthorizationPermissions.vue
 import RoleEditor from '../components/RoleEditor.vue'
 const session = useSession(),
   { busy, error, run } = useTask()
-const rows = ref<Page<RoleSummary>>({ items: [], page: 1, pageSize: 20, total: 0 }),
+const rows = ref<Page<Role>>({ items: [], page: 1, pageSize: 20, total: 0 }),
   page = ref(1),
   keyword = ref(''),
-  roleType = session.totalAdmin ? undefined : 'BUSINESS'
+  status = ref('')
+const roleNames = ref(new Map<number, string>())
 const editor = ref(false),
-  seed = ref<RoleDetails>(),
-  detail = ref<RoleDetails>()
+  seed = ref<Role>(),
+  detail = ref<Role & RoleAuthorization>()
 async function load() {
   await run(async () => {
     rows.value = await api.roles({
       page: page.value,
       keyword: keyword.value,
-      roleType,
+      status: status.value,
     })
   })
 }
@@ -33,9 +34,10 @@ function search() {
 }
 function resetSearch() {
   keyword.value = ''
+  status.value = ''
   search()
 }
-async function open(role?: RoleSummary) {
+async function open(role?: Role) {
   await run(async () => {
     seed.value = role ? await api.role(role.id) : undefined
     editor.value = true
@@ -43,10 +45,16 @@ async function open(role?: RoleSummary) {
 }
 async function showDetails(id: number) {
   await run(async () => {
-    detail.value = await api.role(id)
+    const [role, authorization, roles] = await Promise.all([
+      api.role(id),
+      api.roleAuthorization(id),
+      api.allRoles(),
+    ])
+    roleNames.value = new Map(roles.map((r) => [r.id, r.name]))
+    detail.value = { ...role, ...authorization }
   })
 }
-async function changeStatus(role: RoleSummary) {
+async function changeStatus(role: Role) {
   const status = role.status === 'DISABLED' ? 'ACTIVE' : 'DISABLED'
   const title = status === 'ACTIVE' ? '启用角色' : '停用角色'
   if (
@@ -67,7 +75,7 @@ async function saved() {
   await load()
   await run(() => session.refresh())
 }
-async function remove(role: RoleSummary) {
+async function remove(role: Role) {
   await run(async () => {
     if (await confirmAction(`确定删除「${role.name}」？`, '删除角色')) {
       await api.deleteRole(role.id)
@@ -75,7 +83,7 @@ async function remove(role: RoleSummary) {
       rows.value = await api.roles({
         page: page.value,
         keyword: keyword.value,
-        roleType,
+        status: status.value,
       })
     }
   })
@@ -88,7 +96,7 @@ onMounted(load)
       <h1>角色管理</h1>
       <p>配置直接权限与继承角色，查看有效权限和配置来源。</p>
     </div>
-    <ActionButton v-if="session.totalAdmin" permission="role:create" type="primary" @click="open()">
+    <ActionButton permission="role:create" type="primary" @click="open()">
       <el-icon><Plus /></el-icon>
       新增角色
     </ActionButton>
@@ -105,6 +113,14 @@ onMounted(load)
           placeholder="请输入角色名称"
           clearable
         />
+      </label>
+      <label>
+        状态
+        <select v-model="status">
+          <option value="">全部状态</option>
+          <option value="ACTIVE">已启用</option>
+          <option value="DISABLED">已停用</option>
+        </select>
       </label>
     </div>
     <div class="filter-actions">
@@ -139,17 +155,16 @@ onMounted(load)
       <el-table-column label="操作" width="255" align="right">
         <template #default="{ row }">
           <el-button text type="primary" @click="showDetails(row.id)">详情</el-button>
-          <template v-if="session.totalAdmin && row.roleType === 'BUSINESS'">
-            <ActionButton permission="role:update" text type="primary" @click="open(row)">
-              编辑
-            </ActionButton>
-            <ActionButton permission="role:update" text type="primary" @click="changeStatus(row)">
-              {{ row.status === 'DISABLED' ? '启用' : '停用' }}
-            </ActionButton>
-            <ActionButton permission="role:delete" text type="danger" @click="remove(row)">
-              删除
-            </ActionButton>
-          </template>
+
+          <ActionButton permission="role:edit" text type="primary" @click="open(row)">
+            编辑
+          </ActionButton>
+          <ActionButton permission="role:status" text type="primary" @click="changeStatus(row)">
+            {{ row.status === 'DISABLED' ? '启用' : '停用' }}
+          </ActionButton>
+          <ActionButton permission="role:delete" text type="danger" @click="remove(row)">
+            删除
+          </ActionButton>
         </template>
       </el-table-column>
     </el-table>
@@ -172,21 +187,20 @@ onMounted(load)
         <span class="status-pill" :class="detail.status === 'DISABLED' ? 'inactive' : 'positive'">
           {{ detail.status === 'DISABLED' ? '已停用' : '已启用' }}
         </span>
-        <span v-if="detail.roleType !== 'BUSINESS'" class="status-pill">预置管理角色</span>
       </div>
       <p v-if="detail.description" class="muted">{{ detail.description }}</p>
       <div class="detail-parents">
         <p class="muted">父角色</p>
         <div class="tag-list">
-          <span v-for="parent in detail.inheritedRoles" :key="parent.id" class="status-pill">
-            {{ parent.name }}
+          <span v-for="parent in detail.parentRoleIds" :key="parent" class="status-pill">
+            {{ roleNames.get(parent) ?? '#' + parent }}
           </span>
-          <span v-if="!detail.inheritedRoles.length" class="muted">无</span>
+          <span v-if="!detail.parentRoleIds.length" class="muted">无</span>
         </div>
       </div>
       <section class="detail-section">
         <h3>关联权限</h3>
-        <AuthorizationPermissions role :applications="detail.authorizedApplications ?? []" />
+        <AuthorizationPermissions :permissions="detail.permissions" :role-names="roleNames" />
       </section>
     </template>
     <template #footer><el-button @click="detail = undefined">关闭</el-button></template>

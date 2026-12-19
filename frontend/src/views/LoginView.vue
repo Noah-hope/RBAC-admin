@@ -16,6 +16,7 @@ function destination() {
   const value = route.query.redirect
   return typeof value === 'string' &&
     value.startsWith('/') &&
+    !value.includes('\\') &&
     !value.startsWith('//') &&
     !value.startsWith('/login')
     ? value
@@ -41,7 +42,7 @@ async function retry() {
       <section class="login-form-area">
         <div class="login-heading">
           <BrandMark />
-          <h1 id="login-title">权限管理中心</h1>
+          <h1 id="login-title">权限管理系统</h1>
           <p>使用统一账号登录</p>
         </div>
         <TaskError :message="error || session.restoreError" />
@@ -55,6 +56,7 @@ async function retry() {
             v-model="username"
             autocomplete="username"
             maxlength="32"
+            pattern="\S+"
             placeholder="请输入用户名"
             size="large"
             required

@@ -30,25 +30,18 @@ export const http = {
         const problem = (await response.json()) as {
           detail?: string
           title?: string
-          violations?: {
-            constraintName: string
-            subjects?: { name: string }[]
-            limit?: number
-            actual?: number
-          }[]
+          violations?: { ruleId: number; ruleName: string; reason: string }[]
         }
         message = problem.detail || problem.title || message
         if (problem.violations?.length) {
-          const conflicts = problem.violations.map((violation) => {
-            const usage =
-              violation.actual == null ? '' : `（${violation.actual} / ${violation.limit}）`
-            const names = violation.subjects?.map((subject) => subject.name).join('、')
-            return '「' + violation.constraintName + '」' + usage + (names ? ' 涉及 ' + names : '')
-          })
+          const conflicts = problem.violations.map(
+            ({ ruleName, reason }) => '「' + ruleName + '」' + reason,
+          )
           message += ' ' + conflicts.join('；')
         }
       }
-      if (response.status === 401 && token) http.onUnauthorized()
+      if (response.status === 401 && token && token === sessionStorage.getItem(TOKEN_KEY))
+        http.onUnauthorized()
       throw new ApiError(response.status, message)
     }
     if (response.status === 204) return undefined as T

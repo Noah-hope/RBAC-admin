@@ -1,119 +1,64 @@
 import { describe, expect, it } from 'vitest'
-import { directDisabled, parentCandidates, previewPermissions, toggleDirect } from './role-config'
-import type { Permission, RoleDetails, RoleInput } from '../api/types'
+import { inheritedRoles, parentCandidates, previewPermissions, toggleDirect } from './role-config'
+import type { Permission, Role } from '../api/types'
 
-const menu: Permission = {
-  id: 10,
-  applicationId: 1,
-  name: '课程',
-  code: 'course:view',
-  type: 'MENU',
-  parentId: null,
+function role(id: number, parentRoleIds: number[] = [], permissionIds: number[] = []): Role {
+  return { id, name: '角色' + id, parentRoleIds, permissionIds, status: 'ACTIVE', description: '' }
 }
-const button: Permission = {
-  id: 11,
-  applicationId: 1,
-  name: '新增课程',
-  code: 'course:create',
-  type: 'BUTTON',
-  parentId: 10,
-}
-const catalog = [menu, button]
-const role = (id: number, patch: Partial<RoleDetails> = {}): RoleDetails => ({
-  id,
-  name: `角色${id}`,
-  description: '',
-  roleType: 'BUSINESS',
-  applications: [],
-  inheritedRoles: [],
-  inheritedByRoles: [],
-  directPermissionCount: 0,
-  effectivePermissionCount: 0,
-  permissionIds: [],
-  effectivePermissions: [],
-  assignedUserCount: 0,
-  ...patch,
-})
-const input = (permissionIds: number[] = []): RoleInput => ({
-  name: '助教',
-  description: '',
-  permissionIds,
-  inheritedRoleIds: [],
-})
-
-describe('role configuration', () => {
-  it('deduplicates diamond inheritance using actual configuring roles', () => {
-    const inherited = {
-      ...menu,
-      acquisition: 'INHERITED' as const,
-      sourceRoles: [{ id: 1, name: '基础' }],
-    }
-    const preview = previewPermissions(
-      catalog,
-      [],
-      [
-        role(2, { effectivePermissions: [inherited] }),
-        role(3, { effectivePermissions: [inherited] }),
-      ],
-      { id: 4, name: '助教' },
-    )
-    expect(preview).toEqual([
-      { ...menu, acquisition: 'INHERITED', sourceRoles: [{ id: 1, name: '基础' }] },
-    ])
+const catalog: Permission[] = [
+  {
+    id: 1,
+    name: '课程',
+    code: 'course:view',
+    applicationId: 2,
+    type: 'MENU',
+    parentId: null,
+    apiIds: [],
+    status: 'ACTIVE',
+  },
+  {
+    id: 2,
+    name: '新增',
+    code: 'course:create',
+    applicationId: 2,
+    type: 'BUTTON',
+    parentId: 1,
+    apiIds: [],
+    status: 'ACTIVE',
+  },
+  {
+    id: 3,
+    name: '登录',
+    code: 'application:login',
+    applicationId: 2,
+    type: 'BUTTON',
+    parentId: null,
+    apiIds: [],
+    status: 'ACTIVE',
+  },
+]
+describe('角色配置', () => {
+  it('新增按钮自动补齐其所属菜单，独立按钮无需菜单', () => {
+    expect(toggleDirect(role(1), 2, true, catalog, new Set())).toEqual([2, 1])
+    expect(toggleDirect(role(1), 3, true, catalog, new Set())).toEqual([3])
   })
-  it('retains direct configuration when a new parent also grants it', () => {
-    const preview = previewPermissions(
-      catalog,
-      [10],
-      [
-        role(1, {
-          effectivePermissions: [
-            { ...menu, acquisition: 'DIRECT', sourceRoles: [{ id: 1, name: '基础' }] },
-          ],
-        }),
-      ],
-      { id: 4, name: '助教' },
-    )
-    expect(preview[0]).toMatchObject({
-      acquisition: 'BOTH',
-      sourceRoles: [
-        { id: 4, name: '助教' },
-        { id: 1, name: '基础' },
-      ],
-    })
+  it('移除菜单时同步取消依赖它的直接按钮，继承菜单仍可支撑按钮', () => {
+    const current = role(1, [], [1, 2, 3])
+    expect(toggleDirect(current, 1, false, catalog, new Set())).toEqual([3])
+    expect(toggleDirect(current, 1, false, catalog, new Set([1]))).toEqual([2, 3])
+    expect(toggleDirect(role(1), 2, true, catalog, new Set([1]))).toEqual([2])
   })
-  it('removing a direct source leaves an inherited permission effective', () => {
-    const parent = role(1, {
-      effectivePermissions: [
-        { ...menu, acquisition: 'DIRECT', sourceRoles: [{ id: 1, name: '基础' }] },
-      ],
-    })
-    expect(previewPermissions(catalog, [], [parent], { id: 4, name: '助教' })[0]?.acquisition).toBe(
-      'INHERITED',
-    )
+  it('排除自身和全部后代作为候选父角色', () => {
+    const roles = [role(1), role(2, [1]), role(3, [2]), role(4)]
+    expect(parentCandidates(roles, 1).map((r) => r.id)).toEqual([4])
+    expect(parentCandidates(roles)).toEqual(roles)
   })
-  it('only disables newly repeated direct grants, preserving original overlap', () => {
-    expect(directDisabled(10, [], new Set([10]))).toBe(true)
-    expect(directDisabled(10, [10], new Set([10]))).toBe(false)
-  })
-  it('selecting a button also selects its menu when not inherited', () => {
-    expect(toggleDirect(input(), 11, true, catalog, new Set())).toEqual([11, 10])
-  })
-  it('does not duplicate an inherited menu in the direct payload', () => {
-    expect(toggleDirect(input(), 11, true, catalog, new Set([10]))).toEqual([11])
-  })
-  it('deselecting a menu removes dependent direct buttons if no inherited menu remains', () => {
-    expect(toggleDirect(input([10, 11]), 10, false, catalog, new Set())).toEqual([])
-    expect(toggleDirect(input([10, 11]), 10, false, catalog, new Set([10]))).toEqual([11])
-  })
-  it('excludes self, descendants and preset administrators from parent candidates', () => {
-    const roles = [
-      role(1),
-      role(2, { inheritedRoles: [{ id: 1, name: '角色1' }] }),
-      role(3, { inheritedRoles: [{ id: 2, name: '角色2' }] }),
-      role(4),
-      role(5, { roleType: 'TOTAL_ADMIN' }),
-    ]
-    expect(parentCandidates(roles, 1).map((item) => item.id)).toEqual([4])
+  it('预览多层继承时保留直接和间接配置，排除通过停用角色的继承', () => {
+    const roles = [role(1, [], [1]), role(2, [1], [2]), role(3, [], [3])]
+    roles[2]!.status = 'DISABLED'
+    const parents = inheritedRoles(roles, [2, 3])
+    const preview = previewPermissions(catalog, [1], parents, role(4))
+    expect(preview.map((p) => p.acquisition)).toEqual(['BOTH', 'INHERITED'])
+    expect(preview[0]?.sourceRoles.map((r) => r.id)).toEqual([4, 1])
   })
 })

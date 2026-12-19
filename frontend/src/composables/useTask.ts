@@ -31,18 +31,3 @@ export async function confirmAction(message: string, title: string, confirmLabel
     return false
   }
 }
-export const formatTime = (value: string | null) =>
-  value
-    ? new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short' }).format(
-        new Date(value),
-      )
-    : '—'
-export const statusLabels: Record<string, string> = {
-  PENDING: '待审核',
-  APPROVED: '已通过',
-  REJECTED: '已拒绝',
-  SATISFIED: '已满足',
-  WITHDRAWN: '已撤回',
-  ACTIVE: '正常',
-  DISABLED: '已停用',
-}

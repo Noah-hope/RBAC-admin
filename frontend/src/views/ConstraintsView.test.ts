@@ -1,134 +1,163 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import ElementPlus from 'element-plus'
+import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { useSession } from '../stores/session'
 import ConstraintsView from './ConstraintsView.vue'
-
-const dependentMember = { id: 22, name: '课程教师' }
-const prerequisiteMembers = [
-  { id: 11, name: '课程查看员' },
-  { id: 12, name: '教学成员' },
-]
 const rule = {
   id: 5,
-  name: '课程角色共现',
-  type: 'CO_OCCURRENCE',
-  relation: 'USER_ROLE',
+  name: '教学资格',
+  kind: 'COOCCURRENCE',
+  targetType: 'UR',
   status: 'ACTIVE',
-  dependentMember,
-  prerequisiteMembers,
+  dependentId: 22,
+  requiredIds: [11],
 }
-const writeConstraint = vi.fn()
-const list = <T>(items: T[]) => ({ items, page: 1, pageSize: 20, total: items.length })
+const write = vi.fn()
 let view: ReturnType<typeof mount>
-
 beforeEach(async () => {
-  writeConstraint.mockReset()
-  vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
+  write.mockReset()
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  useSession().user = {
+    subject: '1',
+    roles: [],
+    permissions: ['role:view', 'application:view', 'constraint:create', 'constraint:edit'],
+    no: 'teacher',
+    name: '教师',
+  }
+  vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
     const url = new URL(path, 'http://localhost')
-    if (init?.method === 'POST' || init?.method === 'PUT') {
-      writeConstraint(init.method, url.pathname, JSON.parse(init.body as string))
+    if (init.method === 'POST' || init.method === 'PUT') {
+      write(init.method, url.pathname, JSON.parse(init.body as string))
       return Response.json(rule)
     }
     switch (url.pathname) {
       case '/api/v1/constraints':
-        return Response.json(list(url.searchParams.get('type') === 'CO_OCCURRENCE' ? [rule] : []))
+        return Response.json({ items: [rule], total: 1, page: 1, pageSize: 20 })
       case '/api/v1/constraints/5':
         return Response.json(rule)
       case '/api/v1/roles':
-        return Response.json(list([dependentMember, ...prerequisiteMembers]))
-      case '/api/v1/permission-catalog':
         return Response.json({
-          applications: [
-            {
-              id: 1,
-              name: '课程管理系统',
-              permissions: [
-                { id: 31, name: '新建学期', code: 'term:create', parentId: 32 },
-                { id: 32, name: '学期管理', code: 'term:view', parentId: null },
-                { id: 33, name: '课程管理', code: 'course:view', parentId: null },
-              ],
-            },
+          items: [
+            { id: 22, name: '教师' },
+            { id: 11, name: '成员' },
+            { id: 12, name: '助教' },
           ],
+          page: 1,
+          pageSize: 100,
+          total: 3,
         })
+      case '/api/v1/applications':
+        return Response.json([{ id: 1, name: '教务' }])
+      case '/api/v1/applications/1/permissions':
+        return Response.json([
+          { id: 31, name: '课程' },
+          { id: 32, name: '学期' },
+          { id: 33, name: '新增课程' },
+        ])
       default:
-        throw new Error(`Unexpected request ${path}`)
+        throw new Error(path)
     }
   })
-  view = mount(ConstraintsView, { attachTo: document.body, global: { plugins: [ElementPlus] } })
-  await view.get('button[aria-pressed]:last-child').trigger('click')
+  view = mount(ConstraintsView, {
+    attachTo: document.body,
+    global: { plugins: [pinia, ElementPlus] },
+  })
   await flushPromises()
 })
-
 afterEach(() => {
   view.unmount()
+  document.body.replaceChildren()
   vi.unstubAllGlobals()
 })
-
-it('shows the rule direction in details and keeps member names out of the list', async () => {
-  const row = view.get('tbody tr')
-  expect(row.text()).toContain(rule.name)
-  expect(row.text()).not.toContain(dependentMember.name)
-  expect(view.text()).not.toContain('管理角色分配和权限配置的基数、互斥与共现规则。')
-  await row.get('button').trigger('click')
-  await flushPromises()
-
-  const details = view.get('[role="dialog"]')
-  expect(details.text()).toContain('依赖项课程教师')
-  expect(details.text()).toContain('前置项课程查看员教学成员')
-  expect(details.text()).not.toContain('要么拥有组内全部')
-})
-
-it('edits a directional role rule and submits all selected prerequisites', async () => {
-  await view.get('tbody tr').findAll('button')[1]!.trigger('click')
-  await flushPromises()
-
-  const form = view.get('#constraint-form')
-  expect(form.get<HTMLSelectElement>('#constraint-dependent').element.value).toBe('22')
-  expect(form.get<HTMLInputElement>('input[type="checkbox"][value="11"]').element.checked).toBe(
-    true,
+async function click(name: string) {
+  const button = Array.from(document.querySelectorAll('button')).find(
+    (b) => b.textContent?.trim() === name,
   )
-  const second = form.get<HTMLInputElement>('input[type="checkbox"][value="12"]')
-  expect(second.element.checked).toBe(true)
-  await second.setValue(false)
-  await form.trigger('submit')
+  expect(button).toBeDefined()
+  button!.click()
   await flushPromises()
-
-  expect(writeConstraint).toHaveBeenCalledWith('PUT', '/api/v1/constraints/5', {
-    name: rule.name,
-    type: 'CO_OCCURRENCE',
-    relation: 'USER_ROLE',
-    status: 'ACTIVE',
-    dependentMemberId: 22,
-    prerequisiteMemberIds: [11],
+}
+async function select(input: string, value: string) {
+  const element = document.querySelector<HTMLInputElement | HTMLSelectElement>(
+    '#constraint-form ' + input,
+  )!
+  element.value = value
+  element.dispatchEvent(
+    new Event(element.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }),
+  )
+  await flushPromises()
+}
+it('显示共现方向并在编辑时保留全部前置项', async () => {
+  expect(view.text()).toContain('教师 需要 成员')
+  await click('编辑')
+  expect(document.querySelectorAll('#constraint-form input:checked')).toHaveLength(1)
+  document
+    .querySelector<HTMLInputElement>('#constraint-form input[type=checkbox]:not(:checked)')!
+    .click()
+  await click('保存约束')
+  expect(write).toHaveBeenCalledWith('PUT', '/api/v1/constraints/5', {
+    name: '教学资格',
+    kind: 'COOCCURRENCE',
+    targetType: 'UR',
+    dependentId: 22,
+    requiredIds: [11, 12],
   })
 })
-
-it('creates a permission rule with one dependent and multiple prerequisites', async () => {
-  const addButton = view.findAll('button').find((button) => button.text() === '新增共现约束')!
-  await addButton.trigger('click')
-  await flushPromises()
-
-  const form = view.get('#constraint-form')
-  await form.get('input[required]').setValue('学期权限共现')
-  await form.get('#constraint-relation').setValue('ROLE_PERMISSION')
-  await form.get('#constraint-dependent').setValue('31')
-  expect(form.get<HTMLInputElement>('input[type="checkbox"][value="31"]').element.disabled).toBe(
-    true,
+it('权限共现请求只包含依赖项和前置项', async () => {
+  await click('新增约束')
+  await select('#rule-name', '新增课程的前提')
+  await select('label:first-child select', 'RP')
+  await select('label:nth-child(2) select', 'COOCCURRENCE')
+  await select('#dependent', '33')
+  const choices = document.querySelectorAll<HTMLInputElement>(
+    '#constraint-form input[type=checkbox]',
   )
-  expect(view.get<HTMLButtonElement>('button[form="constraint-form"]').element.disabled).toBe(true)
-  await form.get('input[type="checkbox"][value="32"]').setValue(true)
-  await form.get('input[type="checkbox"][value="33"]').setValue(true)
-  expect(view.get<HTMLButtonElement>('button[form="constraint-form"]').element.disabled).toBe(false)
-  expect(form.text()).not.toContain('term:create')
-  await form.trigger('submit')
-  await flushPromises()
-
-  expect(writeConstraint).toHaveBeenCalledWith('POST', '/api/v1/constraints', {
-    name: '学期权限共现',
-    type: 'CO_OCCURRENCE',
-    relation: 'ROLE_PERMISSION',
-    status: 'ACTIVE',
-    dependentMemberId: 31,
-    prerequisiteMemberIds: [32, 33],
+  expect(choices).toHaveLength(2)
+  for (const choice of choices) {
+    choice.click()
+    await flushPromises()
+  }
+  await click('保存约束')
+  expect(write).toHaveBeenCalledWith('POST', '/api/v1/constraints', {
+    name: '新增课程的前提',
+    targetType: 'RP',
+    kind: 'COOCCURRENCE',
+    dependentId: 33,
+    requiredIds: [31, 32],
+  })
+})
+it('基数约束允许上限为零', async () => {
+  await click('新增约束')
+  await select('#rule-name', '冻结授权')
+  await select('#member', '11')
+  await select('#max-count', '0')
+  await click('保存约束')
+  expect(write).toHaveBeenCalledWith('POST', '/api/v1/constraints', {
+    name: '冻结授权',
+    targetType: 'UR',
+    kind: 'CARDINALITY',
+    memberId: 11,
+    maxCount: 0,
+  })
+})
+it('互斥至少两项，切换约束类型后不携带多余字段', async () => {
+  await click('编辑')
+  await select('label:nth-child(2) select', 'MUTEX')
+  const choices = document.querySelectorAll<HTMLInputElement>(
+    '#constraint-form input[type=checkbox]',
+  )
+  choices[0]!.click()
+  await click('保存约束')
+  expect(write).not.toHaveBeenCalled()
+  expect(document.body.textContent).toContain('互斥组至少选择两项')
+  choices[1]!.click()
+  await click('保存约束')
+  expect(write).toHaveBeenCalledWith('PUT', '/api/v1/constraints/5', {
+    name: '教学资格',
+    targetType: 'UR',
+    kind: 'MUTEX',
+    memberIds: [22, 11],
   })
 })

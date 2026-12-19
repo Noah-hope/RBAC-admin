@@ -5,13 +5,10 @@ import { TOKEN_KEY } from '../api/http'
 
 const identity = {
   subject: '9',
-  roles: ['4'],
+  roles: ['助教'],
   permissions: ['user:view'],
   name: '林晓',
   no: 'lin.xiao',
-  id: 9,
-  departmentId: 2,
-  managementRole: 'DEPARTMENT_ADMIN',
 }
 beforeEach(() => {
   setActivePinia(createPinia())

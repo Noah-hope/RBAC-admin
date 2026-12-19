@@ -4,33 +4,22 @@ import { useRoute, useRouter } from 'vue-router'
 import { Lock, Menu, ArrowRight } from '@element-plus/icons-vue'
 import { navigation } from '../router'
 import { useSession } from '../stores/session'
-import { useUi } from '../stores/ui'
 import { useTask } from '../composables/useTask'
 import TaskError from '../components/TaskError.vue'
 import BrandMark from '../components/BrandMark.vue'
 const route = useRoute(),
   router = useRouter(),
-  session = useSession(),
-  ui = useUi()
+  session = useSession()
 const icons = { Lock, Menu, ArrowRight }
 const mobileNav = ref(false)
 const { busy, error, run } = useTask()
 const current = computed(() => navigation.find((n) => n.path === route.path))
 type Nav = (typeof navigation)[number]
 function accessible(item: Nav) {
-  const duty = 'duty' in item ? item.duty : undefined
-  return (
-    session.has('permission' in item ? item.permission : undefined) &&
-    (!duty || (duty === 'total' ? session.totalAdmin : session.administrator))
-  )
+  return session.has('permission' in item ? item.permission : undefined)
 }
+const visibleItems = computed(() => navigation.filter(accessible))
 const allowed = computed(() => !current.value || accessible(current.value))
-const identity = computed(
-  () =>
-    ({ TOTAL_ADMIN: '总管理员', DEPARTMENT_ADMIN: '部门管理员', NONE: '普通用户' })[
-      session.user?.managementRole ?? 'NONE'
-    ],
-)
 async function logout() {
   await run(async () => {
     await session.logout()
@@ -54,6 +43,12 @@ async function logout() {
         <rect x="4" y="14" width="6" height="6" rx="1" />
         <rect x="14" y="14" width="6" height="6" rx="1" />
       </symbol>
+      <symbol id="rbac-nav-departments" viewBox="0 0 24 24">
+        <rect x="9" y="3" width="6" height="5" rx="1" />
+        <path d="M12 8v4M5 16v-4h14v4" />
+        <rect x="2" y="16" width="6" height="5" rx="1" />
+        <rect x="16" y="16" width="6" height="5" rx="1" />
+      </symbol>
       <symbol id="rbac-nav-users" viewBox="0 0 24 24">
         <circle cx="9" cy="8" r="3" />
         <path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 5a3 3 0 0 1 0 6m2 3a4 4 0 0 1 3 4v2" />
@@ -68,26 +63,18 @@ async function logout() {
         <BrandMark />
         <div>
           <strong>权限管理系统</strong>
-          <small>统一管理应用与权限</small>
         </div>
       </RouterLink>
       <nav aria-label="主导航">
-        <RouterLink
-          v-for="item in navigation"
-          :key="item.path"
-          :to="item.path"
-          class="nav-link"
-          :class="{ locked: !accessible(item) }"
-          @click="mobileNav = false"
-        >
-          <svg class="nav-icon" aria-hidden="true"><use :href="'#rbac-nav-' + item.icon" /></svg>
-          <span>{{ item.title }}</span>
-          <el-icon v-if="!accessible(item)" class="nav-lock" aria-hidden="true">
-            <icons.Lock />
-          </el-icon>
-        </RouterLink>
+        <span v-if="visibleItems.length > 1" class="nav-label">权限配置</span>
+        <template v-for="item in visibleItems" :key="item.path">
+          <span v-if="item.path === '/me'" class="nav-label">个人中心</span>
+          <RouterLink :to="item.path" class="nav-link" @click="mobileNav = false">
+            <svg class="nav-icon" aria-hidden="true"><use :href="'#rbac-nav-' + item.icon" /></svg>
+            <span>{{ item.title }}</span>
+          </RouterLink>
+        </template>
       </nav>
-      <div class="sidebar-foot">RBAC2 权限管理系统</div>
     </aside>
     <button v-if="mobileNav" class="nav-scrim" aria-label="关闭导航" @click="mobileNav = false" />
     <div class="workspace">
@@ -106,9 +93,8 @@ async function logout() {
           <strong>{{ current?.title ?? '权限中心' }}</strong>
         </div>
         <div class="top-identity">
-          <span class="account-context">当前账号</span>
           <span class="avatar" aria-hidden="true">{{ session.user?.name.slice(0, 1) }}</span>
-          <strong :title="identity">{{ session.user?.name }}</strong>
+          <strong :title="session.user?.no">{{ session.user?.name }}</strong>
           <el-button :loading="busy" @click="logout">退出登录</el-button>
         </div>
       </header>
@@ -120,16 +106,8 @@ async function logout() {
             <el-icon><icons.Lock /></el-icon>
           </span>
           <h1>暂时无法访问</h1>
-          <p>
-            当前账号暂时无法使用「{{ current?.title }}」。管理员功能还需具备相应身份和管理范围。
-          </p>
+          <p>当前账号暂时无法使用「{{ current?.title }}」。请联系管理员。</p>
           <div class="inline-actions">
-            <el-button
-              type="primary"
-              @click="ui.askAccess(current && 'permission' in current ? current.permission : '')"
-            >
-              申请权限
-            </el-button>
             <el-button @click="router.push('/me')">返回我的权限</el-button>
           </div>
         </section>

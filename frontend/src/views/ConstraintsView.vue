@@ -1,248 +1,255 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { Plus } from '@element-plus/icons-vue'
-import { api } from '../api'
-import type {
-  Catalog,
-  ConstraintDetail,
-  ConstraintInput,
-  ConstraintMember,
-  ConstraintRelation,
-  ConstraintSummary,
-  ConstraintType,
-  Page,
-  RoleSummary,
-} from '../api/types'
-import { confirmAction, useTask } from '../composables/useTask'
+import { Plus, Search } from '@element-plus/icons-vue'
+import { api, loadCatalog } from '../api'
+import type { Constraint, ConstraintInput, Page, TargetType } from '../api/types'
+import { useSession } from '../stores/session'
+import { useTask, confirmAction } from '../composables/useTask'
+import ActionButton from '../components/ActionButton.vue'
 import TaskError from '../components/TaskError.vue'
 
-const types: Record<ConstraintType, string> = {
-  CARDINALITY: '基数约束',
-  MUTUAL_EXCLUSION: '互斥约束',
-  CO_OCCURRENCE: '共现约束',
-}
-const relations: Record<ConstraintRelation, string> = {
-  USER_ROLE: '用户与角色',
-  ROLE_PERMISSION: '角色与权限',
-}
-const type = ref<ConstraintType>('CARDINALITY')
-const rows = ref<Page<ConstraintSummary>>({ items: [], page: 1, pageSize: 20, total: 0 })
+const session = useSession()
+const { busy, error, run } = useTask()
+const { busy: saving, error: formError, run: runForm } = useTask()
+const kinds = { CARDINALITY: '基数', MUTEX: '互斥', COOCCURRENCE: '共现' }
+const targets = { UR: '用户与角色', RP: '角色与权限' }
+const filters = reactive({ keyword: '', targetType: '', kind: '', status: '' })
 const page = ref(1)
-const holderPage = ref(1)
-const detail = ref<ConstraintDetail>()
+const rows = ref<Page<Constraint>>({ items: [], page: 1, pageSize: 20, total: 0 })
+const members = reactive<Record<TargetType, Map<number, string>>>({ UR: new Map(), RP: new Map() })
+const detail = ref<Constraint>()
 const editing = ref(false)
 const editingId = ref<number>()
-const selected = ref<number[]>([])
-const single = ref<number>()
-const dependent = ref<number>()
 const form = reactive({
   name: '',
-  relation: 'USER_ROLE' as ConstraintRelation,
-  enabled: true,
-  limit: 1,
+  targetType: 'UR' as TargetType,
+  kind: 'CARDINALITY' as Constraint['kind'],
+  memberId: undefined as number | undefined,
+  maxCount: 1,
+  memberIds: [] as number[],
+  dependentId: undefined as number | undefined,
+  requiredIds: [] as number[],
 })
-const roles = ref<RoleSummary[]>([])
-const catalog = ref<Catalog>({ applications: [] })
-const { busy, error, run } = useTask()
-const { busy: saving, error: formError, run: saveTask } = useTask()
-const isQuota = computed(() => type.value === 'CARDINALITY')
-const isCooccurrence = computed(() => type.value === 'CO_OCCURRENCE')
-const title = computed(() => types[type.value])
-const memberCount = computed(() =>
-  isQuota.value ? Number(single.value !== undefined) : selected.value.length,
+const keyword = ref('')
+const choices = computed(() =>
+  [...members[form.targetType]].filter(
+    ([id, name]) =>
+      (form.kind !== 'COOCCURRENCE' || id !== form.dependentId) &&
+      name.toLowerCase().includes(keyword.value.trim().toLowerCase()),
+  ),
 )
-const minimumMembers = computed(() => (type.value === 'MUTUAL_EXCLUSION' ? 2 : 1))
-const canSave = computed(
-  () =>
-    Boolean(form.name) &&
-    memberCount.value >= minimumMembers.value &&
-    (!isCooccurrence.value || dependent.value !== undefined),
-)
-const objectName = computed(() => (form.relation === 'USER_ROLE' ? '角色' : '权限'))
-const usageUnit = (rule: ConstraintDetail) => (rule.relation === 'USER_ROLE' ? '名用户' : '个角色')
-const memberName = (member: ConstraintMember) =>
-  member.applicationName ? `${member.applicationName} / ${member.name}` : member.name
-const permissionGroups = computed(() =>
-  catalog.value.applications.map((app) => {
-    const names = new Map(app.permissions.map((permission) => [permission.id, permission.name]))
-    return {
-      id: app.id,
-      name: app.name,
-      permissions: app.permissions.map((permission) => {
-        const parentName = permission.parentId === null ? undefined : names.get(permission.parentId)
-        return {
-          id: permission.id,
-          name: parentName ? `${parentName} / ${permission.name}` : permission.name,
-        }
-      }),
-    }
+const memberLabel = computed(() => (form.targetType === 'UR' ? '角色' : '权限'))
+const selected = computed({
+  get: () => (form.kind === 'MUTEX' ? form.memberIds : form.requiredIds),
+  set: (ids: number[]) => {
+    if (form.kind === 'MUTEX') form.memberIds = ids
+    else form.requiredIds = ids
+  },
+})
+function label(target: TargetType, id: number) {
+  return members[target].get(id) ?? (target === 'UR' ? '角色 #' : '权限 #') + id
+}
+function describe(rule: Constraint) {
+  const name = (id: number) => label(rule.targetType, id)
+  switch (rule.kind) {
+    case 'CARDINALITY':
+      return (
+        name(rule.memberId) +
+        ' · 上限 ' +
+        rule.maxCount +
+        (rule.targetType === 'UR' ? ' 人' : ' 个角色')
+      )
+    case 'MUTEX':
+      return rule.memberIds.map(name).join('、') + ' 中最多一项'
+    case 'COOCCURRENCE':
+      return name(rule.dependentId) + ' 需要 ' + rule.requiredIds.map(name).join('、')
+  }
+}
+async function loadRows() {
+  rows.value = await api.constraints({ ...filters, page: page.value })
+}
+function search(reset = false) {
+  if (reset) Object.assign(filters, { keyword: '', targetType: '', kind: '', status: '' })
+  page.value = 1
+  return run(loadRows)
+}
+onMounted(() =>
+  run(async () => {
+    await loadRows()
+    if (session.has('role:view'))
+      members.UR = new Map((await api.allRoles()).map((r) => [r.id, r.name]))
+    if (session.has('application:view'))
+      members.RP = new Map(
+        (await loadCatalog()).flatMap((app) =>
+          app.permissions.map((p) => [p.id, app.name + ' / ' + p.name] as const),
+        ),
+      )
   }),
 )
-
-function summary(relation: ConstraintRelation, ruleType: ConstraintType, limit?: number) {
-  const name = relation === 'USER_ROLE' ? '角色' : '权限'
-  if (ruleType === 'CARDINALITY') {
-    return relation === 'USER_ROLE'
-      ? `最多 ${limit} 名用户有效拥有该角色，计入直接分配和继承。`
-      : `该权限最多直接配置给 ${limit} 个角色。`
-  }
-  const holder = relation === 'USER_ROLE' ? '同一用户' : '同一角色'
-  return `${holder}最多拥有组内一项${name}。`
-}
-async function load() {
-  const selectedType = type.value
-  const selectedPage = page.value
-  await run(async () => {
-    const result = await api.constraints({ type: selectedType, page: selectedPage })
-    if (selectedType === type.value && selectedPage === page.value) rows.value = result
-  })
-}
-function selectType(value: ConstraintType) {
-  if (value === type.value) return
-  type.value = value
-  page.value = 1
-  rows.value = { items: [], page: 1, pageSize: rows.value.pageSize, total: 0 }
-  void load()
-}
-async function showDetails(id: number, nextPage = 1) {
-  await run(async () => {
-    detail.value = await api.constraint(id, nextPage)
-    holderPage.value = nextPage
-  })
-}
-async function open(rule?: ConstraintSummary) {
-  await run(async () => {
-    const [record, choices, permissions] = await Promise.all([
-      rule ? api.constraint(rule.id) : Promise.resolve(undefined),
-      api.allRoles(),
-      api.catalog(),
-    ])
-    roles.value = choices
-    catalog.value = permissions
-    editingId.value = record?.id
-    Object.assign(form, {
-      name: record?.name ?? '',
-      relation: record?.relation ?? 'USER_ROLE',
-      enabled: record?.status !== 'DISABLED',
-      limit: record?.usage?.limit ?? 1,
-    })
-    const members = record?.members ?? []
-    // 旧版共现成员组没有方向，编辑时由管理员指定依赖项和前置项。
-    const editableMembers = isCooccurrence.value ? (record?.prerequisiteMembers ?? []) : members
-    selected.value = editableMembers.map((member) => member.id)
-    single.value = isQuota.value ? members[0]?.id : undefined
-    dependent.value = record?.dependentMember?.id
-    formError.value = ''
-    editing.value = true
-  })
-}
 function clearMembers() {
-  single.value = undefined
-  dependent.value = undefined
-  selected.value = []
+  keyword.value = ''
+  formError.value = ''
+  form.memberIds = []
+  form.requiredIds = []
+  form.dependentId = undefined
+  form.memberId = undefined
 }
-function excludeDependent() {
-  selected.value = selected.value.filter((id) => id !== dependent.value)
+function open(rule?: Constraint) {
+  clearMembers()
+  editingId.value = rule?.id
+  form.name = rule?.name ?? ''
+  form.targetType = rule?.targetType ?? (session.has('role:view') ? 'UR' : 'RP')
+  form.kind = rule?.kind ?? 'CARDINALITY'
+  form.maxCount = rule?.kind === 'CARDINALITY' ? rule.maxCount : 1
+  if (rule?.kind === 'CARDINALITY') form.memberId = rule.memberId
+  if (rule?.kind === 'MUTEX') form.memberIds = [...rule.memberIds]
+  if (rule?.kind === 'COOCCURRENCE') {
+    form.dependentId = rule.dependentId
+    form.requiredIds = [...rule.requiredIds]
+  }
+  editing.value = true
+}
+function show(id: number, edit = false) {
+  return run(async () => {
+    const rule = await api.constraint(id)
+    if (edit) open(rule)
+    else detail.value = rule
+  })
+}
+function input(): ConstraintInput {
+  const { name, targetType, kind, memberId, maxCount, memberIds, dependentId, requiredIds } = form
+  const base = { name: name.trim(), targetType }
+  switch (kind) {
+    case 'CARDINALITY':
+      return { ...base, kind, memberId: memberId!, maxCount }
+    case 'MUTEX':
+      if (memberIds.length < 2) throw new Error('互斥组至少选择两项。')
+      return { ...base, kind, memberIds }
+    case 'COOCCURRENCE':
+      if (!requiredIds.length) throw new Error('请至少选择一项前置项。')
+      return { ...base, kind, dependentId: dependentId!, requiredIds }
+  }
 }
 async function save() {
-  if (!canSave.value) return
-  const common: Pick<ConstraintInput, 'name' | 'relation' | 'status'> = {
-    name: form.name,
-    relation: form.relation,
-    status: form.enabled ? 'ACTIVE' : 'DISABLED',
-  }
-  let input: ConstraintInput
-  switch (type.value) {
-    case 'CARDINALITY':
-      if (single.value === undefined) return
-      input = { ...common, type: type.value, memberIds: [single.value], limit: form.limit }
-      break
-    case 'MUTUAL_EXCLUSION':
-      input = { ...common, type: type.value, memberIds: selected.value }
-      break
-    case 'CO_OCCURRENCE':
-      if (dependent.value === undefined) return
-      input = {
-        ...common,
-        type: type.value,
-        dependentMemberId: dependent.value,
-        prerequisiteMemberIds: selected.value,
-      }
-      break
-  }
-  const result = await saveTask(() => api.saveConstraint(editingId.value, input))
+  const result = await runForm(() => api.saveConstraint(editingId.value, input()), '约束已保存')
   if (result) {
     editing.value = false
-    await load()
+    await run(loadRows)
   }
 }
-async function change(rule: ConstraintSummary, operation: 'status' | 'delete') {
+async function change(rule: Constraint, remove = false) {
   const status = rule.status === 'ACTIVE' ? 'DISABLED' : 'ACTIVE'
-  const label = operation === 'delete' ? '删除约束' : status === 'ACTIVE' ? '启用约束' : '停用约束'
-  const message =
-    operation === 'delete'
-      ? `确定删除「${rule.name}」？`
-      : status === 'ACTIVE'
-        ? '系统将进行检查，检查通过后允许启用。'
-        : '停用后停止校验这条规则。'
-  if (!(await confirmAction(message, label, label))) return
+  const verb = remove ? '删除' : status === 'ACTIVE' ? '启用' : '停用'
+  if (!(await confirmAction('确定' + verb + '「' + rule.name + '」？', verb + '约束'))) return
   await run(async () => {
-    if (operation === 'delete') await api.deleteConstraint(rule.id)
-    else await api.setConstraintStatus(rule.id, status)
+    if (remove) {
+      await api.deleteConstraint(rule.id)
+      if (page.value > 1 && rows.value.items.length === 1) page.value--
+    } else await api.setConstraintStatus(rule.id, status)
+    await loadRows()
   })
-  if (!error.value) {
-    if (operation === 'delete' && rows.value.items.length === 1 && page.value > 1) page.value--
-    await load()
-  }
 }
-onMounted(load)
 </script>
-
 <template>
   <div class="page-head">
-    <h1>约束管理</h1>
-    <el-button type="primary" @click="open()">
+    <div>
+      <h1>约束管理</h1>
+      <p>限制用户拥有的角色和角色拥有的权限。</p>
+    </div>
+    <ActionButton type="primary" permission="constraint:create" @click="open()">
       <el-icon><Plus /></el-icon>
-      新增{{ title }}
-    </el-button>
+      新增约束
+    </ActionButton>
   </div>
   <TaskError :message="error" />
-  <div class="toolbar-tabs" role="group" aria-label="约束类型">
-    <button
-      v-for="(label, value) in types"
-      :key="value"
-      :class="{ active: type === value }"
-      :aria-pressed="type === value"
-      @click="selectType(value)"
-    >
-      {{ label }}
-    </button>
-  </div>
-  <section class="panel" :aria-label="title + '列表'" v-loading="busy">
-    <el-table :data="rows.items" :empty-text="'暂无' + title + '。'">
-      <el-table-column label="约束名称" min-width="210">
+  <form class="panel filter-panel" @submit.prevent="search()">
+    <div class="filter-fields">
+      <label>
+        约束名称
+        <input v-model="filters.keyword" type="search" maxlength="128" placeholder="搜索约束名称" />
+      </label>
+      <label>
+        适用关系
+        <select v-model="filters.targetType">
+          <option value="">全部关系</option>
+          <option v-for="(name, key) in targets" :key="key" :value="key">{{ name }}</option>
+        </select>
+      </label>
+      <label>
+        约束类型
+        <select v-model="filters.kind">
+          <option value="">全部类型</option>
+          <option v-for="(name, key) in kinds" :key="key" :value="key">{{ name }}</option>
+        </select>
+      </label>
+      <label>
+        状态
+        <select v-model="filters.status">
+          <option value="">全部状态</option>
+          <option value="ACTIVE">已启用</option>
+          <option value="DISABLED">已停用</option>
+        </select>
+      </label>
+    </div>
+    <div class="filter-actions">
+      <el-button @click="search(true)">重置</el-button>
+      <el-button type="primary" native-type="submit">
+        <el-icon><Search /></el-icon>
+        搜索
+      </el-button>
+    </div>
+  </form>
+  <section class="panel" v-loading="busy">
+    <div class="panel-heading"><h2>约束列表</h2></div>
+    <el-table :data="rows.items" empty-text="暂无符合条件的约束。">
+      <el-table-column label="约束名称" min-width="160" prop="name" />
+      <el-table-column label="适用关系" min-width="125">
+        <template #default="{ row }">{{ targets[row.targetType as TargetType] }}</template>
+      </el-table-column>
+      <el-table-column label="类型" width="80">
         <template #default="{ row }">
-          <strong>{{ row.name }}</strong>
+          <span class="status-pill">{{ kinds[row.kind as Constraint['kind']] }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="适用关系" min-width="135">
-        <template #default="{ row }">{{ relations[row.relation as ConstraintRelation] }}</template>
+      <el-table-column label="约束内容" min-width="220">
+        <template #default="{ row }">
+          {{ describe(row) }}
+          <span v-if="row.kind === 'CARDINALITY'" class="cell-subtitle">
+            已占用 {{ row.usage.count }} / {{ row.maxCount }}
+          </span>
+        </template>
       </el-table-column>
-      <el-table-column label="状态" min-width="90">
+      <el-table-column label="状态" width="95">
         <template #default="{ row }">
           <span class="status-pill" :class="row.status === 'ACTIVE' ? 'positive' : 'inactive'">
             {{ row.status === 'ACTIVE' ? '已启用' : '已停用' }}
           </span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="240" align="right">
+      <el-table-column label="操作" width="225" align="right">
         <template #default="{ row }">
-          <el-button text type="primary" @click="showDetails(row.id)">详情</el-button>
-          <el-button text type="primary" @click="open(row)">编辑</el-button>
-          <el-button text type="primary" @click="change(row, 'status')">
+          <el-button type="primary" text @click="show(row.id)">详情</el-button>
+          <ActionButton
+            permission="constraint:edit"
+            type="primary"
+            text
+            @click="show(row.id, true)"
+          >
+            编辑
+          </ActionButton>
+          <ActionButton permission="constraint:status" text type="primary" @click="change(row)">
             {{ row.status === 'ACTIVE' ? '停用' : '启用' }}
-          </el-button>
-          <el-button text type="danger" @click="change(row, 'delete')">删除</el-button>
+          </ActionButton>
+          <ActionButton
+            permission="constraint:delete"
+            text
+            type="danger"
+            :disabled="row.status === 'ACTIVE'"
+            :title="row.status === 'ACTIVE' ? '请先停用约束' : ''"
+            @click="change(row, true)"
+          >
+            删除
+          </ActionButton>
         </template>
       </el-table-column>
     </el-table>
@@ -254,203 +261,128 @@ onMounted(load)
         :page-size="rows.pageSize"
         :total="rows.total"
         layout="prev, pager, next"
-        @current-change="load"
+        @current-change="run(loadRows)"
       />
     </div>
   </section>
-
-  <el-dialog :model-value="!!detail" title="约束详情" width="650px" @close="detail = undefined">
+  <el-dialog :model-value="!!detail" title="约束详情" width="560px" @close="detail = undefined">
     <template v-if="detail">
-      <div class="detail-heading">
-        <h3>{{ detail.name }}</h3>
-        <span class="status-pill">{{ types[detail.type] }}</span>
-        <span class="status-pill" :class="detail.status === 'ACTIVE' ? 'positive' : 'inactive'">
-          {{ detail.status === 'ACTIVE' ? '已启用' : '已停用' }}
-        </span>
-      </div>
-      <p v-if="detail.type !== 'CO_OCCURRENCE'" class="muted">
-        {{ summary(detail.relation, detail.type, detail.usage?.limit) }}
-      </p>
-      <section class="detail-section">
-        <h3>适用关系</h3>
-        <p>{{ relations[detail.relation] }}</p>
-        <template v-if="detail.type === 'CO_OCCURRENCE' && detail.dependentMember">
-          <h3>依赖项</h3>
-          <p>{{ memberName(detail.dependentMember) }}</p>
-          <h3>前置项</h3>
-          <div class="tag-list">
-            <span v-for="member in detail.prerequisiteMembers" :key="member.id" class="status-pill">
-              {{ memberName(member) }}
-            </span>
-          </div>
-        </template>
-        <template v-else>
-          <h3>{{ detail.usage ? '约束对象' : '组内成员' }}</h3>
-          <div class="tag-list">
-            <span v-for="member in detail.members" :key="member.id" class="status-pill">
-              {{ memberName(member) }}
-            </span>
-          </div>
-        </template>
-      </section>
-      <section v-if="detail.usage" class="detail-section">
-        <h3>名额使用情况</h3>
-        <p>
-          已占 {{ detail.usage.used }} / {{ detail.usage.limit }} {{ usageUnit(detail) }}
-          <span v-if="detail.usage.used > detail.usage.limit" class="status-pill warning">
-            超过上限
-          </span>
+      <h3>{{ detail.name }}</h3>
+      <p class="muted">{{ targets[detail.targetType] }} · {{ kinds[detail.kind] }}</p>
+      <p>{{ describe(detail) }}</p>
+      <section v-if="detail.kind === 'CARDINALITY'" class="detail-section">
+        <h3>已占用 {{ detail.usage.count }} / {{ detail.maxCount }}</h3>
+        <p v-for="holder in detail.usage.holders" :key="holder.id">
+          {{ holder.name }}
+          <small>#{{ holder.id }}</small>
         </p>
-        <h3>占用名额的{{ detail.relation === 'USER_ROLE' ? '用户' : '角色' }}</h3>
-        <div class="tag-list">
-          <span v-for="holder in detail.usage.holders.items" :key="holder.id" class="status-pill">
-            {{ holder.name }}
-          </span>
-          <span v-if="!detail.usage.used" class="muted">暂无</span>
-        </div>
-        <el-pagination
-          v-if="detail.usage.holders.total > detail.usage.holders.pageSize"
-          v-model:current-page="holderPage"
-          :page-size="detail.usage.holders.pageSize"
-          :total="detail.usage.holders.total"
-          layout="prev, pager, next"
-          @current-change="showDetails(detail!.id, $event)"
-        />
+        <p class="muted" v-if="detail.usage.count > detail.usage.holders.length">
+          管理范围外的用户仅计入总数。
+        </p>
       </section>
     </template>
-    <template #footer><el-button @click="detail = undefined">关闭</el-button></template>
   </el-dialog>
-
   <el-dialog
     v-model="editing"
-    :title="(editingId ? '编辑' : '新增') + title"
-    width="960px"
+    :title="editingId ? '编辑约束' : '新增约束'"
+    width="630px"
     :close-on-click-modal="false"
-    :close-on-press-escape="!saving"
     :show-close="!saving"
+    :close-on-press-escape="!saving"
   >
-    <form id="constraint-form" class="form-stack" @submit.prevent="save">
+    <form id="constraint-form" @submit.prevent="save">
       <TaskError :message="formError" />
-      <fieldset class="plain-fieldset form-stack" :disabled="saving">
-        <label>
-          约束名称
-          <input v-model.trim="form.name" maxlength="24" required />
-        </label>
+      <fieldset :disabled="saving" class="plain-fieldset form-stack">
+        <label for="rule-name">约束名称</label>
+        <input id="rule-name" v-model="form.name" maxlength="24" pattern=".*\S.*" required />
         <div class="form-grid">
           <label>
-            约束关系
-            <select id="constraint-relation" v-model="form.relation" @change="clearMembers">
-              <option v-for="(label, value) in relations" :key="value" :value="value">
-                {{ label }}
-              </option>
+            适用关系
+            <select v-model="form.targetType" @change="clearMembers">
+              <option v-for="(name, key) in targets" :key="key" :value="key">{{ name }}</option>
             </select>
           </label>
-          <label v-if="isQuota">
-            {{ form.relation === 'USER_ROLE' ? '有效角色人数上限' : '直接配置角色数上限' }}
-            <input v-model.number="form.limit" type="number" min="0" max="2147483647" required />
+          <label>
+            约束类型
+            <select v-model="form.kind" @change="clearMembers">
+              <option v-for="(name, key) in kinds" :key="key" :value="key">{{ name }}</option>
+            </select>
           </label>
         </div>
-        <label class="inline-check">
-          <input v-model="form.enabled" type="checkbox" />
-          启用规则
-        </label>
-        <!-- 拥有依赖项时须满足全部前置项，前置项可单独拥有。 -->
-        <label v-if="isCooccurrence" for="constraint-dependent">
-          依赖项
-          <select id="constraint-dependent" v-model="dependent" required @change="excludeDependent">
-            <option :value="undefined">{{ '请选择' + objectName }}</option>
-            <template v-if="form.relation === 'USER_ROLE'">
-              <option v-for="role in roles" :key="role.id" :value="role.id">{{ role.name }}</option>
-            </template>
-            <template v-else>
-              <optgroup v-for="app in permissionGroups" :key="app.id" :label="app.name">
-                <option
-                  v-for="permission in app.permissions"
-                  :key="permission.id"
-                  :value="permission.id"
-                >
-                  {{ permission.name }}
-                </option>
-              </optgroup>
-            </template>
-          </select>
-        </label>
-        <section>
-          <div class="section-heading">
-            <h3 id="constraint-members-title">
-              {{ isCooccurrence ? '前置项' : (isQuota ? '选择一个' : '选择一组') + objectName }}
-            </h3>
-            <span class="muted" aria-live="polite">
-              已选 {{ memberCount }} 项{{
-                memberCount < minimumMembers ? `，至少选 ${minimumMembers} 项` : ''
-              }}
-            </span>
-          </div>
-          <div class="constraint-members" role="group" aria-labelledby="constraint-members-title">
-            <template v-if="form.relation === 'USER_ROLE'">
-              <label v-for="role in roles" :key="role.id" class="prototype-choice">
-                <input
-                  v-if="isQuota"
-                  type="radio"
-                  name="constraint-member"
-                  v-model="single"
-                  :value="role.id"
-                />
-                <input
-                  v-else
-                  v-model="selected"
-                  type="checkbox"
-                  :value="role.id"
-                  :disabled="role.id === dependent"
-                />
-                {{ role.name }}
-              </label>
-              <p v-if="!roles.length" class="empty-note">暂无业务角色。</p>
-            </template>
-            <template v-else>
-              <details v-for="app in permissionGroups" :key="app.id" open>
-                <summary>{{ app.name }}</summary>
-                <label
-                  v-for="permission in app.permissions"
-                  :key="permission.id"
-                  class="prototype-choice"
-                >
-                  <input
-                    v-if="isQuota"
-                    type="radio"
-                    name="constraint-member"
-                    v-model="single"
-                    :value="permission.id"
-                  />
-                  <input
-                    v-else
-                    v-model="selected"
-                    type="checkbox"
-                    :value="permission.id"
-                    :disabled="permission.id === dependent"
-                  />
-                  {{ permission.name }}
-                </label>
-              </details>
-            </template>
-          </div>
-        </section>
-        <p v-if="!isCooccurrence && memberCount >= minimumMembers" class="constraint-preview">
-          {{ summary(form.relation, type, form.limit) }}
+        <p v-if="!members[form.targetType].size" class="muted">
+          暂无可选{{ memberLabel }}，请检查{{
+            form.targetType === 'UR' ? '角色' : '应用'
+          }}列表和查看权限。
         </p>
+        <template v-else-if="form.kind === 'CARDINALITY'">
+          <label for="member">受限{{ memberLabel }}</label>
+          <select id="member" v-model="form.memberId" required>
+            <option :value="undefined" disabled>请选择</option>
+            <option v-for="[id, name] in members[form.targetType]" :key="id" :value="id">
+              {{ name }}
+            </option>
+          </select>
+          <label for="max-count">
+            {{
+              form.targetType === 'UR' ? '有效拥有该角色的用户数上限' : '直接拥有该权限的角色数上限'
+            }}
+          </label>
+          <input
+            id="max-count"
+            v-model.number="form.maxCount"
+            type="number"
+            min="0"
+            max="2147483647"
+            required
+          />
+        </template>
+        <template v-else>
+          <template v-if="form.kind === 'COOCCURRENCE'">
+            <label for="dependent">依赖项</label>
+            <select
+              id="dependent"
+              v-model="form.dependentId"
+              required
+              @change="form.requiredIds = form.requiredIds.filter((id) => id !== form.dependentId)"
+            >
+              <option :value="undefined" disabled>请选择依赖项</option>
+              <option v-for="[id, name] in members[form.targetType]" :key="id" :value="id">
+                {{ name }}
+              </option>
+            </select>
+          </template>
+          <label for="member-search">
+            {{ form.kind === 'MUTEX' ? '互斥组（最多拥有一项）' : '前置项（必须全部拥有）' }} · 已选
+            {{ selected.length }} 项
+          </label>
+          <input
+            id="member-search"
+            type="search"
+            v-model="keyword"
+            :placeholder="'搜索' + memberLabel"
+          />
+          <div class="choice-list">
+            <label v-for="[id, name] in choices" :key="id">
+              <input type="checkbox" v-model="selected" :value="id" />
+              {{ name }}
+            </label>
+          </div>
+        </template>
       </fieldset>
     </form>
     <template #footer>
-      <el-button :disabled="saving" @click="editing = false">取消</el-button>
-      <el-button
-        type="primary"
-        native-type="submit"
-        form="constraint-form"
-        :loading="saving"
-        :disabled="!canSave"
-      >
-        保存约束
-      </el-button>
+      <div class="dialog-actions">
+        <el-button :disabled="saving" @click="editing = false">取消</el-button>
+        <el-button
+          type="primary"
+          native-type="submit"
+          form="constraint-form"
+          :loading="saving"
+          :disabled="!members[form.targetType].size"
+        >
+          保存约束
+        </el-button>
+      </div>
     </template>
   </el-dialog>
 </template>

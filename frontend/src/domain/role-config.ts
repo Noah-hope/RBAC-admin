@@ -1,26 +1,34 @@
-import type { EffectivePermission, Permission, RoleDetails, RoleInput } from '../api/types'
+import type { Permission, Role, RoleInput } from '../api/types'
+
+/** 预览父角色配置，实际生效状态及完整来源路径以授权查询为准。 */
+export function inheritedRoles(roles: Role[], parentIds: number[]) {
+  const byId = new Map(roles.map((r) => [r.id, r]))
+  const visited = new Map<number, Role>()
+  const pending = [...parentIds]
+  while (pending.length) {
+    const role = byId.get(pending.pop()!)
+    if (!role || role.status === 'DISABLED' || visited.has(role.id)) continue
+    visited.set(role.id, role)
+    pending.push(...role.parentRoleIds)
+  }
+  return [...visited.values()]
+}
+
 export function previewPermissions(
   catalog: Permission[],
   direct: number[],
-  parents: RoleDetails[],
+  parents: Role[],
   self: { id: number; name: string },
-): EffectivePermission[] {
+) {
   return catalog.flatMap((permission) => {
-    const inheritedSources = new Map<number, { id: number; name: string }>()
-    for (const role of parents) {
-      for (const source of role.effectivePermissions.find((p) => p.id === permission.id)
-        ?.sourceRoles ?? [])
-        inheritedSources.set(source.id, source)
-    }
+    const inheritedSources = parents.filter((role) => role.permissionIds.includes(permission.id))
     const isDirect = direct.includes(permission.id)
-    if (!isDirect && !inheritedSources.size) return []
-    const sources = new Map(isDirect ? [[self.id, self]] : [])
-    for (const [id, source] of inheritedSources) sources.set(id, source)
+    if (!isDirect && !inheritedSources.length) return []
     return [
       {
         ...permission,
-        acquisition: isDirect ? (inheritedSources.size ? 'BOTH' : 'DIRECT') : 'INHERITED',
-        sourceRoles: [...sources.values()],
+        acquisition: isDirect ? (inheritedSources.length ? 'BOTH' : 'DIRECT') : 'INHERITED',
+        sourceRoles: isDirect ? [self, ...inheritedSources] : inheritedSources,
       },
     ]
   })
@@ -45,20 +53,17 @@ export function toggleDirect(
   }
   return [...ids]
 }
-export function parentCandidates(roles: RoleDetails[], editingId?: number): RoleDetails[] {
+export function parentCandidates(roles: Role[], editingId?: number): Role[] {
   const excluded = new Set(editingId === undefined ? [] : [editingId])
   let changed = true
   while (changed) {
     changed = false
     for (const role of roles) {
-      if (!excluded.has(role.id) && role.inheritedRoles.some((p) => excluded.has(p.id))) {
+      if (!excluded.has(role.id) && role.parentRoleIds.some((id) => excluded.has(id))) {
         excluded.add(role.id)
         changed = true
       }
     }
   }
-  return roles.filter((role) => role.roleType === 'BUSINESS' && !excluded.has(role.id))
-}
-export function directDisabled(id: number, originalIds: number[], inherited: Set<number>): boolean {
-  return inherited.has(id) && !originalIds.includes(id)
+  return roles.filter((role) => !excluded.has(role.id))
 }

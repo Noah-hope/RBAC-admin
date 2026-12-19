@@ -65,7 +65,7 @@ describe('HTTP boundary', () => {
     expect(expired).toBe(false)
     expect(sessionStorage.getItem(TOKEN_KEY)).toBe('valid')
   })
-  it('preserves constraint names, quota and affected users in feedback', async () => {
+  it('shows each rule name and reason returned by the backend', async () => {
     vi.stubGlobal('fetch', async () =>
       Response.json(
         {
@@ -73,11 +73,11 @@ describe('HTTP boundary', () => {
           detail: '操作违反已启用的约束。',
           violations: [
             {
-              constraintName: '课程管理员人数上限',
-              actual: 2,
-              limit: 1,
-              subjects: [{ id: 4, name: '林晓' }],
+              ruleId: 1,
+              ruleName: '课程管理员人数上限',
+              reason: '人数超限',
             },
+            { ruleId: 2, ruleName: '岗位互斥', reason: '不能兼任' },
           ],
         },
         { status: 409 },
@@ -85,7 +85,7 @@ describe('HTTP boundary', () => {
     )
     await expect(http.request('/api/v1/user-role-assignments')).rejects.toMatchObject({
       status: 409,
-      message: '操作违反已启用的约束。 「课程管理员人数上限」（2 / 1） 涉及 林晓',
+      message: '操作违反已启用的约束。 「课程管理员人数上限」人数超限；「岗位互斥」不能兼任',
     })
   })
   it('reports a useful error when a proxy returns non-JSON failure', async () => {

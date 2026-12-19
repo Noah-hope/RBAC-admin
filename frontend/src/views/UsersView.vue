@@ -16,13 +16,36 @@ const departments = ref<Department[]>([]),
 const rows = ref<Page<User>>({ items: [], page: 1, pageSize: 20, total: 0 }),
   page = ref(1),
   keyword = ref('')
-function flatten(nodes: Department[], depth = 0): { id: number; name: string }[] {
+const ownDepartment = ref<number>()
+const status = ref('')
+const includeChildren = ref(false)
+const departmentNames = computed(() => new Map(departments.value.map((d) => [d.id, d.name])))
+interface TreeNode extends Department {
+  children: TreeNode[]
+}
+const tree = computed(() => {
+  const nodes = new Map<number, TreeNode>(
+    departments.value.map((d) => [d.id, { ...d, children: [] }]),
+  )
+  const roots: TreeNode[] = []
+  for (const node of nodes.values()) {
+    const parent = node.parentId === null ? undefined : nodes.get(node.parentId)
+    if (parent) parent.children.push(node)
+    else roots.push(node)
+  }
+  return { roots, nodes }
+})
+const allowedDepartments = computed(() => {
+  const root = tree.value.nodes.get(ownDepartment.value!)
+  return root ? flatten([root]) : []
+})
+function flatten(nodes: TreeNode[], depth = 0): { id: number; name: string }[] {
   return nodes.flatMap((node) => [
     { id: node.id, name: `${'　'.repeat(depth)}${node.name}` },
     ...flatten(node.children, depth + 1),
   ])
 }
-const choices = computed(() => flatten(departments.value))
+const choices = computed(() => flatten(tree.value.roots))
 const dialog = ref<'user' | 'department' | ''>(''),
   editingId = ref<number>()
 const form = reactive({
@@ -31,37 +54,48 @@ const form = reactive({
   initialPassword: '',
   phone: '',
   departmentId: undefined as number | undefined,
-  status: 'ACTIVE' as 'ACTIVE' | 'DISABLED',
-  departmentAdministrator: false,
 })
-const originalPhone = ref<string | null>(null)
 const deptForm = reactive({ name: '', parentId: null as number | null })
 const departmentChoices = computed(() => {
   if (dialog.value !== 'department' || !editingId.value) return choices.value
-  function find(nodes: Department[]): Department | undefined {
-    for (const n of nodes) {
-      if (n.id === editingId.value) return n
-      const found = find(n.children)
-      if (found) return found
-    }
-  }
-  const node = find(departments.value),
-    excluded = new Set(node ? flatten([node]).map((n) => n.id) : [])
+  const node = tree.value.nodes.get(editingId.value)
+  const excluded = new Set(node ? flatten([node]).map((n) => n.id) : [])
   return choices.value.filter((n) => !excluded.has(n.id))
 })
-const managementScope = computed(() =>
-  session.totalAdmin ? '全部部门' : `${departments.value[0]?.name ?? '本部门'}及下级部门`,
+const managementScope = computed(
+  () => (departmentNames.value.get(ownDepartment.value!) ?? '本部门') + '及下级部门',
 )
+async function removeDepartment() {
+  const node = selectedNode.value
+  if (!node || !(await confirmAction('确定删除「' + node.name + '」？', '删除部门'))) return
+  await run(() => api.deleteDepartment(node.id))
+  if (!error.value) {
+    selectedNode.value = undefined
+    selectedDepartment.value = undefined
+    page.value = 1
+    await load()
+  }
+}
 async function loadRows() {
   rows.value = await api.users({
     page: page.value,
     keyword: keyword.value,
     departmentId: selectedDepartment.value,
+    includeChildren: selectedDepartment.value ? includeChildren.value : undefined,
+    status: status.value,
   })
 }
 async function load() {
   await run(async () => {
-    departments.value = (await api.departments()).departments
+    const [all, me] = await Promise.all([
+      api.departments(),
+      api.user(Number(session.user!.subject)),
+    ])
+    departments.value = all
+    ownDepartment.value = me.departmentId
+    selectedNode.value = all.find((d) => d.id === selectedDepartment.value)
+    if (!allowedDepartments.value.some((d) => d.id === selectedDepartment.value))
+      selectedDepartment.value = undefined
     await loadRows()
   })
 }
@@ -71,26 +105,21 @@ function search() {
 }
 function filterDepartment(node?: Department) {
   selectedNode.value = node
-  selectedDepartment.value = node?.id
+  selectedDepartment.value = allowedDepartments.value.some((d) => d.id === node?.id)
+    ? node?.id
+    : undefined
   search()
 }
 async function openUser(row?: User) {
   await run(async () => {
     const user = row ? await api.user(row.id) : undefined
     editingId.value = user?.id
-    originalPhone.value = user?.phone ?? null
     Object.assign(form, {
       username: user?.username ?? '',
       name: user?.name ?? '',
       initialPassword: '',
       phone: user?.phone ?? '',
-      departmentId:
-        user?.department?.id ??
-        selectedDepartment.value ??
-        session.user?.departmentId ??
-        choices.value[0]?.id,
-      status: user?.status ?? 'ACTIVE',
-      departmentAdministrator: user?.departmentAdministrator ?? false,
+      departmentId: user?.departmentId ?? selectedDepartment.value ?? ownDepartment.value,
     })
     formError.value = ''
     dialog.value = 'user'
@@ -100,7 +129,9 @@ function openDepartment(edit = false) {
   editingId.value = edit ? selectedNode.value?.id : undefined
   Object.assign(deptForm, {
     name: edit ? (selectedNode.value?.name ?? '') : '',
-    parentId: edit ? (selectedNode.value?.parentId ?? null) : (selectedDepartment.value ?? null),
+    parentId: edit
+      ? (selectedNode.value?.parentId ?? null)
+      : (selectedNode.value?.id ?? ownDepartment.value ?? null),
   })
   formError.value = ''
   dialog.value = 'department'
@@ -108,13 +139,14 @@ function openDepartment(edit = false) {
 async function save() {
   const done = await runForm(async () => {
     if (dialog.value === 'user') {
-      const input = { username: form.username, name: form.name, status: form.status } as UserInput
-      const phone = form.phone.trim() || null
-      if (!editingId.value || phone !== originalPhone.value) input.phone = phone
-      if (!editingId.value || session.totalAdmin) input.departmentId = form.departmentId!
-      if (!editingId.value) input.initialPassword = form.initialPassword
-      if (session.totalAdmin) input.departmentAdministrator = form.departmentAdministrator
-      await api.saveUser(editingId.value, input)
+      const input: UserInput = {
+        username: form.username,
+        name: form.name.trim(),
+        phone: form.phone.trim(),
+        departmentId: form.departmentId!,
+      }
+      if (editingId.value) await api.updateUser(editingId.value, input)
+      else await api.createUser(input, form.initialPassword)
       form.initialPassword = ''
     } else await api.saveDepartment(editingId.value, deptForm.name, deptForm.parentId)
     dialog.value = ''
@@ -128,7 +160,15 @@ async function save() {
 async function changeUser(user: User, remove = false) {
   const status = user.status === 'ACTIVE' ? 'DISABLED' : 'ACTIVE'
   const verb = remove ? '删除' : status === 'ACTIVE' ? '启用' : '停用'
-  if (!(await confirmAction(`确定${verb}「${user.name}」？`, verb + '用户', verb + '用户'))) return
+  if (
+    !(await confirmAction(
+      `确定${verb}「${user.name}」？` +
+        (String(user.id) === session.user?.subject ? '这将影响当前登录账号。' : ''),
+      verb + '用户',
+      verb + '用户',
+    ))
+  )
+    return
   await run(async () => {
     if (remove) await api.deleteUser(user.id)
     else await api.setUserStatus(user.id, status)
@@ -169,24 +209,38 @@ onMounted(load)
   <div class="organization-layout" v-loading="busy">
     <section class="panel department-panel">
       <div class="panel-heading"><h2>部门结构</h2></div>
-      <div v-if="session.totalAdmin" class="department-actions">
+      <div
+        v-if="
+          ['department:create', 'department:edit', 'department:delete'].some((code) =>
+            session.has(code),
+          )
+        "
+        class="department-actions"
+      >
         <ActionButton permission="department:create" @click="openDepartment()">
           新增部门
         </ActionButton>
         <ActionButton
-          permission="department:update"
+          permission="department:edit"
           v-if="selectedNode"
           @click="openDepartment(true)"
         >
           编辑部门
         </ActionButton>
+        <ActionButton
+          permission="department:delete"
+          v-if="selectedNode?.parentId"
+          type="danger"
+          @click="removeDepartment"
+        >
+          删除部门
+        </ActionButton>
       </div>
 
-      <el-button text class="all-departments" @click="filterDepartment()">
-        {{ session.totalAdmin ? '全部部门' : '全部可管理部门' }}
-      </el-button>
+      <el-button text class="all-departments" @click="filterDepartment()">全部可管理部门</el-button>
       <el-tree
-        :data="departments"
+        :data="tree.roots"
+        :current-node-key="selectedNode?.id"
         node-key="id"
         default-expand-all
         :props="{ label: 'name', children: 'children' }"
@@ -211,6 +265,20 @@ onMounted(load)
           />
         </label>
       </div>
+      <div class="list-filters">
+        <select v-model="status" aria-label="筛选账号状态" @change="search">
+          <option value="">全部状态</option>
+          <option value="ACTIVE">正常</option>
+          <option value="DISABLED">已停用</option>
+        </select>
+        <label v-if="selectedDepartment" class="inline-check">
+          <input v-model="includeChildren" type="checkbox" @change="search" />
+          包含下级部门
+        </label>
+        <span v-if="selectedNode && !selectedDepartment" class="muted">
+          所选部门不在用户管理范围内，当前显示全部可管理用户。
+        </span>
+      </div>
       <el-table :data="rows.items" empty-text="当前范围内没有匹配的用户。">
         <el-table-column label="用户" min-width="145">
           <template #default="{ row }">
@@ -225,11 +293,13 @@ onMounted(load)
         </el-table-column>
         <el-table-column label="手机号" min-width="132">
           <template #default="{ row }">
-            <span :class="{ muted: !row.phone }">{{ row.phone || '未填写' }}</span>
+            {{ row.phone }}
           </template>
         </el-table-column>
         <el-table-column label="所属部门" min-width="120">
-          <template #default="{ row }">{{ row.department?.name ?? '—' }}</template>
+          <template #default="{ row }">
+            {{ departmentNames.get(row.departmentId) ?? '#' + row.departmentId }}
+          </template>
         </el-table-column>
         <el-table-column label="账号状态" width="95">
           <template #default="{ row }">
@@ -240,22 +310,21 @@ onMounted(load)
         </el-table-column>
         <el-table-column label="操作" width="160" align="right">
           <template #default="{ row }">
-            <ActionButton text type="primary" permission="user:update" @click="openUser(row)">
+            <ActionButton text type="primary" permission="user:edit" @click="openUser(row)">
               编辑
             </ActionButton>
-            <template v-if="row.id !== session.user?.id">
-              <ActionButton permission="user:update" text type="primary" @click="changeUser(row)">
-                {{ row.status === 'ACTIVE' ? '停用' : '启用' }}
-              </ActionButton>
-              <ActionButton
-                permission="user:update"
-                text
-                type="danger"
-                @click="changeUser(row, true)"
-              >
-                删除
-              </ActionButton>
-            </template>
+
+            <ActionButton permission="user:status" text type="primary" @click="changeUser(row)">
+              {{ row.status === 'ACTIVE' ? '停用' : '启用' }}
+            </ActionButton>
+            <ActionButton
+              permission="user:delete"
+              text
+              type="danger"
+              @click="changeUser(row, true)"
+            >
+              删除
+            </ActionButton>
           </template>
         </el-table-column>
       </el-table>
@@ -301,11 +370,12 @@ onMounted(load)
       <fieldset class="plain-fieldset form-stack" :disabled="saving">
         <template v-if="dialog === 'user'">
           <label for="user-name">姓名</label>
-          <input id="user-name" v-model="form.name" required maxlength="24" />
+          <input id="user-name" v-model="form.name" pattern=".*\S.*" required maxlength="24" />
           <label for="user-username">用户名</label>
           <input
             id="user-username"
             v-model="form.username"
+            pattern="\S+"
             required
             maxlength="32"
             autocomplete="off"
@@ -315,19 +385,18 @@ onMounted(load)
             id="user-phone"
             v-model="form.phone"
             type="tel"
-            maxlength="32"
+            maxlength="24"
             autocomplete="tel"
-            placeholder="选填"
-            pattern="\+?[0-9][0-9 \(\)\-]{0,31}"
+            pattern=".*\S.*"
+            required
           />
           <label for="user-department">所属部门</label>
-          <select
-            id="user-department"
-            v-model="form.departmentId"
-            :disabled="!!editingId && !session.totalAdmin"
-            required
-          >
-            <option v-for="department in choices" :key="department.id" :value="department.id">
+          <select id="user-department" v-model="form.departmentId" required>
+            <option
+              v-for="department in allowedDepartments"
+              :key="department.id"
+              :value="department.id"
+            >
               {{ department.name }}
             </option>
           </select>
@@ -341,22 +410,26 @@ onMounted(load)
               autocomplete="new-password"
             />
           </template>
-          <label for="user-status">账号状态</label>
-          <select id="user-status" v-model="form.status">
-            <option value="ACTIVE">正常</option>
-            <option value="DISABLED">停用</option>
-          </select>
-          <label v-if="session.totalAdmin" class="inline-check">
-            <input type="checkbox" v-model="form.departmentAdministrator" />
-            设为部门管理员
-          </label>
         </template>
         <template v-else>
           <label for="department-name">部门名称</label>
-          <input id="department-name" v-model="deptForm.name" required maxlength="24" />
+          <input
+            id="department-name"
+            v-model="deptForm.name"
+            pattern=".*\S.*"
+            required
+            maxlength="24"
+          />
           <label for="department-parent">上级部门</label>
-          <select id="department-parent" v-model="deptForm.parentId">
-            <option :value="null">无（根节点）</option>
+          <select
+            id="department-parent"
+            v-model="deptForm.parentId"
+            :disabled="!!editingId && selectedNode?.parentId === null"
+            required
+          >
+            <option v-if="editingId && selectedNode?.parentId === null" :value="null">
+              无（根节点）
+            </option>
             <option
               v-for="department in departmentChoices"
               :key="department.id"

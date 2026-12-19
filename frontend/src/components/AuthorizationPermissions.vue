@@ -1,55 +1,51 @@
 <script setup lang="ts">
-import type { AuthorizationApplication } from '../api/types'
-
-defineProps<{
-  applications: AuthorizationApplication[]
-  role?: boolean
-}>()
-
-const names = (roles: { name: string }[]) => roles.map((entry) => entry.name).join('、')
+import { computed } from 'vue'
+import type { PermissionGrant } from '../api/types'
+const props = defineProps<{ permissions: PermissionGrant[]; roleNames?: Map<number, string> }>()
+const groups = computed(() => {
+  const apps = new Map<number, { id: number; name: string; permissions: PermissionGrant[] }>()
+  for (const p of props.permissions) {
+    if (!apps.has(p.applicationId))
+      apps.set(p.applicationId, { id: p.applicationId, name: p.applicationName, permissions: [] })
+    apps.get(p.applicationId)!.permissions.push(p)
+  }
+  return [...apps.values()]
+})
+function rolePath(source: PermissionGrant['sources'][number]) {
+  return source.rolePath
+    .map((id) => (id === source.roleId ? source.roleName : (props.roleNames?.get(id) ?? '#' + id)))
+    .join(' → ')
+}
 </script>
-
 <template>
-  <p v-if="!applications.some((app) => app.permissions.length)" class="empty-note">
-    暂无关联权限。
-  </p>
-  <section
-    v-for="app in applications.filter((entry) => entry.permissions.length)"
-    :key="app.applicationId"
-    class="authorization-app"
-  >
-    <h4>
-      <span class="authorization-app-tag">{{ app.applicationName }}</span>
-    </h4>
-    <div
-      v-for="permission in app.permissions"
-      :key="permission.id"
-      class="authorization-permission"
-    >
-      <div class="authorization-line">
-        <div>
-          <strong>{{ permission.name }}</strong>
-          <code class="permission-code">{{ permission.code }}</code>
-        </div>
-        <div class="tag-list">
-          <span v-if="permission.directSourceRoles.length" class="status-pill positive">
-            {{ role ? '直接配置' : '直接来自' + names(permission.directSourceRoles) }}
-          </span>
-          <span v-if="permission.inheritedSourceRoles.length" class="status-pill inherited">
-            继承自{{ names(permission.inheritedSourceRoles) }}
-          </span>
-          <span v-if="permission.accountDefault" class="status-pill">账号默认</span>
-          <span v-if="!permission.effective" class="status-pill inactive">未生效</span>
-        </div>
+  <section v-for="app in groups" :key="app.id" class="grant-group">
+    <h3>
+      {{ app.name }}
+      <span class="count">{{ app.permissions.length }}</span>
+    </h3>
+    <article v-for="p in app.permissions" :key="p.permissionId" class="grant-row">
+      <div>
+        <strong>{{ p.name }}</strong>
+        <span v-if="!p.effective" class="status-pill inactive">未生效</span>
+        <code class="cell-subtitle">{{ p.code }}</code>
       </div>
-      <div
-        v-for="endpoint in permission.apis"
-        :key="endpoint.apiId ?? endpoint.kind"
-        class="authorization-endpoint"
-      >
-        <span class="status-pill http-method">{{ endpoint.httpMethod }}</span>
-        <code class="permission-code">{{ endpoint.path }}</code>
+      <div>
+        <div v-for="source in p.sources" :key="source.rolePath.join('/')" class="grant-source">
+          <span class="status-pill" :class="source.rolePath.length > 1 ? 'inherited' : 'positive'">
+            {{ source.rolePath.length > 1 ? '继承' : '直接' }}
+          </span>
+          {{ rolePath(source) }}
+        </div>
+        <details v-if="p.apis.length">
+          <summary>关联接口（{{ p.apis.length }}）</summary>
+          <div v-for="a in p.apis" :key="a.operationId" class="authorization-endpoint">
+            <span class="status-pill http-method">{{ a.httpMethod }}</span>
+            <code>{{ a.path }}</code>
+            <small>{{ a.operationId }}</small>
+          </div>
+        </details>
       </div>
-    </div>
+    </article>
   </section>
+  <p v-if="!groups.length" class="empty-note">暂无权限</p>
 </template>

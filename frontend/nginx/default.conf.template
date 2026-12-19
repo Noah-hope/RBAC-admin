@@ -18,13 +18,13 @@ server {
     }
 
     # proxy_pass 不加 URI 后缀，保留原始路径和查询参数。
-    location ^~ /auth/ {
+    location ~ ^/auth/(me|permissions/[^/]+|api-permissions(/[^/]+)?)$ {
+        proxy_pass http://${RBAC_WEBFLUX_UPSTREAM};
+    }
+    location /auth/ {
         proxy_pass http://${RBAC_API_UPSTREAM};
     }
     location ^~ /api/v1/ {
-        proxy_pass http://${RBAC_API_UPSTREAM};
-    }
-    location = /.well-known/jwks.json {
         proxy_pass http://${RBAC_API_UPSTREAM};
     }
 

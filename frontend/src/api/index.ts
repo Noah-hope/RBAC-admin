@@ -1,29 +1,21 @@
 import { allPages, http } from './http'
 import type {
+  AccessPreview,
   Application,
-  ApplicationAccess,
-  ApiOption,
-  ConstraintDetail,
-  ConstraintInput,
-  ConstraintSummary,
-  Status,
-  UserAuthorization,
   ApiInput,
   ApiRecord,
-  Catalog,
+  Constraint,
+  ConstraintInput,
   Department,
-  MyPermissions,
-  OperationLog,
   Page,
-  PermissionDetails,
-  PermissionRequest,
-  PermissionTree,
-  RequestablePermissions,
-  RoleDetails,
+  Permission,
+  PermissionInput,
+  Role,
+  RoleAuthorization,
   RoleInput,
-  RoleRequest,
-  RoleSummary,
+  Status,
   User,
+  UserAuthorization,
   UserInput,
 } from './types'
 
@@ -39,127 +31,91 @@ const get = <T>(path: string, params?: Params) => http.request<T>(query(path, pa
 const send = <T>(method: string, path: string, body?: unknown) =>
   http.request<T>(path, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) })
 const base = '/api/v1'
+
+const applications = base + '/applications'
+const users = base + '/users'
+const roles = base + '/roles'
+const departments = base + '/departments'
+const constraints = base + '/constraints'
+
+function save<T>(path: string, id: number | undefined, input: unknown) {
+  return id === undefined ? send<T>('POST', path, input) : send<T>('PUT', path + '/' + id, input)
+}
+function changeStatus<T>(path: string, id: number, status: Status) {
+  return send<T>('PATCH', path + '/' + id + '/status', { status })
+}
+
 export const api = {
-  applications: (params?: Params) => get<Page<Application>>(`${base}/applications`, params),
-  allApplications: () => allPages((page) => api.applications({ page, pageSize: 100 })),
-  saveApplication: (id: number | undefined, name: string, code?: string) =>
-    send<Application>(
-      id ? 'PATCH' : 'POST',
-      `${base}/applications${id ? `/${id}` : ''}`,
-      id ? { name } : { name, ...(code ? { code } : {}) },
-    ),
+  allApplications: () => get<Application[]>(applications),
+  saveApplication: (id: number | undefined, name: string, code: string) =>
+    save<Application>(applications, id, id === undefined ? { name, code } : { name }),
   setApplicationStatus: (id: number, status: Status) =>
-    send<Application>('PATCH', `${base}/applications/${id}`, { status }),
-  deleteApplication: (id: number) => send<void>('DELETE', `${base}/applications/${id}`),
-  setPermissionStatus: (app: number, id: number, status: Status) =>
-    send<PermissionDetails>('PATCH', `${base}/applications/${app}/permissions/${id}`, { status }),
-  deletePermission: (app: number, id: number) =>
-    send<void>('DELETE', `${base}/applications/${app}/permissions/${id}`),
-  permissionTree: (app: number) => get<PermissionTree>(`${base}/applications/${app}/permissions`),
+    changeStatus<Application>(applications, id, status),
+  deleteApplication: (id: number) => send<void>('DELETE', applications + '/' + id),
+
+  permissions: (app: number) => get<Permission[]>(`${applications}/${app}/permissions`),
   permission: (app: number, id: number) =>
-    get<PermissionDetails>(`${base}/applications/${app}/permissions/${id}`),
-  savePermission: (
-    app: number,
-    id: number | undefined,
-    input: {
-      name: string
-      code: string
-      type: 'MENU' | 'BUTTON'
-      parentId: number | null
-      apiIds: number[]
-    },
-  ) =>
-    send<PermissionDetails>(
-      id ? 'PATCH' : 'POST',
-      `${base}/applications/${app}/permissions${id ? `/${id}` : ''}`,
-      id ? { name: input.name, code: input.code, apiIds: input.apiIds } : input,
+    get<Permission>(`${applications}/${app}/permissions/${id}`),
+  savePermission: (app: number, id: number | undefined, input: PermissionInput) =>
+    save<Permission>(`${applications}/${app}/permissions`, id, input),
+  setPermissionStatus: (app: number, id: number, status: Status) =>
+    changeStatus<Permission>(`${applications}/${app}/permissions`, id, status),
+  deletePermission: (app: number, id: number) =>
+    send<void>('DELETE', `${applications}/${app}/permissions/${id}`),
+  allApis: (app: number) =>
+    allPages((page) =>
+      get<Page<ApiRecord>>(`${applications}/${app}/apis`, { page, pageSize: 100 }),
     ),
-  apis: (app: number, params?: Params) =>
-    get<Page<ApiRecord>>(`${base}/applications/${app}/apis`, params),
-  allApis: (app: number) => allPages((page) => api.apis(app, { page, pageSize: 100 })),
   saveApi: (app: number, id: number | undefined, input: ApiInput) =>
-    send<ApiRecord>(
-      id ? 'PATCH' : 'POST',
-      `${base}/applications/${app}/apis${id ? `/${id}` : ''}`,
-      input,
-    ),
-  deleteApi: (app: number, id: number) =>
-    send<void>('DELETE', `${base}/applications/${app}/apis/${id}`),
-  catalog: () => get<Catalog>(`${base}/permission-catalog`),
-  roles: (params?: Params) => get<Page<RoleSummary>>(`${base}/roles`, params),
-  allRoles: () => allPages((page) => api.roles({ page, pageSize: 100, roleType: 'BUSINESS' })),
-  role: (id: number) => get<RoleDetails>(`${base}/roles/${id}`),
-  saveRole: (id: number | undefined, input: RoleInput) =>
-    send<RoleDetails>(id ? 'PUT' : 'POST', `${base}/roles${id ? `/${id}` : ''}`, input),
-  setRoleStatus: (id: number, status: Status) =>
-    send<RoleDetails>('PATCH', `${base}/roles/${id}`, { status }),
-  deleteRole: (id: number) => send<void>('DELETE', `${base}/roles/${id}`),
-  departments: () => get<{ departments: Department[] }>(`${base}/departments`),
+    save<ApiRecord>(`${applications}/${app}/apis`, id, input),
+  deleteApi: (app: number, id: number) => send<void>('DELETE', `${applications}/${app}/apis/${id}`),
+
+  roles: (params: Params) => get<Page<Role>>(roles, params),
+  allRoles: () => allPages((page) => api.roles({ page, pageSize: 100 })),
+  role: (id: number) => get<Role>(roles + '/' + id),
+  saveRole: (id: number | undefined, input: RoleInput) => save<Role>(roles, id, input),
+  setRoleStatus: (id: number, status: Status) => changeStatus<Role>(roles, id, status),
+  deleteRole: (id: number) => send<void>('DELETE', roles + '/' + id),
+
+  departments: () => get<Department[]>(departments),
   saveDepartment: (id: number | undefined, name: string, parentId: number | null) =>
-    send<Department>(id ? 'PATCH' : 'POST', `${base}/departments${id ? `/${id}` : ''}`, {
-      name,
-      parentId,
-    }),
-  users: (params?: Params) => get<Page<User>>(`${base}/users`, params),
-  user: (id: number) => get<User>(`${base}/users/${id}`),
-  saveUser: (id: number | undefined, input: UserInput) =>
-    id
-      ? send<User>('PATCH', `${base}/users/${id}`, input)
-      : send<{ user: User }>('POST', `${base}/users`, input),
-  setUserStatus: (id: number, status: Status) =>
-    send<User>('PATCH', `${base}/users/${id}`, { status }),
-  deleteUser: (id: number) => send<void>('DELETE', `${base}/users/${id}`),
-  userAuthorization: (id: number) => get<UserAuthorization>(`${base}/users/${id}/authorization`),
+    save<Department>(departments, id, { name, parentId }),
+  deleteDepartment: (id: number) => send<void>('DELETE', departments + '/' + id),
+  users: (params: Params) => get<Page<User>>(users, params),
+  user: (id: number) => get<User>(users + '/' + id),
+  createUser: (input: UserInput, initialPassword: string) =>
+    send<User>('POST', users, { ...input, initialPassword }),
+  updateUser: (id: number, input: UserInput) => send<User>('PUT', users + '/' + id, input),
+  setUserStatus: (id: number, status: Status) => changeStatus<User>(users, id, status),
+  deleteUser: (id: number) => send<void>('DELETE', users + '/' + id),
+
   replaceRoles: (id: number, roleIds: number[]) =>
-    send('PUT', `${base}/users/${id}/roles`, { roleIds }),
+    send<User>('PUT', `${users}/${id}/roles`, { roleIds }),
   batchRoles: (action: 'GRANT' | 'REVOKE', userIds: number[], roleIds: number[]) =>
-    send<{ affectedUsers: number }>('PATCH', `${base}/user-role-assignments`, {
+    send<{ changedUserIds: number[] }>('POST', base + '/user-role-assignments', {
       action,
       userIds,
       roleIds,
     }),
-  mine: () => get<MyPermissions>(`${base}/me/permissions`),
-  applicationAccess: (applicationCode: string, operationId?: string, page = 1) =>
-    get<ApplicationAccess>(`${base}/me/application-access`, {
-      applicationCode,
-      operationId,
-      page,
-      pageSize: 100,
-    }),
-  allApplicationApiOptions: (applicationCode: string) =>
-    allPages<ApiOption>(
-      async (page) => (await api.applicationAccess(applicationCode, undefined, page)).apiOptions!,
-    ),
-  constraints: (params?: Params) => get<Page<ConstraintSummary>>(`${base}/constraints`, params),
-  constraint: (id: number, page = 1) =>
-    get<ConstraintDetail>(`${base}/constraints/${id}`, { page }),
+  userAuthorization: (id: number) => get<UserAuthorization>(`${users}/${id}/authorization`),
+  roleAuthorization: (id: number) => get<RoleAuthorization>(`${roles}/${id}/authorization`),
+  mine: () => get<UserAuthorization>(base + '/me/permissions'),
+  applicationAccess: (applicationCode: string, operationId?: string) =>
+    get<AccessPreview>(base + '/me/application-access', { applicationCode, operationId }),
+
+  constraints: (params: Params) => get<Page<Constraint>>(constraints, params),
+  constraint: (id: number) => get<Constraint>(constraints + '/' + id),
   saveConstraint: (id: number | undefined, input: ConstraintInput) =>
-    send<ConstraintDetail>(id ? 'PUT' : 'POST', `${base}/constraints${id ? `/${id}` : ''}`, input),
+    save<Constraint>(constraints, id, input),
   setConstraintStatus: (id: number, status: Status) =>
-    send<ConstraintDetail>('PATCH', `${base}/constraints/${id}`, { status }),
-  deleteConstraint: (id: number) => send<void>('DELETE', `${base}/constraints/${id}`),
-  requestable: () => get<RequestablePermissions>(`${base}/me/requestable-permissions`),
-  requests: (params?: Params) =>
-    get<Page<PermissionRequest>>(`${base}/permission-requests`, params),
-  request: (id: number) => get<PermissionRequest>(`${base}/permission-requests/${id}`),
-  submitRequest: (permissionId: number, reason: string) =>
-    send<PermissionRequest>('POST', `${base}/permission-requests`, { permissionId, reason }),
-  withdrawRequest: (id: number) =>
-    send<PermissionRequest>('POST', `${base}/permission-requests/${id}/withdrawals`),
-  reviewRequest: (id: number, decision: 'APPROVE' | 'REJECT', roleId?: number) =>
-    send<PermissionRequest>('POST', `${base}/permission-requests/${id}/reviews`, {
-      decision,
-      ...(decision === 'APPROVE' ? { roleId } : {}),
-    }),
-  roleRequests: (params?: Params) =>
-    get<Page<RoleRequest>>(`${base}/role-creation-requests`, params),
-  roleRequest: (id: number) => get<RoleRequest>(`${base}/role-creation-requests/${id}`),
-  submitRoleRequest: (input: RoleInput) =>
-    send<RoleRequest>('POST', `${base}/role-creation-requests`, input),
-  reviewRoleRequest: (id: number, decision: 'APPROVE' | 'REJECT', role?: RoleInput) =>
-    send<RoleRequest>('POST', `${base}/role-creation-requests/${id}/reviews`, {
-      decision,
-      ...(decision === 'APPROVE' ? { role } : {}),
-    }),
-  logs: (params?: Params) => get<Page<OperationLog>>(`${base}/operation-logs`, params),
+    changeStatus<Constraint>(constraints, id, status),
+  deleteConstraint: (id: number) => send<void>('DELETE', constraints + '/' + id),
+}
+
+/** 角色编辑与 RP 约束只在具备读取权限时加载应用目录。 */
+export async function loadCatalog() {
+  const apps = await api.allApplications()
+  return Promise.all(
+    apps.map(async (app) => ({ ...app, permissions: await api.permissions(app.id) })),
+  )
 }

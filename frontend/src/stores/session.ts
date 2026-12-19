@@ -1,13 +1,11 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { ApiError, http, TOKEN_KEY } from '../api/http'
 import type { AuthUser, LoginResult } from '../api/types'
 export const useSession = defineStore('session', () => {
   const user = ref<AuthUser | null>(null)
   const restoreError = ref('')
   let restored = false
-  const totalAdmin = computed(() => user.value?.managementRole === 'TOTAL_ADMIN')
-  const administrator = computed(() => user.value != null && user.value.managementRole !== 'NONE')
   function clear() {
     user.value = null
     sessionStorage.removeItem(TOKEN_KEY)
@@ -16,7 +14,9 @@ export const useSession = defineStore('session', () => {
   }
   http.onUnauthorized = clear
   async function refresh() {
-    user.value = await http.request<AuthUser>('/auth/me')
+    const token = sessionStorage.getItem(TOKEN_KEY)
+    const current = await http.request<AuthUser>('/auth/me')
+    if (token === sessionStorage.getItem(TOKEN_KEY)) user.value = current
   }
   async function login(username: string, password: string) {
     const result = await http.request<LoginResult>('/auth/login', {
@@ -25,9 +25,8 @@ export const useSession = defineStore('session', () => {
       anonymous: true,
     })
     sessionStorage.setItem(TOKEN_KEY, result.accessToken)
-    restoreError.value = ''
-    await refresh()
-    restored = true
+    await restore(true)
+    if (!user.value) throw new Error(restoreError.value || '会话已失效，请重新登录。')
   }
   async function restore(force = false) {
     if (restored && !force) return
@@ -55,8 +54,6 @@ export const useSession = defineStore('session', () => {
   return {
     user,
     restoreError,
-    totalAdmin,
-    administrator,
     has,
     login,
     restore,

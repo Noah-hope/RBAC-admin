@@ -5,12 +5,12 @@ defineProps<{ roles: AuthorizationRole[] }>()
 </script>
 
 <template>
-  <div v-for="role in roles" :key="role.id" class="authorization-line authorization-role">
-    <strong>{{ role.name }}</strong>
+  <div v-for="role in roles" :key="role.roleId" class="authorization-line authorization-role">
+    <strong>{{ role.roleName }}</strong>
     <div class="tag-list">
-      <span v-if="role.directAssigned" class="status-pill positive">直接分配</span>
+      <span v-if="role.direct" class="status-pill positive">直接分配</span>
       <span v-if="role.inherited" class="status-pill inherited">
-        {{ role.inheritanceEffective ? '继承' : '继承未生效' }}
+        {{ role.inheritedEffective ? '继承' : '继承未生效' }}
       </span>
       <span v-if="!role.effective" class="status-pill inactive">未生效</span>
     </div>
