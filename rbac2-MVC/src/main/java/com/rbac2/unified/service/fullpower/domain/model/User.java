@@ -270,7 +270,7 @@ public final class User {
   /** 用整批候选用户替换原配置，保持每个用户只统计一次。 */
   private void validateChanges(List<User> changes) {
     List<AuthorizationRule> active = dependencies.rules().findAll().stream()
-        .filter(rule -> rule.isActive() && rule.getTargetType() == TargetType.UR).toList();
+        .filter(rule -> rule.appliesTo(TargetType.UR)).toList();
     if (active.isEmpty()) {
       return;
     }

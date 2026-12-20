@@ -106,6 +106,11 @@ public final class RoleHierarchy {
     return collectPermissionSources(user.getRoleIds(), catalog, includeInactive, user.isActive(), applicationId);
   }
 
+  /** 查询角色在指定应用中的权限来源，保留失效配置。 */
+  public List<EffectivePermission> permissionSources(Long roleId, PermissionCatalog catalog, Long applicationId) {
+    return collectPermissionSources(Set.of(roleId), catalog, true, true, applicationId);
+  }
+
   /** 一项权限仅返回一次，存在有效路径时排除全部无效路径。 */
   public List<EffectivePermission> permissionSources(Set<Long> direct, PermissionCatalog catalog,
       boolean includeInactive) {

@@ -63,8 +63,11 @@ public final class BusinessApplication {
     return save();
   }
 
-  /** 状态变更可能重新激活角色权限，写入后校验最终授权。 */
+  /** 仅在启停状态变化时保存应用并校验角色权限。 */
   public BusinessApplication changeStatus(ResourceStatus status) {
+    if (this.status == status) {
+      return this;
+    }
     this.status = status;
     BusinessApplication saved = save();
     PermissionCatalog catalog = dependencies.permissionCatalogGateway().loadAll();
@@ -73,8 +76,11 @@ public final class BusinessApplication {
     return saved;
   }
 
-  /** 保存应用并为返回的对象装配协作者。 */
+  /** 应用编码创建后不可修改，仅在首次保存时检查唯一性。 */
   public BusinessApplication save() {
+    if (id == null && dependencies.applications().findByCode(code).isPresent()) {
+      throw BusinessException.conflict("应用编码已存在");
+    }
     return dependencies.applications().save(this).attach(dependencies);
   }
 

@@ -3,6 +3,7 @@ package com.rbac2.unified.service.ddd.domain.model;
 import com.rbac2.unified.service.port.common.ResourceStatus;
 import com.rbac2.unified.service.port.error.BusinessException;
 import com.rbac2.unified.service.port.permission.PermissionType;
+import java.util.Objects;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -42,9 +43,11 @@ public final class Permission {
     return permission;
   }
 
-  /** 同时修改基本信息和菜单归属，按最终配置校验后再变更。 */
-  public void update(String name, String code, PermissionType type, Permission menu, boolean hasButtons) {
+  /** 按最终配置校验并更新权限，返回所属菜单是否发生变化。 */
+  public boolean update(String name, String code, PermissionType type, Permission menu, boolean hasButtons) {
+    Long previousMenuId = parentId;
     applyConfiguration(name, code, type, resolveMenuId(type, menu), hasButtons);
+    return !Objects.equals(previousMenuId, parentId);
   }
 
   /** 单独修改基本信息，转为菜单时清除原有归属。 */
@@ -114,9 +117,13 @@ public final class Permission {
     return status == ResourceStatus.ACTIVE;
   }
 
-  /** 更新启停状态。 */
-  public void changeStatus(ResourceStatus status) {
+  /** 更新启停状态，返回状态是否实际发生变化。 */
+  public boolean changeStatus(ResourceStatus status) {
+    if (this.status == status) {
+      return false;
+    }
     this.status = status;
+    return true;
   }
 
   /** 校验所属应用。 */

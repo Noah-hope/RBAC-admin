@@ -18,9 +18,7 @@ import com.rbac2.unified.service.port.role.result.RoleAuthorizationResult;
 import com.rbac2.unified.service.port.role.result.RoleResult;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -59,12 +57,10 @@ public class RoleCatalogService {
 
   /** 按角色资料筛选。 */
   public PageResult<RoleResult> listRoles(ListRolesQuery filter) {
-    String keyword = Objects.toString(filter.keyword(), "").toLowerCase(Locale.ROOT);
     List<Role> matches = dependencies.roles().findAll().stream()
-        .filter(role -> filter.status() == null || role.getStatus() == filter.status())
-        .filter(role -> role.getName().toLowerCase(Locale.ROOT).contains(keyword)
-            || Objects.toString(role.getDescription(), "").toLowerCase(Locale.ROOT).contains(keyword))
-        .sorted(Comparator.comparing(Role::getId)).toList();
+        .filter(role -> role.matchesQuery(filter.status(), filter.keyword()))
+        .sorted(Comparator.comparing(Role::getId))
+        .toList();
     long offset = Math.min(filter.page() - 1, matches.size()) * filter.pageSize();
     List<RoleResult> items = matches.stream().skip(offset).limit(filter.pageSize())
         .map(this::toResult).toList();
@@ -81,10 +77,7 @@ public class RoleCatalogService {
       throw BusinessException.notFound("应用不存在");
     }
     PermissionCatalog catalog = PermissionCatalog.forApplications(permissions.findAll(), apps.values());
-    List<EffectivePermission> grants = hierarchy
-        .permissionSources(Set.of(id), catalog, true).stream()
-        .filter(item -> applicationId == null || catalog.require(item.permissionId()).belongsTo(applicationId))
-        .toList();
+    List<EffectivePermission> grants = hierarchy.permissionSources(id, catalog, applicationId);
     List<Api> endpoints = applicationId == null ? apis.findAll() : apis.findByApplicationId(applicationId);
     return new RoleAuthorizationResult(
         PermissionGrantResultMapper.toResults(grants, hierarchy, catalog, apps, endpoints));

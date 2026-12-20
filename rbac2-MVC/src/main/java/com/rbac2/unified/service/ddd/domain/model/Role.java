@@ -2,6 +2,8 @@ package com.rbac2.unified.service.ddd.domain.model;
 
 import com.rbac2.unified.service.port.common.ResourceStatus;
 import com.rbac2.unified.service.port.error.BusinessException;
+import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -35,6 +37,19 @@ public final class Role {
     return restore(null, name.strip(), description, ResourceStatus.ACTIVE, Set.of(), Set.of());
   }
 
+  /** 按状态筛选，关键字忽略大小写匹配角色名称或描述。 */
+  public boolean matchesQuery(ResourceStatus requestedStatus, String keyword) {
+    if (requestedStatus != null && status != requestedStatus) {
+      return false;
+    }
+    if (keyword == null || keyword.isEmpty()) {
+      return true;
+    }
+    String normalized = keyword.toLowerCase(Locale.ROOT);
+    return name.toLowerCase(Locale.ROOT).contains(normalized)
+        || Objects.toString(description, "").toLowerCase(Locale.ROOT).contains(normalized);
+  }
+
   /** 更新名称与说明。 */
   public void updateBasicInfo(String name, String description) {
     this.name = name.strip();
@@ -65,8 +80,12 @@ public final class Role {
     return status == ResourceStatus.ACTIVE;
   }
 
-  /** 更新启停状态。 */
-  public void changeStatus(ResourceStatus status) {
+  /** 更新启停状态，返回状态是否发生变化。 */
+  public boolean changeStatus(ResourceStatus status) {
+    if (this.status == status) {
+      return false;
+    }
     this.status = status;
+    return true;
   }
 }

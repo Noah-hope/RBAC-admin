@@ -19,6 +19,8 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 @DisplayName("FullPower 权限配置")
 class PermissionTest {
@@ -26,6 +28,18 @@ class PermissionTest {
       1L, 10L, null, "课程", "course:view", PermissionType.MENU, ResourceStatus.ACTIVE);
   private final Permission button = Permission.restore(
       2L, 10L, 1L, "编辑", "course:edit", PermissionType.BUTTON, ResourceStatus.ACTIVE);
+
+  @ParameterizedTest
+  @EnumSource(ResourceStatus.class)
+  @DisplayName("重复启停直接返回当前权限，跳过保存和授权校验")
+  void unchangedStatus(ResourceStatus status) {
+    PermissionDependencies dependencies = mock(PermissionDependencies.class);
+    Permission permission = Permission.restore(
+        2L, 10L, 1L, "编辑", "course:edit", PermissionType.BUTTON, status).attach(dependencies);
+
+    assertThat(permission.changeStatus(status)).isSameAs(permission);
+    verifyNoInteractions(dependencies);
+  }
 
   @Test
   @DisplayName("新增和修改在加载菜单及接口前拒绝同应用的重复权限标识")

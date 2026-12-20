@@ -28,9 +28,7 @@ import com.rbac2.unified.service.port.role.result.RoleAuthorizationResult;
 import com.rbac2.unified.service.port.role.result.RoleResult;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -59,12 +57,10 @@ public class DddRoleApplicationService implements RoleUseCase {
   /** 按名称、描述和状态查询角色。 */
   @Override
   public PageResult<RoleResult> listRoles(ListRolesQuery filter) {
-    String keyword = Objects.toString(filter.keyword(), "").toLowerCase(Locale.ROOT);
     List<Role> matches = roles.findAll().stream()
-        .filter(role -> filter.status() == null || role.getStatus() == filter.status())
-        .filter(role -> role.getName().toLowerCase(Locale.ROOT).contains(keyword)
-            || Objects.toString(role.getDescription(), "").toLowerCase(Locale.ROOT).contains(keyword))
-        .sorted(Comparator.comparing(Role::getId)).toList();
+        .filter(role -> role.matchesQuery(filter.status(), filter.keyword()))
+        .sorted(Comparator.comparing(Role::getId))
+        .toList();
     long offset = Math.min(filter.page() - 1, matches.size()) * filter.pageSize();
     List<RoleResult> items = matches.stream().skip(offset).limit(filter.pageSize())
         .map(this::toResult).toList();
@@ -93,12 +89,14 @@ public class DddRoleApplicationService implements RoleUseCase {
     return configureAndSave(role, command);
   }
 
-  /** 启停角色后检查两类授权关系。 */
+  /** 仅在角色状态变化时保存并检查两类授权关系。 */
   @Override
   @Transactional
   public RoleResult changeRoleStatus(Long id, ResourceStatus status) {
     Role role = requireRole(id);
-    role.changeStatus(status);
+    if (!role.changeStatus(status)) {
+      return toResult(role);
+    }
     PermissionCatalog catalog = permissionCatalogGateway.loadAll();
     return saveRole(role, catalog);
   }

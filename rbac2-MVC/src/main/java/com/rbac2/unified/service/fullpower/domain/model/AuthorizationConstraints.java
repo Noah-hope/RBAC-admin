@@ -24,10 +24,20 @@ public final class AuthorizationConstraints {
     rules.forEach(rule -> policy(rule).validateConfiguration(rule, rules));
   }
 
+  /** UR 规则引用的角色必须全部存在，停用规则也要检查。 */
+  public void requireValidMembers(AuthorizationRule rule, RoleHierarchy hierarchy) {
+    rule.getMembers().forEach(member -> hierarchy.require(member.id()));
+  }
+
+  /** RP 规则引用的权限必须全部存在，停用规则也要检查。 */
+  public void requireValidMembers(AuthorizationRule rule, PermissionCatalog permissions) {
+    rule.getMembers().forEach(member -> permissions.require(member.id()));
+  }
+
   /** 只计算当前关系下的启用规则。 */
   public List<BusinessException.ConstraintViolation> validateAuthorization(List<AuthorizationRule> rules, TargetType type,
       Map<Long, Set<Long>> effective, Map<Long, Set<Long>> direct) {
-    return rules.stream().filter(rule -> rule.isActive() && rule.getTargetType() == type)
+    return rules.stream().filter(rule -> rule.appliesTo(type))
         .flatMap(rule -> policy(rule).evaluate(rule, effective, direct).stream()
             .map(reason -> new BusinessException.ConstraintViolation(rule.getId(), rule.getName(), reason))).toList();
   }
@@ -45,12 +55,10 @@ public final class AuthorizationConstraints {
       effectivePermissions.put(id, hierarchy.effectivePermissions(Set.of(id), permissions));
     }
     for (AuthorizationRule rule : rules) {
-      for (AuthorizationRule.Member member : rule.getMembers()) {
-        if (rule.getTargetType() == TargetType.RP) {
-          permissions.require(member.id());
-        } else if (!directPermissions.containsKey(member.id())) {
-          throw BusinessException.notFound("约束引用的角色不存在");
-        }
+      if (rule.getTargetType() == TargetType.UR) {
+        requireValidMembers(rule, hierarchy);
+      } else {
+        requireValidMembers(rule, permissions);
       }
     }
     List<BusinessException.ConstraintViolation> errors = new ArrayList<>(
@@ -78,6 +86,16 @@ public final class AuthorizationConstraints {
       return CardinalityPolicy.holderIds(rule, Map.of(), directPermissionsByRole(roles));
     }
     return CardinalityPolicy.holderIds(rule, effectiveRolesByUser(users, new RoleHierarchy(roles)), Map.of());
+  }
+
+  /** UR 基数明细仅展示管理者所在部门及其下级部门的持有人。 */
+  public List<User> visibleUserHolders(Set<Long> holderIds, Collection<User> users,
+      DepartmentTree tree, Long managerDepartmentId) {
+    Set<Long> scope = tree.subtreeOf(managerDepartmentId);
+    return users.stream()
+        .filter(user -> holderIds.contains(user.getId()))
+        .filter(user -> scope.contains(user.getDepartmentId()))
+        .toList();
   }
 
   /** 角色停用仍保留直接配置的权限。 */

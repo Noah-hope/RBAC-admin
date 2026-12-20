@@ -27,8 +27,6 @@ import com.rbac2.unified.service.port.error.BusinessException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
-import java.util.Objects;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -54,13 +52,10 @@ public class DddConstraintApplicationService implements ConstraintUseCase {
   /** 按规则名称、关系、类型和状态分页。 */
   @Override
   public PageResult<ConstraintResult> listConstraints(ListConstraintsQuery query) {
-    String keyword = Objects.toString(query.keyword(), "").toLowerCase(Locale.ROOT);
     List<AuthorizationRule> matches = rules.findAll().stream()
-        .filter(rule -> rule.getName().toLowerCase(Locale.ROOT).contains(keyword))
-        .filter(rule -> query.targetType() == null || rule.getTargetType() == query.targetType())
-        .filter(rule -> query.status() == null || rule.getStatus() == query.status())
-        .filter(rule -> query.kind() == null || rule.getKind().equals(query.kind()))
-        .sorted(Comparator.comparing(AuthorizationRule::getId)).toList();
+        .filter(rule -> rule.matchesQuery(query.keyword(), query.targetType(), query.kind(), query.status()))
+        .sorted(Comparator.comparing(AuthorizationRule::getId))
+        .toList();
     long offset = Math.min(query.page() - 1, matches.size()) * query.pageSize();
     List<ConstraintResult> items = matches.stream().skip(offset).limit(query.pageSize())
         .map(this::toResult).toList();
@@ -121,10 +116,10 @@ public class DddConstraintApplicationService implements ConstraintUseCase {
     proposed.add(rule);
     if (rule.getTargetType() == TargetType.UR) {
       RoleHierarchy hierarchy = new RoleHierarchy(roles.findAll());
-      rule.getMembers().forEach(member -> hierarchy.require(member.id()));
+      constraints.requireValidMembers(rule, hierarchy);
     } else {
       PermissionCatalog catalog = permissionCatalogGateway.loadAll();
-      rule.getMembers().forEach(member -> catalog.require(member.id()));
+      constraints.requireValidMembers(rule, catalog);
     }
     constraints.validateConfiguration(proposed);
     AuthorizationRule saved = rules.save(rule);
@@ -171,12 +166,12 @@ public class DddConstraintApplicationService implements ConstraintUseCase {
     }
     User manager = users.findById(identity.currentIdentity().userId())
         .orElseThrow(() -> BusinessException.unauthenticated("用户不存在"));
-    Set<Long> scope = new DepartmentTree(departments.findAll()).subtreeOf(manager.getDepartmentId());
+    DepartmentTree tree = new DepartmentTree(departments.findAll());
     List<Role> allRoles = roles.findAll();
     List<User> allUsers = users.findAll();
     Set<Long> ids = constraints.cardinalityHolders(rule, allUsers, allRoles);
-    List<Holder> visible = allUsers.stream().filter(user -> ids.contains(user.getId()))
-        .filter(user -> scope.contains(user.getDepartmentId()))
+    List<User> visibleUsers = constraints.visibleUserHolders(ids, allUsers, tree, manager.getDepartmentId());
+    List<Holder> visible = visibleUsers.stream()
         .map(user -> new Holder(user.getId(), user.getName())).toList();
     return new Usage(ids.size(), visible);
   }

@@ -5,6 +5,8 @@ import com.rbac2.unified.service.port.common.ResourceStatus;
 import com.rbac2.unified.service.port.constraint.TargetType;
 import com.rbac2.unified.service.port.error.BusinessException;
 import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -45,6 +47,19 @@ public final class Role {
   /** 创建未配置的角色。 */
   public static Role create(String name, String description) {
     return restore(null, name.strip(), description, ResourceStatus.ACTIVE, Set.of(), Set.of());
+  }
+
+  /** 按状态筛选，关键字忽略大小写匹配角色名称或描述。 */
+  public boolean matchesQuery(ResourceStatus requestedStatus, String keyword) {
+    if (requestedStatus != null && status != requestedStatus) {
+      return false;
+    }
+    if (keyword == null || keyword.isEmpty()) {
+      return true;
+    }
+    String normalized = keyword.toLowerCase(Locale.ROOT);
+    return name.toLowerCase(Locale.ROOT).contains(normalized)
+        || Objects.toString(description, "").toLowerCase(Locale.ROOT).contains(normalized);
   }
 
   /** 更新名称与说明。 */
@@ -94,18 +109,20 @@ public final class Role {
     return saveAndValidate(catalog);
   }
 
-  /** 启停会同时影响角色继承链和用户的有效授权。 */
+  /** 仅在状态变化时保存角色并校验授权约束。 */
   public Role changeStatus(ResourceStatus status) {
+    if (this.status == status) {
+      return this;
+    }
     this.status = status;
     return saveAndValidate(dependencies.permissionCatalogGateway().loadAll());
   }
-
 
   /** 使用写入后的完整角色图校验两种关系，违规由外层事务回滚。 */
   private Role saveAndValidate(PermissionCatalog catalog) {
     Role saved = dependencies.roles().save(this).attach(dependencies);
     List<AuthorizationRule> rules = dependencies.rules().findAll();
-    boolean checkUsers = rules.stream().anyMatch(rule -> rule.isActive() && rule.getTargetType() == TargetType.UR);
+    boolean checkUsers = rules.stream().anyMatch(rule -> rule.appliesTo(TargetType.UR));
     List<User> users = checkUsers ? dependencies.users().findAll() : List.of();
     dependencies.constraints().requireValid(rules, users, dependencies.roles().findAll(), catalog);
     return saved;

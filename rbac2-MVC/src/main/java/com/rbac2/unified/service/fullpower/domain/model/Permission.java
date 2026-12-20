@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -177,30 +178,32 @@ public final class Permission {
   }
 
   /** 先验证全部接口，再保存权限并仅修改变化的关联。 */
-  private Permission saveWithApis(List<Long> desired) {
-    Map<Long, Api> additions = new HashMap<>();
-    for (Long apiId : desired) {
-      Api api = dependencies.apis().findById(apiId).orElseThrow(() -> BusinessException.notFound("接口不存在"));
-      additions.put(apiId, api);
+  private Permission saveWithApis(List<Long> apiIds) {
+    Map<Long, Api> affected = new HashMap<>();
+    if (id != null) {
+      dependencies.apis().findByPermissionId(id).forEach(api -> affected.put(api.getId(), api));
     }
-    additions.values().forEach(api -> api.requireCanLink(this));
-    List<Api> previous = id == null ? List.of() : dependencies.apis().findByPermissionId(id);
+    Set<Long> desiredApiIds = Set.copyOf(apiIds);
+    for (Long apiId : desiredApiIds) {
+      affected.computeIfAbsent(apiId, key -> dependencies.apis().findById(key)
+          .orElseThrow(() -> BusinessException.notFound("接口不存在")));
+    }
+    desiredApiIds.forEach(apiId -> affected.get(apiId).requireCanLink(this));
+
     Permission saved = dependencies.permissions().save(this).attach(dependencies);
-    for (Api api : previous) {
-      if (additions.remove(api.getId()) == null) {
-        api.unlinkPermission(saved.id);
+    for (Api api : affected.values()) {
+      if (api.synchronizePermission(saved, desiredApiIds)) {
         dependencies.apis().save(api);
       }
-    }
-    for (Api api : additions.values()) {
-      api.linkPermission(saved);
-      dependencies.apis().save(api);
     }
     return saved;
   }
 
-  /** 启停影响有效权限，必须校验变更后的授权。 */
+  /** 仅在启停状态变化时保存权限并校验存量授权。 */
   public Permission changeStatus(ResourceStatus status) {
+    if (this.status == status) {
+      return this;
+    }
     this.status = status;
     Permission saved = dependencies.permissions().save(this).attach(dependencies);
     checkRolePermissions();

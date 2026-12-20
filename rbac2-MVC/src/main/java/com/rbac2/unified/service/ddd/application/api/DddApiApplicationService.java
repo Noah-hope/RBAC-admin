@@ -13,8 +13,6 @@ import com.rbac2.unified.service.port.common.PageResult;
 import com.rbac2.unified.service.port.error.BusinessException;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
-import java.util.Objects;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -36,13 +34,10 @@ public class DddApiApplicationService implements ApiUseCase {
   @Override
   public PageResult<ApiResult> listApis(Long applicationId, ListApisQuery query) {
     requireApplication(applicationId);
-    String keyword = Objects.toString(query.keyword(), "").toLowerCase(Locale.ROOT);
     List<Api> matches = apis.findByApplicationId(applicationId).stream()
-        .filter(api -> query.httpMethod() == null || api.getHttpMethod() == query.httpMethod())
-        .filter(api -> query.permissionId() == null || api.getPermissionIds().contains(query.permissionId()))
-        .filter(api -> api.getOperationId().toLowerCase(Locale.ROOT).contains(keyword)
-            || api.getPath().toLowerCase(Locale.ROOT).contains(keyword))
-        .sorted(Comparator.comparing(Api::getId)).toList();
+        .filter(api -> api.matchesQuery(query.httpMethod(), query.permissionId(), query.keyword()))
+        .sorted(Comparator.comparing(Api::getId))
+        .toList();
     long offset = Math.min(query.page() - 1, matches.size()) * query.pageSize();
     List<ApiResult> items = matches.stream().skip(offset).limit(query.pageSize())
         .map(this::toResult).toList();

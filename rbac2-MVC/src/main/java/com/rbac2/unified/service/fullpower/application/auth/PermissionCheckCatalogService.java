@@ -40,8 +40,7 @@ public class PermissionCheckCatalogService {
     BusinessApplication app = currentApplication();
     RoleHierarchy hierarchy = new RoleHierarchy(roles.findAll());
     PermissionCatalog catalog = applicationPermissions(app);
-    List<String> roleNames = hierarchy.assignments(user).stream()
-        .filter(RoleHierarchy.Assignment::effective)
+    List<String> roleNames = hierarchy.assignments(user, false).stream()
         .map(item -> hierarchy.require(item.id()).getName()).distinct().toList();
     List<String> codes = user.effectivePermissions(app, hierarchy, catalog).stream().sorted()
         .map(id -> catalog.require(id).getCode()).toList();

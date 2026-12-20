@@ -20,6 +20,28 @@ class DepartmentTest {
   private final DepartmentTree tree = new DepartmentTree(nodes);
 
   @Test
+  @DisplayName("身份目录按直属上级筛选，关键字忽略大小写匹配部门名称或编号")
+  void matchesQuery() {
+    Department team = Department.restore(123L, "Java 组", 2L);
+    assertThat(root.matchesQuery(null, null)).isTrue();
+    assertThat(team.matchesQuery(null, null)).isFalse();
+    assertThat(team.matchesQuery(1L, "Java")).isFalse();
+    assertThat(team.matchesQuery(2L, "")).isTrue();
+    assertThat(team.matchesQuery(2L, "AVA")).isTrue();
+    assertThat(team.matchesQuery(2L, "23")).isTrue();
+    assertThat(team.matchesQuery(2L, "其他")).isFalse();
+  }
+
+  @Test
+  @DisplayName("部门树区分有直属下级的部门、叶子部门和不存在的部门")
+  void hasChildren() {
+    assertThat(tree.hasChildren(1L)).isTrue();
+    assertThat(tree.hasChildren(2L)).isTrue();
+    assertThat(tree.hasChildren(3L)).isFalse();
+    rejected(() -> tree.hasChildren(9L), ErrorCode.NOT_FOUND);
+  }
+
+  @Test
   @DisplayName("BE-R5a-02/03/04 未指定部门时查全部管理范围，指定后才按需包含下级")
   void userQueryScope() {
     assertThat(tree.userQueryScope(1L, null, false)).containsExactlyInAnyOrder(1L, 2L, 3L, 4L);

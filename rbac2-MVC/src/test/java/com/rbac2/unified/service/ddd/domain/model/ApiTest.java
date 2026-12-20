@@ -24,6 +24,21 @@ class ApiTest {
       Set.of(10L, 20L));
 
   @Test
+  @DisplayName("请求方法和关联权限须同时匹配，关键字忽略大小写匹配接口标识或路径")
+  void matchesQuery() {
+    assertThat(api.matchesQuery(null, null, null)).isTrue();
+    assertThat(api.matchesQuery(null, 1L, null)).isFalse();
+    api.configurePermissions(Set.of(1L, 2L), catalog);
+
+    assertThat(api.matchesQuery(RequestMethod.GET, 1L, "LIST")).isTrue();
+    assertThat(api.matchesQuery(null, 2L, "/COUR")).isTrue();
+    assertThat(api.matchesQuery(RequestMethod.GET, null, "")).isTrue();
+    assertThat(api.matchesQuery(RequestMethod.POST, 1L, "list")).isFalse();
+    assertThat(api.matchesQuery(RequestMethod.GET, 3L, "list")).isFalse();
+    assertThat(api.matchesQuery(RequestMethod.GET, 1L, "grades")).isFalse();
+  }
+
+  @Test
   @DisplayName("权限不存在优先于跨应用冲突，失败时保留原关联")
   void rejectInvalidPermissions() {
     api.configurePermissions(Set.of(1L), catalog);
@@ -31,6 +46,28 @@ class ApiTest {
     rejected(() -> api.configurePermissions(mixed, catalog), ErrorCode.NOT_FOUND);
     rejected(() -> api.configurePermissions(Set.of(2L, 3L), catalog), ErrorCode.CONFLICT);
     assertThat(api.getPermissionIds()).containsExactly(1L);
+  }
+
+  @Test
+  @DisplayName("从权限侧同步关联时只报告实际变化，保留接口的其他权限")
+  void synchronizePermission() {
+    Api current = Api.restore(7L, 10L, "listCourses", RequestMethod.GET, "/courses", Set.of(1L));
+    Permission edit = catalog.require(2L);
+
+    assertThat(current.synchronizePermission(edit, Set.of(8L))).isFalse();
+    assertThat(current.synchronizePermission(edit, Set.of(7L, 8L))).isTrue();
+    assertThat(current.getPermissionIds()).containsExactlyInAnyOrder(1L, 2L);
+    assertThat(current.synchronizePermission(edit, Set.of(7L))).isFalse();
+    assertThat(current.synchronizePermission(edit, Set.of())).isTrue();
+    assertThat(current.getPermissionIds()).containsExactly(1L);
+  }
+
+  @Test
+  @DisplayName("从权限侧同步时拒绝跨应用关联，原有权限保持不变")
+  void rejectForeignPermission() {
+    Api current = Api.restore(7L, 10L, "listCourses", RequestMethod.GET, "/courses", Set.of(1L));
+    rejected(() -> current.synchronizePermission(catalog.require(3L), Set.of(7L)), ErrorCode.CONFLICT);
+    assertThat(current.getPermissionIds()).containsExactly(1L);
   }
 
   @Test

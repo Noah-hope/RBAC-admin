@@ -5,6 +5,7 @@ import com.rbac2.unified.service.port.error.BusinessException;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -36,6 +37,22 @@ public final class Api {
   /** 登记接口，允许暂未关联权限。 */
   public static Api register(Long appId, String operationId, RequestMethod method, String path) {
     return restore(null, appId, operationId, method, path, Set.of());
+  }
+
+  /** 按请求方法和关联权限筛选，关键字忽略大小写匹配接口标识或路径。 */
+  public boolean matchesQuery(RequestMethod requestedMethod, Long permissionId, String keyword) {
+    if (requestedMethod != null && httpMethod != requestedMethod) {
+      return false;
+    }
+    if (permissionId != null && !permissionIds.contains(permissionId)) {
+      return false;
+    }
+    if (keyword == null || keyword.isEmpty()) {
+      return true;
+    }
+    String normalized = keyword.toLowerCase(Locale.ROOT);
+    return operationId.toLowerCase(Locale.ROOT).contains(normalized)
+        || path.toLowerCase(Locale.ROOT).contains(normalized);
   }
 
   /** 更改接口标识和路由。 */
@@ -72,6 +89,20 @@ public final class Api {
     if (!permission.belongsTo(applicationId)) {
       throw BusinessException.conflict("接口只能关联本应用权限");
     }
+  }
+
+  /** 按权限侧指定的完整接口集合更新本接口，返回关联是否实际发生变化。 */
+  public boolean synchronizePermission(Permission permission, Set<Long> desiredApiIds) {
+    boolean shouldLink = desiredApiIds.contains(id);
+    if (shouldLink == permissionIds.contains(permission.getId())) {
+      return false;
+    }
+    if (shouldLink) {
+      linkPermission(permission);
+    } else {
+      unlinkPermission(permission.getId());
+    }
+    return true;
   }
 
   /** 从权限侧配置时保留接口原有的其他关联。 */

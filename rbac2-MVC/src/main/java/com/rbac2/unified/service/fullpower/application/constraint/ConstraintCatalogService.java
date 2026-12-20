@@ -18,8 +18,6 @@ import com.rbac2.unified.service.port.constraint.result.ConstraintResult.Usage;
 import com.rbac2.unified.service.port.error.BusinessException;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
-import java.util.Objects;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -55,13 +53,10 @@ public class ConstraintCatalogService {
 
   /** 按名称、关系、状态和类型筛选。 */
   public PageResult<ConstraintResult> listConstraints(ListConstraintsQuery query) {
-    String keyword = Objects.toString(query.keyword(), "").toLowerCase(Locale.ROOT);
     List<AuthorizationRule> matches = dependencies.rules().findAll().stream()
-        .filter(rule -> rule.getName().toLowerCase(Locale.ROOT).contains(keyword))
-        .filter(rule -> query.targetType() == null || rule.getTargetType() == query.targetType())
-        .filter(rule -> query.status() == null || rule.getStatus() == query.status())
-        .filter(rule -> query.kind() == null || rule.getKind().equals(query.kind()))
-        .sorted(Comparator.comparing(AuthorizationRule::getId)).toList();
+        .filter(rule -> rule.matchesQuery(query.keyword(), query.targetType(), query.kind(), query.status()))
+        .sorted(Comparator.comparing(AuthorizationRule::getId))
+        .toList();
     long offset = Math.min(query.page() - 1, matches.size()) * query.pageSize();
     List<ConstraintResult> items = matches.stream().skip(offset).limit(query.pageSize())
         .map(this::toResult).toList();
@@ -98,11 +93,12 @@ public class ConstraintCatalogService {
     }
     User manager = dependencies.users().findById(identity.currentIdentity().userId())
         .orElseThrow(() -> BusinessException.unauthenticated("用户不存在"));
-    Set<Long> scope = new DepartmentTree(departments.findAll()).subtreeOf(manager.getDepartmentId());
+    DepartmentTree tree = new DepartmentTree(departments.findAll());
     List<User> users = dependencies.users().findAll();
     Set<Long> ids = dependencies.constraints().cardinalityHolders(rule, users, roles);
-    List<Holder> visible = users.stream().filter(user -> ids.contains(user.getId()))
-        .filter(user -> scope.contains(user.getDepartmentId()))
+    List<User> visibleUsers = dependencies.constraints()
+        .visibleUserHolders(ids, users, tree, manager.getDepartmentId());
+    List<Holder> visible = visibleUsers.stream()
         .map(user -> new Holder(user.getId(), user.getName())).toList();
     return new Usage(ids.size(), visible);
   }

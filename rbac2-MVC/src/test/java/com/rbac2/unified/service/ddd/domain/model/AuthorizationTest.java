@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.rbac2.unified.service.port.common.ResourceStatus;
 import com.rbac2.unified.service.port.constraint.TargetType;
 import com.rbac2.unified.service.port.error.BusinessException;
+import com.rbac2.unified.service.port.error.ErrorCode;
 import com.rbac2.unified.service.port.permission.PermissionType;
 import java.util.List;
 import java.util.Map;
@@ -14,6 +15,30 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class AuthorizationTest {
+
+  @Test
+  @DisplayName("规则名称忽略大小写做包含匹配，关系、类型和状态须同时满足")
+  void matchesQuery() {
+    AuthorizationRule rule = AuthorizationRule.cardinality("Admin 名额", TargetType.UR, 1L, 3);
+
+    assertThat(rule.matchesQuery(null, null, null, null)).isTrue();
+    assertThat(rule.matchesQuery("dMi", TargetType.UR, AuthorizationRule.CARDINALITY, ResourceStatus.ACTIVE)).isTrue();
+    assertThat(rule.matchesQuery("教师", null, null, null)).isFalse();
+    assertThat(rule.matchesQuery(null, TargetType.RP, null, null)).isFalse();
+    assertThat(rule.matchesQuery(null, null, AuthorizationRule.MUTEX, null)).isFalse();
+    assertThat(rule.matchesQuery(null, null, null, ResourceStatus.DISABLED)).isFalse();
+  }
+
+  @Test
+  @DisplayName("按作用关系查询时保留停用规则，指定状态时再筛选")
+  void matchesDisabledRule() {
+    AuthorizationRule rule = AuthorizationRule.mutex("操作互斥", TargetType.RP, Set.of(1L, 2L));
+    rule.changeStatus(ResourceStatus.DISABLED);
+
+    assertThat(rule.matchesQuery("", TargetType.RP, null, null)).isTrue();
+    assertThat(rule.matchesQuery("互斥", TargetType.RP, AuthorizationRule.MUTEX, ResourceStatus.DISABLED)).isTrue();
+    assertThat(rule.matchesQuery(null, TargetType.RP, null, ResourceStatus.ACTIVE)).isFalse();
+  }
 
   @Test
   @DisplayName("授权规则仅在启用且约束对象类型匹配时适用")
@@ -29,6 +54,41 @@ class AuthorizationTest {
     userLimit.changeStatus(ResourceStatus.DISABLED);
     assertThat(userLimit.appliesTo(TargetType.UR)).isFalse();
     assertThat(userLimit.references(TargetType.UR, 1L)).isTrue();
+  }
+
+  @Test
+  @DisplayName("停用的 UR 共现规则也要校验前置角色是否存在")
+  void requireRoleMembers() {
+    AuthorizationConstraints checks = new AuthorizationConstraints(List.of(new CooccurrencePolicy()));
+    AuthorizationRule rule = AuthorizationRule.requires("复核需要查询", TargetType.UR, 1L, Set.of(2L));
+    rule.changeStatus(ResourceStatus.DISABLED);
+    List<Role> roles = List.of(role(1L, Set.of(), Set.of()));
+    RoleHierarchy hierarchy = new RoleHierarchy(roles);
+    PermissionCatalog catalog = new PermissionCatalog(List.of(), Set.of());
+
+    assertThatThrownBy(() -> checks.requireValidMembers(rule, hierarchy))
+        .isInstanceOfSatisfying(BusinessException.class, error ->
+            assertThat(error.errorCode()).isEqualTo(ErrorCode.NOT_FOUND));
+    assertThatThrownBy(() -> checks.requireValid(List.of(rule), List.of(), roles, catalog))
+        .isInstanceOfSatisfying(BusinessException.class, error ->
+            assertThat(error.errorCode()).isEqualTo(ErrorCode.NOT_FOUND));
+  }
+
+  @Test
+  @DisplayName("RP 互斥规则必须引用已登记的权限，同编号的角色不能替代缺失的权限")
+  void requirePermissionMembers() {
+    AuthorizationConstraints checks = new AuthorizationConstraints(List.of(new MutualExclusionPolicy()));
+    AuthorizationRule rule = AuthorizationRule.mutex("操作互斥", TargetType.RP, Set.of(1L, 2L));
+    Permission menu = Permission.restore(1L, 8L, null, "菜单", "view", PermissionType.MENU, ResourceStatus.ACTIVE);
+    PermissionCatalog catalog = new PermissionCatalog(List.of(menu), Set.of(8L));
+    List<Role> roles = List.of(role(1L, Set.of(), Set.of()), role(2L, Set.of(), Set.of()));
+
+    assertThatThrownBy(() -> checks.requireValidMembers(rule, catalog))
+        .isInstanceOfSatisfying(BusinessException.class, error ->
+            assertThat(error.errorCode()).isEqualTo(ErrorCode.NOT_FOUND));
+    assertThatThrownBy(() -> checks.requireValid(List.of(rule), List.of(), roles, catalog))
+        .isInstanceOfSatisfying(BusinessException.class, error ->
+            assertThat(error.errorCode()).isEqualTo(ErrorCode.NOT_FOUND));
   }
 
   @Test
@@ -64,6 +124,28 @@ class AuthorizationTest {
         .isInstanceOfSatisfying(BusinessException.class, error ->
             assertThat(error.violations()).extracting(BusinessException.ConstraintViolation::ruleName)
                 .containsExactly("角色限制"));
+  }
+
+  @Test
+  @DisplayName("UR 基数明细只展示本部门及下级部门的持有人，范围外持有人仍计入总数")
+  void visibleUserHolders() {
+    AuthorizationConstraints checks = new AuthorizationConstraints(List.of(new CardinalityPolicy()));
+    DepartmentTree tree = new DepartmentTree(List.of(
+        Department.restore(1L, "总部", null),
+        Department.restore(2L, "研发部", 1L),
+        Department.restore(3L, "开发组", 2L),
+        Department.restore(4L, "销售部", 1L)));
+    User local = User.restore(11L, "alice", "甲", "123", "hash", 2L, ResourceStatus.ACTIVE, Set.of(7L));
+    User child = User.restore(12L, "bob", "乙", "456", "hash", 3L, ResourceStatus.ACTIVE, Set.of(7L));
+    User outside = User.restore(13L, "carol", "丙", "789", "hash", 4L, ResourceStatus.ACTIVE, Set.of(7L));
+    User other = User.restore(14L, "dave", "丁", "012", "hash", 2L, ResourceStatus.ACTIVE, Set.of());
+    List<User> users = List.of(local, child, outside, other);
+    AuthorizationRule rule = AuthorizationRule.cardinality("角色限额", TargetType.UR, 7L, 3);
+    Set<Long> ids = checks.cardinalityHolders(rule, users, List.of(role(7L, Set.of(), Set.of())));
+
+    assertThat(checks.visibleUserHolders(ids, users, tree, 2L)).containsExactly(local, child);
+    assertThat(ids).containsExactlyInAnyOrder(11L, 12L, 13L);
+    assertThat(checks.visibleUserHolders(ids, users, tree, 1L)).containsExactly(local, child, outside);
   }
 
   @Test

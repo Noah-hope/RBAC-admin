@@ -1,6 +1,7 @@
 package com.rbac2.unified.service.fullpower.application.auth;
 
 import com.rbac2.unified.service.fullpower.domain.model.Department;
+import com.rbac2.unified.service.fullpower.domain.model.DepartmentTree;
 import com.rbac2.unified.service.fullpower.domain.model.User;
 import com.rbac2.unified.service.fullpower.domain.repository.DepartmentRepository;
 import com.rbac2.unified.service.fullpower.domain.repository.UserRepository;
@@ -13,10 +14,6 @@ import com.rbac2.unified.service.port.common.PageResult;
 import com.rbac2.unified.service.port.error.BusinessException;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
-import java.util.Objects;
-import java.util.Set;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
@@ -33,17 +30,18 @@ public class IdentityDirectoryCatalogService {
   /** 未指定上级时列出根部门，指定上级时只列出直属下级。 */
   public PageResult<IdentityDepartmentResult> listIdentityDepartments(ListIdentityDepartmentsQuery query) {
     List<Department> all = departments.findAll();
-    Set<Long> parents = all.stream().map(Department::getParentId).collect(Collectors.toSet());
-    String keyword = Objects.toString(query.keyword(), "").toLowerCase(Locale.ROOT);
     List<Department> matches = all.stream()
-        .filter(d -> Objects.equals(d.getParentId(), query.parentId()))
-        .filter(d -> d.getName().toLowerCase(Locale.ROOT).contains(keyword)
-            || d.getId().toString().contains(keyword))
-        .sorted(Comparator.comparing(Department::getId)).toList();
+        .filter(d -> d.matchesQuery(query.parentId(), query.keyword()))
+        .sorted(Comparator.comparing(Department::getId))
+        .toList();
+    if (matches.isEmpty()) {
+      return new PageResult<>(query.page(), query.pageSize(), 0, List.of());
+    }
+    DepartmentTree tree = new DepartmentTree(all);
     long offset = Math.min(query.page() - 1, matches.size()) * query.pageSize();
     List<IdentityDepartmentResult> items = matches.stream().skip(offset).limit(query.pageSize())
         .map(d -> new IdentityDepartmentResult(d.getId(), d.getId().toString(), d.getName(),
-            d.getParentId(), parents.contains(d.getId()))).toList();
+            d.getParentId(), tree.hasChildren(d.getId()))).toList();
     return new PageResult<>(query.page(), query.pageSize(), matches.size(), items);
   }
 
@@ -52,10 +50,9 @@ public class IdentityDirectoryCatalogService {
       Long departmentId, ListIdentityDepartmentUsersQuery query) {
     Department department = departments.findById(departmentId)
         .orElseThrow(() -> BusinessException.notFound("部门不存在"));
-    String keyword = Objects.toString(query.keyword(), "").toLowerCase(Locale.ROOT);
     List<User> matches = users.findByDepartmentIds(List.of(departmentId)).stream()
-        .filter(user -> user.getName().toLowerCase(Locale.ROOT).contains(keyword)
-            || user.getUsername().toLowerCase(Locale.ROOT).contains(keyword)).toList();
+        .filter(user -> user.matchesQuery(null, null, query.keyword()))
+        .toList();
     long offset = Math.min(query.page() - 1, matches.size()) * query.pageSize();
     List<IdentityDepartmentUserResult> items = matches.stream().skip(offset).limit(query.pageSize())
         .map(user -> new IdentityDepartmentUserResult(user.getId().toString(), user.getUsername(),

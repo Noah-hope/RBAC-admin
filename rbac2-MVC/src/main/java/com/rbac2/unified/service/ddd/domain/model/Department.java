@@ -1,6 +1,7 @@
 package com.rbac2.unified.service.ddd.domain.model;
 
 import com.rbac2.unified.service.port.error.BusinessException;
+import java.util.Locale;
 import java.util.Objects;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -34,6 +35,18 @@ public final class Department {
     return parentId == null;
   }
 
+  /** 未指定上级时只匹配根部门，关键字忽略大小写匹配部门名称或编号。 */
+  public boolean matchesQuery(Long requestedParentId, String keyword) {
+    if (!Objects.equals(parentId, requestedParentId)) {
+      return false;
+    }
+    if (keyword == null || keyword.isEmpty()) {
+      return true;
+    }
+    String normalized = keyword.toLowerCase(Locale.ROOT);
+    return name.toLowerCase(Locale.ROOT).contains(normalized) || id.toString().contains(normalized);
+  }
+
   /** 修改部门名称。 */
   public void rename(String name) {
     this.name = name;
@@ -55,7 +68,7 @@ public final class Department {
     if (isRoot()) {
       throw BusinessException.conflict("根部门不能删除");
     }
-    if (!tree.childrenOf(id).isEmpty()) {
+    if (tree.hasChildren(id)) {
       throw BusinessException.conflict("请先调整下级部门");
     }
     if (hasUsers) {

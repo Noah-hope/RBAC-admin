@@ -37,6 +37,12 @@ public final class DepartmentTree {
     }
   }
 
+  /** 根据完整部门树判断指定部门是否有直属下级。 */
+  public boolean hasChildren(Long id) {
+    requireDepartment(id);
+    return children.containsKey(id);
+  }
+
   /** 返回直属下级的副本，外部变更不影响当前快照。 */
   public List<Department> childrenOf(Long id) {
     requireDepartment(id);

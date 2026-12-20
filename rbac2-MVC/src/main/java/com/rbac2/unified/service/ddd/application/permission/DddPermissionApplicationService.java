@@ -20,7 +20,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
@@ -38,6 +38,7 @@ public class DddPermissionApplicationService implements PermissionUseCase {
   private final ApiRepository apis;
   private final AuthorizationRuleRepository rules;
   private final RoleRepository roles;
+
   private final AuthorizationConstraints constraints;
   private final PermissionUsageGateway usageGateway;
   private final PermissionCatalogGateway permissionCatalogGateway;
@@ -79,22 +80,23 @@ public class DddPermissionApplicationService implements PermissionUseCase {
   public PermissionResult updatePermission(Long applicationId, Long permissionId, ConfigurePermissionCommand command) {
     Permission permission = requirePermission(applicationId, permissionId);
     requireAvailable(applicationId, command.code(), permissionId);
-    Long previousMenu = permission.getParentId();
-    permission.update(command.name(), command.code(), command.type(),
+    boolean menuChanged = permission.update(command.name(), command.code(), command.type(),
         menu(applicationId, command.parentId()), permissions.hasButtons(permissionId));
     PermissionResult result = savePermission(permission, command.apiIds());
-    if (!Objects.equals(previousMenu, permission.getParentId())) {
+    if (menuChanged) {
       checkRolePermissions();
     }
     return result;
   }
 
-  /** 校验启停后的有效权限。 */
+  /** 仅在启停状态变化时保存权限并校验存量授权。 */
   @Override
   @Transactional
   public PermissionResult changePermissionStatus(Long applicationId, Long permissionId, ResourceStatus status) {
     Permission permission = requirePermission(applicationId, permissionId);
-    permission.changeStatus(status);
+    if (!permission.changeStatus(status)) {
+      return toResult(permission);
+    }
     Permission saved = permissions.save(permission);
     checkRolePermissions();
     return toResult(saved);
@@ -117,25 +119,25 @@ public class DddPermissionApplicationService implements PermissionUseCase {
   }
 
   /** 写入前确认所有接口存在且属于同一应用，取得权限编号后仅修改有变化的关联。 */
-  private PermissionResult savePermission(Permission permission, List<Long> desired) {
-    Map<Long, Api> additions = new HashMap<>();
-    for (Long id : desired) {
-      additions.put(id, apis.findById(id).orElseThrow(() -> BusinessException.notFound("接口不存在")));
+  private PermissionResult savePermission(Permission permission, List<Long> apiIds) {
+    Map<Long, Api> affected = new HashMap<>();
+    if (permission.getId() != null) {
+      apis.findByPermissionId(permission.getId()).forEach(api -> affected.put(api.getId(), api));
     }
-    additions.values().forEach(api -> api.requireCanLink(permission));
-    List<Api> previous = permission.getId() == null ? List.of() : apis.findByPermissionId(permission.getId());
+    Set<Long> desiredApiIds = Set.copyOf(apiIds);
+    for (Long id : desiredApiIds) {
+      affected.computeIfAbsent(id, key -> apis.findById(key)
+          .orElseThrow(() -> BusinessException.notFound("接口不存在")));
+    }
+    desiredApiIds.forEach(id -> affected.get(id).requireCanLink(permission));
+
     Permission saved = permissions.save(permission);
-    for (Api api : previous) {
-      if (additions.remove(api.getId()) == null) {
-        api.unlinkPermission(saved.getId());
+    for (Api api : affected.values()) {
+      if (api.synchronizePermission(saved, desiredApiIds)) {
         apis.save(api);
       }
     }
-    for (Api api : additions.values()) {
-      api.linkPermission(saved);
-      apis.save(api);
-    }
-    return toResult(saved, desired);
+    return toResult(saved, apiIds);
   }
 
   private Permission menu(Long applicationId, Long id) {

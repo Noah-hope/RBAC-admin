@@ -45,6 +45,33 @@ class PermissionTest {
   }
 
   @Test
+  @DisplayName("权限启停仅在状态实际改变时返回 true")
+  void changeStatus() {
+    assertThat(button.changeStatus(ResourceStatus.ACTIVE)).isFalse();
+    assertThat(button.changeStatus(ResourceStatus.DISABLED)).isTrue();
+    assertThat(button.isActive()).isFalse();
+    assertThat(button.changeStatus(ResourceStatus.DISABLED)).isFalse();
+    assertThat(button.changeStatus(ResourceStatus.ACTIVE)).isTrue();
+    assertThat(button.isActive()).isTrue();
+  }
+
+  @Test
+  @DisplayName("设置、更换和取消所属菜单时返回 true，菜单不变仍更新基本信息")
+  void updateReportsMenuChange() {
+    Permission otherMenu = Permission.restore(
+        3L, 10L, null, "选课", "select:view", PermissionType.MENU, ResourceStatus.ACTIVE);
+
+    assertThat(button.update("修改", "course:modify", PermissionType.BUTTON, menu, false)).isFalse();
+    assertThat(button.getName()).isEqualTo("修改");
+    assertThat(button.getCode()).isEqualTo("course:modify");
+    assertThat(button.update("修改", "course:modify", PermissionType.BUTTON, otherMenu, false)).isTrue();
+    assertThat(button.getParentId()).isEqualTo(3L);
+    assertThat(button.update("修改", "course:modify", PermissionType.BUTTON, null, false)).isTrue();
+    assertThat(button.update("修改", "course:modify", PermissionType.BUTTON, null, false)).isFalse();
+    assertThat(button.update("修改", "course:modify", PermissionType.BUTTON, menu, false)).isTrue();
+  }
+
+  @Test
   @DisplayName("同时修改标识和菜单时以最终配置为准，失败不会留下部分修改")
   void updateLoginAndMenuTogether() {
     rejected(() -> button.update("登录", "application:login", PermissionType.BUTTON, menu, false),

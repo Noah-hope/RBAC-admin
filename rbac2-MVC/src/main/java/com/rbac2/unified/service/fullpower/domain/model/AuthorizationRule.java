@@ -7,6 +7,7 @@ import com.rbac2.unified.service.port.error.BusinessException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.AccessLevel;
@@ -100,6 +101,27 @@ public final class AuthorizationRule {
     return members.stream().filter(m -> m.kind() == use).map(Member::id).collect(Collectors.toUnmodifiableSet());
   }
 
+  /** 按名称、作用关系、类型和状态筛选规则，未指定状态时也包含停用规则。 */
+  public boolean matchesQuery(String keyword, TargetType requestedTarget, String requestedKind,
+      ResourceStatus requestedStatus) {
+    if (requestedTarget != null && targetType != requestedTarget) {
+      return false;
+    }
+    if (requestedKind != null && !kind.equals(requestedKind)) {
+      return false;
+    }
+    if (requestedStatus != null && status != requestedStatus) {
+      return false;
+    }
+    return keyword == null || keyword.isEmpty()
+        || name.toLowerCase(Locale.ROOT).contains(keyword.toLowerCase(Locale.ROOT));
+  }
+
+  /** 仅启用的规则参与对应授权关系的校验。 */
+  public boolean appliesTo(TargetType target) {
+    return isActive() && targetType == target;
+  }
+
   /** 检查指定类型的引用，包含已停用规则。 */
   public boolean references(TargetType target, Long memberId) {
     return targetType == target && members.stream().anyMatch(m -> m.id().equals(memberId));
@@ -130,10 +152,10 @@ public final class AuthorizationRule {
     proposed.add(this);
     if (targetType == TargetType.UR) {
       RoleHierarchy hierarchy = new RoleHierarchy(dependencies.roles().findAll());
-      members.forEach(member -> hierarchy.require(member.id()));
+      dependencies.constraints().requireValidMembers(this, hierarchy);
     } else {
       PermissionCatalog catalog = dependencies.permissionCatalogGateway().loadAll();
-      members.forEach(member -> catalog.require(member.id()));
+      dependencies.constraints().requireValidMembers(this, catalog);
     }
     dependencies.constraints().validateConfiguration(proposed);
     AuthorizationRule saved = dependencies.rules().save(this).attach(dependencies);

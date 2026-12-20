@@ -47,8 +47,12 @@ public final class BusinessApplication {
     return status == ResourceStatus.ACTIVE;
   }
 
-  /** 更新启停状态。 */
-  public void changeStatus(ResourceStatus status) {
+  /** 更新启停状态，返回状态是否实际发生变化。 */
+  public boolean changeStatus(ResourceStatus status) {
+    if (this.status == status) {
+      return false;
+    }
     this.status = status;
+    return true;
   }
 }

@@ -67,12 +67,14 @@ public class DddBusinessApplicationService implements ApplicationUseCase {
     return toResult(applications.save(app));
   }
 
-  /** 在同一事务中校验启停后的角色权限。 */
+  /** 仅在启停状态变化时保存应用，并在同一事务中校验角色权限。 */
   @Override
   @Transactional
   public ApplicationResult changeApplicationStatus(Long id, ResourceStatus status) {
     BusinessApplication app = requireApplication(id);
-    app.changeStatus(status);
+    if (!app.changeStatus(status)) {
+      return toResult(app);
+    }
     BusinessApplication saved = applications.save(app);
     PermissionCatalog catalog = permissionCatalogGateway.loadAll();
     constraints.requireValidRolePermissions(rules.findAll(), roles.findAll(), catalog);

@@ -4,6 +4,7 @@ import com.rbac2.unified.service.port.common.ResourceStatus;
 import com.rbac2.unified.service.port.constraint.TargetType;
 import com.rbac2.unified.service.port.error.BusinessException;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.AccessLevel;
@@ -86,6 +87,22 @@ public final class AuthorizationRule {
   /** 查询规则指定用途的成员。 */
   public Set<Long> ids(MemberKind use) {
     return members.stream().filter(m -> m.kind() == use).map(Member::id).collect(Collectors.toUnmodifiableSet());
+  }
+
+  /** 按名称、作用关系、类型和状态筛选规则，未指定状态时也包含停用规则。 */
+  public boolean matchesQuery(String keyword, TargetType requestedTarget, String requestedKind,
+      ResourceStatus requestedStatus) {
+    if (requestedTarget != null && targetType != requestedTarget) {
+      return false;
+    }
+    if (requestedKind != null && !kind.equals(requestedKind)) {
+      return false;
+    }
+    if (requestedStatus != null && status != requestedStatus) {
+      return false;
+    }
+    return keyword == null || keyword.isEmpty()
+        || name.toLowerCase(Locale.ROOT).contains(keyword.toLowerCase(Locale.ROOT));
   }
 
   /** 仅启用的规则参与对应授权关系的校验。 */

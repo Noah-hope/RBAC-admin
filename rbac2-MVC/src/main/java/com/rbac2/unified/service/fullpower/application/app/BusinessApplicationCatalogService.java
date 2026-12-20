@@ -30,11 +30,8 @@ public class BusinessApplicationCatalogService {
         .attach(dependencies);
   }
 
-  /** 以唯一编码登记应用，登录权限由管理员另行配置。 */
+  /** 装配新应用，由应用校验编码并保存。 */
   public BusinessApplication createApplication(CreateApplicationCommand command) {
-    if (dependencies.applications().findByCode(command.code()).isPresent()) {
-      throw BusinessException.conflict("应用编码已存在");
-    }
     return BusinessApplication.register(command.code(), command.name()).attach(dependencies).save();
   }
 
