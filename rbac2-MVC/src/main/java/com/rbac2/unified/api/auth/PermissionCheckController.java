@@ -6,8 +6,10 @@ import com.rbac2.unified.api.auth.vo.IdentityCurrentUserVO;
 import com.rbac2.unified.api.auth.vo.PermissionCheckVO;
 import com.rbac2.unified.api.shared.request.IdentifierPatterns;
 import com.rbac2.unified.service.port.auth.PermissionCheckUseCase;
+import com.rbac2.unified.service.port.auth.result.IdentityCurrentUserResult;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,7 +24,8 @@ public class PermissionCheckController {
   /** 获取当前身份和前端权限。 */
   @GetMapping("/auth/me")
   public IdentityCurrentUserVO getIdentityCurrentUser() {
-    return AuthVoMapper.toVO(useCase.getIdentityCurrentUser());
+    IdentityCurrentUserResult result = useCase.getIdentityCurrentUser();
+    return AuthApiMapper.toVO(result);
   }
 
   /** 检查菜单或按钮权限。 */
@@ -32,13 +35,15 @@ public class PermissionCheckController {
       @Size(min = 1, max = 96, message = "permission 长度须为 {min} 至 {max} 个字符")
       @Pattern(regexp = IdentifierPatterns.PATH_IDENTIFIER, message = "权限标识格式不正确")
       String permission) {
-    return AuthVoMapper.toVO(useCase.checkIdentityPermission(permission));
+    boolean allowed = useCase.checkIdentityPermission(permission);
+    return AuthApiMapper.toVO(allowed);
   }
 
   /** 列出可调用的接口标识。 */
   @GetMapping("/auth/api-permissions")
   public ApiAuthorityListVO listApiAuthorities() {
-    return AuthVoMapper.toVO(useCase.listApiAuthorities());
+    List<String> operationIds = useCase.listApiAuthorities();
+    return AuthApiMapper.toVO(operationIds);
   }
 
   /** 检查单个接口调用权限。 */
@@ -48,6 +53,7 @@ public class PermissionCheckController {
       @Size(min = 1, max = 128, message = "operationId 长度须为 {min} 至 {max} 个字符")
       @Pattern(regexp = IdentifierPatterns.PATH_IDENTIFIER, message = "接口标识格式不正确")
       String operationId) {
-    return AuthVoMapper.toVO(operationId, useCase.getApiAuthority(operationId));
+    boolean allowed = useCase.getApiAuthority(operationId);
+    return AuthApiMapper.toVO(operationId, allowed);
   }
 }

@@ -13,13 +13,14 @@ const route = useRoute(),
 const icons = { Lock, Menu, ArrowRight }
 const mobileNav = ref(false)
 const { busy, error, run } = useTask()
-const current = computed(() => navigation.find((n) => n.path === route.path))
-type Nav = (typeof navigation)[number]
-function accessible(item: Nav) {
-  return session.has('permission' in item ? item.permission : undefined)
-}
-const visibleItems = computed(() => navigation.filter(accessible))
-const allowed = computed(() => !current.value || accessible(current.value))
+const items = computed(() =>
+  navigation.map((item) => ({ ...item, locked: !session.has(item.permission) })),
+)
+const current = computed(() => items.value.find((item) => item.path === route.matched.at(-1)?.path))
+const returnPage = computed(() => {
+  const accessible = items.value.filter((item) => !item.locked)
+  return accessible.find((item) => item.path === '/me') ?? accessible[0]
+})
 async function logout() {
   await run(async () => {
     await session.logout()
@@ -59,19 +60,25 @@ async function logout() {
       </symbol>
     </svg>
     <aside class="sidebar" :class="{ 'is-open': mobileNav }">
-      <RouterLink to="/me" class="brand">
+      <RouterLink :to="returnPage?.path ?? '/me'" class="brand">
         <BrandMark />
         <div>
           <strong>权限管理系统</strong>
         </div>
       </RouterLink>
       <nav aria-label="主导航">
-        <span v-if="visibleItems.length > 1" class="nav-label">权限配置</span>
-        <template v-for="item in visibleItems" :key="item.path">
+        <span class="nav-label">权限配置</span>
+        <template v-for="item in items" :key="item.path">
           <span v-if="item.path === '/me'" class="nav-label">个人中心</span>
-          <RouterLink :to="item.path" class="nav-link" @click="mobileNav = false">
+          <RouterLink
+            :to="item.path"
+            class="nav-link"
+            :title="item.locked ? '无权限' : undefined"
+            @click="mobileNav = false"
+          >
             <svg class="nav-icon" aria-hidden="true"><use :href="'#rbac-nav-' + item.icon" /></svg>
             <span>{{ item.title }}</span>
+            <el-icon v-if="item.locked" class="nav-lock" aria-hidden="true"><icons.Lock /></el-icon>
           </RouterLink>
         </template>
       </nav>
@@ -100,15 +107,17 @@ async function logout() {
       </header>
       <main class="content" id="main-content">
         <TaskError :message="error" />
-        <RouterView v-if="allowed" :key="route.path" />
+        <RouterView v-if="current && !current.locked" :key="route.path" />
         <section v-else class="denied-panel">
           <span class="denied-mark">
             <el-icon><icons.Lock /></el-icon>
           </span>
           <h1>暂时无法访问</h1>
           <p>当前账号暂时无法使用「{{ current?.title }}」。请联系管理员。</p>
-          <div class="inline-actions">
-            <el-button @click="router.push('/me')">返回我的权限</el-button>
+          <div v-if="returnPage" class="inline-actions">
+            <el-button @click="router.push(returnPage.path)">
+              {{ returnPage.path === '/me' ? '返回' : '进入' }}{{ returnPage.title }}
+            </el-button>
           </div>
         </section>
       </main>

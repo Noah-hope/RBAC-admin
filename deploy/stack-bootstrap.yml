@@ -1,0 +1,20 @@
+version: "3.9"
+
+# 仅首次空库叠加，正常发布只使用 stack.yml。
+services:
+  mvc:
+    environment:
+      RBAC_BOOTSTRAP_ENABLED: "true"
+    secrets:
+      - {source: rbac2_admin_phone, target: RBAC_ADMIN_PHONE}
+      - {source: rbac2_admin_password, target: RBAC_ADMIN_PASSWORD}
+  webflux:
+    deploy:
+      replicas: 0
+  frontend:
+    deploy:
+      replicas: 0
+
+secrets:
+  rbac2_admin_phone: {external: true}
+  rbac2_admin_password: {external: true}

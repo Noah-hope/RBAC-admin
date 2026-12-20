@@ -1,5 +1,6 @@
 package com.rbac2.unified.infrastructure.security;
 
+import com.rbac2.unified.api.audit.AuditLogController;
 import com.rbac2.unified.api.auth.SessionController;
 import com.rbac2.unified.api.shared.request.BearerToken;
 import com.rbac2.unified.service.port.auth.SessionUseCase;
@@ -33,6 +34,7 @@ public final class SessionAuthentication implements HandlerInterceptor, CurrentI
     }
     AuthenticatedSessionResult session = sessions.getObject().authenticate(BearerToken.require(request));
     if (!method.getBeanType().getPackageName().equals("com.rbac2.unified.api.auth")
+        && method.getBeanType() != AuditLogController.class
         && !"permission-center".equals(session.applicationCode())) {
       throw BusinessException.forbidden("请登录权限管理系统");
     }

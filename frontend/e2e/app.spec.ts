@@ -35,10 +35,39 @@ test('登录失败显示后端提示', async ({ page }) => {
   await page.locator('button[type=submit]').click()
   await expect(page.getByText('账号或密码错误')).toBeVisible()
 })
-test('普通用户只查本人授权及访问资格，不加载管理数据', async ({ page }) => {
+test('仅有登录权限时所有菜单加锁，点击或直接访问都不请求业务数据', async ({ page }) => {
   const { calls } = await setup(page, ['application:login'])
+  await page.goto('/')
+  await expect(page.locator('nav a')).toHaveCount(6)
+  await expect(page.locator('nav .nav-lock')).toHaveCount(6)
+  await expect(page.getByText(/当前账号暂时无法使用「我的权限」/)).toBeVisible()
+  await expect(button(page, '返回我的权限')).toHaveCount(0)
+  await page.getByRole('navigation').getByText('角色管理').click()
+  await expect(page.getByText(/当前账号暂时无法使用「角色管理」/)).toBeVisible()
+  await page.goto('/me/')
+  await expect(page.getByText('暂时无法访问')).toBeVisible()
+  await expect(button(page, '预览访问资格')).toHaveCount(0)
+  expect(calls.every((c) => c.path === '/auth/me')).toBe(true)
+  await button(page, '退出登录').click()
+  await expect(page).toHaveURL(/\/login/)
+})
+test('我的权限被锁定时可从无权界面进入已授权页面', async ({ page }) => {
+  const { calls } = await setup(page, ['application:login', 'role:view'])
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/roles')
+  await button(page, '打开导航').click()
+  const mine = page.getByRole('navigation').getByRole('link', { name: '我的权限' })
+  await expect(mine.locator('.nav-lock')).toBeVisible()
+  await mine.click()
+  await expect(page.getByText('暂时无法访问')).toBeVisible()
+  await button(page, '进入角色管理').click()
+  await expect(page.getByRole('heading', { name: '角色管理' })).toBeVisible()
+  expect(calls.some((c) => c.path.startsWith('/me/'))).toBe(false)
+})
+test('普通用户获权后可自查和预览，从无权页面可返回我的权限', async ({ page }) => {
+  const { calls } = await setup(page, ['application:login', 'permission:viewOwn'])
   await page.goto('/me')
-  await expect(page.locator('nav a')).toHaveCount(1)
+  await expect(page.locator('nav .nav-lock')).toHaveCount(5)
   await expect(page.locator('.grant-row')).toHaveCount(1)
   await expect(page.getByText('课程教师 → 教务成员', { exact: false })).toBeVisible()
   await expect(page.getByText('助教 → 教务成员', { exact: false })).toBeVisible()
@@ -49,20 +78,44 @@ test('普通用户只查本人授权及访问资格，不加载管理数据', as
   await button(page, '预览访问资格').click()
   await expect(page.getByText(/允许调用/)).toBeVisible()
   expect(calls.at(-1)?.query.toString()).toBe('applicationCode=courses&operationId=listCourses')
-  await page.goto('/roles')
+  await page.getByRole('navigation').getByText('角色管理').click()
   await expect(page.getByText('暂时无法访问')).toBeVisible()
+  await button(page, '返回我的权限').click()
+  await expect(page.locator('.grant-row')).toHaveCount(1)
   expect(calls.every((c) => c.path === '/auth/me' || c.path.startsWith('/me/'))).toBeTruthy()
 })
-test('只读权限看得到接口和菜单下的按钮，隐藏写操作', async ({ page }) => {
-  await setup(page, ['application:view'])
+test('撤销本人查看权后刷新权限，收起已有内容并停止请求本人接口', async ({ page }) => {
+  const permissions = ['application:login', 'permission:viewOwn']
+  const { calls } = await setup(page, permissions)
+  await page.goto('/me')
+  await expect(page.locator('.grant-row')).toHaveCount(1)
+  permissions.pop()
+  await button(page, '刷新权限').click()
+  await expect(page.getByText('暂时无法访问')).toBeVisible()
+  await expect(page.locator('.grant-row')).toHaveCount(0)
+  await expect(page.locator('nav .nav-lock')).toHaveCount(6)
+  expect(calls.map((c) => c.path)).toEqual(['/auth/me', '/me/permissions', '/auth/me'])
+})
+test('只读用户可见操作入口，点击或按回车仅提示无权，不打开表单或提交请求', async ({ page }) => {
+  const { calls } = await setup(page, ['application:view'])
   await page.goto('/applications')
   await button(page, '收起课程管理').click()
   await expect(page.getByText('创建课程')).toHaveCount(0)
   await expect(page.getByText('登录课程')).toBeVisible()
-  await expect(button(page, '新增应用')).toHaveCount(0)
+  const create = button(page, '新增应用')
+  await expect(create).toHaveCSS('border-top-style', 'dashed')
+  await create.press('Enter')
+  await expect(page.getByText('当前账号没有此操作权限')).toBeVisible()
+  await expect(dialog(page)).toHaveCount(0)
   await page.getByRole('tab', { name: /API 接口清单/ }).click()
   await expect(page.getByText('listCourses')).toBeVisible()
-  await expect(button(page, '登记接口')).toHaveCount(0)
+  const count = calls.length
+  await button(page, '登记接口').click()
+  await button(page, '编辑').click()
+  await button(page, '删除').click()
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(page.locator('.el-message-box')).toHaveCount(0)
+  expect(calls).toHaveLength(count)
 })
 test('编辑应用只提交名称，状态变更使用独立操作', async ({ page }) => {
   const { calls } = await setup(page)
@@ -200,3 +253,166 @@ for (const width of [1440, 390]) {
     expect(errors).toEqual([])
   })
 }
+
+for (const entry of ['登记接口', '权限中添加接口']) {
+  test('API-02 ' + entry + '时路径最多接受并提交 512 个字符', async ({ page }) => {
+    const { calls } = await setup(page)
+    await page.goto('/applications')
+    if (entry === '登记接口') {
+      await page.getByRole('tab', { name: /API 接口清单/ }).click()
+      await button(page, '登记接口').click()
+    } else {
+      await button(page, '新增权限').click()
+      await dialog(page).getByLabel('权限名称').fill('查询课程')
+      await dialog(page).getByPlaceholder('例如 course:delete').fill('course:query')
+      await button(page, '添加接口').click()
+    }
+    await dialog(page).getByLabel('接口标识（operationId）').fill('queryCourses')
+    const input = dialog(page).getByLabel('请求路径')
+    const path = '/' + 'a'.repeat(511)
+    await input.fill(path)
+    await input.press('End')
+    await input.press('b')
+    await expect(input).toHaveValue(path)
+    await button(page, entry === '登记接口' ? '保存接口' : '保存权限').click()
+    await expect(dialog(page)).toHaveCount(0)
+    const posts = calls.filter((c) => c.method === 'POST')
+    expect(posts[0]).toMatchObject({ path: '/applications/7/apis', body: { path } })
+    if (entry === '权限中添加接口') {
+      expect(posts[1]).toMatchObject({
+        path: '/applications/7/permissions',
+        body: { apiIds: [10] },
+      })
+    }
+  })
+}
+
+for (const [invalid, valid] of [
+  [-1, 0],
+  [2147483648, 2147483647],
+] as const) {
+  test(`CST-05 基数上限拒绝 ${invalid}，改为 ${valid} 后允许提交`, async ({ page }) => {
+    const { calls } = await setup(page)
+    await page.goto('/constraints')
+    await button(page, '新增约束').click()
+    await page.locator('#rule-name').fill('登录课程的角色数上限')
+    await dialog(page).getByLabel('适用关系').selectOption('RP')
+    await page.locator('#member').selectOption('3')
+    const limit = page.locator('#max-count')
+    await limit.fill(String(invalid))
+    await button(page, '保存约束').click()
+    await expect(page.locator('#max-count:invalid')).toHaveCount(1)
+    expect(calls.some((c) => c.method === 'POST')).toBe(false)
+    await limit.fill(String(valid))
+    await button(page, '保存约束').click()
+    await expect(dialog(page)).toHaveCount(0)
+    expect(calls.find((c) => c.method === 'POST')).toMatchObject({
+      path: '/constraints',
+      body: { kind: 'CARDINALITY', targetType: 'RP', memberId: 3, maxCount: valid },
+    })
+  })
+}
+
+test('UI-01 导航在 900 像素时折叠，901 像素时常驻，菜单授权保持一致', async ({ page }) => {
+  await setup(page, ['application:login', 'role:view', 'permission:viewOwn'])
+  await page.setViewportSize({ width: 901, height: 800 })
+  await page.goto('/me')
+  const nav = page.getByRole('navigation')
+  const open = button(page, '打开导航')
+  const locked = nav.locator('a[title="无权限"]')
+  const lockedTitles = ['应用与权限', '用户与部门', '用户授权', '约束管理']
+  await expect(nav).toBeInViewport()
+  await expect(open).toBeHidden()
+  await expect(locked).toHaveText(lockedTitles)
+  await page.setViewportSize({ width: 900, height: 800 })
+  await expect(nav).not.toBeInViewport()
+  await open.click()
+  await expect(nav).toBeInViewport()
+  await expect(locked).toHaveText(lockedTitles)
+  await button(page, '关闭导航').click()
+  await expect(nav).not.toBeInViewport()
+  await open.click()
+  await nav.getByRole('link', { name: '角色管理' }).click()
+  await expect(page.getByRole('heading', { name: '角色管理' })).toBeVisible()
+  await expect(nav).not.toBeInViewport()
+})
+
+for (const [path, placeholder, api, limit] of [
+  ['/organization', '搜索姓名或用户名', '/users', 100],
+  ['/assignments', '搜索姓名或用户名', '/users', 100],
+  ['/roles', '请输入角色名称', '/roles', 100],
+  ['/constraints', '搜索约束名称', '/constraints', 128],
+] as const) {
+  test(`UI-03 ${path} 搜索框保留前 ${limit} 个字符并按该值查询`, async ({ page }) => {
+    const { calls } = await setup(page)
+    await page.goto(path)
+    const input = page.getByPlaceholder(placeholder)
+    const keyword = '课'.repeat(limit)
+    await input.fill(keyword)
+    await input.press('End')
+    await input.press('x')
+    await expect(input).toHaveValue(keyword)
+    await input.press('Enter')
+    await expect
+      .poll(() => calls.find((c) => c.path === api && c.query.has('keyword'))?.query.get('keyword'))
+      .toBe(keyword)
+  })
+}
+
+test('UI-05 无权操作提示保留至 3499 毫秒，3500 毫秒时开始消失', async ({ page }) => {
+  await setup(page, ['application:view'])
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
+  await page.goto('/applications')
+  const create = button(page, '新增应用')
+  await expect(create).toBeVisible()
+  await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'))
+  await create.press('Enter')
+  const message = page.getByRole('alert').filter({ hasText: '当前账号没有此操作权限' })
+  await expect(message).toBeVisible()
+  await page.clock.runFor(3499)
+  await expect(message).toBeVisible()
+  await expect(message).not.toHaveClass(/leave-active/)
+  await page.clock.runFor(1)
+  await expect(message).toHaveClass(/leave-active/)
+  await page.clock.resume()
+  await expect(message).toBeHidden()
+})
+
+test('API-05 权限保存失败后新接口仍未关联，可从清单再次选用', async ({ page }) => {
+  const { calls } = await setup(page)
+  await page.goto('/applications')
+  await button(page, '新增权限').click()
+  let rejected: unknown
+  await page.route(
+    '**/api/v1/applications/7/permissions',
+    (route) => {
+      rejected = route.request().postDataJSON()
+      return route.fulfill({ status: 409, json: { detail: '权限标识已存在' } })
+    },
+    { times: 1 },
+  )
+  await dialog(page).getByLabel('权限名称').fill('查询课程')
+  await dialog(page).getByPlaceholder('例如 course:delete').fill('course:view')
+  await button(page, '添加接口').click()
+  await dialog(page).getByLabel('接口标识（operationId）').fill('queryCourses')
+  await dialog(page).getByLabel('请求路径').fill('/courses/search')
+  await button(page, '保存权限').click()
+  await expect(dialog(page).getByText('权限标识已存在')).toBeVisible()
+  expect(rejected).toMatchObject({ apiIds: [10] })
+  await button(page, '取消').click()
+  await page.getByRole('tab', { name: /API 接口清单/ }).click()
+  const api = page.getByRole('row').filter({ hasText: 'queryCourses' })
+  await expect(api.getByText('未关联')).toBeVisible()
+  await page.getByRole('tab', { name: /权限目录/ }).click()
+  await button(page, '新增权限').click()
+  await dialog(page).getByLabel('权限名称').fill('查询课程')
+  await dialog(page).getByPlaceholder('例如 course:delete').fill('course:query')
+  await dialog(page).getByLabel('选择已登记的接口').selectOption('10')
+  await button(page, '关联已有接口').click()
+  await button(page, '保存权限').click()
+  await expect(dialog(page)).toHaveCount(0)
+  expect(calls.filter((c) => c.method === 'POST')).toMatchObject([
+    { path: '/applications/7/apis', body: { operationId: 'queryCourses', permissionIds: [] } },
+    { path: '/applications/7/permissions', body: { code: 'course:query', apiIds: [10] } },
+  ])
+})

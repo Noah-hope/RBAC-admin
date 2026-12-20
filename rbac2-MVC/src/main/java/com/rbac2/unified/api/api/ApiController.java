@@ -2,7 +2,7 @@ package com.rbac2.unified.api.api;
 
 import com.rbac2.unified.api.api.dto.ConfigureApiDTO;
 import com.rbac2.unified.api.api.vo.ApiVO;
-import com.rbac2.unified.api.shared.PageVoMapper;
+import com.rbac2.unified.api.shared.PageApiMapper;
 import com.rbac2.unified.api.shared.security.ApiPermission;
 import com.rbac2.unified.api.shared.vo.PageVO;
 import com.rbac2.unified.service.port.api.ApiUseCase;
@@ -55,9 +55,9 @@ public class ApiController {
       @Positive(message = "pageSize 必须大于 0")
       @Max(value = 100, message = "pageSize 不能超过 {value}")
       int pageSize) {
-    ListApisQuery query = ApiVoMapper.toListApisQuery(keyword, permissionId, httpMethod, page, pageSize);
+    ListApisQuery query = ApiApiMapper.toListApisQuery(keyword, permissionId, httpMethod, page, pageSize);
     PageResult<ApiResult> result = useCase.listApis(applicationId, query);
-    return PageVoMapper.toVO(result, ApiVoMapper::toVO);
+    return PageApiMapper.toVO(result, ApiApiMapper::toVO);
   }
 
   /** 新增接口。 */
@@ -71,9 +71,9 @@ public class ApiController {
       @Valid
       @RequestBody
       ConfigureApiDTO input) {
-    ConfigureApiCommand command = ApiVoMapper.toCommand(input);
+    ConfigureApiCommand command = ApiApiMapper.toCommand(input);
     ApiResult result = useCase.createApi(applicationId, command);
-    return ApiVoMapper.toVO(result);
+    return ApiApiMapper.toVO(result);
   }
 
   /** 查询接口详情。 */
@@ -86,7 +86,8 @@ public class ApiController {
       @PathVariable
       @Positive(message = "apiId 必须大于 0")
       Long apiId) {
-    return ApiVoMapper.toVO(useCase.getApi(applicationId, apiId));
+    ApiResult result = useCase.getApi(applicationId, apiId);
+    return ApiApiMapper.toVO(result);
   }
 
   /** 修改接口。 */
@@ -102,9 +103,9 @@ public class ApiController {
       @Valid
       @RequestBody
       ConfigureApiDTO input) {
-    ConfigureApiCommand command = ApiVoMapper.toCommand(input);
+    ConfigureApiCommand command = ApiApiMapper.toCommand(input);
     ApiResult result = useCase.updateApi(applicationId, apiId, command);
-    return ApiVoMapper.toVO(result);
+    return ApiApiMapper.toVO(result);
   }
 
   /** 删除接口。 */

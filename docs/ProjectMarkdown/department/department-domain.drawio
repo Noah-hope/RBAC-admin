@@ -205,7 +205,7 @@
           <mxGeometry x="17" y="361" width="709" height="36" as="geometry" />
         </mxCell>
         <mxCell id="DepartmentTree" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=3;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;container=1;collapsible=0;recursiveResize=0;">
-          <mxGeometry x="2174" y="230" width="635" height="320" as="geometry" />
+          <mxGeometry x="2174" y="230" width="635" height="392" as="geometry" />
         </mxCell>
         <mxCell id="x68" value="" parent="DepartmentTree" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#E1F4EF;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
           <mxGeometry x="1" y="1" width="633" height="93" as="geometry" />
@@ -220,39 +220,45 @@
           <mxGeometry x="0" y="94" width="635" height="2" as="geometry" />
         </mxCell>
         <mxCell id="x72" value="" parent="DepartmentTree" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
-          <mxGeometry x="0" y="116" width="635" height="2" as="geometry" />
+          <mxGeometry x="0" y="152" width="635" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="DepartmentTree-a0" value="- children : Map&amp;lt;Long, List&amp;lt;Long&amp;gt;&amp;gt;" parent="DepartmentTree" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="106" width="604" height="36" as="geometry" />
         </mxCell>
         <mxCell id="DepartmentTree-m0" value="~ requireDepartment() : void" parent="DepartmentTree" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
-          <mxGeometry x="17" y="129" width="604" height="36" as="geometry" />
-        </mxCell>
-        <mxCell id="DepartmentTree-m1" value="+ childrenOf() : List&amp;lt;Department&amp;gt;" parent="DepartmentTree" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
           <mxGeometry x="17" y="165" width="604" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="DepartmentTree-m2" value="+ subtreeOf() : Set&amp;lt;Long&amp;gt;" parent="DepartmentTree" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+        <mxCell id="DepartmentTree-m1" value="+ hasChildren() : boolean" parent="DepartmentTree" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
           <mxGeometry x="17" y="201" width="604" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="DepartmentTree-m3" value="+ covers() : boolean" parent="DepartmentTree" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+        <mxCell id="DepartmentTree-m2" value="+ subtreeOf() : Set&amp;lt;Long&amp;gt;" parent="DepartmentTree" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
           <mxGeometry x="17" y="237" width="604" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="DepartmentTree-m4" value="+ ensureCanMove() : void" parent="DepartmentTree" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+        <mxCell id="DepartmentTree-m3" value="+ covers() : boolean" parent="DepartmentTree" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
           <mxGeometry x="17" y="273" width="604" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="DepartmentTree-m4" value="+ ensureCanMove() : void" parent="DepartmentTree" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="309" width="604" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="DepartmentTree-m5" value="&lt;u&gt;- copy() : Department&lt;/u&gt;" parent="DepartmentTree" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="345" width="604" height="36" as="geometry" />
         </mxCell>
         <mxCell id="Department" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=3;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;container=1;collapsible=0;recursiveResize=0;">
           <mxGeometry x="2174" y="732" width="635" height="464" as="geometry" />
         </mxCell>
-        <mxCell id="x79" value="" parent="Department" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#E1F4EF;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+        <mxCell id="x81" value="" parent="Department" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#E1F4EF;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
           <mxGeometry x="1" y="1" width="633" height="93" as="geometry" />
         </mxCell>
-        <mxCell id="x80" value="«Aggregate Root»" parent="Department" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#405972;fontFamily=SimHei;fontSize=24;fontStyle=0;align=center;verticalAlign=middle;">
+        <mxCell id="x82" value="«Aggregate Root»" parent="Department" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#405972;fontFamily=SimHei;fontSize=24;fontStyle=0;align=center;verticalAlign=middle;">
           <mxGeometry x="4" y="6" width="627" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="x81" value="Department" parent="Department" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=SimHei;fontSize=33;fontStyle=1;align=center;verticalAlign=middle;">
+        <mxCell id="x83" value="Department" parent="Department" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=SimHei;fontSize=33;fontStyle=1;align=center;verticalAlign=middle;">
           <mxGeometry x="4" y="33" width="627" height="54" as="geometry" />
         </mxCell>
-        <mxCell id="x82" value="" parent="Department" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+        <mxCell id="x84" value="" parent="Department" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
           <mxGeometry x="0" y="94" width="635" height="2" as="geometry" />
         </mxCell>
-        <mxCell id="x83" value="" parent="Department" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+        <mxCell id="x85" value="" parent="Department" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
           <mxGeometry x="0" y="188" width="635" height="2" as="geometry" />
         </mxCell>
         <mxCell id="Department-a0" value="- id : Long" parent="Department" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
@@ -282,28 +288,28 @@
         <mxCell id="Department-m6" value="+ requireDeletable() : void" parent="Department" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=FangSong;fontSize=27;fontStyle=1;align=left;verticalAlign=middle;">
           <mxGeometry x="17" y="417" width="604" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="x93" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=block;endFill=0;endSize=17;strokeColor=#526D87;strokeWidth=2.6;dashed=1;dashPattern=5 4;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" source="JpaDepartmentRepositoryAdapter" target="DepartmentRepository">
+        <mxCell id="x95" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=block;endFill=0;endSize=17;strokeColor=#526D87;strokeWidth=2.6;dashed=1;dashPattern=5 4;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" source="JpaDepartmentRepositoryAdapter" target="DepartmentRepository">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="x94" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=block;endFill=0;endSize=17;strokeColor=#526D87;strokeWidth=2.6;dashed=1;dashPattern=5 4;exitX=0.5;exitY=0;exitPerimeter=0;entryX=0.5;entryY=1;entryPerimeter=0;" source="DddDepartmentApplicationService" target="DepartmentUseCase">
+        <mxCell id="x96" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=block;endFill=0;endSize=17;strokeColor=#526D87;strokeWidth=2.6;dashed=1;dashPattern=5 4;exitX=0.5;exitY=0;exitPerimeter=0;entryX=0.5;entryY=1;entryPerimeter=0;" source="DddDepartmentApplicationService" target="DepartmentUseCase">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="x95" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#526D87;strokeWidth=2.6;dashed=1;dashPattern=5 4;exitX=1;exitY=0.5490196;exitPerimeter=0;entryX=0;entryY=0.3297414;entryPerimeter=0;" source="DddDepartmentApplicationService" target="Department">
+        <mxCell id="x97" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#526D87;strokeWidth=2.6;dashed=1;dashPattern=5 4;exitX=1;exitY=0.5490196;exitPerimeter=0;entryX=0;entryY=0.3297414;entryPerimeter=0;" source="DddDepartmentApplicationService" target="Department">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="x96" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#526D87;strokeWidth=2.6;dashed=1;dashPattern=5 4;exitX=0.2220472;exitY=0;exitPerimeter=0;entryX=0.2220472;entryY=1;entryPerimeter=0;" source="Department" target="DepartmentTree">
+        <mxCell id="x98" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#526D87;strokeWidth=2.6;dashed=1;dashPattern=5 4;exitX=0.2220472;exitY=0;exitPerimeter=0;entryX=0.2220472;entryY=1;entryPerimeter=0;" source="Department" target="DepartmentTree">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="x97" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#076859;strokeWidth=2.6;exitX=0.7417323;exitY=1;exitPerimeter=0;entryX=0.7417323;entryY=0;entryPerimeter=0;" source="DepartmentTree" target="Department">
+        <mxCell id="x99" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#076859;strokeWidth=2.6;exitX=0.7417323;exitY=1;exitPerimeter=0;entryX=0.7417323;entryY=0;entryPerimeter=0;" source="DepartmentTree" target="Department">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="x98" value="departments" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+        <mxCell id="x100" value="departments" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
           <mxGeometry x="2480" y="684" width="151" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="x99" value="1..*" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+        <mxCell id="x101" value="1..*" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
           <mxGeometry x="2659" y="684" width="72" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="x100" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#076859;strokeWidth=2.6;exitX=1;exitY=0.3577586;exitPerimeter=0;entryX=1;entryY=0.6896552;entryPerimeter=0;" source="Department" target="Department">
+        <mxCell id="x102" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#076859;strokeWidth=2.6;exitX=1;exitY=0.3577586;exitPerimeter=0;entryX=1;entryY=0.6896552;entryPerimeter=0;" source="Department" target="Department">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="2950" y="898" />
@@ -311,34 +317,34 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="x101" value="parent" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+        <mxCell id="x103" value="parent" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
           <mxGeometry x="2821" y="1008" width="86" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="x102" value="0..1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+        <mxCell id="x104" value="0..1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
           <mxGeometry x="2821" y="1060" width="72" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="x103" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=block;endFill=0;endSize=17;strokeColor=#526D87;strokeWidth=2.6;dashed=1;dashPattern=5 4;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" source="JpaDepartmentUsageGateway" target="DepartmentUsageGateway">
+        <mxCell id="x105" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=block;endFill=0;endSize=17;strokeColor=#526D87;strokeWidth=2.6;dashed=1;dashPattern=5 4;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" source="JpaDepartmentUsageGateway" target="DepartmentUsageGateway">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="x104" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#076859;strokeWidth=2.6;exitX=0;exitY=0.3897059;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;" source="DddDepartmentApplicationService" target="DepartmentRepository">
+        <mxCell id="x106" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#076859;strokeWidth=2.6;exitX=0;exitY=0.3897059;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;" source="DddDepartmentApplicationService" target="DepartmentRepository">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="x105" value="departmentRepository" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+        <mxCell id="x107" value="departmentRepository" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
           <mxGeometry x="788" y="776" width="268" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="x106" value="1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+        <mxCell id="x108" value="1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
           <mxGeometry x="788" y="828" width="24" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="x107" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#076859;strokeWidth=2.6;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" source="DddDepartmentApplicationService" target="DepartmentUsageGateway">
+        <mxCell id="x109" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#076859;strokeWidth=2.6;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" source="DddDepartmentApplicationService" target="DepartmentUsageGateway">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="x108" value="usageGateway" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+        <mxCell id="x110" value="usageGateway" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
           <mxGeometry x="1327" y="1186" width="164" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="x109" value="1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+        <mxCell id="x111" value="1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
           <mxGeometry x="1519" y="1186" width="24" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="x110" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#526D87;strokeWidth=2.6;dashed=1;dashPattern=5 4;exitX=1;exitY=0.1960784;exitPerimeter=0;entryX=0;entryY=0.63125;entryPerimeter=0;" source="DddDepartmentApplicationService" target="DepartmentTree">
+        <mxCell id="x112" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#526D87;strokeWidth=2.6;dashed=1;dashPattern=5 4;exitX=1;exitY=0.1960784;exitPerimeter=0;entryX=0;entryY=0.5153061;entryPerimeter=0;" source="DddDepartmentApplicationService" target="DepartmentTree">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="2010" y="741" />
@@ -597,7 +603,7 @@
           <mxGeometry x="17" y="145" width="709" height="36" as="geometry" />
         </mxCell>
         <mxCell id="DepartmentTree" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=3;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;container=1;collapsible=0;recursiveResize=0;">
-          <mxGeometry x="2174" y="230" width="635" height="320" as="geometry" />
+          <mxGeometry x="2174" y="230" width="635" height="392" as="geometry" />
         </mxCell>
         <mxCell id="x82" value="" parent="DepartmentTree" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#F0EBFB;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
           <mxGeometry x="1" y="1" width="633" height="93" as="geometry" />
@@ -612,39 +618,45 @@
           <mxGeometry x="0" y="94" width="635" height="2" as="geometry" />
         </mxCell>
         <mxCell id="x86" value="" parent="DepartmentTree" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
-          <mxGeometry x="0" y="116" width="635" height="2" as="geometry" />
+          <mxGeometry x="0" y="152" width="635" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="DepartmentTree-a0" value="- children : Map&amp;lt;Long, List&amp;lt;Long&amp;gt;&amp;gt;" parent="DepartmentTree" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="106" width="604" height="36" as="geometry" />
         </mxCell>
         <mxCell id="DepartmentTree-m0" value="~ requireDepartment() : void" parent="DepartmentTree" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
-          <mxGeometry x="17" y="129" width="604" height="36" as="geometry" />
-        </mxCell>
-        <mxCell id="DepartmentTree-m1" value="+ childrenOf() : List&amp;lt;Department&amp;gt;" parent="DepartmentTree" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
           <mxGeometry x="17" y="165" width="604" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="DepartmentTree-m2" value="+ subtreeOf() : Set&amp;lt;Long&amp;gt;" parent="DepartmentTree" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+        <mxCell id="DepartmentTree-m1" value="+ hasChildren() : boolean" parent="DepartmentTree" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
           <mxGeometry x="17" y="201" width="604" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="DepartmentTree-m3" value="+ covers() : boolean" parent="DepartmentTree" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+        <mxCell id="DepartmentTree-m2" value="+ subtreeOf() : Set&amp;lt;Long&amp;gt;" parent="DepartmentTree" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
           <mxGeometry x="17" y="237" width="604" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="DepartmentTree-m4" value="+ ensureCanMove() : void" parent="DepartmentTree" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+        <mxCell id="DepartmentTree-m3" value="+ covers() : boolean" parent="DepartmentTree" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
           <mxGeometry x="17" y="273" width="604" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="DepartmentTree-m4" value="+ ensureCanMove() : void" parent="DepartmentTree" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="309" width="604" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="DepartmentTree-m5" value="&lt;u&gt;- copy() : Department&lt;/u&gt;" parent="DepartmentTree" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="345" width="604" height="36" as="geometry" />
         </mxCell>
         <mxCell id="Department" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=3;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;container=1;collapsible=0;recursiveResize=0;">
           <mxGeometry x="2174" y="732" width="635" height="572" as="geometry" />
         </mxCell>
-        <mxCell id="x93" value="" parent="Department" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#F0EBFB;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+        <mxCell id="x95" value="" parent="Department" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#F0EBFB;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
           <mxGeometry x="1" y="1" width="633" height="93" as="geometry" />
         </mxCell>
-        <mxCell id="x94" value="«Aggregate Root»" parent="Department" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#405972;fontFamily=SimHei;fontSize=24;fontStyle=0;align=center;verticalAlign=middle;">
+        <mxCell id="x96" value="«Aggregate Root»" parent="Department" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#405972;fontFamily=SimHei;fontSize=24;fontStyle=0;align=center;verticalAlign=middle;">
           <mxGeometry x="4" y="6" width="627" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="x95" value="Department" parent="Department" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=SimHei;fontSize=33;fontStyle=1;align=center;verticalAlign=middle;">
+        <mxCell id="x97" value="Department" parent="Department" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=SimHei;fontSize=33;fontStyle=1;align=center;verticalAlign=middle;">
           <mxGeometry x="4" y="33" width="627" height="54" as="geometry" />
         </mxCell>
-        <mxCell id="x96" value="" parent="Department" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+        <mxCell id="x98" value="" parent="Department" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
           <mxGeometry x="0" y="94" width="635" height="2" as="geometry" />
         </mxCell>
-        <mxCell id="x97" value="" parent="Department" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+        <mxCell id="x99" value="" parent="Department" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
           <mxGeometry x="0" y="188" width="635" height="2" as="geometry" />
         </mxCell>
         <mxCell id="Department-a0" value="- id : Long" parent="Department" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
@@ -683,28 +695,28 @@
         <mxCell id="Department-m9" value="- requireDeletable() : void" parent="Department" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=FangSong;fontSize=27;fontStyle=1;align=left;verticalAlign=middle;">
           <mxGeometry x="17" y="525" width="604" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="x110" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=block;endFill=0;endSize=17;strokeColor=#526D87;strokeWidth=2.6;dashed=1;dashPattern=5 4;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" source="JpaDepartmentRepositoryAdapter" target="DepartmentRepository">
+        <mxCell id="x112" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=block;endFill=0;endSize=17;strokeColor=#526D87;strokeWidth=2.6;dashed=1;dashPattern=5 4;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" source="JpaDepartmentRepositoryAdapter" target="DepartmentRepository">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="x111" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=block;endFill=0;endSize=17;strokeColor=#526D87;strokeWidth=2.6;dashed=1;dashPattern=5 4;exitX=0.5;exitY=0;exitPerimeter=0;entryX=0.5;entryY=1;entryPerimeter=0;" source="FullPowerDepartmentApplicationService" target="DepartmentUseCase">
+        <mxCell id="x113" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=block;endFill=0;endSize=17;strokeColor=#526D87;strokeWidth=2.6;dashed=1;dashPattern=5 4;exitX=0.5;exitY=0;exitPerimeter=0;entryX=0.5;entryY=1;entryPerimeter=0;" source="FullPowerDepartmentApplicationService" target="DepartmentUseCase">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="x112" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#526D87;strokeWidth=2.6;dashed=1;dashPattern=5 4;exitX=1;exitY=0.6333333;exitPerimeter=0;entryX=0;entryY=0.2674825;entryPerimeter=0;" source="FullPowerDepartmentApplicationService" target="Department">
+        <mxCell id="x114" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#526D87;strokeWidth=2.6;dashed=1;dashPattern=5 4;exitX=1;exitY=0.6333333;exitPerimeter=0;entryX=0;entryY=0.2674825;entryPerimeter=0;" source="FullPowerDepartmentApplicationService" target="Department">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="x113" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#526D87;strokeWidth=2.6;dashed=1;dashPattern=5 4;exitX=0.2220472;exitY=0;exitPerimeter=0;entryX=0.2220472;entryY=1;entryPerimeter=0;" source="Department" target="DepartmentTree">
+        <mxCell id="x115" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#526D87;strokeWidth=2.6;dashed=1;dashPattern=5 4;exitX=0.2220472;exitY=0;exitPerimeter=0;entryX=0.2220472;entryY=1;entryPerimeter=0;" source="Department" target="DepartmentTree">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="x114" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#614493;strokeWidth=2.6;exitX=0.7417323;exitY=1;exitPerimeter=0;entryX=0.7417323;entryY=0;entryPerimeter=0;" source="DepartmentTree" target="Department">
+        <mxCell id="x116" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#614493;strokeWidth=2.6;exitX=0.7417323;exitY=1;exitPerimeter=0;entryX=0.7417323;entryY=0;entryPerimeter=0;" source="DepartmentTree" target="Department">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="x115" value="departments" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+        <mxCell id="x117" value="departments" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
           <mxGeometry x="2480" y="684" width="151" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="x116" value="1..*" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+        <mxCell id="x118" value="1..*" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
           <mxGeometry x="2659" y="684" width="72" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="x117" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#614493;strokeWidth=2.6;exitX=1;exitY=0.2902098;exitPerimeter=0;entryX=1;entryY=0.5594406;entryPerimeter=0;" source="Department" target="Department">
+        <mxCell id="x119" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#614493;strokeWidth=2.6;exitX=1;exitY=0.2902098;exitPerimeter=0;entryX=1;entryY=0.5594406;entryPerimeter=0;" source="Department" target="Department">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="2950" y="898" />
@@ -712,50 +724,50 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="x118" value="parent" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+        <mxCell id="x120" value="parent" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
           <mxGeometry x="2821" y="1008" width="86" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="x119" value="0..1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+        <mxCell id="x121" value="0..1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
           <mxGeometry x="2821" y="1060" width="72" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="x120" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=block;endFill=0;endSize=17;strokeColor=#526D87;strokeWidth=2.6;dashed=1;dashPattern=5 4;exitX=0.5;exitY=0;exitPerimeter=0;entryX=0.5;entryY=1;entryPerimeter=0;" source="JpaDepartmentUsageGateway" target="DepartmentUsageGateway">
+        <mxCell id="x122" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=block;endFill=0;endSize=17;strokeColor=#526D87;strokeWidth=2.6;dashed=1;dashPattern=5 4;exitX=0.5;exitY=0;exitPerimeter=0;entryX=0.5;entryY=1;entryPerimeter=0;" source="JpaDepartmentUsageGateway" target="DepartmentUsageGateway">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="x121" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#614493;strokeWidth=2.6;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" source="FullPowerDepartmentApplicationService" target="DepartmentCatalogService">
+        <mxCell id="x123" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#614493;strokeWidth=2.6;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" source="FullPowerDepartmentApplicationService" target="DepartmentCatalogService">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="x122" value="catalog" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+        <mxCell id="x124" value="catalog" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
           <mxGeometry x="1392" y="1062" width="99" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="x123" value="1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+        <mxCell id="x125" value="1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
           <mxGeometry x="1519" y="1062" width="24" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="x124" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#526D87;strokeWidth=2.6;dashed=1;dashPattern=5 4;exitX=1;exitY=0.2466667;exitPerimeter=0;entryX=0;entryY=0.7902098;entryPerimeter=0;" source="DepartmentCatalogService" target="Department">
+        <mxCell id="x126" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#526D87;strokeWidth=2.6;dashed=1;dashPattern=5 4;exitX=1;exitY=0.2466667;exitPerimeter=0;entryX=0;entryY=0.7902098;entryPerimeter=0;" source="DepartmentCatalogService" target="Department">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="x125" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#614493;strokeWidth=2.6;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" source="DepartmentCatalogService" target="DepartmentDependencies">
+        <mxCell id="x127" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#614493;strokeWidth=2.6;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" source="DepartmentCatalogService" target="DepartmentDependencies">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="x126" value="dependencies" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+        <mxCell id="x128" value="dependencies" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
           <mxGeometry x="1327" y="1462" width="164" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="x127" value="1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+        <mxCell id="x129" value="1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
           <mxGeometry x="1519" y="1462" width="24" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="x128" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#614493;strokeWidth=2.6;exitX=0.4944882;exitY=1;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;" source="Department" target="DepartmentDependencies">
+        <mxCell id="x130" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#614493;strokeWidth=2.6;exitX=0.4944882;exitY=1;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;" source="Department" target="DepartmentDependencies">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="2488" y="1606" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="x129" value="dependencies" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+        <mxCell id="x131" value="dependencies" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
           <mxGeometry x="1887" y="1562" width="164" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="x130" value="0..1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+        <mxCell id="x132" value="0..1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
           <mxGeometry x="1887" y="1614" width="72" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="x131" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#614493;strokeWidth=2.6;exitX=0;exitY=0.2604167;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;" source="DepartmentDependencies" target="DepartmentRepository">
+        <mxCell id="x133" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#614493;strokeWidth=2.6;exitX=0;exitY=0.2604167;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;" source="DepartmentDependencies" target="DepartmentRepository">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="1038" y="1560" />
@@ -763,13 +775,13 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="x132" value="departments" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+        <mxCell id="x134" value="departments" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
           <mxGeometry x="788" y="776" width="151" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="x133" value="1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+        <mxCell id="x135" value="1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
           <mxGeometry x="788" y="828" width="24" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="x134" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#614493;strokeWidth=2.6;exitX=0;exitY=0.7083333;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;" source="DepartmentDependencies" target="DepartmentUsageGateway">
+        <mxCell id="x136" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#614493;strokeWidth=2.6;exitX=0;exitY=0.7083333;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;" source="DepartmentDependencies" target="DepartmentUsageGateway">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="986" y="1646" />
@@ -777,10 +789,10 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="x135" value="usageGateway" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+        <mxCell id="x137" value="usageGateway" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
           <mxGeometry x="788" y="1164" width="164" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="x136" value="1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+        <mxCell id="x138" value="1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
           <mxGeometry x="788" y="1216" width="24" height="36" as="geometry" />
         </mxCell>
       </root>

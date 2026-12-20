@@ -26,9 +26,8 @@ const visible = computed(
   () =>
     mine.value?.permissions.filter((p) => !appId.value || appId.value === p.applicationId) ?? [],
 )
-async function load(refresh = false) {
+async function load() {
   await run(async () => {
-    if (refresh) await session.refresh()
     mine.value = await api.mine()
     if (appId.value && !appNames.value.has(appId.value)) appId.value = undefined
   })
@@ -38,7 +37,11 @@ async function load(refresh = false) {
       applications.value = await api.allApplications()
     })
 }
-onMounted(() => load())
+async function refresh() {
+  await run(() => session.refresh())
+  if (!error.value && session.has('permission:viewOwn')) await load()
+}
+onMounted(load)
 async function check() {
   const code = applicationCode.value.trim(),
     operation = operationId.value.trim()
@@ -55,7 +58,7 @@ async function check() {
       <h1>我的权限</h1>
       <p>{{ session.user?.name }} · {{ session.user?.no }}</p>
     </div>
-    <el-button @click="load(true)" :loading="busy">刷新权限</el-button>
+    <el-button @click="refresh" :loading="busy">刷新权限</el-button>
   </div>
   <TaskError :message="error" />
   <div class="my-layout">

@@ -40,6 +40,7 @@ export const navigation = [
   {
     path: '/me',
     title: '我的权限',
+    permission: 'permission:viewOwn',
     icon: 'key',
     description: '查看角色，以及各应用中可使用的菜单和按钮。',
   },

@@ -2,7 +2,7 @@ package com.rbac2.unified.api.constraint;
 
 import com.rbac2.unified.api.constraint.dto.ConstraintDTO;
 import com.rbac2.unified.api.constraint.vo.ConstraintVO;
-import com.rbac2.unified.api.shared.PageVoMapper;
+import com.rbac2.unified.api.shared.PageApiMapper;
 import com.rbac2.unified.api.shared.dto.StatusChangeDTO;
 import com.rbac2.unified.api.shared.security.ApiPermission;
 import com.rbac2.unified.api.shared.vo.PageVO;
@@ -58,9 +58,9 @@ public class ConstraintController {
       @Positive(message = "pageSize 必须大于 0")
       @Max(value = 100, message = "pageSize 不能超过 {value}")
       int pageSize) {
-    ListConstraintsQuery query = ConstraintVoMapper.toListConstraintsQuery(keyword, targetType, kind, status, page, pageSize);
+    ListConstraintsQuery query = ConstraintApiMapper.toListConstraintsQuery(keyword, targetType, kind, status, page, pageSize);
     PageResult<ConstraintResult> result = useCase.listConstraints(query);
-    return PageVoMapper.toVO(result, ConstraintVoMapper::toVO);
+    return PageApiMapper.toVO(result, ConstraintApiMapper::toVO);
   }
 
   /** 新增授权约束。 */
@@ -71,9 +71,9 @@ public class ConstraintController {
       @Valid
       @RequestBody
       ConstraintDTO input) {
-    ConfigureConstraintCommand command = ConstraintVoMapper.toCommand(input);
+    ConfigureConstraintCommand command = ConstraintApiMapper.toCommand(input);
     ConstraintResult result = useCase.createConstraint(command);
-    return ConstraintVoMapper.toVO(result);
+    return ConstraintApiMapper.toVO(result);
   }
 
   /** 查询授权约束详情。 */
@@ -83,7 +83,8 @@ public class ConstraintController {
       @PathVariable
       @Positive(message = "constraintId 必须大于 0")
       Long constraintId) {
-    return ConstraintVoMapper.toVO(useCase.getConstraint(constraintId));
+    ConstraintResult result = useCase.getConstraint(constraintId);
+    return ConstraintApiMapper.toVO(result);
   }
 
   /** 修改授权约束。 */
@@ -96,9 +97,9 @@ public class ConstraintController {
       @Valid
       @RequestBody
       ConstraintDTO input) {
-    ConfigureConstraintCommand command = ConstraintVoMapper.toCommand(input);
+    ConfigureConstraintCommand command = ConstraintApiMapper.toCommand(input);
     ConstraintResult result = useCase.updateConstraint(constraintId, command);
-    return ConstraintVoMapper.toVO(result);
+    return ConstraintApiMapper.toVO(result);
   }
 
   /** 删除授权约束。 */
@@ -122,6 +123,8 @@ public class ConstraintController {
       @Valid
       @RequestBody
       StatusChangeDTO input) {
-    return ConstraintVoMapper.toVO(useCase.changeConstraintStatus(constraintId, input.status()));
+    ResourceStatus status = input.status();
+    ConstraintResult result = useCase.changeConstraintStatus(constraintId, status);
+    return ConstraintApiMapper.toVO(result);
   }
 }

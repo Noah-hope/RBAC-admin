@@ -3,7 +3,7 @@ package com.rbac2.unified.api.auth;
 import com.rbac2.unified.api.auth.vo.IdentityDepartmentUserVO;
 import com.rbac2.unified.api.auth.vo.IdentityDepartmentVO;
 import com.rbac2.unified.api.auth.vo.IdentityUserVO;
-import com.rbac2.unified.api.shared.PageVoMapper;
+import com.rbac2.unified.api.shared.PageApiMapper;
 import com.rbac2.unified.api.shared.security.ApiPermission;
 import com.rbac2.unified.api.shared.vo.PageVO;
 import com.rbac2.unified.service.port.auth.IdentityDirectoryUseCase;
@@ -11,6 +11,7 @@ import com.rbac2.unified.service.port.auth.query.ListIdentityDepartmentUsersQuer
 import com.rbac2.unified.service.port.auth.query.ListIdentityDepartmentsQuery;
 import com.rbac2.unified.service.port.auth.result.IdentityDepartmentResult;
 import com.rbac2.unified.service.port.auth.result.IdentityDepartmentUserResult;
+import com.rbac2.unified.service.port.auth.result.IdentityUserResult;
 import com.rbac2.unified.service.port.common.PageResult;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Positive;
@@ -44,9 +45,9 @@ public class IdentityDirectoryController {
       @Positive(message = "pageSize 必须大于 0")
       @Max(value = 100, message = "pageSize 不能超过 {value}")
       int pageSize) {
-    ListIdentityDepartmentsQuery query = AuthVoMapper.toListIdentityDepartmentsQuery(parentId, keyword, page, pageSize);
+    ListIdentityDepartmentsQuery query = AuthApiMapper.toListIdentityDepartmentsQuery(parentId, keyword, page, pageSize);
     PageResult<IdentityDepartmentResult> result = useCase.listIdentityDepartments(query);
-    return PageVoMapper.toVO(result, AuthVoMapper::toVO);
+    return PageApiMapper.toVO(result, AuthApiMapper::toVO);
   }
 
   /** 查询部门直属用户。 */
@@ -66,9 +67,9 @@ public class IdentityDirectoryController {
       @Positive(message = "pageSize 必须大于 0")
       @Max(value = 100, message = "pageSize 不能超过 {value}")
       int pageSize) {
-    ListIdentityDepartmentUsersQuery query = AuthVoMapper.toListIdentityDepartmentUsersQuery(keyword, page, pageSize);
+    ListIdentityDepartmentUsersQuery query = AuthApiMapper.toListIdentityDepartmentUsersQuery(keyword, page, pageSize);
     PageResult<IdentityDepartmentUserResult> result = useCase.listIdentityDepartmentUsers(departmentId, query);
-    return PageVoMapper.toVO(result, AuthVoMapper::toVO);
+    return PageApiMapper.toVO(result, AuthApiMapper::toVO);
   }
 
   /** 查询统一身份用户。 */
@@ -78,6 +79,7 @@ public class IdentityDirectoryController {
       @PathVariable
       @Positive(message = "userId 必须大于 0")
       Long userId) {
-    return AuthVoMapper.toVO(useCase.lookupIdentityUser(userId));
+    IdentityUserResult result = useCase.lookupIdentityUser(userId);
+    return AuthApiMapper.toVO(result);
   }
 }

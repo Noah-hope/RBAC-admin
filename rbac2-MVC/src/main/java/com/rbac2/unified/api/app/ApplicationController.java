@@ -8,6 +8,7 @@ import com.rbac2.unified.api.shared.security.ApiPermission;
 import com.rbac2.unified.service.port.app.ApplicationUseCase;
 import com.rbac2.unified.service.port.app.command.CreateApplicationCommand;
 import com.rbac2.unified.service.port.app.result.ApplicationResult;
+import com.rbac2.unified.service.port.common.ResourceStatus;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import java.util.List;
@@ -26,7 +27,8 @@ public class ApplicationController {
   @ApiPermission("listApplications")
   @GetMapping
   public List<ApplicationVO> listApplications() {
-    return applications.listApplications().stream().map(ApplicationVoMapper::toVO).toList();
+    List<ApplicationResult> results = applications.listApplications();
+    return results.stream().map(ApplicationApiMapper::toVO).toList();
   }
 
   /** 登记应用。 */
@@ -37,9 +39,9 @@ public class ApplicationController {
       @Valid
       @RequestBody
       CreateApplicationDTO input) {
-    CreateApplicationCommand command = ApplicationVoMapper.toCommand(input);
+    CreateApplicationCommand command = ApplicationApiMapper.toCommand(input);
     ApplicationResult result = applications.createApplication(command);
-    return ApplicationVoMapper.toVO(result);
+    return ApplicationApiMapper.toVO(result);
   }
 
   /** 查看应用详情。 */
@@ -49,7 +51,8 @@ public class ApplicationController {
       @PathVariable
       @Positive(message = "applicationId 必须大于 0")
       Long applicationId) {
-    return ApplicationVoMapper.toVO(applications.getApplication(applicationId));
+    ApplicationResult result = applications.getApplication(applicationId);
+    return ApplicationApiMapper.toVO(result);
   }
 
   /** 修改应用名称。 */
@@ -62,7 +65,9 @@ public class ApplicationController {
       @Valid
       @RequestBody
       UpdateApplicationDTO input) {
-    return ApplicationVoMapper.toVO(applications.updateApplication(applicationId, input.name()));
+    String name = input.name();
+    ApplicationResult result = applications.updateApplication(applicationId, name);
+    return ApplicationApiMapper.toVO(result);
   }
 
   /** 启用或停用应用。 */
@@ -75,7 +80,9 @@ public class ApplicationController {
       @Valid
       @RequestBody
       StatusChangeDTO input) {
-    return ApplicationVoMapper.toVO(applications.changeApplicationStatus(applicationId, input.status()));
+    ResourceStatus status = input.status();
+    ApplicationResult result = applications.changeApplicationStatus(applicationId, status);
+    return ApplicationApiMapper.toVO(result);
   }
 
   /** 删除应用。 */

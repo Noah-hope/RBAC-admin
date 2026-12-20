@@ -1,6 +1,6 @@
 package com.rbac2.unified.api.user;
 
-import com.rbac2.unified.api.shared.PageVoMapper;
+import com.rbac2.unified.api.shared.PageApiMapper;
 import com.rbac2.unified.api.shared.dto.StatusChangeDTO;
 import com.rbac2.unified.api.shared.request.IdentifierPatterns;
 import com.rbac2.unified.api.shared.security.ApiPermission;
@@ -74,9 +74,9 @@ public class UserController {
       @Positive(message = "pageSize 必须大于 0")
       @Max(value = 100, message = "pageSize 不能超过 {value}")
       int pageSize) {
-    ListUsersQuery query = UserVoMapper.toListUsersQuery(keyword, departmentId, includeChildren, roleId, status, page, pageSize);
+    ListUsersQuery query = UserApiMapper.toListUsersQuery(keyword, departmentId, includeChildren, roleId, status, page, pageSize);
     PageResult<UserResult> result = useCase.listUsers(query);
-    return PageVoMapper.toVO(result, UserVoMapper::toVO);
+    return PageApiMapper.toVO(result, UserApiMapper::toVO);
   }
 
   /** 新增用户。 */
@@ -87,9 +87,9 @@ public class UserController {
       @Valid
       @RequestBody
       CreateUserDTO input) {
-    CreateUserCommand command = UserVoMapper.toCommand(input);
+    CreateUserCommand command = UserApiMapper.toCommand(input);
     UserResult result = useCase.createUser(command);
-    return UserVoMapper.toVO(result);
+    return UserApiMapper.toVO(result);
   }
 
   /** 查询用户详情。 */
@@ -100,7 +100,7 @@ public class UserController {
       @Positive(message = "userId 必须大于 0")
       Long userId) {
     UserResult result = useCase.getUser(userId);
-    return UserVoMapper.toVO(result);
+    return UserApiMapper.toVO(result);
   }
 
   /** 修改用户。 */
@@ -113,9 +113,9 @@ public class UserController {
       @Valid
       @RequestBody
       UpdateUserDTO input) {
-    UpdateUserCommand command = UserVoMapper.toCommand(input);
+    UpdateUserCommand command = UserApiMapper.toCommand(input);
     UserResult result = useCase.updateUser(userId, command);
-    return UserVoMapper.toVO(result);
+    return UserApiMapper.toVO(result);
   }
 
   /** 删除用户。 */
@@ -141,7 +141,7 @@ public class UserController {
       StatusChangeDTO input) {
     ResourceStatus status = input.status();
     UserResult result = useCase.changeUserStatus(userId, status);
-    return UserVoMapper.toVO(result);
+    return UserApiMapper.toVO(result);
   }
 
   /** 设置用户直接角色。 */
@@ -156,7 +156,7 @@ public class UserController {
       RoleAssignmentDTO input) {
     List<Long> roleIds = input.roleIds();
     UserResult result = useCase.replaceUserRoles(userId, roleIds);
-    return UserVoMapper.toVO(result);
+    return UserApiMapper.toVO(result);
   }
 
   /** 批量分配或撤销角色。 */
@@ -166,9 +166,9 @@ public class UserController {
       @Valid
       @RequestBody
       BatchAssignRolesDTO input) {
-    BatchAssignRolesCommand command = UserVoMapper.toCommand(input);
+    BatchAssignRolesCommand command = UserApiMapper.toCommand(input);
     AssignmentResult result = useCase.batchAssignRoles(command);
-    return UserVoMapper.toVO(result);
+    return UserApiMapper.toVO(result);
   }
 
   /** 查看用户有效权限与来源。 */
@@ -182,20 +182,22 @@ public class UserController {
       @Positive(message = "applicationId 必须大于 0")
       Long applicationId) {
     UserAuthorizationResult result = useCase.getUserAuthorization(userId, applicationId);
-    return UserVoMapper.toVO(result);
+    return UserApiMapper.toVO(result);
   }
 
   /** 查看本人有效权限与来源。 */
+  @ApiPermission("getMyAuthorization")
   @GetMapping("/api/v1/me/permissions")
   public UserAuthorizationVO getMyAuthorization(
       @RequestParam(required = false)
       @Positive(message = "applicationId 必须大于 0")
       Long applicationId) {
     UserAuthorizationResult result = useCase.getMyAuthorization(applicationId);
-    return UserVoMapper.toVO(result);
+    return UserApiMapper.toVO(result);
   }
 
   /** 预览本人应用访问资格。 */
+  @ApiPermission("previewMyAccess")
   @GetMapping("/api/v1/me/application-access")
   public AccessPreviewVO previewMyAccess(
       @RequestParam
@@ -206,8 +208,8 @@ public class UserController {
       @Size(min = 1, max = 128, message = "operationId 长度须为 {min} 至 {max} 个字符")
       @Pattern(regexp = IdentifierPatterns.PATH_IDENTIFIER, message = "接口标识格式不正确")
       String operationId) {
-    PreviewMyAccessQuery query = UserVoMapper.toPreviewMyAccessQuery(applicationCode, operationId);
+    PreviewMyAccessQuery query = UserApiMapper.toPreviewMyAccessQuery(applicationCode, operationId);
     AccessPreviewResult result = useCase.previewMyAccess(query);
-    return UserVoMapper.toVO(result);
+    return UserApiMapper.toVO(result);
   }
 }

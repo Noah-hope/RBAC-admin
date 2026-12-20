@@ -6,7 +6,7 @@ info:
 
     登录以外均传 Authorization: Bearer <token>。/auth 依据会话确定应用，管理端 /api/v1 要求权限中心会话。按关联权限中任一有效权限鉴权，不依赖角色名称或类型。用户管理另限本人部门及下级部门。仅本人查询无需管理权限。
 
-    授权写入须原子校验受影响用户和角色，失败整体回滚。成功后两个工程按最新结果鉴权，高频读取使用 Redis，注销或撤权不能因缓存延迟失效。关键操作记入 MongoDB，不提供日志查询。
+    授权写入须原子校验受影响用户和角色，失败整体回滚。成功后两个工程按最新结果鉴权，高频读取使用 Redis，注销或撤权不能因缓存延迟失效。RBAC2 自身关键操作记入 MongoDB。接入应用可写入和查询本应用的操作日志。
 
     管理端分页从 1 开始。PUT 替换完整配置，状态独立变更。业务引用阻止删除时返回 409 和阻塞原因，不自动解除授权。'
 servers:
@@ -17,6 +17,8 @@ tags:
   description: 登录与会话相关操作
 - name: 身份目录
   description: 身份目录相关操作
+- name: 统一操作日志
+  description: 接入应用写入和查询本应用的操作日志
 - name: 用户管理
   description: 用户管理相关操作
 - name: 部门组织
@@ -470,6 +472,189 @@ paths:
           minimum: 1
         description: 资源编号
       x-apifox-folder: 身份目录
+  /auth/audit-logs:
+    get:
+      tags:
+      - 统一操作日志
+      summary: 查询操作日志
+      operationId: listAuditLogs
+      description: 已登录且具有日志查询权限的用户只能查询当前会话所属应用的日志。所有筛选条件同时生效，按操作时间倒序分页，起始时间不能晚于结束时间。接入应用在服务端按业务类型和用户可见范围过滤后再展示。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '200':
+          description: 查询成功，无匹配记录时 total 为 0、items 为空数组。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdentityAuditLogPage'
+              example:
+                page: 1
+                pageSize: 20
+                total: 1
+                items:
+                - id: 10001
+                  applicationCode: course-project-management
+                  requestId: 550e8400-e29b-41d4-a716-446655440000
+                  actor:
+                    id: 12
+                    username: T1001
+                    name: 张老师
+                    roles:
+                    - teacher
+                    deleted: false
+                  at: '2026-12-19T15:30:00+08:00'
+                  type: score_changed
+                  objectType: submission
+                  objectId: cpm-submission-101
+                  target: 第一次项目提交
+                  before:
+                    score: 80
+                  after:
+                    score: 95
+                  result: SUCCESS
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+              description: 客户端不缓存操作日志
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+        '503':
+          $ref: '#/components/responses/IDENTITY_SERVICE_UNAVAILABLE'
+      parameters:
+      - name: actor
+        in: query
+        description: 按操作时的姓名或账号模糊查询
+        schema:
+          type: string
+          minLength: 1
+      - name: actorId
+        in: query
+        description: 按操作人 ID 精确查询，包含已删除用户的历史记录
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: target
+        in: query
+        description: 按操作对象摘要模糊查询
+        schema:
+          type: string
+          minLength: 1
+      - name: from
+        in: query
+        description: 起始时间（含）
+        schema:
+          type: string
+          format: date-time
+      - name: to
+        in: query
+        description: 结束时间（含）
+        schema:
+          type: string
+          format: date-time
+      - name: page
+        in: query
+        description: 页码
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+          default: 1
+      - name: pageSize
+        in: query
+        description: 每页条数
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+          default: 20
+          maximum: 100
+      x-apifox-folder: 统一操作日志
+    post:
+      tags:
+      - 统一操作日志
+      summary: 写入操作日志
+      operationId: writeAuditLog
+      description: 已登录且具有日志写入权限的用户可以提交日志。系统根据当前会话确定应用和操作人，记录操作时间。同一应用重试时须复用 requestId，系统返回原记录，不重复写入。日志内容不得包含密码、令牌或密钥。
+      servers:
+      - url: http://localhost:8080
+        description: 权限管理工程 · MVC + JPA
+      responses:
+        '201':
+          description: 写入成功，同一应用重复提交相同 requestId 时仍返回 201 和原日志。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdentityAuditLog'
+              example:
+                id: 10001
+                applicationCode: course-project-management
+                requestId: 550e8400-e29b-41d4-a716-446655440000
+                actor:
+                  id: 12
+                  username: T1001
+                  name: 张老师
+                  roles:
+                  - teacher
+                  deleted: false
+                at: '2026-12-19T15:30:00+08:00'
+                type: score_changed
+                objectType: submission
+                objectId: cpm-submission-101
+                target: 第一次项目提交
+                before:
+                  score: 80
+                after:
+                  score: 95
+                result: SUCCESS
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+              description: 客户端不缓存操作日志
+        '400':
+          $ref: '#/components/responses/INVALID_INPUT'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+        '503':
+          $ref: '#/components/responses/IDENTITY_SERVICE_UNAVAILABLE'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdentityAuditWriteInput'
+            examples:
+              standard:
+                summary: 课程系统记录评分变更
+                value:
+                  requestId: 550e8400-e29b-41d4-a716-446655440000
+                  type: score_changed
+                  objectType: submission
+                  objectId: cpm-submission-101
+                  target: 第一次项目提交
+                  before:
+                    score: 80
+                  after:
+                    score: 95
+      x-apifox-folder: 统一操作日志
   /api/v1/users:
     get:
       tags:
@@ -2843,6 +3028,189 @@ components:
       - total
       - items
       additionalProperties: false
+    IdentityAuditWriteInput:
+      type: object
+      properties:
+        requestId:
+          type: string
+          format: uuid
+          description: 接入应用为本次操作生成的幂等键
+        type:
+          type: string
+          minLength: 1
+          description: 操作类型。课程系统使用 score_changed、group_changed、milestone_changed 或 roster_changed。
+        objectType:
+          type: string
+          minLength: 1
+          description: 操作对象类型。课程系统使用 term、course、class、group、milestone、student、teacher、submission 或 oral_record。
+        objectId:
+          type: string
+          minLength: 1
+          description: 接入应用内的对象标识。课程系统采用 cpm-对象类型-数字编号，如 cpm-submission-101。
+        target:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: 操作对象摘要
+        before:
+          type: object
+          additionalProperties: true
+          description: 操作前的业务数据
+        after:
+          type: object
+          additionalProperties: true
+          description: 操作后的业务数据
+        result:
+          type: string
+          enum:
+          - SUCCESS
+          - FAILURE
+          default: SUCCESS
+          description: 操作结果，未传时按成功记录
+        context:
+          $ref: '#/components/schemas/IdentityAuditContext'
+      required:
+      - requestId
+      - type
+      - objectType
+      - objectId
+      - target
+      additionalProperties: false
+    IdentityAuditContext:
+      type: object
+      description: 接入应用提供的可选业务扩展信息。课程系统可提供学期、课程和教学班标识。
+      additionalProperties: true
+      examples:
+      - termId: cpm-term-1
+        courseId: cpm-course-2
+        classId: cpm-class-3
+    IdentityAuditActor:
+      type: object
+      description: 保留操作时的用户 ID、账号、姓名和角色。删除用户后仍可查询其历史日志。
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        username:
+          type: string
+          minLength: 1
+          maxLength: 32
+        name:
+          type: string
+          minLength: 1
+          maxLength: 24
+        roles:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+        deleted:
+          type: boolean
+          description: 操作人账号当前是否已删除
+      required:
+      - id
+      - username
+      - name
+      - roles
+      - deleted
+      additionalProperties: false
+    IdentityAuditLog:
+      type: object
+      description: 操作日志。为兼容课程系统，已知的学期、课程和教学班标识同时在顶层返回，无法确定的标识省略。
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+          description: 日志编号
+        applicationCode:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: ^[a-z][a-z0-9-]*$
+        requestId:
+          type: string
+          format: uuid
+        actor:
+          $ref: '#/components/schemas/IdentityAuditActor'
+        at:
+          type: string
+          format: date-time
+          description: 服务端记录的操作时间
+        type:
+          type: string
+          minLength: 1
+        objectType:
+          type: string
+          minLength: 1
+        objectId:
+          type: string
+          minLength: 1
+        target:
+          type: string
+          minLength: 1
+          maxLength: 500
+        before:
+          type: object
+          additionalProperties: true
+        after:
+          type: object
+          additionalProperties: true
+        result:
+          type: string
+          enum:
+          - SUCCESS
+          - FAILURE
+        context:
+          $ref: '#/components/schemas/IdentityAuditContext'
+        termId:
+          type: string
+          pattern: ^cpm-term-[0-9]+$
+        courseId:
+          type: string
+          pattern: ^cpm-course-[0-9]+$
+        classId:
+          type: string
+          pattern: ^cpm-class-[0-9]+$
+      required:
+      - id
+      - applicationCode
+      - requestId
+      - actor
+      - at
+      - type
+      - objectType
+      - objectId
+      - target
+      - result
+      additionalProperties: false
+    IdentityAuditLogPage:
+      type: object
+      properties:
+        page:
+          type: integer
+          format: int64
+          minimum: 1
+        pageSize:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 100
+        total:
+          type: integer
+          minimum: 0
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/IdentityAuditLog'
+      required:
+      - page
+      - pageSize
+      - total
+      - items
+      additionalProperties: false
     StatusChange:
       type: object
       properties:
@@ -3992,4 +4360,17 @@ components:
             status: 500
             code: INTERNAL_ERROR
             detail: 服务内部错误
+            violations: []
+    IDENTITY_SERVICE_UNAVAILABLE:
+      description: 操作日志服务暂时不可用
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: 操作日志服务暂时不可用
+            status: 503
+            code: IDENTITY_SERVICE_UNAVAILABLE
+            detail: 操作日志服务暂时不可用，请稍后重试。
             violations: []

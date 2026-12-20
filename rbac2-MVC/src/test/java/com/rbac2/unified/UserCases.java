@@ -1,0 +1,427 @@
+package com.rbac2.unified;
+
+import static com.rbac2.unified.MvcContract.*;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+interface UserCases extends ContractFixture {
+  @Test
+  @DisplayName("BE-R5-10 手机号、姓名、账号和初始密码的无效等价类")
+  default void userInput() throws Exception {
+    var c = client();
+    var fields = Map.of("username", List.of("", "a b", " ".repeat(32), "a".repeat(33)),
+        "phone", List.of("", " ".repeat(24), "1".repeat(25)), "name", List.of("", " ".repeat(24), "名".repeat(25)),
+        "departmentId", List.of(0, -1, "x"), "initialPassword", List.of(""));
+    for (var entry : fields.entrySet()) {
+      String key = entry.getKey();
+      var data = registration("newuser", 1);
+      data.remove(key);
+      c.reject("POST", USERS, data, 400);
+      data.put(key, null);
+      c.reject("POST", USERS, data, 400);
+      for (Object invalid : entry.getValue()) {
+        data.put(key, invalid);
+        c.reject("POST", USERS, data, 400);
+      }
+    }
+    for (String extra : List.of("roleIds", "status")) {
+      var data = registration("newuser", 1);
+      data.put(extra, extra.equals("roleIds") ? List.of(1) : "DISABLED");
+      c.reject("POST", USERS, data, 400);
+    }
+    assertThat(c.get(USERS).required("total").asInt()).isOne();
+  }
+
+  @Test
+  @DisplayName("BE-R5c-01 最短资料和最长资料可用，重复账号和不存在的部门不得写入")
+  default void createUsers() throws Exception {
+    var c = client();
+    var minimal = Map.of("username", "a", "name", "甲", "phone", "1", "initialPassword", "a", "departmentId", 1);
+    long id = c.create(USERS, minimal);
+    var detail = c.get(USERS + "/" + id);
+    assertThat(detail.required("roleIds")).isEmpty();
+    assertThat(detail.required("status").asText()).isEqualTo("ACTIVE");
+    var grants = c.get(USERS + "/" + id + "/authorization");
+    assertThat(grants.required("permissions")).isEmpty();
+    assertThat(grants.required("roles")).isEmpty();
+    long child = c.department("一部", 1);
+    c.reject("POST", USERS, registration("a", child), 409);
+    c.status(USERS + "/" + id, "DISABLED");
+    c.reject("POST", USERS, registration("a", child), 409);
+    c.reject("POST", USERS, registration("missing", 9999), 404);
+    var max = registration("n".repeat(32), child);
+    max.put("name", "李".repeat(24));
+    max.put("phone", "1".repeat(24));
+    var saved = c.get(USERS + "/" + c.create(USERS, max));
+    for (String field : List.of("username", "name", "phone")) {
+      assertThat(saved.required(field).asText()).isEqualTo(max.get(field));
+    }
+    assertThat(saved.required("departmentId").asLong()).isEqualTo(child);
+  }
+
+  @Test
+  @DisplayName("BE-R5a-03 部门直属、下级、角色与状态筛选")
+  default void userFilters() throws Exception {
+    var c = client();
+    long parent = c.department("甲", 1);
+    long child = c.department("乙", parent);
+    long leaf = c.department("丙", child);
+    long one = c.create(USERS, registration("one", parent));
+    long two = c.create(USERS, registration("two", child));
+    long three = c.create(USERS, registration("three", leaf));
+    long role = c.newRole("读取");
+    c.assign(two, role);
+    c.status(USERS + "/" + two, "DISABLED");
+    String path = USERS + "?departmentId=" + parent;
+    var page = c.get(USERS);
+    assertThat(page.required("page").asInt()).isOne();
+    assertThat(page.required("pageSize").asInt()).isEqualTo(20);
+    assertThat(page.required("total").asInt()).isEqualTo(4);
+    assertThat(page.required("items")).extracting(item -> item.required("id").asLong())
+        .containsExactlyInAnyOrder(1L, one, two, three);
+    for (var entry : Map.of(one, parent, two, child, three, leaf, 1L, 1L).entrySet()) {
+      var record = c.get(USERS + "/" + entry.getKey());
+      assertThat(record.required("id").asLong()).isEqualTo(entry.getKey());
+      assertThat(record.required("departmentId").asLong()).isEqualTo(entry.getValue());
+      assertThat(record.required("username").asText()).isEqualTo(
+          Map.of(1L, "admin", one, "one", two, "two", three, "three").get(entry.getKey()));
+      assertThat(record.required("phone").asText()).isEqualTo(entry.getKey() == 1 ? "13800000000" : "13500000000");
+      assertThat(record.required("name").asText()).isEqualTo(entry.getKey() == 1 ? "管理员" : "测试用户");
+      assertThat(record.required("status").asText()).isEqualTo(entry.getKey() == two ? "DISABLED" : "ACTIVE");
+    }
+    var direct = c.get(path + "&includeChildren=false");
+    assertThat(c.get(path)).isEqualTo(direct);
+    assertThat(direct.required("total").asInt()).isOne();
+    assertThat(direct.at("/items/0/id").asLong()).isEqualTo(one);
+    var nested = c.get(path + "&includeChildren=true");
+    assertThat(nested.required("total").asInt()).isEqualTo(3);
+    assertThat(nested.required("items")).extracting(item -> item.required("id").asLong())
+        .containsExactlyInAnyOrder(one, two, three);
+    var filtered = c.get(path + "&includeChildren=true&keyword=two&status=DISABLED&roleId=" + role);
+    assertThat(filtered.required("total").asInt()).isOne();
+    assertThat(filtered.at("/items/0/id").asLong()).isEqualTo(two);
+    for (String state : List.of("ACTIVE", "DISABLED")) {
+      var byName = c.get(path + "&includeChildren=true&keyword=测试用户&status=" + state + "&roleId=" + role);
+      assertThat(byName.required("total").asInt()).isEqualTo(state.equals("ACTIVE") ? 0 : 1);
+    }
+    var empty = c.get(path + "&roleId=" + role);
+    assertThat(empty.required("total").asInt()).isZero();
+    assertThat(empty.required("items")).isEmpty();
+  }
+
+  @Test
+  @DisplayName("BE-R5e-01 资料修改与调动保留角色，失败不覆盖原资料")
+  default void moveUser() throws Exception {
+    var c = client();
+    long unit = c.department("分部", 1);
+    long id = c.create(USERS, registration("move", 1));
+    long role = c.newRole("业务员", 1L);
+    long extra = c.newRole("教员");
+    c.assign(id, role, extra);
+    String path = USERS + "/" + id;
+    var data = user("move", 1);
+    data.put("phone", "10086");
+    assertThat(c.put(path, data).required("phone").asText()).isEqualTo("10086");
+    c.put(path, user("moved", unit));
+    var saved = c.get(path);
+    assertThat(saved.required("username").asText()).isEqualTo("moved");
+    assertThat(saved.required("departmentId").asLong()).isEqualTo(unit);
+    assertThat(saved.required("roleIds")).extracting(item -> item.asLong()).containsExactlyInAnyOrder(role, extra);
+    var conflict = user("admin", unit);
+    conflict.put("phone", "10001");
+    conflict.put("name", "重名");
+    c.reject("PUT", path, conflict, 409);
+    c.reject("PUT", path, user("oops", 99999), 404);
+    assertThat(c.get(path)).isEqualTo(saved);
+  }
+
+  @Test
+  @DisplayName("BE-R5f-01 停用和恢复保留直接角色，停用期间禁止登录")
+  default void userStatus() throws Exception {
+    var c = client();
+    long id = c.create(USERS, registration("staff", 1));
+    String path = USERS + "/" + id;
+    long role = c.newRole("员工", 1L);
+    c.assign(id, role);
+    String previous = c.login("staff", CENTER);
+    c.status(path, "DISABLED");
+    c.call(previous, "GET", "/auth/me", null, 401);
+    var user = c.get(path);
+    assertThat(user.required("status").asText()).isEqualTo("DISABLED");
+    assertThat(user.at("/roleIds/0").asLong()).isEqualTo(role);
+    c.call(null, "POST", "/auth/login", Map.of("username", "staff", "password", PASSWORD,
+        "systems", List.of(CENTER)), 403);
+    c.status(path, "ACTIVE");
+    c.login("staff", CENTER);
+    c.reject("PATCH", path + "/status", Map.of("status", "UNKNOWN"), 400);
+    c.reject("PATCH", path + "/status", Map.of("status", "active"), 400);
+    c.reject("PATCH", path + "/status", Map.of(), 400);
+    c.reject("PATCH", path + "/status", c.json.createObjectNode().putNull("status"), 400);
+  }
+
+  @Test
+  @DisplayName("BE-R5g-04 解除最后一个角色后删除用户并注销所有会话")
+  default void userDeletion() throws Exception {
+    var c = client();
+    long id = c.create(USERS, registration("departed", 1));
+    String path = USERS + "/" + id;
+    long role = c.newRole("读者", 1L);
+    long extra = c.newRole("临时");
+    long app = c.application("school");
+    long login = c.create(APPS + "/" + app + "/permissions", permission("application:login", "BUTTON", null));
+    c.put(ROLES + "/" + role, role("读者", List.of(), List.of(1L, login)));
+    c.assign(id, role, extra);
+    String first = c.login("departed", CENTER);
+    String second = c.login("departed", "school");
+    c.assign(id, role);
+    c.reject("DELETE", path, null, 409);
+    c.status(ROLES + "/" + role, "DISABLED");
+    c.reject("DELETE", path, null, 409);
+    assertThat(c.get(path).required("roleIds")).hasSize(1);
+    c.assign(id);
+    assertThat(c.get(path).required("roleIds")).isEmpty();
+    c.delete(path);
+    for (String session : List.of(first, second)) {
+      c.call(session, "GET", "/auth/me", null, 401);
+    }
+    assertThat(c.db.queryForObject("select count(*) from sys_session where user_id=?", Integer.class, id)).isZero();
+    assertThat(c.get("/auth/me").required("no").asText()).isEqualTo("admin");
+  }
+
+  @Test
+  @DisplayName("BE-R5h-02 直接角色全量替换，非法集合不改动已有授权")
+  default void replaceRoles() throws Exception {
+    var c = client();
+    long id = c.create(USERS, registration("assigned", 1));
+    long a = c.newRole("甲", 1L);
+    long b = c.newRole("乙");
+    long d = c.newRole("丙");
+    String path = USERS + "/" + id;
+    c.assign(id, a, b);
+    assertThat(c.get(USERS + "/" + id + "/authorization").required("permissions")).hasSize(1);
+    c.assign(id, b, d);
+    assertThat(c.get(USERS + "/" + id + "/authorization").required("permissions")).isEmpty();
+    c.reject("PUT", path + "/roles", Map.of(), 400);
+    c.reject("PUT", path + "/roles", c.json.createObjectNode().putNull("roleIds"), 400);
+    for (var ids : List.of(List.of(a, a), List.of(-1L), List.of(0L), Arrays.asList(a, null))) {
+      c.reject("PUT", path + "/roles", Map.of("roleIds", ids), 400);
+    }
+    c.reject("PUT", path + "/roles", Map.of("roleIds", List.of(a, 9999)), 404);
+    assertThat(c.get(path).required("roleIds")).extracting(value -> value.asLong()).containsExactlyInAnyOrder(b, d);
+    c.assign(id, a, b);
+    c.assign(id);
+    assertThat(c.get(path).required("roleIds")).isEmpty();
+    assertThat(c.get(path + "/authorization").required("permissions")).isEmpty();
+  }
+
+  @Test
+  @DisplayName("BE-R5i-03 批量增授与撤销只报告实际变化的用户，重复提交无副作用")
+  default void batchDelta() throws Exception {
+    var c = client();
+    long a = c.create(USERS, registration("one", 1));
+    long b = c.create(USERS, registration("two", 1));
+    long r = c.newRole("原角色");
+    long add = c.newRole("新增");
+    long extra = c.newRole("新增二");
+    c.assign(a, r, add);
+    c.assign(b, r);
+    String path = API + "user-role-assignments";
+    var grant = Map.of("userIds", List.of(a, b), "roleIds", List.of(add), "action", "GRANT");
+    var changed = c.call(c.token, "POST", path, grant, 200).required("changedUserIds");
+    assertThat(changed).hasSize(1);
+    assertThat(changed.get(0).asLong()).isEqualTo(b);
+    assertThat(c.call(c.token, "POST", path, grant, 200).required("changedUserIds")).isEmpty();
+    c.assign(a, r);
+    c.assign(b, r);
+    for (String action : List.of("GRANT", "REVOKE")) {
+      var body = Map.of("userIds", List.of(a, b), "roleIds", List.of(add, extra), "action", action);
+      var result = c.call(c.token, "POST", path, body, 200);
+      assertThat(result.required("changedUserIds")).extracting(value -> value.asLong()).containsExactlyInAnyOrder(a, b);
+      for (long id : List.of(a, b)) {
+        var ids = c.get(USERS + "/" + id).required("roleIds");
+        assertThat(ids).extracting(value -> value.asLong()).containsExactlyInAnyOrderElementsOf(
+            action.equals("GRANT") ? List.of(r, add, extra) : List.of(r));
+      }
+    }
+  }
+
+  @Test
+  @DisplayName("BE-R5a-09 一百零一条记录的分页与关键字筛选")
+  default void pageBounds() throws Exception {
+    var c = client();
+    var template = c.users.findById(1L).orElseThrow();
+    for (long id = 2; id <= 101; id++) {
+      var user = new com.rbac2.unified.infrastructure.persistence.entity.UserEntity();
+      user.setId(id);
+      user.setDepartmentId(1L);
+      user.setUsername("member" + id);
+      user.setStatus(template.getStatus());
+      user.setPasswordHash(template.getPasswordHash());
+      user.setPhoneCiphertext(template.getPhoneCiphertext());
+      user.setNameCiphertext(template.getNameCiphertext());
+      c.db.update("insert into sys_user (id,department_id,username,password_hash,name_ciphertext,"
+          + "phone_ciphertext,status,profile_mac,role_set_mac) values (?,1,?,?,?,?,'ACTIVE',?,?)",
+          id, user.getUsername(), user.getPasswordHash(), user.getNameCiphertext(), user.getPhoneCiphertext(),
+          c.protection.profile(user), c.protection.roles(id, List.of()));
+    }
+    for (String query : List.of("pageSize=1", "pageSize=100", "pageSize=100&page=2")) {
+      var page = c.get(USERS + "?" + query);
+      assertThat(page.required("total").asInt()).isEqualTo(101);
+      assertThat(page.required("items")).hasSize(query.equals("pageSize=100") ? 100 : 1);
+    }
+    assertThat(c.get(USERS + "?keyword=b").required("total").asInt()).isEqualTo(100);
+    for (int length : List.of(100, 101, 127, 128)) {
+      assertThat(c.get(USERS + "?keyword=" + "b".repeat(length)).required("total").asInt()).isZero();
+    }
+    for (String query : List.of("keyword=", "keyword=" + "b".repeat(129), "departmentId=0",
+        "roleId=0", "status=UNKNOWN", "includeChildren=abc")) {
+      c.reject("GET", USERS + "?" + query, null, 400);
+    }
+  }
+
+  @Test
+  @DisplayName("BE-R5d-01 修改资料和账号长度边界")
+  default void editProfile() throws Exception {
+    var c = client();
+    long id = c.create(USERS, registration("original", 1));
+    long role = c.newRole("成员", 1L);
+    c.assign(id, role);
+    String path = USERS + "/" + id;
+    String account = "original";
+    for (int length : List.of(1, 23, 24)) {
+      var values = user(account, 1);
+      values.put("name", "名".repeat(length));
+      values.put("phone", "1".repeat(length));
+      c.put(path, values);
+      var saved = c.get(path);
+      assertThat(saved.required("id").asLong()).isEqualTo(id);
+      assertThat(saved.required("name").asText()).isEqualTo(values.get("name"));
+      assertThat(saved.required("phone").asText()).isEqualTo(values.get("phone"));
+      assertThat(saved.required("status").asText()).isEqualTo("ACTIVE");
+      assertThat(saved.at("/roleIds/0").asLong()).isEqualTo(role);
+    }
+    for (int length : List.of(1, 31, 32)) {
+      account = "a".repeat(length);
+      var values = user(account, 1);
+      c.put(path, values);
+      assertThat(c.get(path).required("username").asText()).isEqualTo(account);
+    }
+  }
+
+  @Test
+  @DisplayName("BE-R5i-05 非法名单、动作与不存在的批量操作对象")
+  default void batchInput() throws Exception {
+    var c = client();
+    String path = API + "user-role-assignments";
+    long user = c.create(USERS, registration("candidate", 1));
+    long role = c.newRole("候选");
+    for (String key : List.of("userIds", "roleIds", "action")) {
+      var body = new java.util.HashMap<String, Object>();
+      body.put("userIds", List.of(user));
+      body.put("roleIds", List.of(role));
+      body.put("action", "GRANT");
+      body.remove(key);
+      c.reject("POST", path, body, 400);
+      body.put(key, null);
+      c.reject("POST", path, body, 400);
+      if (key.equals("action")) {
+        for (String action : List.of("grant", "UNKNOWN")) {
+          body.put(key, action);
+          c.reject("POST", path, body, 400);
+        }
+      } else {
+        for (var invalid : List.of(List.of(), List.of(1, 1), List.of(-1), List.of(0), Arrays.asList(1, null))) {
+          body.put(key, invalid);
+          c.reject("POST", path, body, 400);
+        }
+        body.put(key, List.of(key.equals("userIds") ? user : role, 9999L));
+        c.reject("POST", path, body, 404);
+        assertThat(c.get(USERS + "/" + user).required("roleIds")).isEmpty();
+      }
+    }
+  }
+
+  @Test
+  @DisplayName("BE-R5-08 修改资料同样执行输入校验且禁止跨接口写入")
+  default void updateInput() throws Exception {
+    var c = client();
+    long id = c.create(USERS, registration("member", 1));
+    String path = USERS + "/" + id;
+    var original = c.get(path);
+    var fields = Map.of("username", List.of("", "a b", "x".repeat(33)),
+        "name", List.of("", "  ", "名".repeat(25)), "phone", List.of("", " ", "1".repeat(25)),
+        "departmentId", List.of(-1, 0, "x"));
+    for (var entry : fields.entrySet()) {
+      var data = user("member", 1);
+      data.remove(entry.getKey());
+      c.reject("PUT", path, data, 400);
+      data.put(entry.getKey(), null);
+      c.reject("PUT", path, data, 400);
+      for (Object bad : entry.getValue()) {
+        data.put(entry.getKey(), bad);
+        c.reject("PUT", path, data, 400);
+      }
+    }
+    for (var key : List.of("roleIds", "status", "initialPassword")) {
+      var data = user("member", 1);
+      data.put(key, "roleIds".equals(key) ? List.of(1) : "DISABLED");
+      c.reject("PUT", path, data, 400);
+    }
+    assertThat(c.get(path)).isEqualTo(original);
+    c.assign(id, c.newRole("登录", 1L));
+    c.login("member", CENTER);
+  }
+
+  @Test
+  @DisplayName("BE-R5a-01 范围内 21 人，首页、末页和越界页分别返回 20、1、0 人")
+  default void scopedPage() throws Exception {
+    var c = client();
+    long branch = c.department("分部", 1);
+    long manager = c.create(USERS, registration("local", branch));
+    c.assign(manager, 1L);
+    c.create(USERS, registration("outside", 1));
+    var expected = new ArrayList<Long>();
+    expected.add(manager);
+    for (int i = 0; i < 20; i++) {
+      expected.add(c.create(USERS, registration("local" + i, branch)));
+    }
+    String token = c.login("local", CENTER);
+    var seen = new ArrayList<Long>();
+    for (int page = 1; page <= 3; page++) {
+      String uri = page == 1 ? USERS : USERS + "?page=" + page;
+      var result = c.call(token, "GET", uri, null, 200);
+      assertThat(result.required("page").asInt()).isEqualTo(page);
+      assertThat(result.required("pageSize").asInt()).isEqualTo(20);
+      assertThat(result.required("total").asInt()).isEqualTo(21);
+      assertThat(result.required("items")).hasSize(List.of(20, 1, 0).get(page - 1));
+      for (var item : result.required("items")) {
+        assertThat(item.required("departmentId").asLong()).isEqualTo(branch);
+        seen.add(item.required("id").asLong());
+      }
+    }
+    assertThat(seen).containsExactlyElementsOf(expected);
+  }
+
+  @Test
+  @DisplayName("BE-R5a-06 按角色筛选只返回直接持有者")
+  default void directFilter() throws Exception {
+    var c = client();
+    long top = c.department("甲", 1);
+    long child = c.department("丙", top);
+    long first = c.create(USERS, registration("direct", top));
+    long second = c.create(USERS, registration("indirect", child));
+    long role = c.newRole("上级");
+    long via = c.create(ROLES, role("下级", List.of(role), List.of()));
+    c.assign(first, role);
+    c.assign(second, via);
+    var page = c.get(USERS + "?roleId=" + role);
+    assertThat(page.required("total").asInt()).isOne();
+    assertThat(page.at("/items/0/id").asLong()).isEqualTo(first);
+  }
+}

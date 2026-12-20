@@ -129,6 +129,16 @@ h4 {
 .el-button + .el-button {
   margin-left: 0;
 }
+.el-button.action-locked {
+  color: #596981;
+  background: #f5f7f9;
+  border: 1px dashed #a6b3c4;
+}
+.el-button.action-locked:hover,
+.el-button.action-locked:focus-visible {
+  background: #edf1f6;
+  border-color: #78889d;
+}
 .el-dialog {
   display: flex;
   flex-direction: column;
@@ -186,6 +196,12 @@ h4 {
 .el-table .el-button {
   min-height: 30px;
   padding: 5px 8px;
+}
+.el-table .el-button.action-locked {
+  padding-inline: 4px;
+}
+.el-table .action-locked + .action-locked {
+  margin-left: 4px;
 }
 .el-table .el-tag {
   font-size: 12px;
@@ -1466,6 +1482,11 @@ h4 {
 }
 .nav-link.router-link-active > .nav-icon {
   color: #4856db;
+}
+.nav-link .nav-lock {
+  margin-left: auto;
+  color: #697993;
+  font-size: 16px;
 }
 
 .nav-label {

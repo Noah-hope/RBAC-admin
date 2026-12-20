@@ -130,9 +130,10 @@ class ClassPage(Page):
             n('DepartmentDependencies', 1135, 1510, 740, None, [],
               ['+ departments() : DepartmentRepository', '+ usageGateway() : DepartmentUsageGateway'])
 
-        n('DepartmentTree', 2174, 230, 635, DOMAIN, [],
-          ['~ requireDepartment() : void', '+ childrenOf() : List<Department>',
-           '+ subtreeOf() : Set<Long>', '+ covers() : boolean', '+ ensureCanMove() : void'])
+        n('DepartmentTree', 2174, 230, 635, DOMAIN, ['- children : Map<Long, List<Long>>'],
+          ['~ requireDepartment() : void', '+ hasChildren() : boolean',
+           '+ subtreeOf() : Set<Long>', '+ covers() : boolean', '+ ensureCanMove() : void',
+           '*- copy() : Department'])
         ops = ['*+ restore() : Department', '*+ create() : Department', '+ isRoot() : boolean']
         if self.fp:
             ops += ['+ attach() : Department', '+ update() : Department', '+ save() : Department',

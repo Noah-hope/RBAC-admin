@@ -2,16 +2,15 @@
 
 使用 Java 21。在本目录执行 `mvn clean test`。通过 `app.backend-strategy` 选择 `structured`（默认）、`ddd` 或 `fullpower`。每套实现均覆盖 10 个 UseCase、55 个公开接口和内部会话校验。会话有效期由 `app.session.ttl-seconds` 配置，默认 3600 秒。
 
-`StructuredFlowTest`、`DddFlowTest` 和 `FullPowerFlowTest` 运行相同的业务流程，使用 H2 和 V2 初始数据验证真实用例、JPA、身份认证、授权隔离与事务回滚。Redis 和 MongoDB 使用测试替身。
+三种实现共用一份[后端测试用例设计](../docs/test/backend-test-cases.md)。自动化测试正在逐功能重建。
 
 ## 初始化共享 MySQL 数据库
 
 MVC 和 WebFlux 共用 MySQL 8.4 的 `rbac` 库。仅 MVC 运行 Flyway，Hibernate 只校验表结构。业务库由管理员预先创建，首次迁移使用空库。
 
 1. 设置环境变量 `RBAC_DB_USERNAME` 和 `RBAC_DB_PASSWORD`。默认连接本机 3306 端口的 `rbac` 库，其他地址通过 `RBAC_DB_URL` 指定。
-2. 在独立测试库上设置 `RBAC_MYSQL_MIGRATION_TEST=true` 后执行 `mvn -Dtest=MySqlMigrationTest test`，可单独运行迁移和校验。测试会实际写入该库，保留迁移结果。完成后取消该变量。
-3. [V1 和 V2](src/main/resources/db/migration) 创建 13 张业务表、根部门、权限管理系统（`permission-center`）、权限与接口目录。初始用户和角色需要使用部署环境的密码和加密、签名密钥另行创建。迁移脚本不包含默认账号或密码。
-4. [V3](src/main/resources/db/migration/V3__unique_role_name.sql) 为角色名称建立全局唯一索引。已有库升级前用 `SELECT TRIM(name), COUNT(*) FROM sys_role GROUP BY TRIM(name) HAVING COUNT(*) > 1` 检查重名，先处理重名和名称首尾空白。迁移不会自动合并或删除角色。
+2. [V1 和 V2](src/main/resources/db/migration) 创建 13 张业务表、根部门、权限管理系统（`permission-center`）、权限与接口目录。初始用户和角色需要使用部署环境的密码和加密、签名密钥另行创建。迁移脚本不包含默认账号或密码。
+3. [V3](src/main/resources/db/migration/V3__unique_role_name.sql) 为角色名称建立全局唯一索引。已有库升级前用 `SELECT TRIM(name), COUNT(*) FROM sys_role GROUP BY TRIM(name) HAVING COUNT(*) > 1` 检查重名，先处理重名和名称首尾空白。迁移不会自动合并或删除角色。
 
 ## 领域实现审查
 
@@ -63,4 +62,4 @@ MVC 请求由 `SessionAuthentication` 先认证会话并确认应用，再由 [A
 
 写入完整配置时复用 Command，状态单独传入。查询筛选条件放入 Query，简单标识直接传参。分页共用 PageResult。创建和更新用户时手机号均必填。
 
-在仓库内运行测试会核对 OpenAPI 操作名。单独复制工程且没有契约时只跳过此项。该测试不验证 HTTP 字段映射或业务行为。
+接口操作名、请求和响应结构见[双工程 OpenAPI](../docs/03-api/RBAC2-双工程.openapi.yaml)。

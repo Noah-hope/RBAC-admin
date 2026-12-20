@@ -1,0 +1,416 @@
+package com.rbac2.unified;
+
+import static com.rbac2.unified.MvcContract.*;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+interface ConstraintCases extends ContractFixture {
+  private static Map<String, Object> limit(String target, long id, long max) {
+    return Map.of("name", "数量限制", "targetType", target, "kind", "CARDINALITY", "memberId", id, "maxCount", max);
+  }
+
+  private static Map<String, Object> mutex(String target, Long... ids) {
+    return Map.of("name", "互斥", "targetType", target, "kind", "MUTEX", "memberIds", List.of(ids));
+  }
+
+  private static Map<String, Object> requires(String target, long dependent, Long... required) {
+    return Map.of("name", "共现", "targetType", target, "kind", "COOCCURRENCE",
+        "dependentId", dependent, "requiredIds", List.of(required));
+  }
+
+  private static void violation(JsonNode error, long rule) {
+    assertThat(error.required("code").asText()).isEqualTo("CONSTRAINT_VIOLATION");
+    assertThat(error.required("violations")).extracting(item -> item.required("ruleId").asLong()).contains(rule);
+  }
+
+  @Test
+  @DisplayName("BE-R10-01 先超过上限，再恰好达到上限")
+  default void batchLimit() throws Exception {
+    var c = client();
+    long role = c.newRole("名额");
+    long a = c.create(USERS, registration("one", 1));
+    long b = c.create(USERS, registration("two", 1));
+    long rule = c.create(RULES, limit("UR", role, 1));
+    var request = Map.of("userIds", List.of(a, b), "roleIds", List.of(role), "action", "GRANT");
+    var error = c.reject("POST", API + "user-role-assignments", request, 409);
+    violation(error, rule);
+    for (long id : List.of(a, b)) {
+      assertThat(c.get(USERS + "/" + id).required("roleIds")).isEmpty();
+    }
+    c.call(c.token, "POST", API + "user-role-assignments", Map.of("userIds", List.of(a),
+        "roleIds", List.of(role), "action", "GRANT"), 200);
+    assertThat(c.get(USERS + "/" + a).at("/roleIds/0").asLong()).isEqualTo(role);
+  }
+
+  @Test
+  @DisplayName("BE-R10-02 有效角色互斥与共现，拒绝后保留原配置")
+  default void userRules() throws Exception {
+    var c = client();
+    long a = c.newRole("甲");
+    long b = c.newRole("乙");
+    long d = c.newRole("丙");
+    long child = c.create(ROLES, role("继承甲", List.of(a), List.of()));
+    long user = c.create(USERS, registration("constrained", 1));
+    long mutex = c.create(RULES, mutex("UR", a, b));
+    long requires = c.create(RULES, requires("UR", d, a));
+    String path = USERS + "/" + user;
+    c.assign(user);
+    assertThat(c.get(path).required("roleIds")).isEmpty();
+    c.assign(user, b);
+    for (long id : List.of(a, child)) {
+      violation(c.reject("PUT", path + "/roles", Map.of("roleIds", List.of(b, id)), 409), mutex);
+    }
+    violation(c.reject("PUT", path + "/roles", Map.of("roleIds", List.of(d)), 409), requires);
+    assertThat(c.get(path).at("/roleIds/0").asLong()).isEqualTo(b);
+    c.assign(user, d, a);
+    c.assign(user, d, child);
+    assertThat(c.get(path).required("roleIds")).hasSize(2);
+  }
+
+  @Test
+  @DisplayName("BE-R10-04 权限基数只计算直接持有者，互斥和共现检查有效权限")
+  default void permissionRules() throws Exception {
+    var c = client();
+    String path = APPS + "/" + c.application("rules") + "/permissions";
+    long a = c.create(path, permission("a", "BUTTON", null));
+    long b = c.create(path, permission("b", "BUTTON", null));
+    long d = c.create(path, permission("d", "BUTTON", null));
+    long direct = c.newRole("甲", a);
+    long role = c.newRole("乙");
+    long limit = c.create(RULES, limit("RP", a, 1));
+    long mutex = c.create(RULES, mutex("RP", a, b));
+    long requires = c.create(RULES, requires("RP", d, b));
+    String uri = ROLES + "/" + role;
+    c.put(uri, role("乙", List.of(), List.of()));
+    violation(c.reject("PUT", uri, role("乙", List.of(), List.of(a)), 409), limit);
+    violation(c.reject("PUT", uri, role("乙", List.of(direct), List.of(b)), 409), mutex);
+    violation(c.reject("PUT", uri, role("乙", List.of(), List.of(d)), 409), requires);
+    assertThat(c.get(uri).required("permissionIds")).isEmpty();
+    assertThat(c.get(uri).required("parentRoleIds")).isEmpty();
+    c.put(uri, role("乙", List.of(direct), List.of()));
+    c.put(uri, role("乙", List.of(), List.of(d, b)));
+    assertThat(c.get(uri).required("permissionIds")).hasSize(2);
+  }
+
+  @Test
+  @DisplayName("BE-R10-07 基数下界与约束生命周期")
+  default void ruleLifecycle() throws Exception {
+    var c = client();
+    long member = c.newRole("受限");
+    long id = c.create(RULES, limit("UR", member, 0));
+    String path = RULES + "/" + id;
+    assertThat(c.get(path).required("maxCount").asInt()).isZero();
+    assertThat(c.get(RULES + "?kind=CARDINALITY").required("total").asLong()).isOne();
+    c.reject("DELETE", path, null, 409);
+    c.put(path, limit("UR", member, 2));
+    assertThat(c.get(path).required("maxCount").asInt()).isEqualTo(2);
+    c.status(path, "DISABLED");
+    c.status(path, "ACTIVE");
+    c.status(path, "DISABLED");
+    c.delete(path);
+  }
+
+  @Test
+  @DisplayName("BE-R10-08 无效规则不入库")
+  default void badRule() throws Exception {
+    var c = client();
+    c.reject("POST", RULES, limit("UR", 1, -1), 400);
+    c.reject("POST", RULES, mutex("UR", 1L), 400);
+    c.reject("POST", RULES, mutex("UR", 1L, 1L), 400);
+    c.reject("POST", RULES, requires("UR", 1), 400);
+    assertThat(c.get(RULES).required("total").asLong()).isZero();
+  }
+
+  @Test
+  @DisplayName("BE-R5i-12 批量共现按最终状态判定并整批回滚")
+  default void batchCooccurrence() throws Exception {
+    var c = client();
+    long parent = c.newRole("前置");
+    long child = c.newRole("依赖");
+    long a = c.create(USERS, registration("one", 1));
+    long b = c.create(USERS, registration("two", 1));
+    long rule = c.create(RULES, requires("UR", child, parent));
+    String path = API + "user-role-assignments";
+    var grant = Map.of("userIds", List.of(a, b), "roleIds", List.of(child, parent), "action", "GRANT");
+    c.call(c.token, "POST", path, grant, 200);
+    assertThat(c.get(USERS + "/" + a).required("roleIds")).hasSize(2);
+    assertThat(c.get(USERS + "/" + b).required("roleIds")).hasSize(2);
+    c.assign(a, parent);
+    var revoke = Map.of("userIds", List.of(a, b), "roleIds", List.of(parent), "action", "REVOKE");
+    violation(c.reject("POST", path, revoke, 409), rule);
+    assertThat(c.get(USERS + "/" + a).at("/roleIds/0").asLong()).isEqualTo(parent);
+    assertThat(c.get(USERS + "/" + b).required("roleIds")).hasSize(2);
+  }
+
+  @Test
+  @DisplayName("BE-R5f-03 恢复用户和应用前重新检查约束")
+  default void enableConflict() throws Exception {
+    var c = client();
+    long r = c.newRole("受限");
+    long a = c.create(USERS, registration("one", 1));
+    long b = c.create(USERS, registration("two", 1));
+    c.assign(a, r);
+    c.status(USERS + "/" + a, "DISABLED");
+    c.assign(b, r);
+    long cap = c.create(RULES, limit("UR", r, 1));
+    var activate = Map.of("status", "ACTIVE");
+    violation(c.reject("PATCH", USERS + "/" + a + "/status", activate, 409), cap);
+    assertThat(c.get(USERS + "/" + a).required("status").asText()).isEqualTo("DISABLED");
+    String app = APPS + "/" + c.application("conflict");
+    long p = c.create(app + "/permissions", permission("a", "BUTTON", null));
+    long q = c.create(app + "/permissions", permission("b", "BUTTON", null));
+    long role = c.newRole("原授权", p, q);
+    c.status(app, "DISABLED");
+    long rule = c.create(RULES, mutex("RP", p, q));
+    violation(c.reject("PATCH", app + "/status", activate, 409), rule);
+    assertThat(c.get(app).required("status").asText()).isEqualTo("DISABLED");
+    assertThat(c.get(ROLES + "/" + role).required("permissionIds")).hasSize(2);
+  }
+
+  @Test
+  @DisplayName("BE-R5i-09 基数按有效用户去重并接受等于上限的批次")
+  default void inheritedLimit() throws Exception {
+    var c = client();
+    long parent = c.newRole("需计数");
+    long child = c.create(ROLES, role("继承", List.of(parent), List.of()));
+    long a = c.create(USERS, registration("first", 1));
+    long b = c.create(USERS, registration("second", 1));
+    long extra = c.create(USERS, registration("third", 1));
+    c.assign(a, child);
+    long rule = c.create(RULES, limit("UR", parent, 2));
+    String path = API + "user-role-assignments";
+    var overflow = Map.of("userIds", List.of(b, extra), "roleIds", List.of(parent), "action", "GRANT");
+    violation(c.reject("POST", path, overflow, 409), rule);
+    assertThat(c.get(RULES + "/" + rule).at("/usage/count").asInt()).isOne();
+    for (long id : List.of(b, extra)) {
+      assertThat(c.get(USERS + "/" + id).required("roleIds")).isEmpty();
+    }
+    var request = Map.of("userIds", List.of(a, b), "roleIds", List.of(parent), "action", "GRANT");
+    c.call(c.token, "POST", path, request, 200);
+    assertThat(c.get(RULES + "/" + rule).at("/usage/count").asInt()).isEqualTo(2);
+    assertThat(c.get(USERS + "/" + a).required("roleIds")).extracting(item -> item.asLong())
+        .containsExactlyInAnyOrder(parent, child);
+    assertThat(c.get(USERS + "/" + b).at("/roleIds/0").asLong()).isEqualTo(parent);
+  }
+
+  @Test
+  @DisplayName("BE-R10-09 禁止间接循环，即使中间规则停用")
+  default void ruleCycle() throws Exception {
+    var c = client();
+    long a = c.newRole("甲");
+    long b = c.newRole("乙");
+    long d = c.newRole("丙");
+    c.create(RULES, requires("UR", a, b));
+    long second = c.create(RULES, requires("UR", b, d));
+    c.reject("POST", RULES, requires("UR", d, a), 409);
+    c.status(RULES + "/" + second, "DISABLED");
+    c.reject("POST", RULES, requires("UR", d, a), 409);
+    assertThat(c.get(RULES).required("total").asInt()).isEqualTo(2);
+  }
+
+  @Test
+  @DisplayName("BE-R10-10 两类基数上限均接受 0 至 2147483647，越界不写入")
+  default void maxCountBounds() throws Exception {
+    var c = client();
+    long role = c.newRole("人数边界");
+    String permissions = APPS + "/" + c.application("quota") + "/permissions";
+    long permission = c.create(permissions, permission("edit", "BUTTON", null));
+    long max = Integer.MAX_VALUE;
+    for (String target : List.of("UR", "RP")) {
+      long member = target.equals("UR") ? role : permission;
+      var before = c.get(RULES);
+      for (long invalid : List.of(-1L, max + 1)) {
+        var error = c.reject("POST", RULES, limit(target, member, invalid), 400);
+        assertThat(error.required("code").asText()).isEqualTo("INVALID_INPUT");
+        assertThat(c.get(RULES)).isEqualTo(before);
+      }
+      long id = c.create(RULES, limit(target, member, max));
+      String uri = RULES + "/" + id;
+      assertThat(c.get(uri).required("maxCount").longValue()).isEqualTo(max);
+      for (long value : List.of(0L, 1L, max - 1, max)) {
+        c.put(uri, limit(target, member, value));
+        assertThat(c.get(uri).required("maxCount").longValue()).isEqualTo(value);
+      }
+      var saved = c.get(uri);
+      for (long invalid : List.of(-1L, max + 1)) {
+        var error = c.reject("PUT", uri, limit(target, member, invalid), 400);
+        assertThat(error.required("code").asText()).isEqualTo("INVALID_INPUT");
+        assertThat(c.get(uri)).isEqualTo(saved);
+      }
+    }
+  }
+
+  @Test
+  @DisplayName("BE-R10-11 新增上限为 2 的权限基数时，只统计直接获权的角色")
+  default void existingPermissionCount() throws Exception {
+    var c = client();
+    String permissions = APPS + "/" + c.application("existing") + "/permissions";
+    for (int count : List.of(1, 2, 3)) {
+      long permission = c.create(permissions, permission("edit" + count, "BUTTON", null));
+      var direct = new ArrayList<Long>();
+      for (int i = 1; i <= count; i++) {
+        direct.add(c.newRole("直接" + count + "-" + i, permission));
+      }
+      c.create(ROLES, role("继承" + count, List.of(direct.getFirst()), List.of()));
+      var rule = limit("RP", permission, 2);
+      if (count <= 2) {
+        long id = c.create(RULES, rule);
+        var saved = c.get(RULES + "/" + id);
+        assertThat(saved.required("status").asText()).isEqualTo("ACTIVE");
+        assertThat(saved.at("/usage/count").asInt()).isEqualTo(count);
+        assertThat(saved.at("/usage/holders")).extracting(item -> item.required("id").asLong())
+            .containsExactlyInAnyOrderElementsOf(direct);
+      } else {
+        var before = c.get(RULES);
+        assertThat(c.reject("POST", RULES, rule, 409).required("code").asText()).isEqualTo("CONSTRAINT_VIOLATION");
+        assertThat(c.get(RULES)).isEqualTo(before);
+        for (long id : direct) {
+          assertThat(c.get(ROLES + "/" + id).at("/permissionIds/0").asLong()).isEqualTo(permission);
+        }
+      }
+    }
+  }
+
+  @Test
+  @DisplayName("BE-R10-12 零名额拒绝首名用户和首个直接获权的角色")
+  default void zeroCapacity() throws Exception {
+    var c = client();
+    long user = c.create(USERS, registration("zero", 1));
+    long role = c.newRole("零名额");
+    String permissions = APPS + "/" + c.application("zero") + "/permissions";
+    long permission = c.create(permissions, permission("view", "BUTTON", null));
+    long ur = c.create(RULES, limit("UR", role, 0));
+    long rp = c.create(RULES, limit("RP", permission, 0));
+    String person = USERS + "/" + user;
+    String group = ROLES + "/" + role;
+    violation(c.reject("PUT", person + "/roles", Map.of("roleIds", List.of(role)), 409), ur);
+    violation(c.reject("PUT", group, role("零名额", List.of(), List.of(permission)), 409), rp);
+    assertThat(c.get(person).required("roleIds")).isEmpty();
+    assertThat(c.get(group).required("permissionIds")).isEmpty();
+    for (long id : List.of(ur, rp)) {
+      assertThat(c.get(RULES + "/" + id).required("usage").required("count").asInt()).isZero();
+    }
+  }
+
+  @Test
+  @DisplayName("BE-R10-13、BE-R5h-08 角色共现需要全部前置角色，撤掉其中一项时保留原授权")
+  default void requiredRoles() throws Exception {
+    var c = client();
+    long a = c.newRole("前置甲");
+    long b = c.newRole("前置乙");
+    long dependent = c.newRole("依赖");
+    long user = c.create(USERS, registration("member", 1));
+    String path = USERS + "/" + user;
+    long rule = c.create(RULES, requires("UR", dependent, a, b));
+    c.assign(user, a);
+    c.assign(user, a, b, dependent);
+    var saved = c.get(path).required("roleIds");
+    assertThat(saved).extracting(id -> id.asLong()).containsExactlyInAnyOrder(a, b, dependent);
+    for (long keep : List.of(a, b)) {
+      var body = Map.of("roleIds", List.of(keep, dependent));
+      violation(c.reject("PUT", path + "/roles", body, 409), rule);
+      assertThat(c.get(path).required("roleIds")).isEqualTo(saved);
+    }
+  }
+
+  @Test
+  @DisplayName("BE-R10-14 权限共现缺少任一前置项时拒绝，可通过继承补齐")
+  default void requiredPermissions() throws Exception {
+    var c = client();
+    String catalog = APPS + "/" + c.application("prerequisites") + "/permissions";
+    long a = c.create(catalog, permission("a", "BUTTON", null));
+    long b = c.create(catalog, permission("b", "BUTTON", null));
+    long dependent = c.create(catalog, permission("d", "BUTTON", null));
+    long rule = c.create(RULES, requires("RP", dependent, a, b));
+    long parent = c.newRole("前置甲", a);
+    long child = c.newRole("业务角色", b);
+    String path = ROLES + "/" + child;
+    var saved = c.get(path);
+    for (long keep : List.of(a, b)) {
+      var input = role("业务角色", List.of(), List.of(keep, dependent));
+      violation(c.reject("PUT", path, input, 409), rule);
+      assertThat(c.get(path)).isEqualTo(saved);
+    }
+    c.put(path, role("业务角色", List.of(parent), List.of(b, dependent)));
+    assertThat(c.get(path + "/authorization").required("permissions"))
+        .filteredOn(p -> p.required("effective").asBoolean())
+        .extracting(p -> p.required("code").asText()).containsExactlyInAnyOrder("a", "b", "d");
+  }
+
+  @Test
+  @DisplayName("BE-R10-15 权限直接授权占满名额，停用不释放，解除授权后可启用零上限")
+  default void lowerCapacity() throws Exception {
+    var c = client();
+    String app = APPS + "/" + c.application("seats");
+    long permission = c.create(app + "/permissions", permission("read", "BUTTON", null));
+    String role = ROLES + "/" + c.newRole("查看", permission);
+    long rule = c.create(RULES, limit("RP", permission, 1));
+    String path = RULES + "/" + rule;
+    for (String item : List.of(role, app + "/permissions/" + permission, app)) {
+      c.status(item, "DISABLED");
+      assertThat(c.get(path).at("/usage/count").asInt()).isOne();
+      c.status(item, "ACTIVE");
+    }
+    var zero = limit("RP", permission, 0);
+    violation(c.reject("PUT", path, zero, 409), rule);
+    assertThat(c.get(path).required("maxCount").asInt()).isOne();
+    c.status(path, "DISABLED");
+    c.put(path, zero);
+    violation(c.reject("PATCH", path + "/status", Map.of("status", "ACTIVE"), 409), rule);
+    var saved = c.get(path);
+    assertThat(saved.required("status").asText()).isEqualTo("DISABLED");
+    assertThat(saved.required("maxCount").asInt()).isZero();
+    assertThat(c.get(role).at("/permissionIds/0").asLong()).isEqualTo(permission);
+    c.put(role, role("查看", List.of(), List.of()));
+    c.status(path, "ACTIVE");
+    assertThat(c.get(path).required("usage").required("count").asInt()).isZero();
+  }
+
+  @Test
+  @DisplayName("BE-R10-16 一次分配同时超出名额并触发互斥，须返回两条违规原因")
+  default void twoViolations() throws Exception {
+    var c = client();
+    long a = c.newRole("甲");
+    long b = c.newRole("乙");
+    long user = c.create(USERS, registration("candidate", 1));
+    c.assign(user, a);
+    long quota = c.create(RULES, limit("UR", b, 0));
+    long conflict = c.create(RULES, mutex("UR", a, b));
+    String path = USERS + "/" + user;
+    var error = c.reject("PUT", path + "/roles", Map.of("roleIds", List.of(a, b)), 409);
+    assertThat(error.required("code").asText()).isEqualTo("CONSTRAINT_VIOLATION");
+    var violations = error.required("violations");
+    var names = Map.of(quota, "数量限制", conflict, "互斥");
+    assertThat(violations).extracting(v -> v.required("ruleId").asLong()).containsExactlyInAnyOrder(quota, conflict);
+    assertThat(violations).allSatisfy(v -> {
+      assertThat(v.required("ruleName").textValue()).isEqualTo(names.get(v.required("ruleId").asLong()));
+      assertThat(v.required("reason").textValue()).isNotBlank();
+    });
+    assertThat(c.get(path).required("roleIds")).extracting(id -> id.asLong()).containsExactly(a);
+  }
+
+  @Test
+  @DisplayName("BE-R10-17 逐级共现不自动补授，缺少末级前置角色时拒绝变更")
+  default void chainedRequirements() throws Exception {
+    var c = client();
+    long a = c.newRole("甲");
+    long b = c.newRole("乙");
+    long d = c.newRole("丙");
+    c.create(RULES, requires("UR", a, b));
+    long rule = c.create(RULES, requires("UR", b, d));
+    long user = c.create(USERS, registration("chain", 1));
+    String path = USERS + "/" + user;
+    var missing = Map.of("roleIds", List.of(a, b));
+    violation(c.reject("PUT", path + "/roles", missing, 409), rule);
+    assertThat(c.get(path).required("roleIds")).isEmpty();
+    c.assign(user, a, b, d);
+    violation(c.reject("PUT", path + "/roles", missing, 409), rule);
+    assertThat(c.get(path).required("roleIds")).extracting(id -> id.asLong()).containsExactlyInAnyOrder(a, b, d);
+  }
+}

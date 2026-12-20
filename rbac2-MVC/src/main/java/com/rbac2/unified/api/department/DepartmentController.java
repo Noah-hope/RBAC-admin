@@ -30,7 +30,8 @@ public class DepartmentController {
   @ApiPermission("listDepartments")
   @GetMapping("/api/v1/departments")
   public List<DepartmentVO> listDepartments() {
-    return useCase.listDepartments().stream().map(DepartmentVoMapper::toVO).toList();
+    List<DepartmentResult> results = useCase.listDepartments();
+    return results.stream().map(DepartmentApiMapper::toVO).toList();
   }
 
   /** 新增部门。 */
@@ -41,9 +42,9 @@ public class DepartmentController {
       @Valid
       @RequestBody
       ConfigureDepartmentDTO input) {
-    ConfigureDepartmentCommand command = DepartmentVoMapper.toCommand(input);
+    ConfigureDepartmentCommand command = DepartmentApiMapper.toCommand(input);
     DepartmentResult result = useCase.createDepartment(command);
-    return DepartmentVoMapper.toVO(result);
+    return DepartmentApiMapper.toVO(result);
   }
 
   /** 查询部门详情。 */
@@ -53,7 +54,8 @@ public class DepartmentController {
       @PathVariable
       @Positive(message = "departmentId 必须大于 0")
       Long departmentId) {
-    return DepartmentVoMapper.toVO(useCase.getDepartment(departmentId));
+    DepartmentResult result = useCase.getDepartment(departmentId);
+    return DepartmentApiMapper.toVO(result);
   }
 
   /** 修改部门。 */
@@ -66,9 +68,9 @@ public class DepartmentController {
       @Valid
       @RequestBody
       ConfigureDepartmentDTO input) {
-    ConfigureDepartmentCommand command = DepartmentVoMapper.toCommand(input);
+    ConfigureDepartmentCommand command = DepartmentApiMapper.toCommand(input);
     DepartmentResult result = useCase.updateDepartment(departmentId, command);
-    return DepartmentVoMapper.toVO(result);
+    return DepartmentApiMapper.toVO(result);
   }
 
   /** 删除部门。 */

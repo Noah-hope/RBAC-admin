@@ -1,0 +1,73 @@
+version: "3.9"
+
+# 对应老师的单体版镜像，数据服务由 infra 提供。
+services:
+  course-mgt-backend:
+    image: ${COURSE_BACKEND_IMAGE:?请设置 COURSE_BACKEND_IMAGE}
+    environment:
+      SPRING_PROFILES_ACTIVE: swarm
+      SPRING_CONFIG_IMPORT: configtree:/run/secrets/
+      APP_BACKEND_STRATEGY: ddd
+      APP_IDENTITY_BASE_URL: http://rbac2-gateway
+      DB_HOST: rbac2-mysql
+      DB_NAME: course_project
+      DB_USER: course_app
+      REDIS_HOST: rbac2-redis
+      SPRING_DATA_REDIS_DATABASE: "1"
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=60"
+    secrets:
+      - {source: rbac2_course_db, target: DB_PASSWORD}
+      - {source: rbac2_redis_password, target: REDIS_PASSWORD}
+    networks: [javaee-proxy, rbac2-data]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8081/actuator/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 90s
+    stop_grace_period: 30s
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.labels.rbac2 == app]
+      update_config: {order: start-first, monitor: 120s, failure_action: rollback}
+      resources:
+        limits: {memory: 768M}
+        reservations: {memory: 256M}
+    logging:
+      driver: json-file
+      options: {max-size: "20m", max-file: "5"}
+
+  course-mgt-frontend:
+    image: ${COURSE_FRONTEND_IMAGE:?请设置 COURSE_FRONTEND_IMAGE}
+    networks: [javaee-proxy]
+    configs:
+      - source: course_nginx_v1
+        target: /etc/nginx/conf.d/default.conf
+    ports:
+      - target: 80
+        published: ${COURSE_HTTP_PORT:-8089}
+        mode: host
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 5s
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.role == manager]
+      update_config: {order: stop-first, failure_action: rollback}
+      resources:
+        limits: {memory: 128M}
+        reservations: {memory: 32M}
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+
+configs:
+  course_nginx_v1: {file: ./course.conf}
+networks:
+  javaee-proxy: {external: true}
+  rbac2-data: {external: true}
+secrets:
+  rbac2_course_db: {external: true}
+  rbac2_redis_password: {external: true}

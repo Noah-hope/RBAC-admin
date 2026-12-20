@@ -17,7 +17,7 @@
 | `RBAC_JWT_KEY` | 必填，与 MVC 的 HS256 密钥一致，Base64 解码后至少 32 字节 |
 | `SERVER_PORT` | 默认 8081 |
 
-在本目录执行以下命令。默认测试使用内存数据库，无须提供真实环境变量。
+在本目录执行以下命令。
 
 ```shell
 mvn clean verify
@@ -47,7 +47,7 @@ java -jar target/rbac2-WebFlux-0.1.0-SNAPSHOT.jar
 
 ```text
 api/
-  auth/                 AuthRoutes、SessionAuthenticationFilter、PermissionCheckHandler、AuthVoMapper、vo
+  auth/                 AuthRoutes、SessionAuthenticationFilter、PermissionCheckHandler、AuthApiMapper、vo
   shared/               error、vo
 service/
   port/                 auth、common、error
@@ -82,14 +82,6 @@ MVC 的 FullPower 使用同步 JPA 仓储和请求身份，WebFlux 通过 Reacto
 
 ## 验证
 
-`mvn clean verify` 运行领域计算、应用服务、目录、架构、HTTP、身份和完整性测试。使用 StepVerifier 和 WebTestClient。默认集成测试通过 H2 R2DBC 执行真实 SQL，缓存和版本存储用进程内替身，测试表脚本只放在测试资源中。
-
-[MvcParityIT](src/test/java/com/rbac2/webflux/MvcParityIT.java) 单独运行。先启动指向同一隔离库和 Redis 的两个工程，MVC 选择 `fullpower`。在测试进程中配置上述连接及密钥，另提供 `RBAC_PARITY_MVC_PORT`、`RBAC_PARITY_WEBFLUX_PORT` 和 `RBAC_PARITY_TOKEN`。令牌使用本机 MVC 为测试账号签发的原始值，不带 Bearer 前缀。
-
-```shell
-mvn -Dtest=MvcParityIT test
-```
-
-该测试通过本机回环地址比较两个服务的 HTTP 状态与完整 JSON，并从真实 Redis 检查身份密文、TTL 和重复命中。它不修改业务配置。测试完成后移除临时令牌。
+自动化测试正在逐功能重建。高频接口与双工程一致性的覆盖情况见[后端测试用例设计](../docs/test/backend-test-cases.md)。
 
 复验跨工程失效时，在隔离环境用有权限的账号分别查询四条路由，再通过 MVC 停用一个已授予且绑定接口的普通按钮，例如初始化数据中的“新增部门”。让 WebFlux 首先读取新版本，确认按钮和相应接口同时失效，再恢复按钮复查。通过 MVC 注销后，原令牌应返回 401。若要分别验证两套授权算法，应让它们在不同的冷缓存版本下独立读取相同数据，避免仅验证同一缓存值。

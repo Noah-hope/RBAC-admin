@@ -1,6 +1,6 @@
 # RBAC2 用例与 UseCase 清单
 
-基于最新需求、[RBAC2-双工程.openapi.yaml](../03-api/RBAC2-双工程.openapi.yaml) 与 `rbac2-MVC` 中定稿的 **10 个 UseCase（55 个公开接口 + 1 个内部会话校验）** 整理。
+按[需求文档](需求说明（通俗版）.md)规划，共 **11 个 UseCase（57 个公开接口 + 1 个内部会话校验）**。其中统一操作日志的两个接口待补充至 [RBAC2-双工程.openapi.yaml](../03-api/RBAC2-双工程.openapi.yaml) 和 `rbac2-MVC`。
 
 **共用前提**：操作资格统一按有效权限判断，不依赖角色名称、ID 或类型；除登录外均需有效会话（由认证过滤器解析后写入当前身份上下文）；用户管理操作受所属部门及下级部门范围限制（根部门全局）。
 
@@ -33,9 +33,16 @@
 | 查询部门直属用户 | `listIdentityDepartmentUsers` | 分页查询指定部门的直属用户，不包含下级部门成员。 |
 | 查询统一身份用户 | `lookupIdentityUser` | 按统一身份用户 ID 查询用户的账号与姓名。 |
 
+### 4. 统一操作日志 · [AuditLogUseCase](需求说明（通俗版）.md#操作日志)
+
+| 用例 | 方法 | 简要说明 |
+| --- | --- | --- |
+| 写入操作日志 | `writeAuditLog` | 记录接入应用提交的操作内容、操作人和操作时间。同一应用重复提交相同请求编号时返回原记录。 |
+| 查询操作日志 | `listAuditLogs` | 接入应用可按操作人、操作对象和时间范围组合筛选，分页查询本应用的操作日志。 |
+
 ## 二、部门与用户
 
-### 4. 部门组织 · [DepartmentUseCase](../../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/department/DepartmentUseCase.java)
+### 5. 部门组织 · [DepartmentUseCase](../../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/department/DepartmentUseCase.java)
 
 | 用例 | 方法 | 简要说明 |
 | --- | --- | --- |
@@ -44,7 +51,7 @@
 | 修改与调整上下级 | `updateDepartment` | 修改名称或更换上级，禁止将自身或下级部门设为上级。 |
 | 删除部门 | `deleteDepartment` | 仅可删除无下级部门且无所属用户的非根部门。 |
 
-### 5. 用户管理、授权与本人权限 · [UserUseCase](../../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/user/UserUseCase.java)
+### 6. 用户管理、授权与本人权限 · [UserUseCase](../../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/user/UserUseCase.java)
 
 | 用例 | 方法 | 简要说明 |
 | --- | --- | --- |
@@ -61,7 +68,7 @@
 
 ## 三、角色与继承
 
-### 6. 角色管理 · [RoleUseCase](../../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/role/RoleUseCase.java)
+### 7. 角色管理 · [RoleUseCase](../../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/role/RoleUseCase.java)
 
 | 用例 | 方法 | 简要说明 |
 | --- | --- | --- |
@@ -73,7 +80,7 @@
 
 ## 四、应用、权限与 API
 
-### 7. 接入应用 · [ApplicationUseCase](../../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/app/ApplicationUseCase.java)
+### 8. 接入应用 · [ApplicationUseCase](../../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/app/ApplicationUseCase.java)
 
 | 用例 | 方法 | 简要说明 |
 | --- | --- | --- |
@@ -82,7 +89,7 @@
 | 启停应用 | `changeApplicationStatus` | 停用后禁止登录该应用，其下权限随之失效。 |
 | 删除应用 | `deleteApplication` | 应用下须无任何权限和 API 登记。 |
 
-### 8. 菜单与按钮权限 · [PermissionUseCase](../../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/permission/PermissionUseCase.java)
+### 9. 菜单与按钮权限 · [PermissionUseCase](../../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/permission/PermissionUseCase.java)
 
 | 用例 | 方法 | 简要说明 |
 | --- | --- | --- |
@@ -91,7 +98,7 @@
 | 启停权限 | `changePermissionStatus` | 菜单停用使其下按钮失效；重新启用须满足当前授权约束。 |
 | 删除权限 | `deletePermission` | 须未分配给角色、未关联 API、未被约束引用；删菜单前还须先删空其下按钮。 |
 
-### 9. 应用 API · [ApiUseCase](../../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/api/ApiUseCase.java)
+### 10. 应用 API · [ApiUseCase](../../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/api/ApiUseCase.java)
 
 | 用例 | 方法 | 简要说明 |
 | --- | --- | --- |
@@ -101,7 +108,7 @@
 
 ## 五、权限约束
 
-### 10. 授权约束管理 · [ConstraintUseCase](../../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/constraint/ConstraintUseCase.java)
+### 11. 授权约束管理 · [ConstraintUseCase](../../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/constraint/ConstraintUseCase.java)
 
 | 用例 | 方法 | 简要说明 |
 | --- | --- | --- |
@@ -110,4 +117,4 @@
 | 启停规则 | `changeConstraintStatus` | 启用前校验受影响的用户与角色，违规时拒绝启用。 |
 | 删除规则 | `deleteConstraint` | 仅可删除已停用的规则。 |
 
-> **说明**：BCrypt / AES / HMAC 数据安全、AOP 写入 MongoDB 后端日志（不开放查询接口）及 Redis 读缓存失效属于基础设施与非功能验收项，不单独拆为业务 UseCase。
+> **说明**：BCrypt / AES / HMAC 数据安全、AOP 自动记录 RBAC2 自身操作日志及 Redis 读缓存失效属于基础设施与非功能验收项，不单独拆为业务 UseCase。

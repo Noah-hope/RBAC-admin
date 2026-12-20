@@ -199,8 +199,9 @@ class Timeline:
 
     def note(self,src,label):
         """Keep local computations next to their owner, without a call or an activation."""
-        left=max(a.x for a in self.active if a.x<src.x)
-        right=min((a.x for a in self.active if a.x>src.x),default=self.w-100)
+        stops=set(self.x.values()) | {a.x for a in self.active}
+        left=max(x for x in stops if x<src.x)
+        right=min((x for x in stops if x>src.x),default=self.w-100)
         space=right-src.x
         use_left=space<width(label,21)+90 and src.x-left>space
         if use_left:
@@ -250,10 +251,9 @@ class Timeline:
             repeat=k==src.key
             if repeat:
                 left=x1+22
-                limit=min(560,self.w-138-left)
-                for a in self.active:
-                    if a.x>left:
-                        limit=min(limit,a.x-left-22)
+                # A self-call label belongs in the gap before the next lifeline.
+                right=min((x for x in self.x.values() if x>x1),default=self.w-116)
+                limit=min(560,right-left-22)
             else:
                 left=min(x1,x2)+20
                 limit=abs(x2-x1)-40
@@ -304,9 +304,13 @@ class Timeline:
                 if src.key!=dst.key:
                     assert pts[-1][0]==dst.x+(10 if src.x>dst.x else -10)
             assert rect[1]+rect[3] < pts[0][1]
-        labels=[(rect,lab,fs) for _,_,_,lab,fs,rect,_ in self.events]
-        for (x,y,w,h),lab,fs in labels+self.notes:
+        labels=[(rect,lab,fs,src.key==dst.key) for src,dst,_,lab,fs,rect,_ in self.events]
+        labels.extend((rect,lab,fs,True) for rect,lab,fs in self.notes)
+        for rect,lab,fs,local in labels:
+            x,y,w,h=rect
             assert all(width(s,fs)<w for s in lab.splitlines())
+            if local:
+                assert all(px<x or px>x+w for px in self.x.values()), lab
             for a in self.actors:
                 if y < a.bottom and y+h > a.top:
                     assert x+w<=a.x-10 or x>=a.x+10, (lab,a.name,rect)

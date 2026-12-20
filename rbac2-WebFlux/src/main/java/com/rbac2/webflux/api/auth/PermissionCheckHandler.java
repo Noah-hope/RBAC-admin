@@ -21,7 +21,7 @@ public class PermissionCheckHandler {
   /** 获取当前身份。 */
   public Mono<ServerResponse> getIdentityCurrentUser(ServerRequest request) {
     return useCase.getIdentityCurrentUser()
-        .map(AuthVoMapper::toVO)
+        .map(AuthApiMapper::toVO)
         .flatMap(this::ok);
   }
 
@@ -29,14 +29,14 @@ public class PermissionCheckHandler {
   public Mono<ServerResponse> checkIdentityPermission(ServerRequest request) {
     String permission = identifier(request, "permission", 96, "权限");
     return useCase.checkIdentityPermission(permission)
-        .map(AuthVoMapper::toVO)
+        .map(AuthApiMapper::toVO)
         .flatMap(this::ok);
   }
 
   /** 列出可调用的接口。 */
   public Mono<ServerResponse> listApiAuthorities(ServerRequest request) {
     return useCase.listApiAuthorities()
-        .map(AuthVoMapper::toVO)
+        .map(AuthApiMapper::toVO)
         .flatMap(this::ok);
   }
 
@@ -44,7 +44,7 @@ public class PermissionCheckHandler {
   public Mono<ServerResponse> getApiAuthority(ServerRequest request) {
     String operationId = identifier(request, "operationId", 128, "接口");
     return useCase.getApiAuthority(operationId)
-        .map(allowed -> AuthVoMapper.toVO(operationId, allowed))
+        .map(allowed -> AuthApiMapper.toVO(operationId, allowed))
         .flatMap(this::ok);
   }
 

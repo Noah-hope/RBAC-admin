@@ -4,6 +4,7 @@ import com.rbac2.unified.api.permission.dto.ConfigurePermissionDTO;
 import com.rbac2.unified.api.permission.vo.PermissionVO;
 import com.rbac2.unified.api.shared.dto.StatusChangeDTO;
 import com.rbac2.unified.api.shared.security.ApiPermission;
+import com.rbac2.unified.service.port.common.ResourceStatus;
 import com.rbac2.unified.service.port.permission.PermissionUseCase;
 import com.rbac2.unified.service.port.permission.command.ConfigurePermissionCommand;
 import com.rbac2.unified.service.port.permission.result.PermissionResult;
@@ -35,7 +36,8 @@ public class PermissionController {
       @PathVariable
       @Positive(message = "applicationId 必须大于 0")
       Long applicationId) {
-    return useCase.listPermissions(applicationId).stream().map(PermissionVoMapper::toVO).toList();
+    List<PermissionResult> results = useCase.listPermissions(applicationId);
+    return results.stream().map(PermissionApiMapper::toVO).toList();
   }
 
   /** 新增权限。 */
@@ -49,9 +51,9 @@ public class PermissionController {
       @Valid
       @RequestBody
       ConfigurePermissionDTO input) {
-    ConfigurePermissionCommand command = PermissionVoMapper.toCommand(input);
+    ConfigurePermissionCommand command = PermissionApiMapper.toCommand(input);
     PermissionResult result = useCase.createPermission(applicationId, command);
-    return PermissionVoMapper.toVO(result);
+    return PermissionApiMapper.toVO(result);
   }
 
   /** 查询权限详情。 */
@@ -64,7 +66,8 @@ public class PermissionController {
       @PathVariable
       @Positive(message = "permissionId 必须大于 0")
       Long permissionId) {
-    return PermissionVoMapper.toVO(useCase.getPermission(applicationId, permissionId));
+    PermissionResult result = useCase.getPermission(applicationId, permissionId);
+    return PermissionApiMapper.toVO(result);
   }
 
   /** 修改权限。 */
@@ -80,9 +83,9 @@ public class PermissionController {
       @Valid
       @RequestBody
       ConfigurePermissionDTO input) {
-    ConfigurePermissionCommand command = PermissionVoMapper.toCommand(input);
+    ConfigurePermissionCommand command = PermissionApiMapper.toCommand(input);
     PermissionResult result = useCase.updatePermission(applicationId, permissionId, command);
-    return PermissionVoMapper.toVO(result);
+    return PermissionApiMapper.toVO(result);
   }
 
   /** 删除权限。 */
@@ -112,6 +115,8 @@ public class PermissionController {
       @Valid
       @RequestBody
       StatusChangeDTO input) {
-    return PermissionVoMapper.toVO(useCase.changePermissionStatus(applicationId, permissionId, input.status()));
+    ResourceStatus status = input.status();
+    PermissionResult result = useCase.changePermissionStatus(applicationId, permissionId, status);
+    return PermissionApiMapper.toVO(result);
   }
 }

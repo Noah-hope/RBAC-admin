@@ -32,6 +32,11 @@ public class JpaUserRepositoryAdapter implements UserRepository {
   }
 
   @Override
+  public Set<Long> findExistingIds(Collection<Long> userIds) {
+    return userIds.isEmpty() ? Set.of() : user.findExistingIds(userIds);
+  }
+
+  @Override
   public List<User> findAll() {
     return restoreAll(user.findAll());
   }

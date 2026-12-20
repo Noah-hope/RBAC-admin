@@ -1,15 +1,15 @@
 @listDepartments 应用服务从领域仓储读取全部部门，逐个转换为保留 parentId 的平铺节点
-s:DddDepartmentApplicationService departments:DepartmentRepository
+s:DddDepartmentApplicationService departmentRepository:DepartmentRepository
 s listDepartments()
-  departments nodes = findAll()
+  departmentRepository nodes = findAll()
   loop 每个部门
     s item = toResult(department)
 
 @createDepartment 应用服务加载完整部门树，Department 工厂拒绝新增根部门并通过树核实上级
-s:DddDepartmentApplicationService departments:DepartmentRepository factory:*Department tree:DepartmentTree
+s:DddDepartmentApplicationService departmentRepository:DepartmentRepository factory:*Department tree:DepartmentTree
 s createDepartment(command)
   s tree = loadTree()
-    departments nodes = findAll()
+    departmentRepository nodes = findAll()
     tree tree = DepartmentTree(nodes)
       opt 组织快照无效
         ! CONFLICT · 部门树结构异常
@@ -19,29 +19,29 @@ s createDepartment(command)
     tree requireDepartment(parentId)
       opt 上级不存在
         ! NOT_FOUND · 部门不存在
-  departments saved = save(department)
+  departmentRepository saved = save(department)
   s result = toResult(saved)
 
 @getDepartment 应用服务按 ID 加载单个部门，找到后转换为部门详情
-s:DddDepartmentApplicationService departments:DepartmentRepository
+s:DddDepartmentApplicationService departmentRepository:DepartmentRepository
 s getDepartment(departmentId)
   s department = requireDepartment(departmentId)
-    departments found = findById(departmentId)
+    departmentRepository found = findById(departmentId)
     opt 目标部门不存在
       ! NOT_FOUND · 部门不存在
   s result = toResult(department)
 
 @updateDepartment Department 判断直属上级是否变化，应用服务仅在需要移动时加载部门树，最后统一保存
-s:DddDepartmentApplicationService departments:DepartmentRepository department:Department tree:DepartmentTree
+s:DddDepartmentApplicationService departmentRepository:DepartmentRepository department:Department tree:DepartmentTree snapshot:Department
 s updateDepartment(departmentId, command)
   s department = requireDepartment(departmentId)
-    departments found = findById(departmentId)
+    departmentRepository found = findById(departmentId)
     opt 目标部门不存在
       ! NOT_FOUND · 部门不存在
   department changed = parentChanged(command.parentId())
   opt 直属上级已变化
     s tree = loadTree()
-      departments nodes = findAll()
+      departmentRepository nodes = findAll()
       tree tree = DepartmentTree(nodes)
         opt 组织快照无效
           ! CONFLICT · 部门树结构异常
@@ -50,33 +50,38 @@ s updateDepartment(departmentId, command)
         tree requireDepartment(id)
           opt 树中缺少目标部门
             ! NOT_FOUND · 部门不存在
-        opt 为根部门指定上级
-          ! CONFLICT · 根部门不能设置上级
-        opt 非根部门移除上级
-          ! CONFLICT · 非根部门必须指定上级
-        tree covered = covers(id, parentId)
-          tree requireDepartment(managerDepartmentId)
-          tree requireDepartment(targetDepartmentId)
-            opt 新上级不存在
-              ! NOT_FOUND · 部门不存在
-          loop 从新上级向根回溯，命中即停
-            note 在树中比较当前节点与待移动部门的 ID
-        opt 新上级是自身或下级
-          ! CONFLICT · 上级不能是部门自身或其下级
+        note snapshot = departments.get(id)
+        snapshot root = isRoot()
+        alt 根部门
+          opt parentId != null
+            ! CONFLICT · 根部门不能设置上级
+          note 未指定上级时，结束移动校验
+        else 非根部门
+          opt parentId == null
+            ! CONFLICT · 非根部门必须指定上级
+          tree covered = covers(id, parentId)
+            tree requireDepartment(managerDepartmentId)
+            tree requireDepartment(targetDepartmentId)
+              opt 新上级不存在
+                ! NOT_FOUND · 部门不存在
+            loop 从新上级向根回溯
+              note 命中待移动部门即返回 true
+          opt 新上级是自身或下级
+            ! CONFLICT · 上级不能是部门自身或其下级
       note parentId = newParentId
   department rename(command.name())
-  departments saved = save(department)
+  departmentRepository saved = save(department)
   s result = toResult(saved)
 
 @deleteDepartment 应用服务准备部门树与用户归属信息，Department 判断能否删除，校验通过后由应用服务调用仓储
-s:DddDepartmentApplicationService departments:DepartmentRepository usageGateway:DepartmentUsageGateway department:Department tree:DepartmentTree
+s:DddDepartmentApplicationService departmentRepository:DepartmentRepository usageGateway:DepartmentUsageGateway department:Department tree:DepartmentTree
 s deleteDepartment(departmentId)
   s department = requireDepartment(departmentId)
-    departments found = findById(departmentId)
+    departmentRepository found = findById(departmentId)
     opt 目标部门不存在
       ! NOT_FOUND · 部门不存在
   s tree = loadTree()
-    departments nodes = findAll()
+    departmentRepository nodes = findAll()
     tree tree = DepartmentTree(nodes)
       opt 组织快照无效
         ! CONFLICT · 部门树结构异常
@@ -85,7 +90,7 @@ s deleteDepartment(departmentId)
     department root = isRoot()
     opt 目标是根部门
       ! CONFLICT · 根部门不能删除
-    tree children = childrenOf(id)
+    tree present = hasChildren(id)
       tree requireDepartment(id)
         opt 树中缺少目标部门
           ! NOT_FOUND · 部门不存在
@@ -93,4 +98,4 @@ s deleteDepartment(departmentId)
       ! CONFLICT · 请先调整下级部门
     opt 仍有所属用户，含停用账号
       ! CONFLICT · 请先调出部门所属用户
-  departments delete(department)
+  departmentRepository delete(department)

@@ -4,6 +4,7 @@ import com.rbac2.unified.infrastructure.security.ApiPermissionInterceptor;
 import com.rbac2.unified.infrastructure.security.ApiPermissionWebConfiguration;
 import com.rbac2.unified.infrastructure.security.SessionAuthentication;
 import com.rbac2.unified.service.fullpower.domain.collaboration.ApiDependencies;
+import com.rbac2.unified.service.fullpower.domain.collaboration.AuditLogDependencies;
 import com.rbac2.unified.service.fullpower.domain.collaboration.AuthorizationRuleDependencies;
 import com.rbac2.unified.service.fullpower.domain.collaboration.BusinessApplicationDependencies;
 import com.rbac2.unified.service.fullpower.domain.collaboration.DepartmentDependencies;
@@ -29,6 +30,7 @@ import org.springframework.data.redis.serializer.StringRedisSerializer;
     ApiPermissionInterceptor.class,
     ApiPermissionWebConfiguration.class,
     ApiDependencies.class,
+    AuditLogDependencies.class,
     AuthorizationRuleDependencies.class,
     BusinessApplicationDependencies.class,
     DepartmentDependencies.class,

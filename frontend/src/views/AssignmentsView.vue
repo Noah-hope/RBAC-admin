@@ -31,7 +31,8 @@ const roleNames = computed(() => new Map(roles.value.map((r) => [r.id, r.name]))
 const sourceRoles = computed(
   () => new Map(detail.value?.authorization.roles.map((r) => [r.roleId, r.roleName])),
 )
-const canAssign = computed(() => session.has('role:view') && session.has('user:view'))
+const batchPermissions = ['role:view', 'assignment:batch'] as const
+const canBatch = computed(() => batchPermissions.every(session.has))
 async function loadRows() {
   rows.value = await api.users({
     page: page.value,
@@ -156,23 +157,20 @@ onMounted(load)
       >
         分配角色需要读取角色列表，请联系管理员开通角色查看权限。
       </p>
-      <div
-        v-if="canAssign && session.has('assignment:batch')"
-        class="batch-tools"
-        role="group"
-        aria-label="批量授权"
-      >
-        <span class="muted" aria-live="polite">已选 {{ selectedUsers.length }} 人</span>
+      <div class="batch-tools" role="group" aria-label="批量授权">
+        <span v-if="canBatch" class="muted" aria-live="polite">
+          已选 {{ selectedUsers.length }} 人
+        </span>
         <div class="inline-actions">
           <ActionButton
-            permission="assignment:batch"
+            :permission="batchPermissions"
             :disabled="!selectedUsers.length"
             @click="open('REVOKE')"
           >
             批量撤销
           </ActionButton>
           <ActionButton
-            permission="assignment:batch"
+            :permission="batchPermissions"
             :disabled="!selectedUsers.length"
             @click="open('GRANT')"
           >
@@ -187,12 +185,7 @@ onMounted(load)
         @selection-change="(users: User[]) => (selectedUsers = users)"
         empty-text="没有匹配的用户。"
       >
-        <el-table-column
-          v-if="canAssign && session.has('assignment:batch')"
-          type="selection"
-          width="48"
-          reserve-selection
-        />
+        <el-table-column v-if="canBatch" type="selection" width="48" reserve-selection />
         <el-table-column label="用户" min-width="160">
           <template #default="{ row }">
             <div class="person-cell">
@@ -220,8 +213,7 @@ onMounted(load)
           <template #default="{ row }">
             <el-button text type="primary" @click="showDetails(row.id, row)">详情</el-button>
             <ActionButton
-              v-if="canAssign"
-              permission="assignment:edit"
+              :permission="['role:view', 'assignment:edit']"
               text
               type="primary"
               @click="open('REPLACE', row)"

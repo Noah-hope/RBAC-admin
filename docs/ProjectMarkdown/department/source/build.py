@@ -123,7 +123,8 @@ def check_classes(pages):
                     assert 'interface ' + name in java, name
                 if cell.get('id', '').startswith(name + '-a'):
                     field, kind = label[2:].split(' : ')
-                    assert re.search(rf'private (?:final )?{kind} {field};', java), label
+                    declaration = re.escape(f'{kind} {field}')
+                    assert re.search(rf'^  private (?:final )?{declaration}(?: = [^;]+)?;', java, re.M), label
                 if not cell.get('id', '').startswith(name + '-m'):
                     continue
                 static = label.startswith('<u>')

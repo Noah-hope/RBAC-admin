@@ -1,6 +1,6 @@
 package com.rbac2.unified.api.shared.error;
 
-import com.rbac2.unified.api.shared.ProblemVoMapper;
+import com.rbac2.unified.api.shared.ProblemApiMapper;
 import com.rbac2.unified.service.port.error.BusinessException;
 import com.rbac2.unified.service.port.error.ErrorCode;
 import java.util.Collections;
@@ -99,6 +99,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
       case FORBIDDEN -> 403;
       case NOT_FOUND -> 404;
       case CONFLICT, CONSTRAINT_VIOLATION -> 409;
+      case IDENTITY_SERVICE_UNAVAILABLE -> 503;
       case INTERNAL_ERROR -> 500;
     };
     String title = switch (code) {
@@ -107,6 +108,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
       case FORBIDDEN -> "权限不足、超出管理范围或账号、应用不可用";
       case NOT_FOUND -> "目标资源不存在";
       case CONFLICT, CONSTRAINT_VIOLATION -> "重复登记、存在引用、继承成环或违反授权约束";
+      case IDENTITY_SERVICE_UNAVAILABLE -> "操作日志服务暂时不可用";
       case INTERNAL_ERROR -> "服务内部错误";
     };
     return response(status, HttpHeaders.EMPTY, code, title, detail, violations);
@@ -116,6 +118,6 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
   private ResponseEntity<Object> response(int status, HttpHeaders headers, ErrorCode code,
       String title, String detail, List<BusinessException.ConstraintViolation> violations) {
     return ResponseEntity.status(status).headers(headers).contentType(MediaType.APPLICATION_PROBLEM_JSON)
-        .body(ProblemVoMapper.toVO(status, title, code, detail, violations));
+        .body(ProblemApiMapper.toVO(status, title, code, detail, violations));
   }
 }

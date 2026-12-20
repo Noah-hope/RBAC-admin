@@ -1,0 +1,87 @@
+version: "3.9"
+
+x-java: &java
+  networks: [javaee-proxy, rbac2-data]
+  stop_grace_period: 30s
+  deploy:
+    replicas: 1
+    placement:
+      constraints: [node.labels.rbac2 == app]
+    update_config:
+      order: start-first
+      parallelism: 1
+      monitor: 120s
+      failure_action: rollback
+    restart_policy:
+      condition: on-failure
+      delay: 5s
+    resources:
+      limits: {memory: 768M}
+      reservations: {memory: 256M}
+  logging:
+    driver: json-file
+    options: {max-size: "20m", max-file: "5"}
+
+x-environment: &common
+  SPRING_CONFIG_IMPORT: configtree:/run/secrets/
+  RBAC_DB_USERNAME: rbac_app
+
+services:
+  mvc:
+    <<: *java
+    image: ${MVC_IMAGE:?请设置 MVC_IMAGE}
+    environment:
+      <<: *common
+      APP_BACKEND_STRATEGY: ${RBAC_STRATEGY:-fullpower}
+      RBAC_DB_URL: jdbc:mysql://rbac2-mysql:3306/rbac?connectionTimeZone=UTC
+    secrets:
+      - &db {source: rbac2_db, target: RBAC_DB_PASSWORD}
+      - &redis {source: rbac2_redis_url, target: RBAC_REDIS_URL}
+      - &aes {source: rbac2_aes, target: RBAC_AES_KEY}
+      - &mac {source: rbac2_mac, target: RBAC_MAC_KEY}
+      - &jwt {source: rbac2_jwt, target: RBAC_JWT_KEY}
+      - {source: rbac2_mongo_uri, target: RBAC_MONGO_URI}
+
+  webflux:
+    <<: *java
+    image: ${WEBFLUX_IMAGE:?请设置 WEBFLUX_IMAGE}
+    environment:
+      <<: *common
+      RBAC_R2DBC_URL: r2dbc:mysql://rbac2-mysql:3306/rbac
+    secrets: [*db, *redis, *aes, *mac, *jwt]
+
+  frontend:
+    image: ${FRONTEND_IMAGE:?请设置 FRONTEND_IMAGE}
+    environment:
+      RBAC_API_UPSTREAM: rbac2_mvc:8080
+      RBAC_WEBFLUX_UPSTREAM: rbac2_webflux:8081
+    networks:
+      javaee-proxy:
+        aliases: [rbac2-gateway]
+    ports:
+      - target: 80
+        published: ${RBAC_HTTP_PORT:-8088}
+        mode: host
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.role == manager]
+      update_config: {order: stop-first, failure_action: rollback}
+      resources:
+        limits: {memory: 128M}
+        reservations: {memory: 32M}
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+
+networks:
+  javaee-proxy: {external: true}
+  rbac2-data: {external: true}
+
+secrets:
+  rbac2_db: {external: true}
+  rbac2_redis_url: {external: true}
+  rbac2_mongo_uri: {external: true}
+  rbac2_aes: {external: true}
+  rbac2_mac: {external: true}
+  rbac2_jwt: {external: true}

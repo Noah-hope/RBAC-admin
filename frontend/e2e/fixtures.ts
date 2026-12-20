@@ -11,6 +11,7 @@ import type {
 
 const grants = [
   'application:login',
+  'permission:viewOwn',
   'application:view',
   'application:edit',
   'application:status',

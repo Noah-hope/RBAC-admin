@@ -4,12 +4,16 @@ import com.rbac2.unified.service.fullpower.domain.model.User;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /** 用户聚合的存取端口。 */
 public interface UserRepository {
 
   /** 按标识加载。 */
   Optional<User> findById(Long id);
+
+  /** 返回指定用户中仍存在的 ID，包含停用账号。 */
+  Set<Long> findExistingIds(Collection<Long> userIds);
 
   /** 加载全部聚合。 */
   List<User> findAll();

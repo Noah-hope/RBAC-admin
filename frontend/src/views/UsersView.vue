@@ -209,14 +209,7 @@ onMounted(load)
   <div class="organization-layout" v-loading="busy">
     <section class="panel department-panel">
       <div class="panel-heading"><h2>部门结构</h2></div>
-      <div
-        v-if="
-          ['department:create', 'department:edit', 'department:delete'].some((code) =>
-            session.has(code),
-          )
-        "
-        class="department-actions"
-      >
+      <div class="department-actions">
         <ActionButton permission="department:create" @click="openDepartment()">
           新增部门
         </ActionButton>

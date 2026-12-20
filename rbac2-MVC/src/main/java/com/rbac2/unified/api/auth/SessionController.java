@@ -27,15 +27,16 @@ public class SessionController {
       @Valid
       @RequestBody
       LoginDTO input) {
-    LoginCommand command = AuthVoMapper.toCommand(input);
+    LoginCommand command = AuthApiMapper.toCommand(input);
     LoginResult result = useCase.login(command);
-    return AuthVoMapper.toVO(result);
+    return AuthApiMapper.toVO(result);
   }
 
   /** 退出当前会话。 */
   @PostMapping("/auth/logout")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void logout(HttpServletRequest request) {
-    useCase.logout(BearerToken.require(request));
+    String token = BearerToken.require(request);
+    useCase.logout(token);
   }
 }

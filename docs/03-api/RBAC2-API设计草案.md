@@ -1,6 +1,6 @@
 # RBAC2 API 设计草案
 
-依据 [RBAC2 界面原型](../02-ui-design/RBAC2界面原型.html)和 [RBAC2 需求草稿](../01-requirements/历史需求文档/RBAC2需求草稿.md)，在 [RBAC1 API](RBAC1-api.yaml) 基础上调整。结构化与 DDD 使用同一份 [OpenAPI 契约](RBAC2-api.yaml)。新增行为为设计稿。
+本草案记录早期 API 设计。当前需求见 [RBAC2 需求文档](../01-requirements/需求说明（通俗版）.md)和 [RBAC2 界面原型](../02-ui-design/RBAC2界面原型.html)。接口以[双工程 OpenAPI 契约](RBAC2-双工程.openapi.yaml)为准，可将该文件导入 Apifox。
 
 ## 1. 资源和关系
 

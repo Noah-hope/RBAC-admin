@@ -1,0 +1,1105 @@
+<mxfile host="app.diagrams.net" pages="2">
+  <diagram id="audit-audit-domain-ddd" name="DDD · RBAC2 · audit 领域模型类图">
+    <mxGraphModel grid="0" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="4770" pageHeight="1905" background="#FFFFFF" math="0" shadow="0" adaptiveColors="none">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="x1" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#076859;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="0" width="4770" height="10" as="geometry" />
+        </mxCell>
+        <mxCell id="x2" value="AUDIT  /  UML" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#E1F4EF;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=Microsoft YaHei;fontSize=26;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="44" y="38" width="222" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="x3" value="操作日志领域模型   ·   DDD" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=SimHei;fontSize=40;fontStyle=1;align=left;verticalAlign=middle;">
+          <mxGeometry x="294" y="29" width="4016" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="x4" value="应用服务查询当前身份并调用日志仓储。AuditLog 保存操作发生时的用户与角色，ActorSnapshot 判断账号是否已删除。" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#405972;fontFamily=Microsoft YaHei;fontSize=26;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="46" y="111" width="4678" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="x5" value="DDD" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#076859;strokeColor=none;strokeWidth=2;fontColor=#FFFFFF;fontFamily=Microsoft YaHei;fontSize=25;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4326" y="38" width="188" height="64" as="geometry" />
+        </mxCell>
+        <object id="x6" label="FullPower" link="data:page/id,audit-audit-domain-fullpower">
+          <mxCell parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#F0F4F8;strokeColor=none;strokeWidth=2;fontColor=#405972;fontFamily=Microsoft YaHei;fontSize=25;fontStyle=1;align=center;verticalAlign=middle;">
+            <mxGeometry x="4526" y="38" width="188" height="64" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="x7" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#D6DFEB;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="44" y="179" width="4682" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="x8" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#D6DFEB;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="44" y="1818" width="4682" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="x9" value="实线表示关联，虚线表示依赖，空心三角指向接口。仅展示本组用例相关的成员。操作省略常规参数，下划线表示静态方法。" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#405972;fontFamily=Microsoft YaHei;fontSize=21;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="44" y="1829" width="4340" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="x10" value="RBAC2  /  MVC  /  audit" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=1;align=right;verticalAlign=middle;">
+          <mxGeometry x="4410" y="1829" width="316" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditLogUseCase" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=3;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="2016" y="355" width="738" height="212" as="geometry" />
+        </mxCell>
+        <mxCell id="x12" value="" parent="AuditLogUseCase" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#EAF0F7;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="1" y="1" width="736" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="x13" value="«interface»" parent="AuditLogUseCase" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#405972;fontFamily=SimHei;fontSize=24;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="6" width="730" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="x14" value="AuditLogUseCase" parent="AuditLogUseCase" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=SimHei;fontSize=33;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="33" width="730" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="x15" value="" parent="AuditLogUseCase" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="94" width="738" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="x16" value="" parent="AuditLogUseCase" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="116" width="738" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditLogUseCase-m0" value="+ writeAuditLog() : AuditLogResult" parent="AuditLogUseCase" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="129" width="707" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditLogUseCase-m1" value="+ listAuditLogs() : PageResult&amp;lt;AuditLogResult&amp;gt;" parent="AuditLogUseCase" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="165" width="707" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="DddAuditLogApplicationService" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=#076859;strokeWidth=3;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="2022" y="864" width="726" height="264" as="geometry" />
+        </mxCell>
+        <mxCell id="x20" value="" parent="DddAuditLogApplicationService" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#076859;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="1" y="1" width="724" height="73" as="geometry" />
+        </mxCell>
+        <mxCell id="x21" value="DddAuditLogApplicationService" parent="DddAuditLogApplicationService" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#FFFFFF;fontFamily=SimHei;fontSize=33;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="13" width="718" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="x22" value="" parent="DddAuditLogApplicationService" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#076859;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="74" width="726" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="x23" value="" parent="DddAuditLogApplicationService" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#076859;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="96" width="726" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="DddAuditLogApplicationService-m0" value="+ writeAuditLog()" parent="DddAuditLogApplicationService" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="109" width="695" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="DddAuditLogApplicationService-m1" value="+ listAuditLogs()" parent="DddAuditLogApplicationService" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="145" width="695" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="DddAuditLogApplicationService-m2" value="- currentApplication() : BusinessApplication" parent="DddAuditLogApplicationService" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=FangSong;fontSize=27;fontStyle=1;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="181" width="695" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="DddAuditLogApplicationService-m3" value="- toResult() : AuditLogResult" parent="DddAuditLogApplicationService" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=FangSong;fontSize=27;fontStyle=1;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="217" width="695" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x28" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=block;endFill=0;endSize=17;strokeColor=#526D87;strokeWidth=2.6;dashed=1;dashPattern=5 4;exitX=0.5;exitY=0;exitPerimeter=0;entryX=0.5;entryY=1;entryPerimeter=0;" source="DddAuditLogApplicationService" target="AuditLogUseCase">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditLog" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=3;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="3035" y="818" width="680" height="356" as="geometry" />
+        </mxCell>
+        <mxCell id="x30" value="" parent="AuditLog" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#E1F4EF;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="1" y="1" width="678" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="x31" value="«Aggregate Root»" parent="AuditLog" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#405972;fontFamily=SimHei;fontSize=24;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="6" width="672" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="x32" value="AuditLog" parent="AuditLog" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=SimHei;fontSize=33;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="33" width="672" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="x33" value="" parent="AuditLog" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="94" width="680" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="x34" value="" parent="AuditLog" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="260" width="680" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditLog-a0" value="- id : Long" parent="AuditLog" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="106" width="649" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditLog-a1" value="- applicationCode : String" parent="AuditLog" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="142" width="649" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditLog-a2" value="- requestId : UUID" parent="AuditLog" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="178" width="649" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditLog-a3" value="- occurredAt : Instant" parent="AuditLog" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="214" width="649" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditLog-m0" value="&lt;u&gt;+ create() : AuditLog&lt;/u&gt;" parent="AuditLog" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="273" width="649" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditLog-m1" value="&lt;u&gt;+ restore() : AuditLog&lt;/u&gt;" parent="AuditLog" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="309" width="649" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditLogRepository" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=3;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="1040" y="890" width="710" height="212" as="geometry" />
+        </mxCell>
+        <mxCell id="x42" value="" parent="AuditLogRepository" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#EAF0F7;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="1" y="1" width="708" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="x43" value="«interface»" parent="AuditLogRepository" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#405972;fontFamily=SimHei;fontSize=24;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="6" width="702" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="x44" value="AuditLogRepository" parent="AuditLogRepository" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=SimHei;fontSize=33;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="33" width="702" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="x45" value="" parent="AuditLogRepository" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="94" width="710" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="x46" value="" parent="AuditLogRepository" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="116" width="710" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditLogRepository-m0" value="+ save() : AuditLog" parent="AuditLogRepository" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="129" width="679" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditLogRepository-m1" value="+ findByApplicationId() : LogPage" parent="AuditLogRepository" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="165" width="679" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="MongoAuditLogRepositoryAdapter" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=3;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="57" y="900" width="696" height="192" as="geometry" />
+        </mxCell>
+        <mxCell id="x50" value="" parent="MongoAuditLogRepositoryAdapter" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#EAF0F7;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="1" y="1" width="694" height="73" as="geometry" />
+        </mxCell>
+        <mxCell id="x51" value="MongoAuditLogRepositoryAdapter" parent="MongoAuditLogRepositoryAdapter" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=SimHei;fontSize=33;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="13" width="688" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="x52" value="" parent="MongoAuditLogRepositoryAdapter" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="74" width="696" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="x53" value="" parent="MongoAuditLogRepositoryAdapter" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="96" width="696" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="MongoAuditLogRepositoryAdapter-m0" value="+ save() : AuditLog" parent="MongoAuditLogRepositoryAdapter" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="109" width="665" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="MongoAuditLogRepositoryAdapter-m1" value="+ findByApplicationId() : LogPage" parent="MongoAuditLogRepositoryAdapter" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="145" width="665" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x56" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=block;endFill=0;endSize=17;strokeColor=#526D87;strokeWidth=2.6;dashed=1;dashPattern=5 4;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" source="MongoAuditLogRepositoryAdapter" target="AuditLogRepository">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="x57" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#526D87;strokeWidth=2.6;dashed=1;dashPattern=5 4;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" source="DddAuditLogApplicationService" target="AuditLog">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="x58" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#076859;strokeWidth=2.6;exitX=0;exitY=0.5;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;" source="DddAuditLogApplicationService" target="AuditLogRepository">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="x59" value="logs" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="1762" y="952" width="56" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x60" value="1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="1762" y="1004" width="24" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="ActorSnapshot" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=3;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="4048" y="854" width="634" height="284" as="geometry" />
+        </mxCell>
+        <mxCell id="x62" value="" parent="ActorSnapshot" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#EAF0F7;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="1" y="1" width="632" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="x63" value="«Value Object»" parent="ActorSnapshot" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#405972;fontFamily=SimHei;fontSize=24;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="6" width="626" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="x64" value="ActorSnapshot" parent="ActorSnapshot" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=SimHei;fontSize=33;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="33" width="626" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="x65" value="" parent="ActorSnapshot" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="94" width="634" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="x66" value="" parent="ActorSnapshot" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="224" width="634" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="ActorSnapshot-a0" value="- username : String" parent="ActorSnapshot" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="106" width="603" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="ActorSnapshot-a1" value="- name : String" parent="ActorSnapshot" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="142" width="603" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="ActorSnapshot-a2" value="- roles : List&amp;lt;String&amp;gt;" parent="ActorSnapshot" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="178" width="603" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="ActorSnapshot-m0" value="+ isDeleted() : boolean" parent="ActorSnapshot" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="237" width="603" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x71" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#076859;strokeWidth=2.6;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" source="AuditLog" target="ActorSnapshot">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="x72" value="actor" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="3968" y="952" width="68" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x73" value="1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4012" y="1004" width="24" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="Operation" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=3;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="3043" y="1299" width="665" height="464" as="geometry" />
+        </mxCell>
+        <mxCell id="x75" value="" parent="Operation" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#EAF0F7;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="1" y="1" width="663" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="x76" value="«Value Object»" parent="Operation" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#405972;fontFamily=SimHei;fontSize=24;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="6" width="657" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="x77" value="Operation" parent="Operation" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=SimHei;fontSize=33;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="33" width="657" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="x78" value="" parent="Operation" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="94" width="665" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="x79" value="" parent="Operation" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="404" width="665" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="Operation-a0" value="- type : String" parent="Operation" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="106" width="634" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="Operation-a1" value="- objectType : String" parent="Operation" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="142" width="634" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="Operation-a2" value="- objectId : String" parent="Operation" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="178" width="634" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="Operation-a3" value="- target : String" parent="Operation" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="214" width="634" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="Operation-a4" value="- before : Map&amp;lt;String, Object&amp;gt;" parent="Operation" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="250" width="634" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="Operation-a5" value="- after : Map&amp;lt;String, Object&amp;gt;" parent="Operation" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="286" width="634" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="Operation-a6" value="- result : AuditOutcome" parent="Operation" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="322" width="634" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="Operation-a7" value="- context : Map&amp;lt;String, Object&amp;gt;" parent="Operation" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="358" width="634" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="Operation-m0" value="&lt;u&gt;- snapshotValue() : Object&lt;/u&gt;" parent="Operation" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="417" width="634" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x89" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#076859;strokeWidth=2.6;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.4992481;entryY=0;entryPerimeter=0;" source="AuditLog" target="Operation">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="x90" value="operation" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="3245" y="1251" width="116" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x91" value="1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="3389" y="1251" width="24" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="BusinessApplication" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=3;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="3049" y="337" width="652" height="248" as="geometry" />
+        </mxCell>
+        <mxCell id="x93" value="" parent="BusinessApplication" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#E1F4EF;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="1" y="1" width="650" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="x94" value="«Aggregate Root»" parent="BusinessApplication" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#405972;fontFamily=SimHei;fontSize=24;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="6" width="644" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="x95" value="BusinessApplication" parent="BusinessApplication" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=SimHei;fontSize=33;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="33" width="644" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="x96" value="" parent="BusinessApplication" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="94" width="652" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="x97" value="" parent="BusinessApplication" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="224" width="652" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="BusinessApplication-a0" value="- id : Long" parent="BusinessApplication" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="106" width="621" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="BusinessApplication-a1" value="- code : String" parent="BusinessApplication" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="142" width="621" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="BusinessApplication-a2" value="- name : String" parent="BusinessApplication" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="178" width="621" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x101" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#076859;strokeWidth=2.6;exitX=0.5;exitY=0;exitPerimeter=0;entryX=0.5;entryY=1;entryPerimeter=0;" source="AuditLog" target="BusinessApplication">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="x102" value="application" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="3221" y="597" width="140" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x103" value="1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="3389" y="597" width="24" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="RoleHierarchy" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=3;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="4039" y="355" width="652" height="212" as="geometry" />
+        </mxCell>
+        <mxCell id="x105" value="" parent="RoleHierarchy" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#E1F4EF;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="1" y="1" width="650" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="x106" value="«Domain Service»" parent="RoleHierarchy" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#405972;fontFamily=SimHei;fontSize=24;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="6" width="644" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="x107" value="RoleHierarchy" parent="RoleHierarchy" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=SimHei;fontSize=33;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="33" width="644" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="x108" value="" parent="RoleHierarchy" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="94" width="652" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="x109" value="" parent="RoleHierarchy" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="116" width="652" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="RoleHierarchy-m0" value="+ assignments() : List&amp;lt;Assignment&amp;gt;" parent="RoleHierarchy" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="129" width="621" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="RoleHierarchy-m1" value="+ require() : Role" parent="RoleHierarchy" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="165" width="621" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x112" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#526D87;strokeWidth=2.6;dashed=1;dashPattern=5 4;exitX=1;exitY=0.1853933;exitPerimeter=0;entryX=0;entryY=0.7641509;entryPerimeter=0;" source="AuditLog" target="RoleHierarchy">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="3870" y="884" />
+              <mxPoint x="3870" y="517" />
+              <mxPoint x="4039" y="517" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="User" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=3;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="4039" y="1397" width="652" height="268" as="geometry" />
+        </mxCell>
+        <mxCell id="x114" value="" parent="User" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#E1F4EF;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="1" y="1" width="650" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="x115" value="«Aggregate Root»" parent="User" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#405972;fontFamily=SimHei;fontSize=24;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="6" width="644" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="x116" value="User" parent="User" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=SimHei;fontSize=33;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="33" width="644" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="x117" value="" parent="User" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="94" width="652" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="x118" value="" parent="User" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="212" width="652" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="User-a0" value="- id : Long" parent="User" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="106" width="621" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="User-a1" value="- username : String" parent="User" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="138" width="621" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="User-a2" value="- name : String" parent="User" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="170" width="621" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="User-m0" value="+ isActive() : boolean" parent="User" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="225" width="621" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="x123" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#076859;strokeWidth=2.6;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" source="ActorSnapshot" target="User">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="x124" value="user" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4295" y="1349" width="56" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x125" value="0..1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4379" y="1349" width="72" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="CurrentIdentityGateway" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=3;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="1069" y="373" width="652" height="176" as="geometry" />
+        </mxCell>
+        <mxCell id="x127" value="" parent="CurrentIdentityGateway" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#EAF0F7;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="1" y="1" width="650" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="x128" value="«interface»" parent="CurrentIdentityGateway" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#405972;fontFamily=SimHei;fontSize=24;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="6" width="644" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="x129" value="CurrentIdentityGateway" parent="CurrentIdentityGateway" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=SimHei;fontSize=33;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="33" width="644" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="x130" value="" parent="CurrentIdentityGateway" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="94" width="652" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="x131" value="" parent="CurrentIdentityGateway" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="116" width="652" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="CurrentIdentityGateway-m0" value="+ currentIdentity() : CurrentIdentity" parent="CurrentIdentityGateway" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="129" width="621" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x133" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#076859;strokeWidth=2.6;exitX=0.238292;exitY=0;exitPerimeter=0;entryX=0.7576687;entryY=1;entryPerimeter=0;" source="DddAuditLogApplicationService" target="CurrentIdentityGateway">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2195" y="706" />
+              <mxPoint x="1563" y="706" />
+              <mxPoint x="1563" y="549" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="x134" value="identity" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="1445" y="561" width="104" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x135" value="1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="1577" y="561" width="24" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="SessionAuthentication" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=3;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="59" y="365" width="693" height="192" as="geometry" />
+        </mxCell>
+        <mxCell id="x137" value="" parent="SessionAuthentication" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#EAF0F7;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="1" y="1" width="691" height="73" as="geometry" />
+        </mxCell>
+        <mxCell id="x138" value="SessionAuthentication" parent="SessionAuthentication" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=SimHei;fontSize=33;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="13" width="685" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="x139" value="" parent="SessionAuthentication" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="74" width="693" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="x140" value="" parent="SessionAuthentication" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="96" width="693" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="SessionAuthentication-m0" value="+ currentIdentity() : CurrentIdentity" parent="SessionAuthentication" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="109" width="662" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="SessionAuthentication-m1" value="+ preHandle() : boolean" parent="SessionAuthentication" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="145" width="662" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x143" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=block;endFill=0;endSize=17;strokeColor=#526D87;strokeWidth=2.6;dashed=1;dashPattern=5 4;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" source="SessionAuthentication" target="CurrentIdentityGateway">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="UserRepository" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=3;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="1069" y="1425" width="652" height="212" as="geometry" />
+        </mxCell>
+        <mxCell id="x145" value="" parent="UserRepository" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#EAF0F7;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="1" y="1" width="650" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="x146" value="«interface»" parent="UserRepository" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#405972;fontFamily=SimHei;fontSize=24;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="6" width="644" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="x147" value="UserRepository" parent="UserRepository" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=SimHei;fontSize=33;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="33" width="644" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="x148" value="" parent="UserRepository" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="94" width="652" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="x149" value="" parent="UserRepository" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="116" width="652" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="UserRepository-m0" value="+ findById() : Optional&amp;lt;User&amp;gt;" parent="UserRepository" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="129" width="621" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="UserRepository-m1" value="+ findExistingIds() : Set&amp;lt;Long&amp;gt;" parent="UserRepository" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="165" width="621" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x152" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#076859;strokeWidth=2.6;exitX=0.238292;exitY=1;exitPerimeter=0;entryX=0.7576687;entryY=0;entryPerimeter=0;" source="DddAuditLogApplicationService" target="UserRepository">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2195" y="1276" />
+              <mxPoint x="1563" y="1276" />
+              <mxPoint x="1563" y="1425" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="x153" value="users" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="1481" y="1377" width="68" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x154" value="1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="1577" y="1377" width="24" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="JpaUserRepositoryAdapter" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=3;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="57" y="1435" width="696" height="192" as="geometry" />
+        </mxCell>
+        <mxCell id="x156" value="" parent="JpaUserRepositoryAdapter" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#EAF0F7;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="1" y="1" width="694" height="73" as="geometry" />
+        </mxCell>
+        <mxCell id="x157" value="JpaUserRepositoryAdapter" parent="JpaUserRepositoryAdapter" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=SimHei;fontSize=33;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="13" width="688" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="x158" value="" parent="JpaUserRepositoryAdapter" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="74" width="696" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="x159" value="" parent="JpaUserRepositoryAdapter" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="96" width="696" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="JpaUserRepositoryAdapter-m0" value="+ findById() : Optional&amp;lt;User&amp;gt;" parent="JpaUserRepositoryAdapter" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="109" width="665" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="JpaUserRepositoryAdapter-m1" value="+ findExistingIds() : Set&amp;lt;Long&amp;gt;" parent="JpaUserRepositoryAdapter" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="145" width="665" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x162" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=block;endFill=0;endSize=17;strokeColor=#526D87;strokeWidth=2.6;dashed=1;dashPattern=5 4;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" source="JpaUserRepositoryAdapter" target="UserRepository">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="RoleRepository" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=3;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="2059" y="1443" width="652" height="176" as="geometry" />
+        </mxCell>
+        <mxCell id="x164" value="" parent="RoleRepository" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#EAF0F7;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="1" y="1" width="650" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="x165" value="«interface»" parent="RoleRepository" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#405972;fontFamily=SimHei;fontSize=24;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="6" width="644" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="x166" value="RoleRepository" parent="RoleRepository" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=SimHei;fontSize=33;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="33" width="644" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="x167" value="" parent="RoleRepository" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="94" width="652" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="x168" value="" parent="RoleRepository" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="116" width="652" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="RoleRepository-m0" value="+ findAll() : List&amp;lt;Role&amp;gt;" parent="RoleRepository" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="129" width="621" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x170" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#076859;strokeWidth=2.6;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" source="DddAuditLogApplicationService" target="RoleRepository">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="x171" value="roles" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="2303" y="1395" width="68" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x172" value="1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#076859;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="2399" y="1395" width="24" height="36" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="audit-audit-domain-fullpower" name="FullPower · RBAC2 · audit 领域模型类图">
+    <mxGraphModel grid="0" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="4770" pageHeight="1905" background="#FFFFFF" math="0" shadow="0" adaptiveColors="none">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="x1" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#614493;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="0" width="4770" height="10" as="geometry" />
+        </mxCell>
+        <mxCell id="x2" value="AUDIT  /  UML" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#F0EBFB;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=Microsoft YaHei;fontSize=26;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="44" y="38" width="222" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="x3" value="操作日志领域模型   ·   FullPower" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=SimHei;fontSize=40;fontStyle=1;align=left;verticalAlign=middle;">
+          <mxGeometry x="294" y="29" width="4016" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="x4" value="Catalog 获取会话身份和业务输入。ActorSnapshot 记录当时的角色，AuditLog 通过装配的仓储保存。" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#405972;fontFamily=Microsoft YaHei;fontSize=26;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="46" y="111" width="4678" height="56" as="geometry" />
+        </mxCell>
+        <object id="x5" label="DDD" link="data:page/id,audit-audit-domain-ddd">
+          <mxCell parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#F0F4F8;strokeColor=none;strokeWidth=2;fontColor=#405972;fontFamily=Microsoft YaHei;fontSize=25;fontStyle=1;align=center;verticalAlign=middle;">
+            <mxGeometry x="4326" y="38" width="188" height="64" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="x6" value="FullPower" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#614493;strokeColor=none;strokeWidth=2;fontColor=#FFFFFF;fontFamily=Microsoft YaHei;fontSize=25;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4526" y="38" width="188" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="x7" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#D6DFEB;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="44" y="179" width="4682" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="x8" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#D6DFEB;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="44" y="1818" width="4682" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="x9" value="实线表示关联，虚线表示依赖，空心三角指向接口。仅展示本组用例相关的成员。操作省略常规参数，下划线表示静态方法。" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#405972;fontFamily=Microsoft YaHei;fontSize=21;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="44" y="1829" width="4340" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="x10" value="RBAC2  /  MVC  /  audit" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=1;align=right;verticalAlign=middle;">
+          <mxGeometry x="4410" y="1829" width="316" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditLogUseCase" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=3;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="2016" y="355" width="738" height="212" as="geometry" />
+        </mxCell>
+        <mxCell id="x12" value="" parent="AuditLogUseCase" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#EAF0F7;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="1" y="1" width="736" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="x13" value="«interface»" parent="AuditLogUseCase" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#405972;fontFamily=SimHei;fontSize=24;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="6" width="730" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="x14" value="AuditLogUseCase" parent="AuditLogUseCase" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=SimHei;fontSize=33;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="33" width="730" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="x15" value="" parent="AuditLogUseCase" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="94" width="738" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="x16" value="" parent="AuditLogUseCase" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="116" width="738" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditLogUseCase-m0" value="+ writeAuditLog() : AuditLogResult" parent="AuditLogUseCase" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="129" width="707" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditLogUseCase-m1" value="+ listAuditLogs() : PageResult&amp;lt;AuditLogResult&amp;gt;" parent="AuditLogUseCase" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="165" width="707" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="FullPowerAuditLogApplicationService" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=#614493;strokeWidth=3;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="2022" y="900" width="726" height="192" as="geometry" />
+        </mxCell>
+        <mxCell id="x20" value="" parent="FullPowerAuditLogApplicationService" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#614493;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="1" y="1" width="724" height="73" as="geometry" />
+        </mxCell>
+        <mxCell id="x21" value="FullPowerAuditLogApplicationService" parent="FullPowerAuditLogApplicationService" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#FFFFFF;fontFamily=SimHei;fontSize=33;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="13" width="718" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="x22" value="" parent="FullPowerAuditLogApplicationService" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#614493;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="74" width="726" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="x23" value="" parent="FullPowerAuditLogApplicationService" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#614493;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="96" width="726" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="FullPowerAuditLogApplicationService-m0" value="+ writeAuditLog()" parent="FullPowerAuditLogApplicationService" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="109" width="695" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="FullPowerAuditLogApplicationService-m1" value="+ listAuditLogs()" parent="FullPowerAuditLogApplicationService" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="145" width="695" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x26" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=block;endFill=0;endSize=17;strokeColor=#526D87;strokeWidth=2.6;dashed=1;dashPattern=5 4;exitX=0.5;exitY=0;exitPerimeter=0;entryX=0.5;entryY=1;entryPerimeter=0;" source="FullPowerAuditLogApplicationService" target="AuditLogUseCase">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditLogCatalogService" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=3;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="1042" y="864" width="706" height="264" as="geometry" />
+        </mxCell>
+        <mxCell id="x28" value="" parent="AuditLogCatalogService" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#EAF0F7;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="1" y="1" width="704" height="73" as="geometry" />
+        </mxCell>
+        <mxCell id="x29" value="AuditLogCatalogService" parent="AuditLogCatalogService" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=SimHei;fontSize=33;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="13" width="698" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="x30" value="" parent="AuditLogCatalogService" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="74" width="706" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="x31" value="" parent="AuditLogCatalogService" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="96" width="706" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditLogCatalogService-m0" value="+ writeAuditLog() : AuditLogResult" parent="AuditLogCatalogService" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="109" width="675" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditLogCatalogService-m1" value="+ listAuditLogs() : PageResult&amp;lt;AuditLogResult&amp;gt;" parent="AuditLogCatalogService" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="145" width="675" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditLogCatalogService-m2" value="- currentApplication() : BusinessApplication" parent="AuditLogCatalogService" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="181" width="675" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditLogCatalogService-m3" value="- toResult() : AuditLogResult" parent="AuditLogCatalogService" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="217" width="675" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x36" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#614493;strokeWidth=2.6;exitX=0;exitY=0.5;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;" source="FullPowerAuditLogApplicationService" target="AuditLogCatalogService">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="x37" value="catalog" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="1760" y="952" width="92" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x38" value="1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="1760" y="1004" width="24" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditLog" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=3;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="3035" y="782" width="680" height="428" as="geometry" />
+        </mxCell>
+        <mxCell id="x40" value="" parent="AuditLog" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#F0EBFB;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="1" y="1" width="678" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="x41" value="«Aggregate Root»" parent="AuditLog" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#405972;fontFamily=SimHei;fontSize=24;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="6" width="672" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="x42" value="AuditLog" parent="AuditLog" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=SimHei;fontSize=33;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="33" width="672" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="x43" value="" parent="AuditLog" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="94" width="680" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="x44" value="" parent="AuditLog" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="260" width="680" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditLog-a0" value="- id : Long" parent="AuditLog" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="106" width="649" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditLog-a1" value="- applicationCode : String" parent="AuditLog" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="142" width="649" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditLog-a2" value="- requestId : UUID" parent="AuditLog" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="178" width="649" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditLog-a3" value="- occurredAt : Instant" parent="AuditLog" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="214" width="649" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditLog-m0" value="&lt;u&gt;+ create() : AuditLog&lt;/u&gt;" parent="AuditLog" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="273" width="649" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditLog-m1" value="&lt;u&gt;+ restore() : AuditLog&lt;/u&gt;" parent="AuditLog" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="309" width="649" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditLog-m2" value="+ attach() : AuditLog" parent="AuditLog" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="345" width="649" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditLog-m3" value="+ save() : AuditLog" parent="AuditLog" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="381" width="649" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditLogRepository" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=3;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="1040" y="1425" width="710" height="212" as="geometry" />
+        </mxCell>
+        <mxCell id="x54" value="" parent="AuditLogRepository" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#EAF0F7;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="1" y="1" width="708" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="x55" value="«interface»" parent="AuditLogRepository" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#405972;fontFamily=SimHei;fontSize=24;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="6" width="702" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="x56" value="AuditLogRepository" parent="AuditLogRepository" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=SimHei;fontSize=33;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="33" width="702" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="x57" value="" parent="AuditLogRepository" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="94" width="710" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="x58" value="" parent="AuditLogRepository" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="116" width="710" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditLogRepository-m0" value="+ save() : AuditLog" parent="AuditLogRepository" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="129" width="679" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditLogRepository-m1" value="+ findByApplicationId() : LogPage" parent="AuditLogRepository" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="165" width="679" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="MongoAuditLogRepositoryAdapter" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=3;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="57" y="1435" width="696" height="192" as="geometry" />
+        </mxCell>
+        <mxCell id="x62" value="" parent="MongoAuditLogRepositoryAdapter" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#EAF0F7;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="1" y="1" width="694" height="73" as="geometry" />
+        </mxCell>
+        <mxCell id="x63" value="MongoAuditLogRepositoryAdapter" parent="MongoAuditLogRepositoryAdapter" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=SimHei;fontSize=33;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="13" width="688" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="x64" value="" parent="MongoAuditLogRepositoryAdapter" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="74" width="696" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="x65" value="" parent="MongoAuditLogRepositoryAdapter" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="96" width="696" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="MongoAuditLogRepositoryAdapter-m0" value="+ save() : AuditLog" parent="MongoAuditLogRepositoryAdapter" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="109" width="665" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="MongoAuditLogRepositoryAdapter-m1" value="+ findByApplicationId() : LogPage" parent="MongoAuditLogRepositoryAdapter" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="145" width="665" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x68" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=block;endFill=0;endSize=17;strokeColor=#526D87;strokeWidth=2.6;dashed=1;dashPattern=5 4;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" source="MongoAuditLogRepositoryAdapter" target="AuditLogRepository">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="x69" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#526D87;strokeWidth=2.6;dashed=1;dashPattern=5 4;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" source="FullPowerAuditLogApplicationService" target="AuditLog">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditLogDependencies" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=3;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="2026" y="1453" width="718" height="156" as="geometry" />
+        </mxCell>
+        <mxCell id="x71" value="" parent="AuditLogDependencies" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#EAF0F7;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="1" y="1" width="716" height="73" as="geometry" />
+        </mxCell>
+        <mxCell id="x72" value="AuditLogDependencies" parent="AuditLogDependencies" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=SimHei;fontSize=33;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="13" width="710" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="x73" value="" parent="AuditLogDependencies" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="74" width="718" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="x74" value="" parent="AuditLogDependencies" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="96" width="718" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="AuditLogDependencies-m0" value="+ logs() : AuditLogRepository" parent="AuditLogDependencies" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="109" width="687" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x76" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#614493;strokeWidth=2.6;exitX=0.7691218;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" source="AuditLogCatalogService" target="AuditLogDependencies">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1585" y="1244" />
+              <mxPoint x="2385" y="1244" />
+              <mxPoint x="2385" y="1453" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="x77" value="dependencies" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="2219" y="1405" width="152" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x78" value="1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="2399" y="1405" width="24" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x79" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#614493;strokeWidth=2.6;exitX=0.2205882;exitY=1;exitPerimeter=0;entryX=0.8454039;entryY=0;entryPerimeter=0;" source="AuditLog" target="AuditLogDependencies">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="3185" y="1263" />
+              <mxPoint x="2633" y="1263" />
+              <mxPoint x="2633" y="1453" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="x80" value="dependencies" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="2467" y="1405" width="152" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x81" value="1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="2647" y="1405" width="24" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x82" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#614493;strokeWidth=2.6;exitX=0;exitY=0.5;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;" source="AuditLogDependencies" target="AuditLogRepository">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="x83" value="logs" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="1762" y="1487" width="56" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x84" value="1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="1762" y="1539" width="24" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="ActorSnapshot" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=3;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="4048" y="836" width="634" height="320" as="geometry" />
+        </mxCell>
+        <mxCell id="x86" value="" parent="ActorSnapshot" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#EAF0F7;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="1" y="1" width="632" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="x87" value="«Value Object»" parent="ActorSnapshot" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#405972;fontFamily=SimHei;fontSize=24;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="6" width="626" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="x88" value="ActorSnapshot" parent="ActorSnapshot" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=SimHei;fontSize=33;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="33" width="626" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="x89" value="" parent="ActorSnapshot" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="94" width="634" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="x90" value="" parent="ActorSnapshot" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="224" width="634" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="ActorSnapshot-a0" value="- username : String" parent="ActorSnapshot" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="106" width="603" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="ActorSnapshot-a1" value="- name : String" parent="ActorSnapshot" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="142" width="603" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="ActorSnapshot-a2" value="- roles : List&amp;lt;String&amp;gt;" parent="ActorSnapshot" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="178" width="603" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="ActorSnapshot-m0" value="&lt;u&gt;- capture() : ActorSnapshot&lt;/u&gt;" parent="ActorSnapshot" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="237" width="603" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="ActorSnapshot-m1" value="+ isDeleted() : boolean" parent="ActorSnapshot" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="273" width="603" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x96" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#614493;strokeWidth=2.6;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" source="AuditLog" target="ActorSnapshot">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="x97" value="actor" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="3968" y="952" width="68" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x98" value="1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4012" y="1004" width="24" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="Operation" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=3;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="3043" y="1299" width="665" height="464" as="geometry" />
+        </mxCell>
+        <mxCell id="x100" value="" parent="Operation" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#EAF0F7;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="1" y="1" width="663" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="x101" value="«Value Object»" parent="Operation" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#405972;fontFamily=SimHei;fontSize=24;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="6" width="657" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="x102" value="Operation" parent="Operation" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=SimHei;fontSize=33;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="33" width="657" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="x103" value="" parent="Operation" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="94" width="665" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="x104" value="" parent="Operation" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="404" width="665" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="Operation-a0" value="- type : String" parent="Operation" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="106" width="634" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="Operation-a1" value="- objectType : String" parent="Operation" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="142" width="634" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="Operation-a2" value="- objectId : String" parent="Operation" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="178" width="634" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="Operation-a3" value="- target : String" parent="Operation" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="214" width="634" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="Operation-a4" value="- before : Map&amp;lt;String, Object&amp;gt;" parent="Operation" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="250" width="634" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="Operation-a5" value="- after : Map&amp;lt;String, Object&amp;gt;" parent="Operation" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="286" width="634" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="Operation-a6" value="- result : AuditOutcome" parent="Operation" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="322" width="634" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="Operation-a7" value="- context : Map&amp;lt;String, Object&amp;gt;" parent="Operation" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="358" width="634" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="Operation-m0" value="&lt;u&gt;- snapshotValue() : Object&lt;/u&gt;" parent="Operation" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="417" width="634" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x114" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#614493;strokeWidth=2.6;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.4992481;entryY=0;entryPerimeter=0;" source="AuditLog" target="Operation">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="x115" value="operation" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="3245" y="1251" width="116" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x116" value="1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="3389" y="1251" width="24" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="BusinessApplication" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=3;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="3049" y="337" width="652" height="248" as="geometry" />
+        </mxCell>
+        <mxCell id="x118" value="" parent="BusinessApplication" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#F0EBFB;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="1" y="1" width="650" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="x119" value="«Aggregate Root»" parent="BusinessApplication" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#405972;fontFamily=SimHei;fontSize=24;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="6" width="644" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="x120" value="BusinessApplication" parent="BusinessApplication" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=SimHei;fontSize=33;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="33" width="644" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="x121" value="" parent="BusinessApplication" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="94" width="652" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="x122" value="" parent="BusinessApplication" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="224" width="652" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="BusinessApplication-a0" value="- id : Long" parent="BusinessApplication" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="106" width="621" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="BusinessApplication-a1" value="- code : String" parent="BusinessApplication" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="142" width="621" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="BusinessApplication-a2" value="- name : String" parent="BusinessApplication" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="178" width="621" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x126" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#614493;strokeWidth=2.6;exitX=0.5;exitY=0;exitPerimeter=0;entryX=0.5;entryY=1;entryPerimeter=0;" source="AuditLog" target="BusinessApplication">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="x127" value="application" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="3221" y="597" width="140" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x128" value="1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="3389" y="597" width="24" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="RoleHierarchy" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=3;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="4039" y="355" width="652" height="212" as="geometry" />
+        </mxCell>
+        <mxCell id="x130" value="" parent="RoleHierarchy" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#F0EBFB;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="1" y="1" width="650" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="x131" value="«Domain Service»" parent="RoleHierarchy" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#405972;fontFamily=SimHei;fontSize=24;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="6" width="644" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="x132" value="RoleHierarchy" parent="RoleHierarchy" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=SimHei;fontSize=33;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="33" width="644" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="x133" value="" parent="RoleHierarchy" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="94" width="652" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="x134" value="" parent="RoleHierarchy" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="116" width="652" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="RoleHierarchy-m0" value="+ assignments() : List&amp;lt;Assignment&amp;gt;" parent="RoleHierarchy" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="129" width="621" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="RoleHierarchy-m1" value="+ require() : Role" parent="RoleHierarchy" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="165" width="621" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x137" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#526D87;strokeWidth=2.6;dashed=1;dashPattern=5 4;exitX=0.5;exitY=0;exitPerimeter=0;entryX=0.5;entryY=1;entryPerimeter=0;" source="ActorSnapshot" target="RoleHierarchy">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="User" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=3;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="4039" y="1397" width="652" height="268" as="geometry" />
+        </mxCell>
+        <mxCell id="x139" value="" parent="User" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#F0EBFB;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="1" y="1" width="650" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="x140" value="«Aggregate Root»" parent="User" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#405972;fontFamily=SimHei;fontSize=24;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="6" width="644" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="x141" value="User" parent="User" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=SimHei;fontSize=33;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="33" width="644" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="x142" value="" parent="User" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="94" width="652" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="x143" value="" parent="User" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="212" width="652" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="User-a0" value="- id : Long" parent="User" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="106" width="621" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="User-a1" value="- username : String" parent="User" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="138" width="621" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="User-a2" value="- name : String" parent="User" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="170" width="621" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="User-m0" value="+ isActive() : boolean" parent="User" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="225" width="621" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="x148" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#614493;strokeWidth=2.6;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" source="ActorSnapshot" target="User">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="x149" value="user" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4295" y="1349" width="56" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x150" value="0..1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4379" y="1349" width="72" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="CurrentIdentityGateway" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=3;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="1069" y="373" width="652" height="176" as="geometry" />
+        </mxCell>
+        <mxCell id="x152" value="" parent="CurrentIdentityGateway" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#EAF0F7;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="1" y="1" width="650" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="x153" value="«interface»" parent="CurrentIdentityGateway" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#405972;fontFamily=SimHei;fontSize=24;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="6" width="644" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="x154" value="CurrentIdentityGateway" parent="CurrentIdentityGateway" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=SimHei;fontSize=33;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="33" width="644" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="x155" value="" parent="CurrentIdentityGateway" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="94" width="652" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="x156" value="" parent="CurrentIdentityGateway" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="116" width="652" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="CurrentIdentityGateway-m0" value="+ currentIdentity() : CurrentIdentity" parent="CurrentIdentityGateway" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="129" width="621" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x158" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#614493;strokeWidth=2.6;exitX=0.5;exitY=0;exitPerimeter=0;entryX=0.5;entryY=1;entryPerimeter=0;" source="AuditLogCatalogService" target="CurrentIdentityGateway">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="x159" value="identity" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="1277" y="561" width="104" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x160" value="1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="1409" y="561" width="24" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="SessionAuthentication" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=3;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="59" y="365" width="693" height="192" as="geometry" />
+        </mxCell>
+        <mxCell id="x162" value="" parent="SessionAuthentication" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#EAF0F7;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="1" y="1" width="691" height="73" as="geometry" />
+        </mxCell>
+        <mxCell id="x163" value="SessionAuthentication" parent="SessionAuthentication" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=SimHei;fontSize=33;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="13" width="685" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="x164" value="" parent="SessionAuthentication" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="74" width="693" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="x165" value="" parent="SessionAuthentication" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="96" width="693" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="SessionAuthentication-m0" value="+ currentIdentity() : CurrentIdentity" parent="SessionAuthentication" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="109" width="662" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="SessionAuthentication-m1" value="+ preHandle() : boolean" parent="SessionAuthentication" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="145" width="662" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x168" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=block;endFill=0;endSize=17;strokeColor=#526D87;strokeWidth=2.6;dashed=1;dashPattern=5 4;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" source="SessionAuthentication" target="CurrentIdentityGateway">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="UserRepository" value="" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=3;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="79" y="890" width="652" height="212" as="geometry" />
+        </mxCell>
+        <mxCell id="x170" value="" parent="UserRepository" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#EAF0F7;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="1" y="1" width="650" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="x171" value="«interface»" parent="UserRepository" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#405972;fontFamily=SimHei;fontSize=24;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="6" width="644" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="x172" value="UserRepository" parent="UserRepository" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=SimHei;fontSize=33;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="4" y="33" width="644" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="x173" value="" parent="UserRepository" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="94" width="652" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="x174" value="" parent="UserRepository" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#17365D;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="116" width="652" height="2" as="geometry" />
+        </mxCell>
+        <mxCell id="UserRepository-m0" value="+ findById() : Optional&amp;lt;User&amp;gt;" parent="UserRepository" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="129" width="621" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="UserRepository-m1" value="+ findExistingIds() : Set&amp;lt;Long&amp;gt;" parent="UserRepository" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="17" y="165" width="621" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x177" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#614493;strokeWidth=2.6;exitX=0;exitY=0.5;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;" source="AuditLogCatalogService" target="UserRepository">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="x178" value="users" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="743" y="952" width="68" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="x179" value="1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="743" y="1004" width="24" height="36" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

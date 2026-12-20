@@ -58,6 +58,11 @@ public final class BusinessException extends RuntimeException {
     return new BusinessException(ErrorCode.CONFLICT, message);
   }
 
+  /** 操作日志服务暂时无法接受写入或查询。 */
+  public static BusinessException auditLogUnavailable() {
+    return new BusinessException(ErrorCode.IDENTITY_SERVICE_UNAVAILABLE, "操作日志服务暂时不可用，请稍后重试。");
+  }
+
   /** 授权变更违反约束，保留具体规则及原因。 */
   public static BusinessException constraintViolation(
       String message,

@@ -31,6 +31,12 @@ public class JpaUserRepositoryAdapter implements UserRepository {
     return user.findById(id).map(this::restore);
   }
 
+  /** 只取仍存在的用户 ID，查询历史日志时无需还原用户聚合。 */
+  @Override
+  public Set<Long> findExistingIds(Collection<Long> userIds) {
+    return userIds.isEmpty() ? Set.of() : user.findExistingIds(userIds);
+  }
+
   @Override
   public List<User> findAll() {
     return restoreAll(user.findAll());

@@ -1,0 +1,102 @@
+version: "3.9"
+
+x-data: &data
+  networks: [rbac2-data]
+  stop_grace_period: 60s
+  logging:
+    driver: json-file
+    options: {max-size: "20m", max-file: "5"}
+
+x-placement: &data-deploy
+  replicas: 1
+  placement:
+    constraints: [node.labels.rbac2 == data]
+  # 同一份数据目录只允许一个进程写入。
+  update_config: {order: stop-first}
+  rollback_config: {order: stop-first}
+
+services:
+  rbac2-mysql:
+    <<: *data
+    image: ${MYSQL_IMAGE:-mysql:8.4}
+    environment:
+      MYSQL_DATABASE: rbac
+      MYSQL_USER: rbac_app
+      MYSQL_PASSWORD_FILE: /run/secrets/rbac2_db
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/rbac2_mysql_root
+      MYSQL_ROOT_HOST: localhost
+    secrets: [rbac2_db, rbac2_mysql_root, rbac2_course_db]
+    configs:
+      - source: course_init_v1
+        target: /docker-entrypoint-initdb.d/10-course.sh
+        mode: 0444
+    volumes:
+      - /srv/rbac2/mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$(cat /run/secrets/rbac2_db) mysql -h 127.0.0.1 -u rbac_app rbac -e 'SELECT 1'"]
+      interval: 20s
+      timeout: 5s
+      start_period: 90s
+    deploy:
+      <<: *data-deploy
+      resources:
+        limits: {memory: 1280M}
+        reservations: {memory: 512M}
+
+  rbac2-redis:
+    <<: *data
+    image: ${REDIS_IMAGE:-redis:7.4-alpine}
+    command: ["redis-server", "/run/secrets/rbac2_redis_conf", "--appendonly", "yes"]
+    secrets: [rbac2_redis_conf, rbac2_redis_password]
+    volumes:
+      - /srv/rbac2/redis:/data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$(cat /run/secrets/rbac2_redis_password) redis-cli ping | grep -q PONG"]
+      interval: 20s
+      timeout: 5s
+    deploy:
+      <<: *data-deploy
+      resources:
+        limits: {memory: 384M}
+        reservations: {memory: 64M}
+
+  rbac2-mongo:
+    <<: *data
+    image: ${MONGO_IMAGE:-mongo:8.0}
+    command: ["mongod", "--wiredTigerCacheSizeGB", "0.25"]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD_FILE: /run/secrets/rbac2_mongo_root
+      MONGO_INITDB_DATABASE: rbac
+    secrets: [rbac2_mongo_root, rbac2_mongo_password]
+    configs:
+      - source: mongo_init_v1
+        target: /docker-entrypoint-initdb.d/10-rbac.js
+    volumes:
+      - /srv/rbac2/mongo:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand({ping:1})"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+    deploy:
+      <<: *data-deploy
+      resources:
+        limits: {memory: 1024M}
+        reservations: {memory: 384M}
+
+networks:
+  rbac2-data: {external: true}
+
+configs:
+  course_init_v1: {file: ./init-course.sh}
+  mongo_init_v1: {file: ./init-mongo.js}
+
+secrets:
+  rbac2_db: {external: true}
+  rbac2_mysql_root: {external: true}
+  rbac2_course_db: {external: true}
+  rbac2_redis_conf: {external: true}
+  rbac2_redis_password: {external: true}
+  rbac2_mongo_root: {external: true}
+  rbac2_mongo_password: {external: true}

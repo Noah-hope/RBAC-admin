@@ -3,7 +3,7 @@ package com.rbac2.unified.api.role;
 import com.rbac2.unified.api.role.dto.ConfigureRoleDTO;
 import com.rbac2.unified.api.role.vo.RoleAuthorizationVO;
 import com.rbac2.unified.api.role.vo.RoleVO;
-import com.rbac2.unified.api.shared.PageVoMapper;
+import com.rbac2.unified.api.shared.PageApiMapper;
 import com.rbac2.unified.api.shared.dto.StatusChangeDTO;
 import com.rbac2.unified.api.shared.security.ApiPermission;
 import com.rbac2.unified.api.shared.vo.PageVO;
@@ -12,6 +12,7 @@ import com.rbac2.unified.service.port.common.ResourceStatus;
 import com.rbac2.unified.service.port.role.RoleUseCase;
 import com.rbac2.unified.service.port.role.command.ConfigureRoleCommand;
 import com.rbac2.unified.service.port.role.query.ListRolesQuery;
+import com.rbac2.unified.service.port.role.result.RoleAuthorizationResult;
 import com.rbac2.unified.service.port.role.result.RoleResult;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -52,9 +53,9 @@ public class RoleController {
       @Positive(message = "pageSize 必须大于 0")
       @Max(value = 100, message = "pageSize 不能超过 {value}")
       int pageSize) {
-    ListRolesQuery query = RoleVoMapper.toListRolesQuery(keyword, status, page, pageSize);
+    ListRolesQuery query = RoleApiMapper.toListRolesQuery(keyword, status, page, pageSize);
     PageResult<RoleResult> result = useCase.listRoles(query);
-    return PageVoMapper.toVO(result, RoleVoMapper::toVO);
+    return PageApiMapper.toVO(result, RoleApiMapper::toVO);
   }
 
   /** 新增角色。 */
@@ -65,9 +66,9 @@ public class RoleController {
       @Valid
       @RequestBody
       ConfigureRoleDTO input) {
-    ConfigureRoleCommand command = RoleVoMapper.toCommand(input);
+    ConfigureRoleCommand command = RoleApiMapper.toCommand(input);
     RoleResult result = useCase.createRole(command);
-    return RoleVoMapper.toVO(result);
+    return RoleApiMapper.toVO(result);
   }
 
   /** 查询角色详情。 */
@@ -77,7 +78,8 @@ public class RoleController {
       @PathVariable
       @Positive(message = "roleId 必须大于 0")
       Long roleId) {
-    return RoleVoMapper.toVO(useCase.getRole(roleId));
+    RoleResult result = useCase.getRole(roleId);
+    return RoleApiMapper.toVO(result);
   }
 
   /** 修改角色。 */
@@ -90,9 +92,9 @@ public class RoleController {
       @Valid
       @RequestBody
       ConfigureRoleDTO input) {
-    ConfigureRoleCommand command = RoleVoMapper.toCommand(input);
+    ConfigureRoleCommand command = RoleApiMapper.toCommand(input);
     RoleResult result = useCase.updateRole(roleId, command);
-    return RoleVoMapper.toVO(result);
+    return RoleApiMapper.toVO(result);
   }
 
   /** 删除角色。 */
@@ -116,7 +118,9 @@ public class RoleController {
       @Valid
       @RequestBody
       StatusChangeDTO input) {
-    return RoleVoMapper.toVO(useCase.changeRoleStatus(roleId, input.status()));
+    ResourceStatus status = input.status();
+    RoleResult result = useCase.changeRoleStatus(roleId, status);
+    return RoleApiMapper.toVO(result);
   }
 
   /** 查看角色有效权限与来源。 */
@@ -129,6 +133,7 @@ public class RoleController {
       @RequestParam(required = false)
       @Positive(message = "applicationId 必须大于 0")
       Long applicationId) {
-    return RoleVoMapper.toVO(useCase.getRoleAuthorization(roleId, applicationId));
+    RoleAuthorizationResult result = useCase.getRoleAuthorization(roleId, applicationId);
+    return RoleApiMapper.toVO(result);
   }
 }

@@ -49,6 +49,7 @@ public class StructuredConstraintService implements ConstraintUseCase {
   private final RoleJpaRepository roles;
   private final PermissionJpaRepository permissions;
   private final UserJpaRepository users;
+
   private final ProtectedData protection;
   private final DepartmentScope departments;
   private final CurrentIdentityGateway identity;
