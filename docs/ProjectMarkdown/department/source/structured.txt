@@ -1,0 +1,74 @@
+@listDepartments Service 一次查询全部部门，逐个转换为带上级编号的平铺节点
+s:StructuredDepartmentService departments:DepartmentJpaRepository
+s listDepartments()
+  departments nodes = findAll()
+  loop 每个部门
+    s item = toResult(department)
+
+@createDepartment Service 先校验上级，再设置新部门的名称和上级，保存后返回带编号的节点
+s:StructuredDepartmentService departments:DepartmentJpaRepository department:DepartmentEntity
+s createDepartment(command)
+  opt 未指定上级
+    ! CONFLICT · 不能创建第二个根部门
+  s requireDepartment(command.parentId())
+    departments found = findById(id)
+    opt 上级不存在
+      ! NOT_FOUND · 部门不存在
+  note department = new DepartmentEntity()
+  department setName(command.name())
+  department setParentId(command.parentId())
+  departments saved = save(department)
+  s result = toResult(saved)
+
+@getDepartment Service 按编号加载部门，找到后返回部门编号、名称和上级编号
+s:StructuredDepartmentService departments:DepartmentJpaRepository
+s getDepartment(departmentId)
+  s department = requireDepartment(departmentId)
+    departments found = findById(id)
+    opt 部门不存在
+      ! NOT_FOUND · 部门不存在
+  s result = toResult(department)
+
+@updateDepartment 仅在上级变化时，Service 才从新上级逐级向根回溯，排除自身和下级后再修改
+s:StructuredDepartmentService departments:DepartmentJpaRepository department:DepartmentEntity ancestor:DepartmentEntity
+s updateDepartment(departmentId, command)
+  s department = requireDepartment(departmentId)
+    departments found = findById(id)
+    opt 部门不存在
+      ! NOT_FOUND · 部门不存在
+  opt 直属上级变化
+    s requireValidMove(department, command.parentId())
+      opt 当前部门是根部门
+        ! CONFLICT · 根部门不能设置上级
+      opt 新上级为空
+        ! CONFLICT · 非根部门必须指定上级
+      note current = parentId
+      loop current != null
+        opt 回溯至当前部门
+          ! CONFLICT · 上级不能是部门自身或其下级
+        s ancestor = requireDepartment(current)
+          departments found = findById(id)
+          opt 回溯节点不存在
+            ! NOT_FOUND · 部门不存在
+        ancestor current = getParentId()
+    department setParentId(command.parentId())
+  department setName(command.name())
+  departments saved = save(department)
+  s result = toResult(saved)
+
+@deleteDepartment Service 依次检查根部门、直属下级和所属用户，通过后再调用部门仓储删除
+s:StructuredDepartmentService departments:DepartmentJpaRepository users:UserJpaRepository
+s deleteDepartment(departmentId)
+  s department = requireDepartment(departmentId)
+    departments found = findById(id)
+    opt 部门不存在
+      ! NOT_FOUND · 部门不存在
+  opt 当前部门是根部门
+    ! CONFLICT · 根部门不能删除
+  departments hasChildren = existsByParentId(departmentId)
+  opt 存在直属下级
+    ! CONFLICT · 请先调整下级部门
+  users hasUsers = existsByDepartmentId(departmentId)
+  opt 仍有所属用户
+    ! CONFLICT · 请先调出部门所属用户
+  departments delete(department)

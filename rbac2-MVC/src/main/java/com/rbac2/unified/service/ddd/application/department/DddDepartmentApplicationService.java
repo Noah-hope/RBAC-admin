@@ -9,7 +9,6 @@ import com.rbac2.unified.service.port.department.command.ConfigureDepartmentComm
 import com.rbac2.unified.service.port.department.result.DepartmentResult;
 import com.rbac2.unified.service.port.error.BusinessException;
 import java.util.List;
-import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
@@ -50,7 +49,7 @@ public class DddDepartmentApplicationService implements DepartmentUseCase {
   @Transactional
   public DepartmentResult updateDepartment(Long departmentId, ConfigureDepartmentCommand command) {
     Department department = requireDepartment(departmentId);
-    if (!Objects.equals(department.getParentId(), command.parentId())) {
+    if (department.parentChanged(command.parentId())) {
       department.moveUnder(command.parentId(), loadTree());
     }
     department.rename(command.name());

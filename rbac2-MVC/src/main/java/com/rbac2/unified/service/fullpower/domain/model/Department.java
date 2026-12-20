@@ -76,8 +76,12 @@ public final class Department {
     return save();
   }
 
-  /** 保存部门并为返回的对象装配协作者。 */
+  /** 新增时先确认上级存在，保存后为返回的部门装配协作者。 */
   public Department save() {
+    if (id == null) {
+      dependencies.departments().findById(parentId)
+          .orElseThrow(() -> BusinessException.notFound("上级部门不存在"));
+    }
     return dependencies.departments().save(this).attach(dependencies);
   }
 

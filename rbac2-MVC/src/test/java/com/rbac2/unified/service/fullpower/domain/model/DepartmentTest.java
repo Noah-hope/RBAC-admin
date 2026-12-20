@@ -92,6 +92,15 @@ class DepartmentTest {
   }
 
   @Test
+  @DisplayName("BE-R4c-04 上级不存在时，新部门拒绝保存")
+  void rejectMissingParentOnCreate() {
+    Department created = Department.create("新系", 9L).attach(dependencies);
+    rejected(created::save, ErrorCode.NOT_FOUND);
+    verify(repository).findById(9L);
+    verify(repository, never()).save(any());
+  }
+
+  @Test
   @DisplayName("移动失败不改名也不保存，合法变更只保存一次")
   void update() {
     when(repository.findAll()).thenReturn(nodes);

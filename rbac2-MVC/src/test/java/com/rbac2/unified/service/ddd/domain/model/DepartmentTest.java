@@ -61,6 +61,16 @@ class DepartmentTest {
   }
 
   @Test
+  @DisplayName("BE-R4d-01/02、BE-R4e-01/07/08 比较直属上级，区分仅改名和调整上级")
+  void parentChanged() {
+    assertThat(root.parentChanged(null)).isFalse();
+    assertThat(lab.parentChanged(2L)).isFalse();
+    assertThat(lab.parentChanged(1L)).isTrue();
+    assertThat(lab.parentChanged(null)).isTrue();
+    assertThat(root.parentChanged(2L)).isTrue();
+  }
+
+  @Test
   @DisplayName("拒绝移动根、创建第二个根、移到自己或后代及不存在的上级")
   void invalidMove() {
     rejected(() -> tree.ensureCanMove(1L, 2L), ErrorCode.CONFLICT);

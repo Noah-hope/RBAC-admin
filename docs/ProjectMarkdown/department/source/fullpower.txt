@@ -1,0 +1,99 @@
+@listDepartments Catalog 查询全部部门，按节点映射结果，保留 parentId 表示上下级关系
+s:FullPowerDepartmentApplicationService catalog:DepartmentCatalogService departments:DepartmentRepository
+s listDepartments()
+  catalog results = listDepartments()
+    departments nodes = findAll()
+    loop 每个部门节点
+      catalog item = toResult(department)
+
+@createDepartment Department 工厂拒绝新增根部门，新部门装配依赖后在 save 中核实上级并保存自身
+s:FullPowerDepartmentApplicationService catalog:DepartmentCatalogService factory:*Department department:Department departments:DepartmentRepository saved:Department
+s createDepartment(command)
+  catalog saved = createDepartment(command)
+    factory department = create(command.name(), command.parentId())
+      opt 未指定上级
+        ! CONFLICT · 不能创建第二个根部门
+      factory department = restore(null, name, parentId)
+    department attach(dependencies)
+    department saved = save()
+      opt 新部门的 id 为空
+        departments parent = findById(parentId)
+        opt 上级部门不存在
+          ! NOT_FOUND · 上级部门不存在
+      departments saved = save(this)
+      saved attach(dependencies)
+  catalog result = toResult(saved)
+
+@getDepartment Catalog 通过 load 查询并装配目标部门，再将其转换为部门详情
+s:FullPowerDepartmentApplicationService catalog:DepartmentCatalogService department:Department departments:DepartmentRepository
+s getDepartment(departmentId)
+  catalog result = getDepartment(departmentId)
+    catalog department = load(departmentId)
+      departments found = findById(departmentId)
+      opt 目标部门不存在
+        ! NOT_FOUND · 部门不存在
+      department attach(dependencies)
+    catalog result = toResult(department)
+
+@updateDepartment Department 仅在上级变化时构建部门树并校验移动，随后改名并保存自身
+s:FullPowerDepartmentApplicationService catalog:DepartmentCatalogService department:Department tree:DepartmentTree departments:DepartmentRepository saved:Department
+s updateDepartment(departmentId, command)
+  catalog department = load(departmentId)
+    departments found = findById(departmentId)
+    opt 目标部门不存在
+      ! NOT_FOUND · 部门不存在
+    department attach(dependencies)
+  department saved = update(command.name(), command.parentId())
+    opt 直属上级发生变化
+      departments nodes = findAll()
+      tree tree = DepartmentTree(nodes)
+        opt 组织快照无效
+          ! CONFLICT · 部门树结构异常
+      department moveUnder(newParentId, tree)
+        tree ensureCanMove(id, newParentId)
+          tree requireDepartment(id)
+          opt 为根部门设置上级
+            ! CONFLICT · 根部门不能设置上级
+          opt 非根部门移除上级
+            ! CONFLICT · 非根部门必须指定上级
+          tree covered = covers(id, parentId)
+            tree requireDepartment(managerDepartmentId)
+            tree requireDepartment(targetDepartmentId)
+              opt 新上级不存在
+                ! NOT_FOUND · 部门不存在
+            loop 从新上级向根回溯
+              note 命中当前部门即返回 true
+          opt 新上级是自身或下级
+            ! CONFLICT · 上级不能是部门自身或其下级
+        note parentId = newParentId
+    department rename(newName)
+    department saved = save()
+      departments saved = save(this)
+      saved attach(dependencies)
+  catalog result = toResult(saved)
+
+@deleteDepartment Department 加载部门树并查询用户归属，确认是无所属用户的非根叶节点后删除自身
+s:FullPowerDepartmentApplicationService catalog:DepartmentCatalogService department:Department tree:DepartmentTree departments:DepartmentRepository usage:DepartmentUsageGateway
+s deleteDepartment(departmentId)
+  catalog department = load(departmentId)
+    departments found = findById(departmentId)
+    opt 目标部门不存在
+      ! NOT_FOUND · 部门不存在
+    department attach(dependencies)
+  department delete()
+    departments nodes = findAll()
+    tree tree = DepartmentTree(nodes)
+      opt 组织快照无效
+        ! CONFLICT · 部门树结构异常
+    usage hasUsers = hasUsers(id)
+    department requireDeletable(tree, hasUsers)
+      department root = isRoot()
+      opt 当前部门是根部门
+        ! CONFLICT · 根部门不能删除
+      tree children = childrenOf(id)
+        tree requireDepartment(id)
+      opt 仍有直属下级
+        ! CONFLICT · 请先调整下级部门
+      opt 仍有所属用户
+        ! CONFLICT · 请先调出部门所属用户
+    departments delete(this)

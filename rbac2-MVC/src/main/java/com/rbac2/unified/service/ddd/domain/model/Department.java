@@ -1,6 +1,7 @@
 package com.rbac2.unified.service.ddd.domain.model;
 
 import com.rbac2.unified.service.port.error.BusinessException;
+import java.util.Objects;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -36,6 +37,11 @@ public final class Department {
   /** 修改部门名称。 */
   public void rename(String name) {
     this.name = name;
+  }
+
+  /** 判断指定的上级与当前直属上级是否不同。 */
+  public boolean parentChanged(Long newParentId) {
+    return !Objects.equals(parentId, newParentId);
   }
 
   /** 调整直属上级，校验通过后才修改原有关系。 */

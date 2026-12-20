@@ -30,12 +30,9 @@ public class DepartmentCatalogService {
         .attach(dependencies);
   }
 
-  /** 核实上级部门存在后保存新部门。 */
+  /** 创建部门并装配协作者，由新部门校验并保存自身。 */
   public Department createDepartment(ConfigureDepartmentCommand command) {
-    Department department = Department.create(command.name(), command.parentId());
-    dependencies.departments().findById(department.getParentId())
-        .orElseThrow(() -> BusinessException.notFound("上级部门不存在"));
-    return department.attach(dependencies).save();
+    return Department.create(command.name(), command.parentId()).attach(dependencies).save();
   }
 
   /** 平铺返回完整部门树的节点。 */
