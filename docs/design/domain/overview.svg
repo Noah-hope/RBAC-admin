@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1250" height="840" viewBox="0 0 1250 840" font-family="Microsoft YaHei, Noto Sans CJK SC, Arial, sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">领域模型与聚合之间的业务关系</title>
+<desc id="desc">九个聚合根。登录会话引用用户和应用。权限经角色分配给用户，接口关联本应用的权限。审计日志持有历史快照。</desc>
+<defs>
+<marker id="arr" orient="auto-start-reverse" refX="11" refY="7" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" viewBox="0 0 14 14"><path d="M1 2 L11 7 L1 12 Z" fill="#425974"/></marker>
+<marker id="open" orient="auto-start-reverse" refX="11" refY="7" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" viewBox="0 0 14 14"><path d="M1 1 L11 7 L1 13" fill="none" stroke="#425974" stroke-width="1.8" stroke-linejoin="round"/></marker>
+<marker id="state" orient="auto-start-reverse" refX="13" refY="7" markerUnits="userSpaceOnUse" markerWidth="19" markerHeight="19" viewBox="0 0 14 14"><path d="M1 1 L13 7 L1 13 L4 7 Z" fill="#353339"/></marker>
+<marker id="hollow" orient="auto-start-reverse" refX="11" refY="7" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" viewBox="0 0 14 14"><path d="M1 1 L12 7 L1 13 Z" fill="white" stroke="#425974" stroke-width="1.5"/></marker>
+<marker id="dot" orient="auto-start-reverse" refX="11" refY="7" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" viewBox="0 0 14 14"><circle cx="7" cy="7" r="4.5" fill="#425974"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<rect x="26" y="86" width="302" height="125" rx="0" fill="white" stroke="#4681b7" stroke-width="1.8"/>
+<rect x="26.8" y="86.8" width="300.4" height="55" rx="0" fill="#e7f1fc" stroke="none" stroke-width="1.7"/>
+<text x="177" y="107" text-anchor="middle" font-size="16" font-weight="400" fill="#3a5067">«Aggregate Root»</text>
+<text x="177" y="131" text-anchor="middle" font-size="20" font-weight="700" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">Department</text>
+<path d="M26 142 L328 142" fill="none" stroke="#4681b7" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M26 176 L328 176" fill="none" stroke="#4681b7" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="36" y="165" text-anchor="start" font-size="17.1" font-weight="400" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">− name: String</text>
+<text x="36" y="199" text-anchor="start" font-size="17.1" font-weight="400" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">+ isRoot(): boolean</text>
+<rect x="465" y="86" width="302" height="125" rx="0" fill="white" stroke="#4681b7" stroke-width="1.8"/>
+<rect x="465.8" y="86.8" width="300.4" height="55" rx="0" fill="#e7f1fc" stroke="none" stroke-width="1.7"/>
+<text x="616" y="107" text-anchor="middle" font-size="16" font-weight="400" fill="#3a5067">«Aggregate Root»</text>
+<text x="616" y="131" text-anchor="middle" font-size="20" font-weight="700" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">User</text>
+<path d="M465 142 L767 142" fill="none" stroke="#4681b7" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M465 176 L767 176" fill="none" stroke="#4681b7" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="475" y="165" text-anchor="start" font-size="17.1" font-weight="400" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">− username: String</text>
+<text x="475" y="199" text-anchor="start" font-size="17.1" font-weight="400" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">+ canLogin(): boolean</text>
+<rect x="904" y="86" width="302" height="125" rx="0" fill="white" stroke="#4681b7" stroke-width="1.8"/>
+<rect x="904.8" y="86.8" width="300.4" height="55" rx="0" fill="#e7f1fc" stroke="none" stroke-width="1.7"/>
+<text x="1055" y="107" text-anchor="middle" font-size="16" font-weight="400" fill="#3a5067">«Aggregate Root»</text>
+<text x="1055" y="131" text-anchor="middle" font-size="20" font-weight="700" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">LoginSession</text>
+<path d="M904 142 L1206 142" fill="none" stroke="#4681b7" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M904 176 L1206 176" fill="none" stroke="#4681b7" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="914" y="165" text-anchor="start" font-size="17.1" font-weight="400" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">− expiresAt: Instant</text>
+<text x="914" y="199" text-anchor="start" font-size="17.1" font-weight="400" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">+ isExpired(): boolean</text>
+<rect x="26" y="353" width="302" height="125" rx="0" fill="white" stroke="#4681b7" stroke-width="1.8"/>
+<rect x="26.8" y="353.8" width="300.4" height="55" rx="0" fill="#e7f1fc" stroke="none" stroke-width="1.7"/>
+<text x="177" y="374" text-anchor="middle" font-size="16" font-weight="400" fill="#3a5067">«Aggregate Root»</text>
+<text x="177" y="398" text-anchor="middle" font-size="20" font-weight="700" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">AuthorizationRule</text>
+<path d="M26 409 L328 409" fill="none" stroke="#4681b7" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M26 443 L328 443" fill="none" stroke="#4681b7" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="36" y="432" text-anchor="start" font-size="17.1" font-weight="400" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">− targetType: TargetType</text>
+<text x="36" y="466" text-anchor="start" font-size="17.1" font-weight="400" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">+ appliesTo(): boolean</text>
+<rect x="465" y="353" width="302" height="125" rx="0" fill="white" stroke="#4681b7" stroke-width="1.8"/>
+<rect x="465.8" y="353.8" width="300.4" height="55" rx="0" fill="#e7f1fc" stroke="none" stroke-width="1.7"/>
+<text x="616" y="374" text-anchor="middle" font-size="16" font-weight="400" fill="#3a5067">«Aggregate Root»</text>
+<text x="616" y="398" text-anchor="middle" font-size="20" font-weight="700" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">Role</text>
+<path d="M465 409 L767 409" fill="none" stroke="#4681b7" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M465 443 L767 443" fill="none" stroke="#4681b7" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="475" y="432" text-anchor="start" font-size="17.1" font-weight="400" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">− name: String</text>
+<text x="475" y="466" text-anchor="start" font-size="17.1" font-weight="400" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">+ configureParents(): void</text>
+<rect x="904" y="353" width="302" height="125" rx="0" fill="white" stroke="#4681b7" stroke-width="1.8"/>
+<rect x="904.8" y="353.8" width="300.4" height="55" rx="0" fill="#e7f1fc" stroke="none" stroke-width="1.7"/>
+<text x="1055" y="374" text-anchor="middle" font-size="16" font-weight="400" fill="#3a5067">«Aggregate Root»</text>
+<text x="1055" y="398" text-anchor="middle" font-size="20" font-weight="700" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">BusinessApplication</text>
+<path d="M904 409 L1206 409" fill="none" stroke="#4681b7" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M904 443 L1206 443" fill="none" stroke="#4681b7" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="914" y="432" text-anchor="start" font-size="17.1" font-weight="400" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">− code: String</text>
+<text x="914" y="466" text-anchor="start" font-size="17.1" font-weight="400" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">+ isActive(): boolean</text>
+<rect x="26" y="621" width="302" height="125" rx="0" fill="white" stroke="#4681b7" stroke-width="1.8"/>
+<rect x="26.8" y="621.8" width="300.4" height="55" rx="0" fill="#e7f1fc" stroke="none" stroke-width="1.7"/>
+<text x="177" y="642" text-anchor="middle" font-size="16" font-weight="400" fill="#3a5067">«Aggregate Root»</text>
+<text x="177" y="666" text-anchor="middle" font-size="20" font-weight="700" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">AuditLog</text>
+<path d="M26 677 L328 677" fill="none" stroke="#4681b7" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M26 711 L328 711" fill="none" stroke="#4681b7" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="36" y="700" text-anchor="start" font-size="17.1" font-weight="400" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">− actor: ActorSnapshot</text>
+<text x="36" y="734" text-anchor="start" font-size="17.1" font-weight="400" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c" text-decoration="underline">+ create(): AuditLog</text>
+<rect x="465" y="621" width="302" height="125" rx="0" fill="white" stroke="#4681b7" stroke-width="1.8"/>
+<rect x="465.8" y="621.8" width="300.4" height="55" rx="0" fill="#e7f1fc" stroke="none" stroke-width="1.7"/>
+<text x="616" y="642" text-anchor="middle" font-size="16" font-weight="400" fill="#3a5067">«Aggregate Root»</text>
+<text x="616" y="666" text-anchor="middle" font-size="20" font-weight="700" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">Permission</text>
+<path d="M465 677 L767 677" fill="none" stroke="#4681b7" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M465 711 L767 711" fill="none" stroke="#4681b7" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="475" y="700" text-anchor="start" font-size="17.1" font-weight="400" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">− type: PermissionType</text>
+<text x="475" y="734" text-anchor="start" font-size="17.1" font-weight="400" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">+ changeMenu(): void</text>
+<rect x="904" y="621" width="302" height="125" rx="0" fill="white" stroke="#4681b7" stroke-width="1.8"/>
+<rect x="904.8" y="621.8" width="300.4" height="55" rx="0" fill="#e7f1fc" stroke="none" stroke-width="1.7"/>
+<text x="1055" y="642" text-anchor="middle" font-size="16" font-weight="400" fill="#3a5067">«Aggregate Root»</text>
+<text x="1055" y="666" text-anchor="middle" font-size="20" font-weight="700" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">Api</text>
+<path d="M904 677 L1206 677" fill="none" stroke="#4681b7" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M904 711 L1206 711" fill="none" stroke="#4681b7" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="914" y="700" text-anchor="start" font-size="17.1" font-weight="400" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">− operationId: String</text>
+<text x="914" y="734" text-anchor="start" font-size="17.1" font-weight="400" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">+ allows(): boolean</text>
+<path d="M465 148.5 L328 148.5" fill="none" stroke="#425974" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#open)"/>
+<text x="338" y="139.5" text-anchor="start" font-size="16.8" font-weight="400" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">department</text>
+<text x="338" y="169.5" text-anchor="start" font-size="16.8" font-weight="400" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">1</text>
+<path d="M904 148.5 L767 148.5" fill="none" stroke="#425974" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#open)"/>
+<text x="777" y="139.5" text-anchor="start" font-size="16.8" font-weight="400" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">user</text>
+<text x="777" y="169.5" text-anchor="start" font-size="16.8" font-weight="400" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">1</text>
+<path d="M617 211 L617 353" fill="none" stroke="#425974" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#open)"/>
+<text x="608" y="337" text-anchor="end" font-size="16.8" font-weight="400" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">roles</text>
+<text x="626" y="337" text-anchor="start" font-size="16.8" font-weight="400" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">0..*</text>
+<path d="M1053 211 L1053 353" fill="none" stroke="#425974" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#open)"/>
+<text x="1044" y="337" text-anchor="end" font-size="16.8" font-weight="400" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">application</text>
+<text x="1062" y="337" text-anchor="start" font-size="16.8" font-weight="400" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">1</text>
+<path d="M328 415.5 L465 415.5" fill="none" stroke="#425974" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#open)"/>
+<text x="455" y="406.5" text-anchor="end" font-size="16.8" font-weight="400" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">roles</text>
+<text x="455" y="436.5" text-anchor="end" font-size="16.8" font-weight="400" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">0..*</text>
+<path d="M568 478 L568 621" fill="none" stroke="#425974" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#open)"/>
+<text x="559" y="605" text-anchor="end" font-size="16.8" font-weight="400" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">permissions</text>
+<text x="577" y="605" text-anchor="start" font-size="16.8" font-weight="400" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">0..*</text>
+<path d="M904 683.5 L767 683.5" fill="none" stroke="#425974" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#open)"/>
+<text x="777" y="674.5" text-anchor="start" font-size="16.8" font-weight="400" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">permissions</text>
+<text x="777" y="704.5" text-anchor="start" font-size="16.8" font-weight="400" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">0..*</text>
+<path d="M1122 621 L1122 478" fill="none" stroke="#425974" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#open)"/>
+<text x="1113" y="504" text-anchor="end" font-size="16.8" font-weight="400" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">application</text>
+<text x="1131" y="504" text-anchor="start" font-size="16.8" font-weight="400" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">1</text>
+<path d="M237 478 L237 553 L338 553 L338 655 L465 655" fill="none" stroke="#425974" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#open)"/>
+<text x="454" y="642" text-anchor="end" font-size="16.8" font-weight="400" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">permissions</text>
+<text x="453" y="678" text-anchor="end" font-size="16.8" font-weight="400" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">0..*</text>
+<path d="M705 621 L705 529 L962 529 L962 478" fill="none" stroke="#425974" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#open)"/>
+<text x="953" y="519" text-anchor="end" font-size="16.8" font-weight="400" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">application</text>
+<text x="970" y="519" text-anchor="start" font-size="16.8" font-weight="400" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">1</text>
+<path d="M106 86 L106 29 L249 29 L249 86" fill="none" stroke="#425974" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#open)"/>
+<text x="239" y="73" text-anchor="end" font-size="16.8" font-weight="400" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">parent</text>
+<text x="258" y="73" text-anchor="start" font-size="16.8" font-weight="400" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">0..1</text>
+<path d="M767 383 L860 383 L860 447 L767 447" fill="none" stroke="#425974" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#open)"/>
+<text x="777" y="435" text-anchor="start" font-size="16.8" font-weight="400" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">parents</text>
+<text x="777" y="467" text-anchor="start" font-size="16.8" font-weight="400" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">0..*</text>
+<path d="M531 746 L531 818 L696 818 L696 746" fill="none" stroke="#425974" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#open)"/>
+<text x="686" y="772" text-anchor="end" font-size="16.8" font-weight="400" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">menu</text>
+<text x="704" y="772" text-anchor="start" font-size="16.8" font-weight="400" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">0..1</text>
+</svg>

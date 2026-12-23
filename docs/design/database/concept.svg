@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="827" viewBox="0 0 1100 827" font-family="SimSun, Songti SC, serif" role="img" aria-labelledby="title desc">
+<title id="title">权限中心概念 ER 图</title>
+<desc id="desc">八类实体、组织层级、直接授权、继承路径、接口关联、登录会话和两类约束。只列实体标识，角色成员与权限成员二选一。</desc>
+<defs>
+<marker id="arr" orient="auto-start-reverse" refX="11" refY="7" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" viewBox="0 0 14 14"><path d="M1 2 L11 7 L1 12 Z" fill="#425974"/></marker>
+<marker id="open" orient="auto-start-reverse" refX="11" refY="7" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" viewBox="0 0 14 14"><path d="M1 1 L11 7 L1 13" fill="none" stroke="#425974" stroke-width="1.8" stroke-linejoin="round"/></marker>
+<marker id="state" orient="auto-start-reverse" refX="13" refY="7" markerUnits="userSpaceOnUse" markerWidth="19" markerHeight="19" viewBox="0 0 14 14"><path d="M1 1 L13 7 L1 13 L4 7 Z" fill="#353339"/></marker>
+<marker id="hollow" orient="auto-start-reverse" refX="11" refY="7" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" viewBox="0 0 14 14"><path d="M1 1 L12 7 L1 13 Z" fill="white" stroke="#425974" stroke-width="1.5"/></marker>
+<marker id="dot" orient="auto-start-reverse" refX="11" refY="7" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" viewBox="0 0 14 14"><circle cx="7" cy="7" r="4.5" fill="#425974"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<path d="M145 56 L145 89" fill="none" stroke="#425974" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M145 119 L145 401" fill="none" stroke="#425974" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M145 401 L145 654" fill="none" stroke="#425974" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M510 56 L510 89" fill="none" stroke="#425974" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M510 401 L510 654" fill="none" stroke="#425974" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M875 56 L875 89" fill="none" stroke="#425974" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M875 119 L875 401" fill="none" stroke="#425974" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M875 401 L875 654" fill="none" stroke="#425974" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M145 119 L875 119" fill="none" stroke="#425974" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M145 401 L875 401" fill="none" stroke="#425974" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M510 654 L875 654" fill="none" stroke="#425974" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M567 144 L816 376" fill="none" stroke="#425974" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M510 684 L510 752" fill="none" stroke="#425974" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M180 371 L232 309" fill="none" stroke="#425974" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M467 431 L399 480" fill="none" stroke="#425974" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M835 431 L763 480" fill="none" stroke="#425974" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M220 654 L280 654" fill="none" stroke="#425974" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M98 684 V730 H62 V777 H228 V730 H192 V684" fill="none" stroke="#425974" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M465 371 V321 H425 V259 H595 V321 H555 V371" fill="none" stroke="#425974" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M950 380 H966 V341 H1020 V461 H966 V422 H950" fill="none" stroke="#425974" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="70" y="89" width="150" height="60" rx="0" fill="#d9e6f2" stroke="#244d76" stroke-width="2.4"/>
+<text x="145" y="127" text-anchor="middle" font-size="23" font-weight="700" fill="#142e4c">登录会话</text>
+<rect x="435" y="89" width="150" height="60" rx="0" fill="#d9e6f2" stroke="#244d76" stroke-width="2.4"/>
+<text x="510" y="127" text-anchor="middle" font-size="23" font-weight="700" fill="#142e4c">接入应用</text>
+<rect x="800" y="89" width="150" height="60" rx="0" fill="#d9e6f2" stroke="#244d76" stroke-width="2.4"/>
+<text x="875" y="127" text-anchor="middle" font-size="23" font-weight="700" fill="#142e4c">接口</text>
+<rect x="70" y="371" width="150" height="60" rx="0" fill="#d9e6f2" stroke="#244d76" stroke-width="2.4"/>
+<text x="145" y="409" text-anchor="middle" font-size="23" font-weight="700" fill="#142e4c">用户</text>
+<rect x="435" y="371" width="150" height="60" rx="0" fill="#d9e6f2" stroke="#244d76" stroke-width="2.4"/>
+<text x="510" y="409" text-anchor="middle" font-size="23" font-weight="700" fill="#142e4c">角色</text>
+<rect x="800" y="371" width="150" height="60" rx="0" fill="#d9e6f2" stroke="#244d76" stroke-width="2.4"/>
+<text x="875" y="409" text-anchor="middle" font-size="23" font-weight="700" fill="#142e4c">权限</text>
+<rect x="70" y="624" width="150" height="60" rx="0" fill="#d9e6f2" stroke="#244d76" stroke-width="2.4"/>
+<text x="145" y="662" text-anchor="middle" font-size="23" font-weight="700" fill="#142e4c">部门</text>
+<rect x="435" y="624" width="150" height="60" rx="0" fill="#d9e6f2" stroke="#244d76" stroke-width="2.4"/>
+<text x="510" y="662" text-anchor="middle" font-size="23" font-weight="700" fill="#142e4c">授权约束</text>
+<polygon points="269,119 327,87 385,119 327,151 269,119" fill="#fff6d8" stroke="#8d6722" stroke-width="2.1"/>
+<text x="327" y="125" text-anchor="middle" font-size="18" font-weight="700" fill="#5a3e0d">面向</text>
+<polygon points="634,119 692,87 750,119 692,151 634,119" fill="#fff6d8" stroke="#8d6722" stroke-width="2.1"/>
+<text x="692" y="125" text-anchor="middle" font-size="18" font-weight="700" fill="#5a3e0d">登记</text>
+<polygon points="87,259 145,227 203,259 145,291 87,259" fill="#fff6d8" stroke="#8d6722" stroke-width="2.1"/>
+<text x="145" y="265" text-anchor="middle" font-size="18" font-weight="700" fill="#5a3e0d">建立</text>
+<polygon points="817,259 875,227 933,259 875,291 817,259" fill="#fff6d8" stroke="#8d6722" stroke-width="2.1"/>
+<text x="875" y="265" text-anchor="middle" font-size="18" font-weight="700" fill="#5a3e0d">关联</text>
+<polygon points="625,259 692,227 759,259 692,291 625,259" fill="#fff6d8" stroke="#8d6722" stroke-width="2.1"/>
+<text x="692" y="265" text-anchor="middle" font-size="18" font-weight="700" fill="#5a3e0d">定义权限</text>
+<polygon points="269,401 327,369 385,401 327,433 269,401" fill="#fff6d8" stroke="#8d6722" stroke-width="2.1"/>
+<text x="327" y="407" text-anchor="middle" font-size="18" font-weight="700" fill="#5a3e0d">分配</text>
+<polygon points="622,401 692,369 762,401 692,433 622,401" fill="#fff6d8" stroke="#8d6722" stroke-width="2.1"/>
+<text x="692" y="407" text-anchor="middle" font-size="18" font-weight="700" fill="#5a3e0d">直接授予</text>
+<polygon points="87,540 145,508 203,540 145,572 87,540" fill="#fff6d8" stroke="#8d6722" stroke-width="2.1"/>
+<text x="145" y="546" text-anchor="middle" font-size="18" font-weight="700" fill="#5a3e0d">隶属</text>
+<polygon points="439,540 510,508 581,540 510,572 439,540" fill="#fff6d8" stroke="#8d6722" stroke-width="2.1"/>
+<text x="510" y="546" text-anchor="middle" font-size="18" font-weight="700" fill="#5a3e0d">角色成员</text>
+<polygon points="803,540 875,508 947,540 875,572 803,540" fill="#fff6d8" stroke="#8d6722" stroke-width="2.1"/>
+<text x="875" y="546" text-anchor="middle" font-size="18" font-weight="700" fill="#5a3e0d">权限成员</text>
+<polygon points="451,259 510,227 569,259 510,291 451,259" fill="#fff6d8" stroke="#8d6722" stroke-width="2.1"/>
+<text x="510" y="265" text-anchor="middle" font-size="18" font-weight="700" fill="#5a3e0d">继承</text>
+<polygon points="953,401 1020,369 1087,401 1020,433 953,401" fill="#fff6d8" stroke="#8d6722" stroke-width="2.1"/>
+<text x="1020" y="407" text-anchor="middle" font-size="18" font-weight="700" fill="#5a3e0d">归属菜单</text>
+<polygon points="89,777 145,745 201,777 145,809 89,777" fill="#fff6d8" stroke="#8d6722" stroke-width="2.1"/>
+<text x="145" y="783" text-anchor="middle" font-size="18" font-weight="700" fill="#5a3e0d">上下级</text>
+<ellipse cx="145" cy="33" rx="70" ry="24" fill="white" stroke="#6c849f" stroke-width="1.7"/>
+<text x="145" y="39" text-anchor="middle" font-size="18" font-weight="700" fill="#142e4c">令牌摘要</text>
+<path d="M109 43 L181 43" fill="none" stroke="#142e4c" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="510" cy="33" rx="70" ry="24" fill="white" stroke="#6c849f" stroke-width="1.7"/>
+<text x="510" y="39" text-anchor="middle" font-size="18" font-weight="700" fill="#142e4c">应用编号</text>
+<path d="M474 43 L546 43" fill="none" stroke="#142e4c" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="875" cy="33" rx="70" ry="24" fill="white" stroke="#6c849f" stroke-width="1.7"/>
+<text x="875" y="39" text-anchor="middle" font-size="18" font-weight="700" fill="#142e4c">接口编号</text>
+<path d="M839 43 L911 43" fill="none" stroke="#142e4c" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="350" cy="654" rx="70" ry="24" fill="white" stroke="#6c849f" stroke-width="1.7"/>
+<text x="350" y="660" text-anchor="middle" font-size="18" font-weight="700" fill="#142e4c">部门编号</text>
+<path d="M314 664 L386 664" fill="none" stroke="#142e4c" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="510" cy="776" rx="70" ry="24" fill="white" stroke="#6c849f" stroke-width="1.7"/>
+<text x="510" y="782" text-anchor="middle" font-size="18" font-weight="700" fill="#142e4c">规则编号</text>
+<path d="M474 786 L546 786" fill="none" stroke="#142e4c" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="256" cy="298" rx="70" ry="24" fill="white" stroke="#6c849f" stroke-width="1.7"/>
+<text x="256" y="304" text-anchor="middle" font-size="18" font-weight="700" fill="#142e4c">用户编号</text>
+<path d="M220 308 L292 308" fill="none" stroke="#142e4c" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="374" cy="494" rx="70" ry="24" fill="white" stroke="#6c849f" stroke-width="1.7"/>
+<text x="374" y="500" text-anchor="middle" font-size="18" font-weight="700" fill="#142e4c">角色编号</text>
+<path d="M338 504 L410 504" fill="none" stroke="#142e4c" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="734" cy="494" rx="70" ry="24" fill="white" stroke="#6c849f" stroke-width="1.7"/>
+<text x="734" y="500" text-anchor="middle" font-size="18" font-weight="700" fill="#142e4c">权限编号</text>
+<path d="M698 504 L770 504" fill="none" stroke="#142e4c" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="244" y="108" text-anchor="middle" font-size="17" font-weight="700" font-family="Consolas, monospace" fill="#3a5067">0..*</text>
+<text x="411" y="108" text-anchor="middle" font-size="17" font-weight="700" font-family="Consolas, monospace" fill="#3a5067">1</text>
+<text x="611" y="108" text-anchor="middle" font-size="17" font-weight="700" font-family="Consolas, monospace" fill="#3a5067">1</text>
+<text x="776" y="108" text-anchor="middle" font-size="17" font-weight="700" font-family="Consolas, monospace" fill="#3a5067">0..*</text>
+<text x="119" y="181" text-anchor="middle" font-size="17" font-weight="700" font-family="Consolas, monospace" fill="#3a5067">0..*</text>
+<text x="122" y="355" text-anchor="middle" font-size="17" font-weight="700" font-family="Consolas, monospace" fill="#3a5067">1</text>
+<text x="901" y="181" text-anchor="middle" font-size="17" font-weight="700" font-family="Consolas, monospace" fill="#3a5067">0..*</text>
+<text x="901" y="355" text-anchor="middle" font-size="17" font-weight="700" font-family="Consolas, monospace" fill="#3a5067">0..*</text>
+<text x="596" y="151" text-anchor="middle" font-size="17" font-weight="700" font-family="Consolas, monospace" fill="#3a5067">1</text>
+<text x="820" y="334" text-anchor="middle" font-size="17" font-weight="700" font-family="Consolas, monospace" fill="#3a5067">0..*</text>
+<text x="244" y="390" text-anchor="middle" font-size="17" font-weight="700" font-family="Consolas, monospace" fill="#3a5067">0..*</text>
+<text x="411" y="390" text-anchor="middle" font-size="17" font-weight="700" font-family="Consolas, monospace" fill="#3a5067">0..*</text>
+<text x="610" y="390" text-anchor="middle" font-size="17" font-weight="700" font-family="Consolas, monospace" fill="#3a5067">0..*</text>
+<text x="773" y="390" text-anchor="middle" font-size="17" font-weight="700" font-family="Consolas, monospace" fill="#3a5067">0..*</text>
+<text x="170" y="459" text-anchor="middle" font-size="17" font-weight="700" font-family="Consolas, monospace" fill="#3a5067">0..*</text>
+<text x="168" y="609" text-anchor="middle" font-size="17" font-weight="700" font-family="Consolas, monospace" fill="#3a5067">1</text>
+<text x="537" y="458" text-anchor="middle" font-size="17" font-weight="700" font-family="Consolas, monospace" fill="#3a5067">0..*</text>
+<text x="536" y="607" text-anchor="middle" font-size="17" font-weight="700" font-family="Consolas, monospace" fill="#3a5067">0..*</text>
+<text x="900" y="458" text-anchor="middle" font-size="17" font-weight="700" font-family="Consolas, monospace" fill="#3a5067">0..*</text>
+<text x="611" y="643" text-anchor="middle" font-size="17" font-weight="700" font-family="Consolas, monospace" fill="#3a5067">0..*</text>
+<text x="441" y="351" text-anchor="middle" font-size="17" font-weight="700" font-family="Consolas, monospace" fill="#3a5067">0..*</text>
+<text x="581" y="351" text-anchor="middle" font-size="17" font-weight="700" font-family="Consolas, monospace" fill="#3a5067">0..*</text>
+<text x="1039" y="331" text-anchor="middle" font-size="17" font-weight="700" font-family="Consolas, monospace" fill="#3a5067">0..1</text>
+<text x="1049" y="485" text-anchor="middle" font-size="17" font-weight="700" font-family="Consolas, monospace" fill="#3a5067">0..*</text>
+<text x="72" y="715" text-anchor="middle" font-size="17" font-weight="700" font-family="Consolas, monospace" fill="#3a5067">0..1</text>
+<text x="219" y="715" text-anchor="middle" font-size="17" font-weight="700" font-family="Consolas, monospace" fill="#3a5067">0..*</text>
+</svg>

@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="590" viewBox="0 0 1080 590" font-family="Microsoft YaHei, Noto Sans CJK SC, Arial, sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">Docker Swarm 节点与服务</title>
+<desc id="desc">1 台 Manager 按标签调度 6 台 Worker 上的 10 个单副本服务。左侧表示调度关系，各行表示服务部署位置。</desc>
+<defs>
+<marker id="arr" orient="auto-start-reverse" refX="11" refY="7" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" viewBox="0 0 14 14"><path d="M1 2 L11 7 L1 12 Z" fill="#425974"/></marker>
+<marker id="open" orient="auto-start-reverse" refX="11" refY="7" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" viewBox="0 0 14 14"><path d="M1 1 L11 7 L1 13" fill="none" stroke="#425974" stroke-width="1.8" stroke-linejoin="round"/></marker>
+<marker id="state" orient="auto-start-reverse" refX="13" refY="7" markerUnits="userSpaceOnUse" markerWidth="19" markerHeight="19" viewBox="0 0 14 14"><path d="M1 1 L13 7 L1 13 L4 7 Z" fill="#353339"/></marker>
+<marker id="hollow" orient="auto-start-reverse" refX="11" refY="7" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" viewBox="0 0 14 14"><path d="M1 1 L12 7 L1 13 Z" fill="white" stroke="#425974" stroke-width="1.5"/></marker>
+<marker id="dot" orient="auto-start-reverse" refX="11" refY="7" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" viewBox="0 0 14 14"><circle cx="7" cy="7" r="4.5" fill="#425974"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="392" y="33" text-anchor="middle" font-size="19" font-weight="700" fill="#142e4c">Worker 与节点标签</text>
+<text x="792" y="33" text-anchor="middle" font-size="19" font-weight="700" fill="#142e4c">节点上的服务</text>
+<rect x="12" y="253" width="177" height="108" rx="8" fill="#183855" stroke="#183855" stroke-width="1.7"/>
+<text x="100" y="298" text-anchor="middle" font-size="25" font-weight="700" fill="white">Manager</text>
+<text x="100" y="331" text-anchor="middle" font-size="18" font-weight="400" fill="#f2f6ff">发布与调度</text>
+<path d="M189 307 L216 307" fill="none" stroke="#425974" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M216 87 L216 527" fill="none" stroke="#425974" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M216 87 L248 87" fill="none" stroke="#425974" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="250" y="52" width="279" height="70" rx="6" fill="#f4f7fa" stroke="#9fb2c6" stroke-width="1.7"/>
+<text x="389" y="82" text-anchor="middle" font-size="19" font-weight="700" fill="#142e4c">Course-Node1</text>
+<text x="389" y="107" text-anchor="middle" font-size="17" font-weight="400" font-family="Consolas, Liberation Mono, monospace" fill="#3a5067">rbac2=data</text>
+<path d="M529 87 L559 87" fill="none" stroke="#425974" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="559" y="52" width="247" height="70" rx="6" fill="#e6f6ef" stroke="#19725e" stroke-width="1.7"/>
+<text x="682.5" y="93" text-anchor="middle" font-size="19" font-weight="600" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">rbac2-mysql</text>
+<rect x="818" y="52" width="247" height="70" rx="6" fill="#e6f6ef" stroke="#19725e" stroke-width="1.7"/>
+<text x="941.5" y="93" text-anchor="middle" font-size="19" font-weight="600" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">rbac2-redis</text>
+<path d="M216 175 L248 175" fill="none" stroke="#425974" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="250" y="140" width="279" height="70" rx="6" fill="#f4f7fa" stroke="#9fb2c6" stroke-width="1.7"/>
+<text x="389" y="170" text-anchor="middle" font-size="19" font-weight="700" fill="#142e4c">Course-Node2</text>
+<text x="389" y="195" text-anchor="middle" font-size="17" font-weight="400" font-family="Consolas, Liberation Mono, monospace" fill="#3a5067">rbac2=structured</text>
+<path d="M529 175 L559 175" fill="none" stroke="#425974" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="559" y="140" width="506" height="70" rx="6" fill="#e7f1fc" stroke="#4681b7" stroke-width="1.7"/>
+<text x="812" y="181" text-anchor="middle" font-size="19" font-weight="600" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">mvc-structured</text>
+<path d="M216 263 L248 263" fill="none" stroke="#425974" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="250" y="228" width="279" height="70" rx="6" fill="#f4f7fa" stroke="#9fb2c6" stroke-width="1.7"/>
+<text x="389" y="258" text-anchor="middle" font-size="19" font-weight="700" fill="#142e4c">Course-Node3</text>
+<text x="389" y="283" text-anchor="middle" font-size="17" font-weight="400" font-family="Consolas, Liberation Mono, monospace" fill="#3a5067">rbac2=ddd</text>
+<path d="M529 263 L559 263" fill="none" stroke="#425974" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="559" y="228" width="506" height="70" rx="6" fill="#e7f1fc" stroke="#4681b7" stroke-width="1.7"/>
+<text x="812" y="269" text-anchor="middle" font-size="19" font-weight="600" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">mvc-ddd</text>
+<path d="M216 351 L248 351" fill="none" stroke="#425974" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="250" y="316" width="279" height="70" rx="6" fill="#f4f7fa" stroke="#9fb2c6" stroke-width="1.7"/>
+<text x="389" y="346" text-anchor="middle" font-size="19" font-weight="700" fill="#142e4c">Course-Node4</text>
+<text x="389" y="371" text-anchor="middle" font-size="17" font-weight="400" font-family="Consolas, Liberation Mono, monospace" fill="#3a5067">rbac2=webflux</text>
+<path d="M529 351 L559 351" fill="none" stroke="#425974" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="559" y="316" width="247" height="70" rx="6" fill="#f1edfc" stroke="#6854ab" stroke-width="1.7"/>
+<text x="682.5" y="357" text-anchor="middle" font-size="19" font-weight="600" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">webflux</text>
+<rect x="818" y="316" width="247" height="70" rx="6" fill="#e6f6ef" stroke="#19725e" stroke-width="1.7"/>
+<text x="941.5" y="357" text-anchor="middle" font-size="19" font-weight="600" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">rbac2-mongo</text>
+<path d="M216 439 L248 439" fill="none" stroke="#425974" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="250" y="404" width="279" height="70" rx="6" fill="#f4f7fa" stroke="#9fb2c6" stroke-width="1.7"/>
+<text x="389" y="434" text-anchor="middle" font-size="19" font-weight="700" fill="#142e4c">Course-Node5</text>
+<text x="389" y="459" text-anchor="middle" font-size="17" font-weight="400" font-family="Consolas, Liberation Mono, monospace" fill="#3a5067">rbac2=fullpower</text>
+<path d="M529 439 L559 439" fill="none" stroke="#425974" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="559" y="404" width="247" height="70" rx="6" fill="#e7f1fc" stroke="#4681b7" stroke-width="1.7"/>
+<text x="682.5" y="445" text-anchor="middle" font-size="19" font-weight="600" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">mvc-fullpower</text>
+<rect x="818" y="404" width="247" height="70" rx="6" fill="#e7f1fc" stroke="#4681b7" stroke-width="1.7"/>
+<text x="941.5" y="445" text-anchor="middle" font-size="19" font-weight="600" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">frontend</text>
+<path d="M216 527 L248 527" fill="none" stroke="#425974" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)"/>
+<rect x="250" y="492" width="279" height="70" rx="6" fill="#f4f7fa" stroke="#9fb2c6" stroke-width="1.7"/>
+<text x="389" y="522" text-anchor="middle" font-size="19" font-weight="700" fill="#142e4c">Course-Node6</text>
+<text x="389" y="547" text-anchor="middle" font-size="17" font-weight="400" font-family="Consolas, Liberation Mono, monospace" fill="#3a5067">rbac2=course</text>
+<path d="M529 527 L559 527" fill="none" stroke="#425974" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="559" y="492" width="247" height="70" rx="6" fill="#fff5dc" stroke="#986618" stroke-width="1.7"/>
+<text x="682.5" y="533" text-anchor="middle" font-size="19" font-weight="600" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">course-mgt-backend</text>
+<rect x="818" y="492" width="247" height="70" rx="6" fill="#fff5dc" stroke="#986618" stroke-width="1.7"/>
+<text x="941.5" y="533" text-anchor="middle" font-size="19" font-weight="600" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">course-mgt-frontend</text>
+</svg>

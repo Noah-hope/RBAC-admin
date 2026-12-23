@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1190" height="770" viewBox="0 0 1190 770" font-family="Microsoft YaHei, Noto Sans CJK SC, Arial, sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">九个聚合根与各自的领域仓储</title>
+<desc id="desc">按行对应 DDD 和满血模型中各自声明的领域仓储及其实现。同名类位于各自的包内。</desc>
+<defs>
+<marker id="arr" orient="auto-start-reverse" refX="11" refY="7" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" viewBox="0 0 14 14"><path d="M1 2 L11 7 L1 12 Z" fill="#425974"/></marker>
+<marker id="open" orient="auto-start-reverse" refX="11" refY="7" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" viewBox="0 0 14 14"><path d="M1 1 L11 7 L1 13" fill="none" stroke="#425974" stroke-width="1.8" stroke-linejoin="round"/></marker>
+<marker id="state" orient="auto-start-reverse" refX="13" refY="7" markerUnits="userSpaceOnUse" markerWidth="19" markerHeight="19" viewBox="0 0 14 14"><path d="M1 1 L13 7 L1 13 L4 7 Z" fill="#353339"/></marker>
+<marker id="hollow" orient="auto-start-reverse" refX="11" refY="7" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" viewBox="0 0 14 14"><path d="M1 1 L12 7 L1 13 Z" fill="white" stroke="#425974" stroke-width="1.5"/></marker>
+<marker id="dot" orient="auto-start-reverse" refX="11" refY="7" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" viewBox="0 0 14 14"><circle cx="7" cy="7" r="4.5" fill="#425974"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="138.5" y="35" text-anchor="middle" font-size="21" font-weight="700" fill="#142e4c">聚合根</text>
+<text x="491" y="35" text-anchor="middle" font-size="21" font-weight="700" fill="#142e4c">领域仓储接口</text>
+<text x="959.5" y="35" text-anchor="middle" font-size="21" font-weight="700" fill="#142e4c">基础设施适配器</text>
+<rect x="16" y="57" width="245" height="56" rx="4" fill="#e7f1fc" stroke="#4681b7" stroke-width="1.6"/>
+<text x="138.5" y="92" text-anchor="middle" font-size="20" font-weight="600" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">Department</text>
+<rect x="309" y="57" width="364" height="56" rx="4" fill="#f1edfc" stroke="#6854ab" stroke-width="1.6"/>
+<text x="491" y="92" text-anchor="middle" font-size="20" font-weight="500" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">DepartmentRepository</text>
+<rect x="745" y="57" width="429" height="56" rx="4" fill="#f4f7fa" stroke="#9fb2c6" stroke-width="1.6"/>
+<text x="959.5" y="92" text-anchor="middle" font-size="20" font-weight="500" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">JpaDepartmentRepositoryAdapter</text>
+<path d="M261 85 L309 85" fill="none" stroke="#9fb2c6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M745 85 L675 85" fill="none" stroke="#425974" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#hollow)"/>
+<rect x="16" y="136" width="245" height="56" rx="4" fill="#e7f1fc" stroke="#4681b7" stroke-width="1.6"/>
+<text x="138.5" y="171" text-anchor="middle" font-size="20" font-weight="600" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">User</text>
+<rect x="309" y="136" width="364" height="56" rx="4" fill="#f1edfc" stroke="#6854ab" stroke-width="1.6"/>
+<text x="491" y="171" text-anchor="middle" font-size="20" font-weight="500" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">UserRepository</text>
+<rect x="745" y="136" width="429" height="56" rx="4" fill="#f4f7fa" stroke="#9fb2c6" stroke-width="1.6"/>
+<text x="959.5" y="171" text-anchor="middle" font-size="20" font-weight="500" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">JpaUserRepositoryAdapter</text>
+<path d="M261 164 L309 164" fill="none" stroke="#9fb2c6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M745 164 L675 164" fill="none" stroke="#425974" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#hollow)"/>
+<rect x="16" y="215" width="245" height="56" rx="4" fill="#e7f1fc" stroke="#4681b7" stroke-width="1.6"/>
+<text x="138.5" y="250" text-anchor="middle" font-size="20" font-weight="600" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">Role</text>
+<rect x="309" y="215" width="364" height="56" rx="4" fill="#f1edfc" stroke="#6854ab" stroke-width="1.6"/>
+<text x="491" y="250" text-anchor="middle" font-size="20" font-weight="500" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">RoleRepository</text>
+<rect x="745" y="215" width="429" height="56" rx="4" fill="#f4f7fa" stroke="#9fb2c6" stroke-width="1.6"/>
+<text x="959.5" y="250" text-anchor="middle" font-size="20" font-weight="500" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">JpaRoleRepositoryAdapter</text>
+<path d="M261 243 L309 243" fill="none" stroke="#9fb2c6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M745 243 L675 243" fill="none" stroke="#425974" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#hollow)"/>
+<rect x="16" y="294" width="245" height="56" rx="4" fill="#e7f1fc" stroke="#4681b7" stroke-width="1.6"/>
+<text x="138.5" y="329" text-anchor="middle" font-size="20" font-weight="600" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">BusinessApplication</text>
+<rect x="309" y="294" width="364" height="56" rx="4" fill="#f1edfc" stroke="#6854ab" stroke-width="1.6"/>
+<text x="491" y="329" text-anchor="middle" font-size="20" font-weight="500" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">BusinessApplicationRepository</text>
+<rect x="745" y="294" width="429" height="56" rx="4" fill="#f4f7fa" stroke="#9fb2c6" stroke-width="1.6"/>
+<text x="959.5" y="329" text-anchor="middle" font-size="20" font-weight="500" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">JpaBusinessApplicationRepositoryAdapter</text>
+<path d="M261 322 L309 322" fill="none" stroke="#9fb2c6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M745 322 L675 322" fill="none" stroke="#425974" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#hollow)"/>
+<rect x="16" y="373" width="245" height="56" rx="4" fill="#e7f1fc" stroke="#4681b7" stroke-width="1.6"/>
+<text x="138.5" y="408" text-anchor="middle" font-size="20" font-weight="600" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">Permission</text>
+<rect x="309" y="373" width="364" height="56" rx="4" fill="#f1edfc" stroke="#6854ab" stroke-width="1.6"/>
+<text x="491" y="408" text-anchor="middle" font-size="20" font-weight="500" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">PermissionRepository</text>
+<rect x="745" y="373" width="429" height="56" rx="4" fill="#f4f7fa" stroke="#9fb2c6" stroke-width="1.6"/>
+<text x="959.5" y="408" text-anchor="middle" font-size="20" font-weight="500" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">JpaPermissionRepositoryAdapter</text>
+<path d="M261 401 L309 401" fill="none" stroke="#9fb2c6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M745 401 L675 401" fill="none" stroke="#425974" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#hollow)"/>
+<rect x="16" y="452" width="245" height="56" rx="4" fill="#e7f1fc" stroke="#4681b7" stroke-width="1.6"/>
+<text x="138.5" y="487" text-anchor="middle" font-size="20" font-weight="600" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">Api</text>
+<rect x="309" y="452" width="364" height="56" rx="4" fill="#f1edfc" stroke="#6854ab" stroke-width="1.6"/>
+<text x="491" y="487" text-anchor="middle" font-size="20" font-weight="500" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">ApiRepository</text>
+<rect x="745" y="452" width="429" height="56" rx="4" fill="#f4f7fa" stroke="#9fb2c6" stroke-width="1.6"/>
+<text x="959.5" y="487" text-anchor="middle" font-size="20" font-weight="500" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">JpaApiRepositoryAdapter</text>
+<path d="M261 480 L309 480" fill="none" stroke="#9fb2c6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M745 480 L675 480" fill="none" stroke="#425974" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#hollow)"/>
+<rect x="16" y="531" width="245" height="56" rx="4" fill="#e7f1fc" stroke="#4681b7" stroke-width="1.6"/>
+<text x="138.5" y="566" text-anchor="middle" font-size="20" font-weight="600" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">AuthorizationRule</text>
+<rect x="309" y="531" width="364" height="56" rx="4" fill="#f1edfc" stroke="#6854ab" stroke-width="1.6"/>
+<text x="491" y="566" text-anchor="middle" font-size="20" font-weight="500" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">AuthorizationRuleRepository</text>
+<rect x="745" y="531" width="429" height="56" rx="4" fill="#f4f7fa" stroke="#9fb2c6" stroke-width="1.6"/>
+<text x="959.5" y="566" text-anchor="middle" font-size="20" font-weight="500" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">JpaAuthorizationRuleRepositoryAdapter</text>
+<path d="M261 559 L309 559" fill="none" stroke="#9fb2c6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M745 559 L675 559" fill="none" stroke="#425974" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#hollow)"/>
+<rect x="16" y="610" width="245" height="56" rx="4" fill="#e7f1fc" stroke="#4681b7" stroke-width="1.6"/>
+<text x="138.5" y="645" text-anchor="middle" font-size="20" font-weight="600" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">LoginSession</text>
+<rect x="309" y="610" width="364" height="56" rx="4" fill="#f1edfc" stroke="#6854ab" stroke-width="1.6"/>
+<text x="491" y="645" text-anchor="middle" font-size="20" font-weight="500" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">LoginSessionRepository</text>
+<rect x="745" y="610" width="429" height="56" rx="4" fill="#f4f7fa" stroke="#9fb2c6" stroke-width="1.6"/>
+<text x="959.5" y="645" text-anchor="middle" font-size="20" font-weight="500" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">JpaLoginSessionRepositoryAdapter</text>
+<path d="M261 638 L309 638" fill="none" stroke="#9fb2c6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M745 638 L675 638" fill="none" stroke="#425974" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#hollow)"/>
+<rect x="16" y="689" width="245" height="56" rx="4" fill="#e7f1fc" stroke="#4681b7" stroke-width="1.6"/>
+<text x="138.5" y="724" text-anchor="middle" font-size="20" font-weight="600" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">AuditLog</text>
+<rect x="309" y="689" width="364" height="56" rx="4" fill="#f1edfc" stroke="#6854ab" stroke-width="1.6"/>
+<text x="491" y="724" text-anchor="middle" font-size="20" font-weight="500" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">AuditLogRepository</text>
+<rect x="745" y="689" width="429" height="56" rx="4" fill="#e6f6ef" stroke="#19725e" stroke-width="1.6"/>
+<text x="959.5" y="724" text-anchor="middle" font-size="20" font-weight="500" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">MongoAuditLogRepositoryAdapter</text>
+<path d="M261 717 L309 717" fill="none" stroke="#9fb2c6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M745 717 L675 717" fill="none" stroke="#425974" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#hollow)"/>
+</svg>

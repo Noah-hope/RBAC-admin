@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1490" height="774" viewBox="0 0 1490 774" font-family="Microsoft YaHei, Noto Sans CJK SC, Arial, sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">updateRole · structured</title>
+<desc id="desc">结构化 Service 保存角色，按差集修改父角色和直接权限，再调用约束校验。</desc>
+<defs>
+<marker id="arr" orient="auto-start-reverse" refX="11" refY="7" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" viewBox="0 0 14 14"><path d="M1 2 L11 7 L1 12 Z" fill="#425974"/></marker>
+<marker id="open" orient="auto-start-reverse" refX="11" refY="7" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" viewBox="0 0 14 14"><path d="M1 1 L11 7 L1 13" fill="none" stroke="#425974" stroke-width="1.8" stroke-linejoin="round"/></marker>
+<marker id="state" orient="auto-start-reverse" refX="13" refY="7" markerUnits="userSpaceOnUse" markerWidth="19" markerHeight="19" viewBox="0 0 14 14"><path d="M1 1 L13 7 L1 13 L4 7 Z" fill="#353339"/></marker>
+<marker id="hollow" orient="auto-start-reverse" refX="11" refY="7" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" viewBox="0 0 14 14"><path d="M1 1 L12 7 L1 13 Z" fill="white" stroke="#425974" stroke-width="1.5"/></marker>
+<marker id="dot" orient="auto-start-reverse" refX="11" refY="7" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" viewBox="0 0 14 14"><circle cx="7" cy="7" r="4.5" fill="#425974"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<rect x="8" y="15" width="112" height="58" rx="3" fill="#f4f7fa" stroke="#6c89a6" stroke-width="1.6"/>
+<text x="64" y="51" text-anchor="middle" font-size="17" font-weight="600" font-family="Arial, Microsoft YaHei, sans-serif" fill="#142e4c">obj: 调用者</text>
+<path d="M64 74 L64 759" fill="none" stroke="#90a4bc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/>
+<rect x="153" y="15" width="238" height="58" rx="3" fill="#183855" stroke="#183855" stroke-width="1.6"/>
+<text x="272" y="51" text-anchor="middle" font-size="18.5" font-weight="700" font-family="Arial, Microsoft YaHei, sans-serif" fill="white">s: StructuredRoleService</text>
+<path d="M272 74 L272 759" fill="none" stroke="#90a4bc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/>
+<rect x="400" y="15" width="230" height="58" rx="3" fill="#f4f7fa" stroke="#6c89a6" stroke-width="1.6"/>
+<text x="515" y="51" text-anchor="middle" font-size="17" font-weight="600" font-family="Arial, Microsoft YaHei, sans-serif" fill="#142e4c">roles: RoleJpaRepository</text>
+<path d="M515 74 L515 759" fill="none" stroke="#90a4bc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/>
+<rect x="644" y="15" width="292" height="58" rx="3" fill="#f4f7fa" stroke="#6c89a6" stroke-width="1.6"/>
+<text x="790" y="51" text-anchor="middle" font-size="17" font-weight="600" font-family="Arial, Microsoft YaHei, sans-serif" fill="#142e4c">h: RoleInheritanceJpaRepository</text>
+<path d="M790 74 L790 759" fill="none" stroke="#90a4bc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/>
+<rect x="950" y="15" width="292" height="58" rx="3" fill="#f4f7fa" stroke="#6c89a6" stroke-width="1.6"/>
+<text x="1096" y="51" text-anchor="middle" font-size="17" font-weight="600" font-family="Arial, Microsoft YaHei, sans-serif" fill="#142e4c">p: RolePermissionJpaRepository</text>
+<path d="M1096 74 L1096 759" fill="none" stroke="#90a4bc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/>
+<rect x="1256" y="15" width="218" height="58" rx="3" fill="#f4f7fa" stroke="#6c89a6" stroke-width="1.6"/>
+<text x="1365" y="51" text-anchor="middle" font-size="17" font-weight="600" font-family="Arial, Microsoft YaHei, sans-serif" fill="#142e4c">c: StructuredConstraints</text>
+<path d="M1365 74 L1365 759" fill="none" stroke="#90a4bc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/>
+<rect x="57" y="91" width="14" height="655" rx="0" fill="#e1e9f1" stroke="#47729a" stroke-width="1.5"/>
+<rect x="265" y="119" width="14" height="605" rx="0" fill="#183855" stroke="#183855" stroke-width="1.5"/>
+<rect x="279" y="173" width="14" height="71" rx="0" fill="#183855" stroke="#183855" stroke-width="1.5"/>
+<rect x="508" y="222" width="14" height="22" rx="0" fill="#e0eef9" stroke="#47729a" stroke-width="1.5"/>
+<rect x="279" y="292" width="14" height="409" rx="0" fill="#183855" stroke="#183855" stroke-width="1.5"/>
+<rect x="508" y="343" width="14" height="22" rx="0" fill="#e0eef9" stroke="#47729a" stroke-width="1.5"/>
+<rect x="293" y="399" width="14" height="78" rx="0" fill="#183855" stroke="#183855" stroke-width="1.5"/>
+<rect x="508" y="449" width="14" height="22" rx="0" fill="#e0eef9" stroke="#47729a" stroke-width="1.5"/>
+<rect x="783" y="505" width="14" height="22" rx="0" fill="#e0eef9" stroke="#47729a" stroke-width="1.5"/>
+<rect x="1089" y="565" width="14" height="22" rx="0" fill="#e0eef9" stroke="#47729a" stroke-width="1.5"/>
+<rect x="1358" y="634" width="14" height="43" rx="0" fill="#e0eef9" stroke="#47729a" stroke-width="1.5"/>
+<path d="M71 119 L265 119" fill="none" stroke="#425974" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="168" y="109" text-anchor="middle" font-size="16.5" font-weight="500" font-family="Arial, sans-serif" fill="#142e4c" paint-order="stroke" stroke="white" stroke-width="5">1. updateRole(id, cmd)</text>
+<path d="M279 147 h62 v26 H293" fill="none" stroke="#425974" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="301" y="139" text-anchor="start" font-size="18.5" font-weight="500" font-family="Arial, sans-serif" fill="#142e4c" paint-order="stroke" stroke="white" stroke-width="5">2. role = require(id)</text>
+<path d="M293 222 L508 222" fill="none" stroke="#425974" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="400.5" y="212" text-anchor="middle" font-size="18.5" font-weight="500" font-family="Arial, sans-serif" fill="#142e4c" paint-order="stroke" stroke="white" stroke-width="5">3. item = findById(id)</text>
+<path d="M279 266 h62 v26 H293" fill="none" stroke="#425974" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="301" y="258" text-anchor="start" font-size="18.5" font-weight="500" font-family="Arial, sans-serif" fill="#142e4c" paint-order="stroke" stroke="white" stroke-width="5">4. save(role, cmd)</text>
+<path d="M293 343 L508 343" fill="none" stroke="#425974" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="400.5" y="333" text-anchor="middle" font-size="16.5" font-weight="500" font-family="Arial, sans-serif" fill="#142e4c" paint-order="stroke" stroke="white" stroke-width="5">5. hit = findByName(name)</text>
+<path d="M293 373 h62 v26 H307" fill="none" stroke="#425974" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="315" y="365" text-anchor="start" font-size="18.5" font-weight="500" font-family="Arial, sans-serif" fill="#142e4c" paint-order="stroke" stroke="white" stroke-width="5">6. id = saveRole(role)</text>
+<path d="M307 449 L508 449" fill="none" stroke="#425974" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="407.5" y="439" text-anchor="middle" font-size="18.5" font-weight="500" font-family="Arial, sans-serif" fill="#142e4c" paint-order="stroke" stroke="white" stroke-width="5">7. saveAndFlush(role)</text>
+<path d="M293 505 L783 505" fill="none" stroke="#425974" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="538" y="495" text-anchor="middle" font-size="18.5" font-weight="500" font-family="Arial, sans-serif" fill="#142e4c" paint-order="stroke" stroke="white" stroke-width="5">8. deleteById(key)</text>
+<path d="M293 565 L1089 565" fill="none" stroke="#425974" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="691" y="555" text-anchor="middle" font-size="18.5" font-weight="500" font-family="Arial, sans-serif" fill="#142e4c" paint-order="stroke" stroke="white" stroke-width="5">9. save(link)</text>
+<path d="M293 634 L1358 634" fill="none" stroke="#425974" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr)"/>
+<text x="825.5" y="624" text-anchor="middle" font-size="18.5" font-weight="500" font-family="Arial, sans-serif" fill="#142e4c" paint-order="stroke" stroke="white" stroke-width="5">10. validateRoleChange()</text>
+<path d="M265 724 L71 724" fill="none" stroke="#425974" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 6" marker-end="url(#open)"/>
+<text x="168" y="712" text-anchor="middle" font-size="19" font-weight="600" font-family="Arial, sans-serif" fill="#183855">RoleResult</text>
+</svg>

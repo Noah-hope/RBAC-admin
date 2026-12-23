@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="564" viewBox="0 0 1260 564" font-family="Microsoft YaHei, Noto Sans CJK SC, Arial, sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">DddApiApplicationService</title>
+<desc id="desc">应用服务读取同应用接口和权限目录，接口对象检查唯一性与权限归属。</desc>
+<defs>
+<marker id="arr" orient="auto-start-reverse" refX="11" refY="7" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" viewBox="0 0 14 14"><path d="M1 2 L11 7 L1 12 Z" fill="#425974"/></marker>
+<marker id="open" orient="auto-start-reverse" refX="11" refY="7" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" viewBox="0 0 14 14"><path d="M1 1 L11 7 L1 13" fill="none" stroke="#425974" stroke-width="1.8" stroke-linejoin="round"/></marker>
+<marker id="state" orient="auto-start-reverse" refX="13" refY="7" markerUnits="userSpaceOnUse" markerWidth="19" markerHeight="19" viewBox="0 0 14 14"><path d="M1 1 L13 7 L1 13 L4 7 Z" fill="#353339"/></marker>
+<marker id="hollow" orient="auto-start-reverse" refX="11" refY="7" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" viewBox="0 0 14 14"><path d="M1 1 L12 7 L1 13 Z" fill="white" stroke="#425974" stroke-width="1.5"/></marker>
+<marker id="dot" orient="auto-start-reverse" refX="11" refY="7" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" viewBox="0 0 14 14"><circle cx="7" cy="7" r="4.5" fill="#425974"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<rect x="385" y="10" width="490" height="107" rx="0" fill="white" stroke="#6a8198" stroke-width="1.8"/>
+<rect x="385.8" y="10.8" width="488.4" height="55" rx="0" fill="#f4f7fa" stroke="none" stroke-width="1.7"/>
+<text x="630" y="31" text-anchor="middle" font-size="16" font-weight="400" fill="#3a5067">«interface»</text>
+<text x="630" y="55" text-anchor="middle" font-size="20.8" font-weight="700" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">ApiUseCase</text>
+<path d="M385 66 L875 66" fill="none" stroke="#6a8198" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M385 82 L875 82" fill="none" stroke="#6a8198" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="395" y="105" text-anchor="start" font-size="18.8" font-weight="400" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">+ updateApi(): ApiResult</text>
+<rect x="385" y="207" width="490" height="95" rx="0" fill="white" stroke="#183855" stroke-width="1.8"/>
+<rect x="385.8" y="207.8" width="488.4" height="43" rx="0" fill="#183855" stroke="none" stroke-width="1.7"/>
+<text x="630" y="236" text-anchor="middle" font-size="20.8" font-weight="700" font-family="Segoe UI, Arial, sans-serif" fill="white">DddApiApplicationService</text>
+<path d="M385 251 L875 251" fill="none" stroke="#183855" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M385 267 L875 267" fill="none" stroke="#183855" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="395" y="290" text-anchor="start" font-size="18.8" font-weight="400" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">+ updateApi(): ApiResult</text>
+<path d="M630 207 L630 118" fill="none" stroke="#425974" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#hollow)"/>
+<rect x="15" y="165" width="316" height="150" rx="0" fill="white" stroke="#6854ab" stroke-width="1.8"/>
+<rect x="15.8" y="165.8" width="314.4" height="55" rx="0" fill="#f1edfc" stroke="none" stroke-width="1.7"/>
+<text x="173" y="186" text-anchor="middle" font-size="16" font-weight="400" fill="#3a5067">«Aggregate Root»</text>
+<text x="173" y="210" text-anchor="middle" font-size="20" font-weight="700" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">Api</text>
+<path d="M15 221 L331 221" fill="none" stroke="#6854ab" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M15 255 L331 255" fill="none" stroke="#6854ab" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="25" y="244" text-anchor="start" font-size="17.8" font-weight="400" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">− operationId: String</text>
+<text x="25" y="278" text-anchor="start" font-size="17.8" font-weight="400" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">+ requireUniqueAmong(): void</text>
+<text x="25" y="303" text-anchor="start" font-size="17.8" font-weight="400" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">+ configurePermissions(): void</text>
+<rect x="929" y="181" width="316" height="107" rx="0" fill="white" stroke="#6854ab" stroke-width="1.8"/>
+<rect x="929.8" y="181.8" width="314.4" height="55" rx="0" fill="#f1edfc" stroke="none" stroke-width="1.7"/>
+<text x="1087" y="202" text-anchor="middle" font-size="16" font-weight="400" fill="#3a5067">«Domain Service»</text>
+<text x="1087" y="226" text-anchor="middle" font-size="20" font-weight="700" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">PermissionCatalog</text>
+<path d="M929 237 L1245 237" fill="none" stroke="#6854ab" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M929 253 L1245 253" fill="none" stroke="#6854ab" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="939" y="276" text-anchor="start" font-size="17.8" font-weight="400" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">+ ensureAllExist(): void</text>
+<path d="M385 254.5 L331 254.5" fill="none" stroke="#425974" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<path d="M875 254.5 L929 254.5" fill="none" stroke="#425974" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<path d="M173 165 L173 146 L1087 146 L1087 181" fill="none" stroke="#425974" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<rect x="78" y="405" width="471" height="132" rx="0" fill="white" stroke="#6a8198" stroke-width="1.8"/>
+<rect x="78.8" y="405.8" width="469.4" height="55" rx="0" fill="#f4f7fa" stroke="none" stroke-width="1.7"/>
+<text x="313.5" y="426" text-anchor="middle" font-size="16" font-weight="400" fill="#3a5067">«interface»</text>
+<text x="313.5" y="450" text-anchor="middle" font-size="20" font-weight="700" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">ApiRepository</text>
+<path d="M78 461 L549 461" fill="none" stroke="#6a8198" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M78 477 L549 477" fill="none" stroke="#6a8198" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="88" y="500" text-anchor="start" font-size="18.8" font-weight="400" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">+ findByApplicationId(): List&lt;Api&gt;</text>
+<text x="88" y="525" text-anchor="start" font-size="18.8" font-weight="400" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">+ save(): Api</text>
+<rect x="711" y="405" width="471" height="107" rx="0" fill="white" stroke="#6a8198" stroke-width="1.8"/>
+<rect x="711.8" y="405.8" width="469.4" height="55" rx="0" fill="#f4f7fa" stroke="none" stroke-width="1.7"/>
+<text x="946.5" y="426" text-anchor="middle" font-size="16" font-weight="400" fill="#3a5067">«interface»</text>
+<text x="946.5" y="450" text-anchor="middle" font-size="20" font-weight="700" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">PermissionCatalogGateway</text>
+<path d="M711 461 L1182 461" fill="none" stroke="#6a8198" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M711 477 L1182 477" fill="none" stroke="#6a8198" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="721" y="500" text-anchor="start" font-size="18.8" font-weight="400" font-family="Consolas, Liberation Mono, monospace" fill="#142e4c">+ loadAll(): PermissionCatalog</text>
+<path d="M459 302 L459 405" fill="none" stroke="#425974" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#open)"/>
+<text x="449" y="391" text-anchor="end" font-size="16.8" font-weight="400" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">apis</text>
+<text x="469" y="391" text-anchor="start" font-size="16.8" font-weight="400" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">1</text>
+<path d="M801 302 L801 405" fill="none" stroke="#425974" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#open)"/>
+<text x="811" y="391" text-anchor="start" font-size="16.8" font-weight="400" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">permissionCatalogGateway</text>
+<text x="791" y="391" text-anchor="end" font-size="16.8" font-weight="400" font-family="Segoe UI, Arial, sans-serif" fill="#142e4c">1</text>
+</svg>
