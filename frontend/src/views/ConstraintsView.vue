@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { Plus, Search } from '@element-plus/icons-vue'
 import { api, loadCatalog } from '../api'
-import type { Constraint, ConstraintInput, Page, TargetType } from '../api/types'
+import type { Constraint, ConstraintInput, Page, Role, TargetType } from '../api/types'
 import { useSession } from '../stores/session'
 import { useTask, confirmAction } from '../composables/useTask'
 import ActionButton from '../components/ActionButton.vue'
 import ConstraintError from '../components/ConstraintError.vue'
+import ConstraintMembers from '../components/ConstraintMembers.vue'
 
 const session = useSession()
 const { busy, error, run } = useTask()
@@ -16,38 +17,39 @@ const targets = { UR: '用户与角色', RP: '角色与权限' }
 const filters = reactive({ keyword: '', targetType: '', kind: '', status: '' })
 const page = ref(1)
 const rows = ref<Page<Constraint>>({ items: [], page: 1, pageSize: 20, total: 0 })
-const members = reactive<Record<TargetType, Map<number, string>>>({ UR: new Map(), RP: new Map() })
+const roles = ref<Role[]>([])
+const catalog = ref<Awaited<ReturnType<typeof loadCatalog>>>([])
+const members = computed(() => ({
+  UR: new Map(roles.value.map((r) => [r.id, r.name])),
+  RP: new Map(
+    catalog.value.flatMap((app) =>
+      app.permissions.map((p) => [p.id, app.name + ' / ' + p.name] as const),
+    ),
+  ),
+}))
 const detail = ref<Constraint>()
 const editing = ref(false)
 const editingId = ref<number>()
+const editor = ref<HTMLFormElement>()
 const form = reactive({
   name: '',
   targetType: 'UR' as TargetType,
   kind: 'CARDINALITY' as Constraint['kind'],
-  memberId: undefined as number | undefined,
   maxCount: 1,
-  memberIds: [] as number[],
-  dependentId: undefined as number | undefined,
-  requiredIds: [] as number[],
+  singleId: undefined as number | undefined,
+  multipleIds: [] as number[],
 })
-const keyword = ref('')
-const choices = computed(() =>
-  [...members[form.targetType]].filter(
-    ([id, name]) =>
-      (form.kind !== 'COOCCURRENCE' || id !== form.dependentId) &&
-      name.toLowerCase().includes(keyword.value.trim().toLowerCase()),
-  ),
-)
 const memberLabel = computed(() => (form.targetType === 'UR' ? '角色' : '权限'))
-const selected = computed({
-  get: () => (form.kind === 'MUTEX' ? form.memberIds : form.requiredIds),
-  set: (ids: number[]) => {
-    if (form.kind === 'MUTEX') form.memberIds = ids
-    else form.requiredIds = ids
+// 修改时立即清除旧提示，避免紧接着保存时把新的校验结果一起清掉。
+watch(
+  form,
+  () => {
+    formError.value = ''
   },
-})
+  { flush: 'sync' },
+)
 function label(target: TargetType, id: number) {
-  return members[target].get(id) ?? (target === 'UR' ? '角色 #' : '权限 #') + id
+  return members.value[target].get(id) ?? (target === 'UR' ? '角色 #' : '权限 #') + id
 }
 function describe(rule: Constraint) {
   const name = (id: number) => label(rule.targetType, id)
@@ -76,36 +78,27 @@ function search(reset = false) {
 onMounted(() =>
   run(async () => {
     await loadRows()
-    if (session.has('role:view'))
-      members.UR = new Map((await api.allRoles()).map((r) => [r.id, r.name]))
-    if (session.has('application:view'))
-      members.RP = new Map(
-        (await loadCatalog()).flatMap((app) =>
-          app.permissions.map((p) => [p.id, app.name + ' / ' + p.name] as const),
-        ),
-      )
+    if (session.has('role:view')) roles.value = await api.allRoles()
+    if (session.has('application:view')) catalog.value = await loadCatalog()
   }),
 )
 function clearMembers() {
-  keyword.value = ''
-  formError.value = ''
-  form.memberIds = []
-  form.requiredIds = []
-  form.dependentId = undefined
-  form.memberId = undefined
+  form.singleId = undefined
+  form.multipleIds = []
 }
 function open(rule?: Constraint) {
+  formError.value = ''
   clearMembers()
   editingId.value = rule?.id
   form.name = rule?.name ?? ''
   form.targetType = rule?.targetType ?? (session.has('role:view') ? 'UR' : 'RP')
   form.kind = rule?.kind ?? 'CARDINALITY'
   form.maxCount = rule?.kind === 'CARDINALITY' ? rule.maxCount : 1
-  if (rule?.kind === 'CARDINALITY') form.memberId = rule.memberId
-  if (rule?.kind === 'MUTEX') form.memberIds = [...rule.memberIds]
+  if (rule?.kind === 'CARDINALITY') form.singleId = rule.memberId
+  if (rule?.kind === 'MUTEX') form.multipleIds = [...rule.memberIds]
   if (rule?.kind === 'COOCCURRENCE') {
-    form.dependentId = rule.dependentId
-    form.requiredIds = [...rule.requiredIds]
+    form.singleId = rule.dependentId
+    form.multipleIds = [...rule.requiredIds]
   }
   editing.value = true
 }
@@ -117,17 +110,19 @@ function show(id: number, edit = false) {
   })
 }
 function input(): ConstraintInput {
-  const { name, targetType, kind, memberId, maxCount, memberIds, dependentId, requiredIds } = form
+  const { name, targetType, kind, singleId, multipleIds, maxCount } = form
   const base = { name: name.trim(), targetType }
   switch (kind) {
     case 'CARDINALITY':
-      return { ...base, kind, memberId: memberId!, maxCount }
+      if (singleId === undefined) throw new Error('请选择受限' + memberLabel.value + '。')
+      return { ...base, kind, memberId: singleId, maxCount }
     case 'MUTEX':
-      if (memberIds.length < 2) throw new Error('互斥组至少选择两项。')
-      return { ...base, kind, memberIds }
+      if (multipleIds.length < 2) throw new Error('互斥组至少选择两项。')
+      return { ...base, kind, memberIds: multipleIds }
     case 'COOCCURRENCE':
-      if (!requiredIds.length) throw new Error('请至少选择一项前置项。')
-      return { ...base, kind, dependentId: dependentId!, requiredIds }
+      if (singleId === undefined) throw new Error('请选择依赖项。')
+      if (!multipleIds.length) throw new Error('请至少选择一项前置项。')
+      return { ...base, kind, dependentId: singleId, requiredIds: multipleIds }
   }
 }
 async function save() {
@@ -135,6 +130,9 @@ async function save() {
   if (result) {
     editing.value = false
     await run(loadRows)
+  } else {
+    await nextTick()
+    editor.value?.scrollIntoView?.({ block: 'start' })
   }
 }
 async function change(rule: Constraint, remove = false) {
@@ -285,89 +283,62 @@ async function change(rule: Constraint, remove = false) {
   <el-dialog
     v-model="editing"
     :title="editingId ? '编辑约束' : '新增约束'"
-    width="630px"
+    width="960px"
+    destroy-on-close
     :close-on-click-modal="false"
     :show-close="!saving"
     :close-on-press-escape="!saving"
   >
-    <form id="constraint-form" @submit.prevent="save">
+    <form ref="editor" id="constraint-form" @submit.prevent="save">
       <ConstraintError :message="formError" />
-      <fieldset :disabled="saving" class="plain-fieldset form-stack">
-        <label for="rule-name">约束名称</label>
-        <input id="rule-name" v-model="form.name" maxlength="24" pattern=".*\S.*" required />
-        <div class="form-grid">
-          <label>
+      <fieldset :disabled="saving" class="plain-fieldset">
+        <div class="rule-fields" :class="{ 'has-limit': form.kind === 'CARDINALITY' }">
+          <label for="rule-name">
+            约束名称
+            <input id="rule-name" v-model="form.name" maxlength="24" pattern=".*\S.*" required />
+          </label>
+          <label for="rule-target">
             适用关系
-            <select v-model="form.targetType" @change="clearMembers">
+            <select id="rule-target" v-model="form.targetType" @change="clearMembers">
               <option v-for="(name, key) in targets" :key="key" :value="key">{{ name }}</option>
             </select>
           </label>
-          <label>
+          <label for="rule-kind">
             约束类型
-            <select v-model="form.kind" @change="clearMembers">
+            <select id="rule-kind" v-model="form.kind" @change="clearMembers">
               <option v-for="(name, key) in kinds" :key="key" :value="key">{{ name }}</option>
             </select>
           </label>
+          <label v-if="form.kind === 'CARDINALITY'" for="max-count">
+            {{
+              form.targetType === 'UR' ? '有效拥有该角色的用户数上限' : '直接拥有该权限的角色数上限'
+            }}
+            <input
+              id="max-count"
+              v-model.number="form.maxCount"
+              type="number"
+              min="0"
+              max="2147483647"
+              required
+            />
+          </label>
         </div>
-        <p v-if="!members[form.targetType].size" class="muted">
+        <p v-if="!members[form.targetType].size" class="muted detail-section">
           暂无可选{{ memberLabel }}，请检查{{
             form.targetType === 'UR' ? '角色' : '应用'
           }}列表和查看权限。
         </p>
-        <template v-else-if="form.kind === 'CARDINALITY'">
-          <label for="member">受限{{ memberLabel }}</label>
-          <select id="member" v-model="form.memberId" required>
-            <option :value="undefined" disabled>请选择</option>
-            <option v-for="[id, name] in members[form.targetType]" :key="id" :value="id">
-              {{ name }}
-            </option>
-          </select>
-          <label for="max-count">
-            {{
-              form.targetType === 'UR' ? '有效拥有该角色的用户数上限' : '直接拥有该权限的角色数上限'
-            }}
-          </label>
-          <input
-            id="max-count"
-            v-model.number="form.maxCount"
-            type="number"
-            min="0"
-            max="2147483647"
-            required
-          />
-        </template>
-        <template v-else>
-          <template v-if="form.kind === 'COOCCURRENCE'">
-            <label for="dependent">依赖项</label>
-            <select
-              id="dependent"
-              v-model="form.dependentId"
-              required
-              @change="form.requiredIds = form.requiredIds.filter((id) => id !== form.dependentId)"
-            >
-              <option :value="undefined" disabled>请选择依赖项</option>
-              <option v-for="[id, name] in members[form.targetType]" :key="id" :value="id">
-                {{ name }}
-              </option>
-            </select>
-          </template>
-          <label for="member-search">
-            {{ form.kind === 'MUTEX' ? '互斥组（最多拥有一项）' : '前置项（必须全部拥有）' }} · 已选
-            {{ selected.length }} 项
-          </label>
-          <input
-            id="member-search"
-            type="search"
-            v-model="keyword"
-            :placeholder="'搜索' + memberLabel"
-          />
-          <div class="choice-list">
-            <label v-for="[id, name] in choices" :key="id">
-              <input type="checkbox" v-model="selected" :value="id" />
-              {{ name }}
-            </label>
-          </div>
-        </template>
+        <ConstraintMembers
+          v-else
+          :key="form.targetType + form.kind"
+          v-model:single-id="form.singleId"
+          v-model:multiple-ids="form.multipleIds"
+          :kind="form.kind"
+          :target-type="form.targetType"
+          :roles="roles"
+          :catalog="catalog"
+          :labels="members[form.targetType]"
+        />
       </fieldset>
     </form>
     <template #footer>
@@ -386,3 +357,27 @@ async function change(rule: Constraint, remove = false) {
     </template>
   </el-dialog>
 </template>
+
+<style scoped>
+.rule-fields {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 12px 16px;
+  color: #263f53;
+  font-size: 13px;
+  align-items: end;
+}
+.rule-fields.has-limit {
+  grid-template-columns: minmax(0, 2fr) 1fr 1fr minmax(180px, 1.3fr);
+}
+@media (max-width: 760px) {
+  .rule-fields,
+  .rule-fields.has-limit {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rule-fields label:first-child,
+  .rule-fields label[for='max-count'] {
+    grid-column: 1 / -1;
+  }
+}
+</style>

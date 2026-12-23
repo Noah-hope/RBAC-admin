@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { ArrowRight, Search } from '@element-plus/icons-vue'
 import { useSession } from '../stores/session'
 import { api, loadCatalog } from '../api'
 import type { Role, RoleInput } from '../api/types'
@@ -11,6 +10,7 @@ import {
   toggleDirect,
 } from '../domain/role-config'
 import { useTask } from '../composables/useTask'
+import PermissionTree from './PermissionTree.vue'
 import TaskError from './TaskError.vue'
 const props = defineProps<{
   title: string
@@ -23,10 +23,7 @@ const { busy, error, run } = useTask()
 const session = useSession()
 const ready = ref(false),
   catalog = ref<Awaited<ReturnType<typeof loadCatalog>>>([]),
-  roles = ref<Role[]>([]),
-  selectedApp = ref<number>()
-const keyword = ref('')
-const collapsed = ref(new Set<number>())
+  roles = ref<Role[]>([])
 const form = reactive<RoleInput>({
   name: props.seed?.name ?? '',
   description: props.seed?.description ?? '',
@@ -46,7 +43,6 @@ const candidates = computed(() => parentCandidates(roles.value, props.editingId)
 const missingParents = computed(() =>
   form.parentRoleIds.filter((id) => !roles.value.some((r) => r.id === id)),
 )
-const app = computed(() => catalog.value.find((a) => a.id === selectedApp.value))
 const menuMissing = computed(() =>
   preview.value.find(
     (p) => p.parentId !== null && !preview.value.some((menu) => menu.id === p.parentId),
@@ -62,29 +58,6 @@ const validation = computed(() =>
 const sourceById = computed(
   () => new Map(preview.value.map((permission) => [permission.id, permission])),
 )
-const groups = computed(() => {
-  const entries = app.value?.permissions ?? []
-  const query = keyword.value.trim().toLowerCase()
-  const matches = (permission: { name: string; code: string }) =>
-    !query || (permission.name + ' ' + permission.code).toLowerCase().includes(query)
-  return entries
-    .filter((permission) => permission.parentId === null)
-    .flatMap((root) => {
-      const children = entries.filter((permission) => permission.parentId === root.id)
-      const matching = matches(root) ? children : children.filter(matches)
-      return matches(root) || matching.length ? [{ root, children: matching }] : []
-    })
-})
-const typeNames = { MENU: '菜单', BUTTON: '按钮' }
-function chooseApplication(id: number) {
-  selectedApp.value = id
-  keyword.value = ''
-  collapsed.value.clear()
-}
-function toggleGroup(id: number) {
-  if (collapsed.value.has(id)) collapsed.value.delete(id)
-  else collapsed.value.add(id)
-}
 async function load() {
   await run(async () => {
     const [loaded, allRoles] = await Promise.all([
@@ -93,7 +66,6 @@ async function load() {
     ])
     catalog.value = loaded
     roles.value = allRoles
-    selectedApp.value = loaded[0]?.id
     ready.value = true
   })
 }
@@ -205,108 +177,42 @@ onMounted(load)
                 可取消直接配置
               </div>
             </div>
-            <div class="role-config-grid">
-              <div class="inline-apps" role="group" aria-label="业务应用">
-                <button
-                  v-for="item in catalog"
-                  :key="item.id"
-                  type="button"
-                  class="app-choice"
-                  :class="{ selected: selectedApp === item.id }"
-                  :aria-pressed="selectedApp === item.id"
-                  @click="chooseApplication(item.id)"
+            <PermissionTree
+              :catalog="catalog"
+              :selected-ids="form.permissionIds"
+              action="直接配置"
+              @toggle="toggle"
+            >
+              <template #badge="{ permission }">
+                <span
+                  v-if="sourceById.has(permission.id)"
+                  class="status-pill"
+                  :class="{
+                    positive: sourceById.get(permission.id)?.acquisition === 'DIRECT',
+                    inherited: sourceById.get(permission.id)?.acquisition === 'INHERITED',
+                    warning: sourceById.get(permission.id)?.acquisition === 'BOTH',
+                  }"
                 >
-                  <span class="app-mark" aria-hidden="true">{{ item.name.slice(0, 1) }}</span>
-                  {{ item.name }}
-                </button>
-              </div>
-              <div class="role-permission-tree">
-                <div class="role-permission-filter">
-                  <label class="prototype-search">
-                    <el-icon><Search /></el-icon>
-                    <input
-                      v-model="keyword"
-                      type="search"
-                      aria-label="搜索当前应用的权限"
-                      placeholder="搜索权限名称或标识"
-                    />
-                  </label>
-                </div>
-                <template v-for="group in groups" :key="group.root.id">
-                  <div
-                    v-for="permission in [
-                      group.root,
-                      ...(!collapsed.has(group.root.id) || keyword ? group.children : []),
-                    ]"
-                    :key="permission.id"
-                    class="role-permission-row"
-                    :class="{ 'is-child': permission.parentId !== null }"
-                  >
-                    <button
-                      v-if="permission.id === group.root.id && group.children.length && !keyword"
-                      type="button"
-                      class="menu-toggle"
-                      :aria-expanded="!collapsed.has(permission.id)"
-                      :aria-label="
-                        (collapsed.has(permission.id) ? '展开' : '收起') + permission.name
-                      "
-                      @click="toggleGroup(permission.id)"
-                    >
-                      <el-icon :class="{ expanded: !collapsed.has(permission.id) }">
-                        <ArrowRight />
-                      </el-icon>
-                    </button>
-                    <span v-else class="menu-toggle-spacer" />
-                    <div class="role-permission-value">
-                      <label>
-                        <input
-                          type="checkbox"
-                          :aria-label="`直接配置 ${permission.name}`"
-                          :checked="form.permissionIds.includes(permission.id)"
-                          @change="
-                            toggle(permission.id, ($event.target as HTMLInputElement).checked)
-                          "
-                        />
-                        <strong>
-                          {{ permission.name
-                          }}{{ permission.status === 'DISABLED' ? '（已停用）' : '' }}
-                        </strong>
-                        <code v-if="keyword" class="permission-code">{{ permission.code }}</code>
-                        <span class="status-pill">{{ typeNames[permission.type] }}</span>
-                        <span
-                          v-if="sourceById.has(permission.id)"
-                          class="status-pill"
-                          :class="{
-                            positive: sourceById.get(permission.id)?.acquisition === 'DIRECT',
-                            inherited: sourceById.get(permission.id)?.acquisition === 'INHERITED',
-                            warning: sourceById.get(permission.id)?.acquisition === 'BOTH',
-                          }"
-                        >
-                          {{
-                            sourceById.get(permission.id)?.acquisition === 'BOTH'
-                              ? '直接 + 继承'
-                              : sourceById.get(permission.id)?.acquisition === 'DIRECT'
-                                ? '直接'
-                                : '继承'
-                          }}
-                        </span>
-                      </label>
-                      <small v-if="sourceById.has(permission.id)" class="muted">
-                        配置来源：{{
-                          sourceById
-                            .get(permission.id)
-                            ?.sourceRoles.map((role) => role.name)
-                            .join('、')
-                        }}
-                      </small>
-                    </div>
-                  </div>
-                </template>
-                <p v-if="!groups.length" class="empty-note">
-                  {{ keyword ? '没有匹配的权限。' : '此应用尚未登记权限。' }}
-                </p>
-              </div>
-            </div>
+                  {{
+                    sourceById.get(permission.id)?.acquisition === 'BOTH'
+                      ? '直接 + 继承'
+                      : sourceById.get(permission.id)?.acquisition === 'DIRECT'
+                        ? '直接'
+                        : '继承'
+                  }}
+                </span>
+              </template>
+              <template #description="{ permission }">
+                <small v-if="sourceById.has(permission.id)" class="muted">
+                  配置来源：{{
+                    sourceById
+                      .get(permission.id)
+                      ?.sourceRoles.map((role) => role.name)
+                      .join('、')
+                  }}
+                </small>
+              </template>
+            </PermissionTree>
           </section>
         </fieldset>
         <el-alert

@@ -49,12 +49,19 @@ beforeEach(async () => {
           total: 3,
         })
       case '/api/v1/applications':
-        return Response.json([{ id: 1, name: '教务' }])
+        return Response.json([
+          { id: 1, name: '教务' },
+          { id: 2, name: '选课' },
+        ])
       case '/api/v1/applications/1/permissions':
         return Response.json([
-          { id: 31, name: '课程' },
-          { id: 32, name: '学期' },
-          { id: 33, name: '新增课程' },
+          { id: 31, name: '课程', code: 'course:view', parentId: null, type: 'MENU' },
+          { id: 32, name: '学期', code: 'term:view', parentId: null, type: 'MENU' },
+          { id: 33, name: '新增课程', code: 'course:add', parentId: 31, type: 'BUTTON' },
+        ])
+      case '/api/v1/applications/2/permissions':
+        return Response.json([
+          { id: 41, name: '课程', code: 'choose:view', parentId: null, type: 'MENU' },
         ])
       default:
         throw new Error(path)
@@ -89,13 +96,30 @@ async function select(input: string, value: string) {
   )
   await flushPromises()
 }
+function choice(label: string) {
+  const input = document.querySelector<HTMLInputElement>(
+    `#constraint-form input[aria-label="选择${label}"]`,
+  )
+  expect(input, label).toBeTruthy()
+  return input!
+}
+async function press(label: string) {
+  const button = document.querySelector<HTMLButtonElement>(
+    `#constraint-form button[aria-label="${label}"]`,
+  )
+  expect(button, label).toBeTruthy()
+  button!.click()
+  await flushPromises()
+}
 it('显示共现方向并在编辑时保留全部前置项', async () => {
   expect(view.text()).toContain('教师 需要 成员')
   await click('编辑')
-  expect(document.querySelectorAll('#constraint-form input:checked')).toHaveLength(1)
-  document
-    .querySelector<HTMLInputElement>('#constraint-form input[type=checkbox]:not(:checked)')!
-    .click()
+  expect(choice('角色 教师').checked).toBe(true)
+  await press('前置项')
+  expect(choice('角色 教师').disabled).toBe(true)
+  expect(choice('角色 成员').checked).toBe(true)
+  choice('角色 助教').click()
+  await flushPromises()
   await click('保存约束')
   expect(write).toHaveBeenCalledWith('PUT', '/api/v1/constraints/5', {
     name: '教学资格',
@@ -108,17 +132,17 @@ it('显示共现方向并在编辑时保留全部前置项', async () => {
 it('权限共现请求只包含依赖项和前置项', async () => {
   await click('新增约束')
   await select('#rule-name', '新增课程的前提')
-  await select('label:first-child select', 'RP')
-  await select('label:nth-child(2) select', 'COOCCURRENCE')
-  await select('#dependent', '33')
-  const choices = document.querySelectorAll<HTMLInputElement>(
-    '#constraint-form input[type=checkbox]',
-  )
-  expect(choices).toHaveLength(2)
-  for (const choice of choices) {
-    choice.click()
-    await flushPromises()
-  }
+  await select('#rule-target', 'RP')
+  await select('#rule-kind', 'COOCCURRENCE')
+  expect(choice('权限 新增课程').type).toBe('radio')
+  choice('权限 新增课程').click()
+  await press('前置项')
+  expect(choice('权限 新增课程').disabled).toBe(true)
+  expect(choice('权限 课程').checked).toBe(false)
+  choice('权限 课程').click()
+  await flushPromises()
+  choice('权限 学期').click()
+  await flushPromises()
   await click('保存约束')
   expect(write).toHaveBeenCalledWith('POST', '/api/v1/constraints', {
     name: '新增课程的前提',
@@ -131,7 +155,9 @@ it('权限共现请求只包含依赖项和前置项', async () => {
 it('基数约束允许上限为零', async () => {
   await click('新增约束')
   await select('#rule-name', '冻结授权')
-  await select('#member', '11')
+  await select('[aria-label="搜索角色"]', '成员')
+  expect(document.querySelectorAll('#constraint-form input[type=radio]')).toHaveLength(1)
+  choice('角色 成员').click()
   await select('#max-count', '0')
   await click('保存约束')
   expect(write).toHaveBeenCalledWith('POST', '/api/v1/constraints', {
@@ -144,7 +170,7 @@ it('基数约束允许上限为零', async () => {
 })
 it('互斥至少两项，切换约束类型后不携带多余字段', async () => {
   await click('编辑')
-  await select('label:nth-child(2) select', 'MUTEX')
+  await select('#rule-kind', 'MUTEX')
   const choices = document.querySelectorAll<HTMLInputElement>(
     '#constraint-form input[type=checkbox]',
   )
@@ -153,6 +179,8 @@ it('互斥至少两项，切换约束类型后不携带多余字段', async () =
   expect(write).not.toHaveBeenCalled()
   expect(document.body.textContent).toContain('互斥组至少选择两项')
   choices[1]!.click()
+  await flushPromises()
+  expect(document.body.textContent).not.toContain('互斥组至少选择两项')
   await click('保存约束')
   expect(write).toHaveBeenCalledWith('PUT', '/api/v1/constraints/5', {
     name: '教学资格',
@@ -160,4 +188,43 @@ it('互斥至少两项，切换约束类型后不携带多余字段', async () =
     kind: 'MUTEX',
     memberIds: [22, 11],
   })
+})
+it('按标识搜索保留父菜单，跨应用选择互斥权限不自动加入菜单', async () => {
+  await click('新增约束')
+  await select('#rule-name', '跨系统互斥')
+  await select('#rule-target', 'RP')
+  await select('#rule-kind', 'MUTEX')
+  await press('收起课程')
+  await select('input[type=search]', 'COURSE:ADD')
+  expect(choice('权限 课程').checked).toBe(false)
+  choice('权限 新增课程').click()
+  await flushPromises()
+  expect(choice('权限 课程').checked).toBe(false)
+  await press('选课')
+  choice('权限 课程').click()
+  await flushPromises()
+  expect(document.body.textContent).toContain('教务 / 新增课程')
+  expect(document.body.textContent).toContain('选课 / 课程')
+  await click('保存约束')
+  expect(write).toHaveBeenCalledWith('POST', '/api/v1/constraints', {
+    name: '跨系统互斥',
+    targetType: 'RP',
+    kind: 'MUTEX',
+    memberIds: [33, 41],
+  })
+})
+it('更换依赖项时移除相同的前置项，切换关系后清空所有成员', async () => {
+  await click('编辑')
+  choice('角色 成员').click()
+  await press('前置项')
+  expect(choice('角色 成员').disabled).toBe(true)
+  expect(choice('角色 成员').checked).toBe(false)
+  await click('保存约束')
+  expect(write).not.toHaveBeenCalled()
+  choice('角色 教师').click()
+  await select('#rule-target', 'RP')
+  expect(document.querySelectorAll('#constraint-form input:checked')).toHaveLength(0)
+  expect(choice('权限 课程').type).toBe('radio')
+  await click('保存约束')
+  expect(write).not.toHaveBeenCalled()
 })
