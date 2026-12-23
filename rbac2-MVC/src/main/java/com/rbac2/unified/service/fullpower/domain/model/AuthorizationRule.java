@@ -3,6 +3,7 @@ package com.rbac2.unified.service.fullpower.domain.model;
 import com.rbac2.unified.service.fullpower.domain.collaboration.AuthorizationRuleDependencies;
 import com.rbac2.unified.service.port.common.ResourceStatus;
 import com.rbac2.unified.service.port.constraint.TargetType;
+import com.rbac2.unified.service.port.constraint.result.ConstraintResult.Holder;
 import com.rbac2.unified.service.port.error.BusinessException;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -176,11 +177,20 @@ public final class AuthorizationRule {
     }
     if (targetType == TargetType.UR) {
       RoleHierarchy hierarchy = new RoleHierarchy(dependencies.roles().findAll());
-      dependencies.constraints().requireValidUserRoles(List.of(this), dependencies.users().findAll(), hierarchy);
+      List<User> users = dependencies.users().findAll();
+      dependencies.constraints().checkUserRule(this, users, hierarchy, ids -> visibleUserHolders(ids, users));
     } else {
-      dependencies.constraints().requireValidRolePermissions(
-          List.of(this), dependencies.roles().findAll(), dependencies.permissionCatalogGateway().loadAll());
+      dependencies.constraints().checkRoleRule(
+          this, dependencies.roles().findAll(), dependencies.permissionCatalogGateway().loadAll());
     }
+  }
+
+  /** 按当前管理范围筛选基数明细和规则冲突用户。 */
+  public List<Holder> visibleUserHolders(Set<Long> ids, List<User> users) {
+    User manager = dependencies.users().findById(dependencies.identity().currentIdentity().userId())
+        .orElseThrow(() -> BusinessException.unauthenticated("用户不存在"));
+    DepartmentTree tree = new DepartmentTree(dependencies.departments().findAll());
+    return dependencies.constraints().visibleUserHolders(ids, users, tree, manager.getDepartmentId());
   }
 
 

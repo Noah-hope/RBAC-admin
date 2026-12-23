@@ -1,5 +1,7 @@
 package com.rbac2.unified.service.port.error;
 
+import com.rbac2.unified.service.port.constraint.TargetType;
+import com.rbac2.unified.service.port.constraint.result.ConstraintResult.Holder;
 import java.util.List;
 import java.util.Objects;
 
@@ -71,11 +73,21 @@ public final class BusinessException extends RuntimeException {
     return new BusinessException(ErrorCode.CONSTRAINT_VIOLATION, message, violations);
   }
 
-  /** RBAC2 约束校验违规明细。 */
+  /** 冲突涉及的角色或权限。名称相同时用编号区分。 */
+  public record ConstraintMember(Long id, String name) {
+  }
+
+  /** 仅设置规则时提供可见持有人，空名单表示冲突用户都在管理范围外。 */
   public record ConstraintViolation(
       Long ruleId,
       String ruleName,
-      String reason
+      TargetType targetType,
+      String kind,
+      int count,
+      Integer maxCount,
+      ConstraintMember dependent,
+      List<ConstraintMember> members,
+      List<Holder> visibleHolders
   ) {
   }
 }

@@ -1,12 +1,12 @@
 package com.rbac2.unified.service.structured.constraint.policy;
 
-import com.rbac2.unified.infrastructure.persistence.entity.ConstraintMemberEntity;
 import com.rbac2.unified.infrastructure.persistence.entity.ConstraintMemberEntity.MemberKind;
+import com.rbac2.unified.infrastructure.persistence.entity.ConstraintMemberEntity;
 import com.rbac2.unified.infrastructure.persistence.entity.ConstraintRuleEntity;
+import com.rbac2.unified.service.port.constraint.RuleConflict;
 import com.rbac2.unified.service.port.constraint.RuleSpec;
 import com.rbac2.unified.service.port.constraint.TargetType;
 import com.rbac2.unified.service.port.constraint.result.ConstraintResult.Usage;
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -44,6 +44,7 @@ public interface ConstraintPolicy {
     return false;
   }
 
-  /** 返回违规原因，满足约束时返回空值。 */
-  String violation(ConstraintRuleEntity rule, List<ConstraintMemberEntity> members, Collection<Set<Long>> holders);
+  /** 返回冲突对象与涉及的成员，满足约束时返回空值。 */
+  RuleConflict violation(ConstraintRuleEntity rule, List<ConstraintMemberEntity> members,
+      Map<Long, Set<Long>> assignments);
 }

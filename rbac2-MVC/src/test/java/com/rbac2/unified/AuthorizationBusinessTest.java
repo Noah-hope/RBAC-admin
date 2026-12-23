@@ -26,6 +26,7 @@ import com.rbac2.unified.service.fullpower.domain.repository.DepartmentRepositor
 import com.rbac2.unified.service.fullpower.domain.repository.RoleRepository;
 import com.rbac2.unified.service.fullpower.domain.repository.UserRepository;
 import com.rbac2.unified.service.port.error.BusinessException;
+import com.rbac2.unified.service.port.error.BusinessException.ConstraintMember;
 import com.rbac2.unified.service.port.error.BusinessException.ConstraintViolation;
 import com.rbac2.unified.service.port.error.ErrorCode;
 import java.util.HashMap;
@@ -53,7 +54,8 @@ class AuthorizationBusinessTest {
     com.rbac2.unified.service.ddd.domain.model.User user = candidate(A, C);
     constraints.requireValidUserRoles(rules, List.of(user), hierarchy());
     assertThat(violations(() -> constraints.requireValidUserRoles(rules, List.of(user), hierarchy(B))))
-        .extracting(ConstraintViolation::ruleName).containsExactly("乙丙互斥");
+        .extracting(v -> tuple(v.ruleName(), v.members()))
+        .containsExactly(tuple("乙丙互斥", List.of(new ConstraintMember(B, "乙"), new ConstraintMember(C, "丙"))));
   }
 
   @Test
@@ -63,7 +65,8 @@ class AuthorizationBusinessTest {
     com.rbac2.unified.service.ddd.domain.model.User user = candidate(A, B, C);
     user.replaceRoles(Set.of(A, C));
     assertThat(violations(() -> constraints.requireValidUserRoles(List.of(requiresBoth), List.of(user), hierarchy())))
-        .extracting(ConstraintViolation::ruleName).containsExactly("丙依赖甲乙");
+        .extracting(v -> tuple(v.ruleName(), v.dependent(), v.members()))
+        .containsExactly(tuple("丙依赖甲乙", new ConstraintMember(C, "丙"), List.of(new ConstraintMember(B, "乙"))));
 
     RoleHierarchy inherited = hierarchy(B);
     AuthorizationRule requiresB = AuthorizationRule.requires("丙依赖乙", UR, C, Set.of(B));
@@ -79,7 +82,7 @@ class AuthorizationBusinessTest {
     User manager = batchManager(saved,
         com.rbac2.unified.service.fullpower.domain.model.AuthorizationRule.cardinality("乙限两人", UR, B, 2));
     assertThat(violations(() -> manager.batchAssignRoles(List.of(2L, 3L), Set.of(B), GRANT)))
-        .extracting(ConstraintViolation::ruleName).containsExactly("乙限两人");
+        .extracting(v -> tuple(v.ruleName(), v.count(), v.maxCount())).containsExactly(tuple("乙限两人", 3, 2));
     assertThat(saved).containsEntry(1L, Set.of(A)).containsEntry(2L, Set.of()).containsEntry(3L, Set.of());
 
     assertThat(manager.batchAssignRoles(List.of(1L, 2L), Set.of(B), GRANT)).containsExactlyInAnyOrder(1L, 2L);
@@ -99,7 +102,8 @@ class AuthorizationBusinessTest {
 
     manager.batchAssignRoles(List.of(1L), Set.of(C), REVOKE);
     assertThat(violations(() -> manager.batchAssignRoles(both, Set.of(B), REVOKE)))
-        .extracting(ConstraintViolation::ruleName).containsExactly("丙依赖乙");
+        .extracting(v -> tuple(v.ruleName(), v.dependent(), v.members()))
+        .containsExactly(tuple("丙依赖乙", new ConstraintMember(C, "丙"), List.of(new ConstraintMember(B, "乙"))));
     assertThat(saved).containsEntry(1L, Set.of(B)).containsEntry(2L, Set.of(B, C));
   }
 
@@ -134,7 +138,12 @@ class AuthorizationBusinessTest {
   private static List<ConstraintViolation> violations(Executable operation) {
     BusinessException error = assertThrows(BusinessException.class, operation);
     assertThat(error.errorCode()).isEqualTo(ErrorCode.CONSTRAINT_VIOLATION);
-    assertThat(error.violations()).allSatisfy(item -> assertThat(item.reason()).isNotBlank());
+    assertThat(error.violations()).isNotEmpty().allSatisfy(item -> {
+      assertThat(item.targetType()).isEqualTo(UR);
+      assertThat(item.count()).isPositive();
+      assertThat(item.members()).isNotEmpty().allSatisfy(member -> assertThat(member.name()).isNotBlank());
+      assertThat(item.visibleHolders()).isNull();
+    });
     return error.violations();
   }
 

@@ -268,7 +268,13 @@ interface ConstraintCases extends ContractFixture {
             .containsExactlyInAnyOrderElementsOf(direct);
       } else {
         var before = c.get(RULES);
-        assertThat(c.reject("POST", RULES, rule, 409).required("code").asText()).isEqualTo("CONSTRAINT_VIOLATION");
+        JsonNode error = c.reject("POST", RULES, rule, 409);
+        assertThat(error.required("code").asText()).isEqualTo("CONSTRAINT_VIOLATION");
+        JsonNode violation = error.at("/violations/0");
+        assertThat(violation.required("reason").asText()).contains("直接", "3", "2");
+        assertThat(violation.at("/conflicts/count").asInt()).isEqualTo(count);
+        assertThat(violation.at("/conflicts/holders")).extracting(item -> item.required("id").asLong())
+            .containsExactlyInAnyOrderElementsOf(direct);
         assertThat(c.get(RULES)).isEqualTo(before);
         for (long id : direct) {
           assertThat(c.get(ROLES + "/" + id).at("/permissionIds/0").asLong()).isEqualTo(permission);
@@ -314,7 +320,10 @@ interface ConstraintCases extends ContractFixture {
     assertThat(saved).extracting(id -> id.asLong()).containsExactlyInAnyOrder(a, b, dependent);
     for (long keep : List.of(a, b)) {
       var body = Map.of("roleIds", List.of(keep, dependent));
-      violation(c.reject("PUT", path + "/roles", body, 409), rule);
+      JsonNode error = c.reject("PUT", path + "/roles", body, 409);
+      violation(error, rule);
+      assertThat(error.at("/violations/0/reason").asText())
+          .contains("依赖", keep == a ? "前置乙" : "前置甲").doesNotContain(keep == a ? "前置甲" : "前置乙");
       assertThat(c.get(path).required("roleIds")).isEqualTo(saved);
     }
   }
@@ -390,7 +399,13 @@ interface ConstraintCases extends ContractFixture {
     assertThat(violations).extracting(v -> v.required("ruleId").asLong()).containsExactlyInAnyOrder(quota, conflict);
     assertThat(violations).allSatisfy(v -> {
       assertThat(v.required("ruleName").textValue()).isEqualTo(names.get(v.required("ruleId").asLong()));
-      assertThat(v.required("reason").textValue()).isNotBlank();
+      assertThat(v.has("conflicts")).isFalse();
+      String reason = v.required("reason").textValue();
+      if (v.required("ruleId").asLong() == quota) {
+        assertThat(reason).contains("乙", "上限为 0 人", "1 人持有");
+      } else {
+        assertThat(reason).contains("甲", "乙");
+      }
     });
     assertThat(c.get(path).required("roleIds")).extracting(id -> id.asLong()).containsExactly(a);
   }
@@ -412,5 +427,122 @@ interface ConstraintCases extends ContractFixture {
     c.assign(user, a, b, d);
     violation(c.reject("PUT", path + "/roles", missing, 409), rule);
     assertThat(c.get(path).required("roleIds")).extracting(id -> id.asLong()).containsExactlyInAnyOrder(a, b, d);
+  }
+
+  @Test
+  @DisplayName("BE-R10-18 设置角色人数上限时全局计数，只展示管理范围内的持有人")
+  default void ruleUserConflicts() throws Exception {
+    MvcContract c = client();
+    long department = c.department("管理部", 1);
+    long manager = c.create(USERS, registration("manager", department));
+    c.assign(manager, 1L);
+    String session = c.login("manager", CENTER);
+    long teacher = c.newRole("教师");
+    long tutor = c.create(ROLES, role("导师", List.of(teacher), List.of()));
+    Map<String, Object> inside = registration("inside", c.department("下属部门", department));
+    inside.put("name", "林晓");
+    long visible = c.create(USERS, inside);
+    Map<String, Object> outside = registration("outside", 1);
+    outside.put("name", "范围外用户");
+    long hidden = c.create(USERS, outside);
+    c.assign(visible, tutor);
+    c.assign(hidden, teacher);
+
+    JsonNode error = c.call(session, "POST", RULES, limit("UR", teacher, 1), 409);
+    assertThat(error.required("code").asText()).isEqualTo("CONSTRAINT_VIOLATION");
+    assertThat(error.required("detail").asText()).isEqualTo("约束设置失败");
+    JsonNode item = error.at("/violations/0");
+    JsonNode conflicts = item.required("conflicts");
+    assertThat(conflicts.required("targetType").asText()).isEqualTo("UR");
+    assertThat(conflicts.required("count").asInt()).isEqualTo(2);
+    assertThat(conflicts.required("holders")).hasSize(1);
+    assertThat(conflicts.at("/holders/0/id").asLong()).isEqualTo(visible);
+    assertThat(conflicts.at("/holders/0/name").asText()).isEqualTo("林晓");
+    assertThat(item.required("reason").asText()).contains("2", "1");
+    assertThat(error.toString()).doesNotContain("范围外用户", "outside");
+    c.assign(visible);
+    JsonNode hiddenOnly = c.call(session, "POST", RULES, limit("UR", teacher, 0), 409);
+    assertThat(hiddenOnly.at("/violations/0/conflicts/count").asInt()).isOne();
+    assertThat(hiddenOnly.at("/violations/0/conflicts").required("holders")).isEmpty();
+    assertThat(hiddenOnly.toString()).doesNotContain("范围外用户", "outside");
+    long supervisor = c.newRole("教研组长");
+    c.assign(visible, tutor, supervisor);
+    JsonNode missing = c.reject("POST", RULES, requires("UR", teacher, supervisor), 409);
+    assertThat(missing.at("/violations/0/conflicts/count").asInt()).isOne();
+    assertThat(missing.at("/violations/0/conflicts/holders/0/id").asLong()).isEqualTo(hidden);
+    assertThat(missing.at("/violations/0/reason").asText()).contains("教师", "教研组长");
+    assertThat(c.get(RULES).required("total").asInt()).isZero();
+  }
+
+  @Test
+  @DisplayName("BE-R10-19 修改和启用权限互斥规则时，仅列出直接或继承后实际冲突的角色")
+  default void ruleRoleConflicts() throws Exception {
+    MvcContract c = client();
+    String catalog = APPS + "/" + c.application("orders") + "/permissions";
+    long submit = c.create(catalog, permission("submit", "BUTTON", null));
+    long approve = c.create(catalog, permission("approve", "BUTTON", null));
+    long parent = c.newRole("仅提交", submit);
+    long direct = c.newRole("直接持有两项", submit, approve);
+    long inherited = c.create(ROLES, role("继承后持有两项", List.of(parent), List.of(approve)));
+    long rule = c.create(RULES, limit("RP", submit, 2));
+    String path = RULES + "/" + rule;
+    Map<String, Object> candidate = mutex("RP", submit, approve);
+    JsonNode edit = c.reject("PUT", path, candidate, 409);
+    assertThat(c.get(path).required("kind").asText()).isEqualTo("CARDINALITY");
+    c.status(path, "DISABLED");
+    c.put(path, candidate);
+    JsonNode enable = c.reject("PATCH", path + "/status", Map.of("status", "ACTIVE"), 409);
+    assertThat(c.get(path).required("status").asText()).isEqualTo("DISABLED");
+    for (JsonNode error : List.of(edit, enable)) {
+      violation(error, rule);
+      assertThat(error.at("/violations/0/reason").asText()).contains("访问权限", "#" + submit, "#" + approve);
+      JsonNode conflicts = error.at("/violations/0").required("conflicts");
+      assertThat(conflicts.required("targetType").asText()).isEqualTo("RP");
+      assertThat(conflicts.required("count").asInt()).isEqualTo(2);
+      assertThat(conflicts.required("holders")).extracting(h -> h.required("id").asLong())
+          .containsExactlyInAnyOrder(direct, inherited);
+      assertThat(conflicts.required("holders")).extracting(h -> h.required("name").asText())
+          .containsExactlyInAnyOrder("直接持有两项", "继承后持有两项");
+    }
+  }
+
+  @Test
+  @DisplayName("BE-R10-20 单人、批量和角色权限授权失败时返回规则名及具体原因，不返回冲突名单")
+  default void assignmentConflictReasons() throws Exception {
+    MvcContract c = client();
+    long teacher = c.newRole("教师");
+    long student = c.newRole("学生");
+    long rule = c.create(RULES, mutex("UR", teacher, student));
+    long first = c.create(USERS, registration("first", 1));
+    long second = c.create(USERS, registration("second", 1));
+    c.assign(first, teacher);
+    JsonNode single = c.reject("PUT", USERS + "/" + first + "/roles",
+        Map.of("roleIds", List.of(teacher, student)), 409);
+    JsonNode batch = c.reject("POST", API + "user-role-assignments",
+        Map.of("userIds", List.of(first, second), "roleIds", List.of(student), "action", "GRANT"), 409);
+    for (JsonNode error : List.of(single, batch)) {
+      violation(error, rule);
+      assertThat(error.required("detail").asText()).isEqualTo("授权违反约束");
+      JsonNode item = error.at("/violations/0");
+      assertThat(item.required("ruleName").asText()).isEqualTo("互斥");
+      assertThat(item.required("reason").asText()).contains("教师", "学生");
+      assertThat(item.has("conflicts")).isFalse();
+      assertThat(error.toString()).doesNotContain("测试用户");
+    }
+    assertThat(c.get(USERS + "/" + second).required("roleIds")).isEmpty();
+
+    String catalog = APPS + "/" + c.application("reports") + "/permissions";
+    Map<String, Object> read = permission("read", "BUTTON", null);
+    read.put("name", "查看报表");
+    long required = c.create(catalog, read);
+    long export = c.create(catalog, permission("export", "BUTTON", null));
+    long dependency = c.create(RULES, requires("RP", export, required));
+    JsonNode failure = c.reject("PUT", ROLES + "/" + teacher, role("教师", List.of(), List.of(export)), 409);
+    violation(failure, dependency);
+    JsonNode item = failure.at("/violations/0");
+    assertThat(item.required("ruleName").asText()).isEqualTo("共现");
+    assertThat(item.required("reason").asText()).contains("查看报表");
+    assertThat(item.has("conflicts")).isFalse();
+    assertThat(failure.toString()).doesNotContain("教师");
   }
 }

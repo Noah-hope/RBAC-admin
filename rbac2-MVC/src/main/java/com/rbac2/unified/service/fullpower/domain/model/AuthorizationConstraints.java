@@ -1,6 +1,10 @@
 package com.rbac2.unified.service.fullpower.domain.model;
 
+import com.rbac2.unified.service.port.constraint.RuleConflict;
 import com.rbac2.unified.service.port.constraint.TargetType;
+import com.rbac2.unified.service.port.constraint.result.ConstraintResult.Holder;
+import com.rbac2.unified.service.port.error.BusinessException.ConstraintMember;
+import com.rbac2.unified.service.port.error.BusinessException.ConstraintViolation;
 import com.rbac2.unified.service.port.error.BusinessException;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -8,6 +12,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /** 校验最终配置和批量授权结果。 */
@@ -34,17 +39,46 @@ public final class AuthorizationConstraints {
     rule.getMembers().forEach(member -> permissions.require(member.id()));
   }
 
-  /** 只计算当前关系下的启用规则。 */
-  public List<BusinessException.ConstraintViolation> validateAuthorization(List<AuthorizationRule> rules, TargetType type,
-      Map<Long, Set<Long>> effective, Map<Long, Set<Long>> direct) {
-    return rules.stream().filter(rule -> rule.appliesTo(type))
-        .flatMap(rule -> policy(rule).evaluate(rule, effective, direct).stream()
-            .map(reason -> new BusinessException.ConstraintViolation(rule.getId(), rule.getName(), reason))).toList();
+  /** 仅在设置规则且发生冲突时查询可见名单。普通授权只需要成员名称和原因。 */
+  public List<ConstraintViolation> validateAuthorization(List<AuthorizationRule> rules, TargetType type,
+      Map<Long, Set<Long>> effective, Map<Long, Set<Long>> direct, Function<Long, String> memberName,
+      Function<Set<Long>, List<Holder>> visibleHolders) {
+    Function<Long, ConstraintMember> member = id -> new ConstraintMember(id, memberName.apply(id));
+    List<ConstraintViolation> violations = new ArrayList<>();
+    for (AuthorizationRule rule : rules) {
+      if (!rule.appliesTo(type)) {
+        continue;
+      }
+      for (RuleConflict conflict : policy(rule).evaluate(rule, effective, direct)) {
+        ConstraintMember dependent = conflict.dependentId() == null ? null : member.apply(conflict.dependentId());
+        List<ConstraintMember> members = conflict.memberIds().stream().sorted().map(member).toList();
+        List<Holder> holders = visibleHolders == null ? null : visibleHolders.apply(conflict.holderIds());
+        violations.add(new ConstraintViolation(rule.getId(), rule.getName(), type, rule.getKind(),
+            conflict.holderIds().size(), conflict.maxCount(), dependent, members, holders));
+      }
+    }
+    return violations;
   }
 
   /** 用整批变更后的快照计算持有关系。角色权限基数只统计直接配置。 */
   public void requireValid(List<AuthorizationRule> rules, Collection<User> users,
       Collection<Role> roles, PermissionCatalog permissions) {
+    requireValid(rules, users, roles, permissions, null);
+  }
+
+  /** 设置 RP 规则时，列出所有与规则冲突的角色。 */
+  public void checkRoleRule(AuthorizationRule rule, Collection<Role> roles, PermissionCatalog permissions) {
+    requireValid(List.of(rule), List.of(), roles, permissions, ids -> roleHolders(ids, roles));
+  }
+
+  /** 设置 UR 规则时，根据管理员的可见范围列出冲突用户。 */
+  public void checkUserRule(AuthorizationRule rule, Collection<User> users, RoleHierarchy hierarchy,
+      Function<Set<Long>, List<Holder>> visibleHolders) {
+    rejectViolations(userRoleViolations(List.of(rule), users, hierarchy, visibleHolders));
+  }
+
+  private void requireValid(List<AuthorizationRule> rules, Collection<User> users,
+      Collection<Role> roles, PermissionCatalog permissions, Function<Set<Long>, List<Holder>> roleHolders) {
     validateConfiguration(rules);
     RoleHierarchy hierarchy = new RoleHierarchy(roles);
     hierarchy.validateMenus(permissions);
@@ -61,9 +95,10 @@ public final class AuthorizationConstraints {
         requireValidMembers(rule, permissions);
       }
     }
-    List<BusinessException.ConstraintViolation> errors = new ArrayList<>(
-        userRoleViolations(rules, users, hierarchy));
-    errors.addAll(validateAuthorization(rules, TargetType.RP, effectivePermissions, directPermissions));
+    List<ConstraintViolation> errors = new ArrayList<>(
+        userRoleViolations(rules, users, hierarchy, null));
+    errors.addAll(validateAuthorization(rules, TargetType.RP, effectivePermissions, directPermissions,
+        id -> permissions.require(id).getName(), roleHolders));
     rejectViolations(errors);
   }
 
@@ -77,7 +112,7 @@ public final class AuthorizationConstraints {
 
   /** 用户变更只影响用户与角色的关系，不触发角色权限配置校验。 */
   public void requireValidUserRoles(List<AuthorizationRule> rules, Collection<User> users, RoleHierarchy hierarchy) {
-    rejectViolations(userRoleViolations(rules, users, hierarchy));
+    rejectViolations(userRoleViolations(rules, users, hierarchy, null));
   }
 
   /** 查询基数规则的全部持有人，管理范围只影响展示明细。 */
@@ -88,14 +123,20 @@ public final class AuthorizationConstraints {
     return CardinalityPolicy.holderIds(rule, effectiveRolesByUser(users, new RoleHierarchy(roles)), Map.of());
   }
 
-  /** UR 基数明细仅展示管理者所在部门及其下级部门的持有人。 */
-  public List<User> visibleUserHolders(Set<Long> holderIds, Collection<User> users,
+  /** RP 规则的基数明细和冲突名单都展示持有角色。 */
+  public List<Holder> roleHolders(Set<Long> ids, Collection<Role> roles) {
+    return roles.stream().filter(role -> ids.contains(role.getId()))
+        .map(role -> new Holder(role.getId(), role.getName())).toList();
+  }
+
+  /** UR 基数明细和冲突名单仅展示管理者所在部门及其下级部门的持有人。 */
+  public List<Holder> visibleUserHolders(Set<Long> holderIds, Collection<User> users,
       DepartmentTree tree, Long managerDepartmentId) {
     Set<Long> scope = tree.subtreeOf(managerDepartmentId);
     return users.stream()
         .filter(user -> holderIds.contains(user.getId()))
         .filter(user -> scope.contains(user.getDepartmentId()))
-        .toList();
+        .map(user -> new Holder(user.getId(), user.getName())).toList();
   }
 
   /** 角色停用仍保留直接配置的权限。 */
@@ -112,15 +153,17 @@ public final class AuthorizationConstraints {
     return effectiveRoles;
   }
 
-  private List<BusinessException.ConstraintViolation> userRoleViolations(List<AuthorizationRule> rules,
-      Collection<User> users, RoleHierarchy hierarchy) {
+  private List<ConstraintViolation> userRoleViolations(List<AuthorizationRule> rules,
+      Collection<User> users, RoleHierarchy hierarchy, Function<Set<Long>, List<Holder>> visibleHolders) {
     Map<Long, Set<Long>> directRoles = users.stream().collect(Collectors.toMap(User::getId, User::getRoleIds));
-    return validateAuthorization(rules, TargetType.UR, effectiveRolesByUser(users, hierarchy), directRoles);
+    return validateAuthorization(rules, TargetType.UR, effectiveRolesByUser(users, hierarchy), directRoles,
+        id -> hierarchy.require(id).getName(), visibleHolders);
   }
 
-  private void rejectViolations(List<BusinessException.ConstraintViolation> errors) {
+  private void rejectViolations(List<ConstraintViolation> errors) {
     if (!errors.isEmpty()) {
-      throw BusinessException.constraintViolation("授权违反约束", errors);
+      String message = errors.getFirst().visibleHolders() == null ? "授权违反约束" : "约束设置失败";
+      throw BusinessException.constraintViolation(message, errors);
     }
   }
 

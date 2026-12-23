@@ -13,7 +13,9 @@
 > | 共现 | 用户拥有依赖角色时，必须拥有全部前置角色 | 角色拥有依赖权限时，必须拥有全部前置权限 |
 >
 > - 每条共现规则包含一个依赖项和一个或多个前置项；前置项可直接拥有，也可通过继承获得。共现关系具有传递性，禁止自依赖和循环依赖。
-> - 启用约束规则或执行影响有效授权的操作时，系统须检查受影响的用户和角色；违反约束时，整次操作不生效，并提示所违反的规则。
+> - 启用规则或变更授权时，系统检查受影响的用户和角色。违反约束时，整次操作不生效。
+> - 新增规则、修改已启用的规则或重新启用规则时，如果已有授权与规则冲突，页面逐条说明规则名称、原因和涉及的总人数或角色数，列出管理范围内的用户姓名或相关角色名称。
+> - 为用户分配或撤销角色（含批量）、为角色配置权限时，页面只显示违反的规则名称和具体原因，不列出冲突对象名单。
 >
 > - **开闭原则**：约束规则的设计与实现须满足开闭原则，支持在不修改核心校验流程的前提下扩展新的约束类型。
 
@@ -36,6 +38,17 @@
 
 - `ConfigureConstraintCommand` 的 `rule` 使用 `RuleSpec`。`Cardinality` 配成员和上限，`Mutex` 配互斥组，`Cooccurrence` 配一个依赖项及全部前置项。
 - `ConstraintResult` 返回规则内容和状态。只有基数规则带 `usage`，其中 `count` 是全局持有人数量，`holders` 是可见明细。UR 的明细只列管理范围内的用户，RP 的明细列直接持有权限的角色。
+
+## 约束冲突提示
+
+三套实现分别校验授权，按规则收集 [RuleConflict](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/constraint/RuleConflict.java)。`holderIds` 标识涉及的用户或角色，`memberIds` 标识超限项、互斥项或缺少的前置项。业务层把成员编号、名称与校验结果填入 [BusinessException.ConstraintViolation](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/error/BusinessException.java)，由 [ProblemApiMapper](../../../rbac2-MVC/src/main/java/com/rbac2/unified/api/shared/ProblemApiMapper.java) 统一生成 `409 CONSTRAINT_VIOLATION` 的提示。
+
+| 操作 | 错误响应 | 对应测试 |
+| --- | --- | --- |
+| 新增、修改已启用的规则或重新启用规则 | `detail` 为“约束设置失败”。除规则编号、名称和原因外，`conflicts` 还带作用关系、全局总数和按编号升序排列的可见名单。 | `ruleUserConflicts()`、`ruleRoleConflicts()` |
+| 为用户分配或撤销角色（含批量）、为角色配置权限 | `detail` 为“授权违反约束”。每条只有 `ruleId`、`ruleName`、`reason`，省略 `conflicts`。 | `assignmentConflictReasons()` |
+
+设置规则时，基数超限列出全部可见占用者。互斥和共现按有效角色或有效权限检查，只列实际违反规则的对象。UR 只返回本部门及下级部门的用户，若全部冲突用户都在范围外，`holders` 为空数组，`count` 仍保留全局人数。RP 列出相关角色。同一条提示中，重名的成员附带编号。互斥项或缺少的前置项超过五项时，原因中显示前五项和总数，可见名单不截断。
 
 **测试入口**　[ConstraintCases](../../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java)　·　[StrategyExtensionTest](../../../rbac2-MVC/src/test/java/com/rbac2/unified/StrategyExtensionTest.java)
 
@@ -62,7 +75,7 @@
 - 按规则 ID 升序排列，`StructuredPages.page()` 分页。`findByRuleIdIn()` 批量加载当前页的成员并按规则分组。
 - 当前页共用一个 `UsageLookup`。逐条调用 `toResult()`，同一作用关系的持有数据只在需要时加载。
 
-[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/constraint/StructuredConstraintService.java#L61)　·　[顺序图](sequence/01-listConstraints.drawio)
+[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/constraint/StructuredConstraintService.java#L62)　·　[顺序图](sequence/01-listConstraints.drawio)
 
 ## 2. createConstraint
 
@@ -78,9 +91,9 @@
 - 新建 `ConstraintRuleEntity`，设为 `ACTIVE`，调用 `saveConstraint()`。
 - `resolvePolicy()` 选择策略，`encode()` 得到上限和成员。`validateMembers()` 对 UR 查角色、对 RP 查权限，成员不存在时拒绝。
 - 策略的 `validateConfiguration()` 检查配置，例如共现关系不能成环。
-- 保存规则，`replaceMembers()` 写入成员。`validateExistingAssignments()` 检查已有分配，违规时回滚。
+- 保存规则，`replaceMembers()` 写入成员。`StructuredConstraints.validateExistingAssignments()` 检查已有分配，违规时回滚并返回冲突总数和可见名单。
 
-[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/constraint/StructuredConstraintService.java#L80)　·　[顺序图](sequence/02-createConstraint.drawio)
+[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/constraint/StructuredConstraintService.java#L81)　·　[顺序图](sequence/02-createConstraint.drawio)
 
 ## 3. getConstraint
 
@@ -97,7 +110,7 @@
 - `toResult()` 查询规则成员。`UsageLookup.toResult()` 通过 `resolvePolicy()` 选择策略，`decode()` 还原 `RuleSpec`。
 - 基数策略调用 `usage()`。UR 根据启用用户的有效角色统计全部持有人，再按部门范围过滤明细。RP 根据角色直接分配的权限统计。
 
-[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/constraint/StructuredConstraintService.java#L88)　·　[顺序图](sequence/03-getConstraint.drawio)
+[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/constraint/StructuredConstraintService.java#L89)　·　[顺序图](sequence/03-getConstraint.drawio)
 
 ## 4. updateConstraint
 
@@ -112,9 +125,9 @@
 
 - `requireConstraint()` 加载原规则，`saveConstraint()` 按新配置选择策略、检查成员和配置。
 - 保存规则主体。`replaceMembers()` 删除不再需要的成员，更新保留成员的用途，新增缺少的成员。
-- 如果规则处于启用状态，按新的作用关系调用 `validateExistingAssignments()`。停用规则仍检查成员和配置。
+- 如果规则处于启用状态，按新的作用关系检查已有授权。停用规则仍检查成员和配置。
 
-[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/constraint/StructuredConstraintService.java#L95)　·　[顺序图](sequence/04-updateConstraint.drawio)
+[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/constraint/StructuredConstraintService.java#L96)　·　[顺序图](sequence/04-updateConstraint.drawio)
 
 ## 5. deleteConstraint
 
@@ -130,7 +143,7 @@
 - `requireConstraint()` 查询规则，状态为 `ACTIVE` 时拒绝。
 - 先查询并删除该规则的成员记录，再调用规则仓储的 `delete()`。
 
-[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/constraint/StructuredConstraintService.java#L102)　·　[顺序图](sequence/05-deleteConstraint.drawio)
+[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/constraint/StructuredConstraintService.java#L103)　·　[顺序图](sequence/05-deleteConstraint.drawio)
 
 ## 6. changeConstraintStatus
 
@@ -144,7 +157,7 @@
 业务规则
 
 - `requireConstraint()` 取得受 JPA 管理的规则实体，写入目标状态。
-- 目标为启用时，`validateExistingAssignments()` 对 UR 调用 `validateUserRoles()`，对 RP 调用 `validateRolePermissions()`。违规时回滚。
+- 目标为启用时，`StructuredConstraints.validateExistingAssignments()` 根据 UR 或 RP 规则检查已有授权。违规时按用户或角色编号统计冲突总数，再通过 `UsageLookup.visibleHolders()` 筛选可见名单，规则维持停用。
 - 目标为停用时跳过存量分配检查，`toResult()` 返回当前配置。
 
 ### 其他模块怎样使用这套规则
@@ -153,7 +166,7 @@
 
 `validateRoleChange()` 会同时收集 RP 与 UR 违规。只修改权限配置或应用状态时使用 `validateRolePermissions()`，还会检查菜单依赖。
 
-[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/constraint/StructuredConstraintService.java#L114)　·　[顺序图](sequence/06-changeConstraintStatus.drawio)
+[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/constraint/StructuredConstraintService.java#L115)　·　[顺序图](sequence/06-changeConstraintStatus.drawio)
 
 # 三、DddConstraintApplicationService
 
@@ -260,7 +273,7 @@
 业务规则
 
 - 加载规则，`AuthorizationRule.changeStatus()` 修改状态。
-- `checkAssignments()` 调用 `appliesTo()`。启用的 UR 规则交给 `requireValidUserRoles()`，启用的 RP 规则交给 `requireValidRolePermissions()`。停用时两者都跳过。
+- 应用服务的 `checkAssignments()` 为启用的规则加载已有授权，调用领域服务 `AuthorizationConstraints` 的 `checkUserRule()` 或 `checkRoleRule()`。冲突时列出可见用户或相关角色。停用规则跳过这一步。
 - 检查通过后，应用服务保存规则并调用 `toResult()`。
 
 [查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/constraint/DddConstraintApplicationService.java#L92)　·　[顺序图](sequence/06-changeConstraintStatus.drawio)
@@ -286,7 +299,7 @@
 - `AuthorizationRule.matchesQuery()` 判断名称、作用关系、类型和状态。
 - Catalog 按 ID 升序排列、分页，调用 `toResult()` 转换当页规则。
 
-[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/constraint/FullPowerConstraintApplicationService.java#L26)　·　[Catalog.listConstraints()](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/constraint/ConstraintCatalogService.java#L55)　·　[顺序图](sequence/01-listConstraints.drawio)
+[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/constraint/FullPowerConstraintApplicationService.java#L26)　·　[Catalog.listConstraints()](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/constraint/ConstraintCatalogService.java#L49)　·　[顺序图](sequence/01-listConstraints.drawio)
 
 ## 2. createConstraint
 
@@ -303,7 +316,7 @@
 - `AuthorizationRule.saveConfiguration()` 自行加载全部规则并加入新规则。按 UR 或 RP 取得角色层级或权限目录，交给 `requireValidMembers()` 检查。
 - `validateConfiguration()` 检查完整配置。规则保存自身，重新装配依赖，再由保存后的对象调用 `checkAssignments()`。违规时事务回滚。
 
-[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/constraint/FullPowerConstraintApplicationService.java#L39)　·　[Catalog.createConstraint()](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/constraint/ConstraintCatalogService.java#L50)　·　[顺序图](sequence/02-createConstraint.drawio)
+[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/constraint/FullPowerConstraintApplicationService.java#L39)　·　[Catalog.createConstraint()](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/constraint/ConstraintCatalogService.java#L44)　·　[顺序图](sequence/02-createConstraint.drawio)
 
 ## 3. getConstraint
 
@@ -320,7 +333,7 @@
 - `toResult()` 通过对应的 `RuleMapping.read()` 恢复配置，只有基数规则调用 `usage()`。
 - `cardinalityHolders()` 统计全部持有人。UR 通过 `visibleUserHolders()` 过滤范围外用户，RP 返回直接持有指定权限的角色。
 
-[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/constraint/FullPowerConstraintApplicationService.java#L32)　·　[Catalog.getConstraint()](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/constraint/ConstraintCatalogService.java#L38)　·　[顺序图](sequence/03-getConstraint.drawio)
+[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/constraint/FullPowerConstraintApplicationService.java#L32)　·　[Catalog.getConstraint()](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/constraint/ConstraintCatalogService.java#L32)　·　[顺序图](sequence/03-getConstraint.drawio)
 
 ## 4. updateConstraint
 
@@ -337,7 +350,7 @@
 - `AuthorizationRule.update()` 用新配置替换原有内容，保留原 ID 和状态，调用 `saveConfiguration()`。
 - 规则自行替换候选集中的旧版本，检查成员和配置，保存后对启用规则检查存量分配。Catalog 组装结果。
 
-[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/constraint/FullPowerConstraintApplicationService.java#L46)　·　[Catalog.load()](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/constraint/ConstraintCatalogService.java#L43)　·　[顺序图](sequence/04-updateConstraint.drawio)
+[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/constraint/FullPowerConstraintApplicationService.java#L46)　·　[Catalog.load()](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/constraint/ConstraintCatalogService.java#L37)　·　[顺序图](sequence/04-updateConstraint.drawio)
 
 ## 5. deleteConstraint
 
@@ -353,7 +366,7 @@
 - Catalog 调用 `load()` 取得并装配规则。
 - `AuthorizationRule.delete()` 调用 `requireDeletable()`，只有停用规则能通过。随后通过自身的仓储删除。
 
-[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/constraint/FullPowerConstraintApplicationService.java#L61)　·　[Catalog.load()](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/constraint/ConstraintCatalogService.java#L43)　·　[顺序图](sequence/05-deleteConstraint.drawio)
+[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/constraint/FullPowerConstraintApplicationService.java#L61)　·　[Catalog.load()](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/constraint/ConstraintCatalogService.java#L37)　·　[顺序图](sequence/05-deleteConstraint.drawio)
 
 ## 6. changeConstraintStatus
 
@@ -367,10 +380,10 @@
 业务规则
 
 - `load()` 获取规则，`AuthorizationRule.changeStatus()` 设置目标状态。
-- 自身的 `checkAssignments()` 在停用时直接返回。启用时根据作用关系加载用户、角色或权限目录，交给领域服务检查 UR 或 RP。
+- 规则自身的 `checkAssignments()` 在停用时直接返回。启用时根据作用关系加载用户、角色或权限目录，调用领域服务 `AuthorizationConstraints` 的 `checkUserRule()` 或 `checkRoleRule()`。若有冲突，校验结果包含全局总数和可见名单。
 - 规则通过自身仓储保存并重新装配，Catalog 通过 `toResult()` 返回结果。
 
-[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/constraint/FullPowerConstraintApplicationService.java#L54)　·　[Catalog.load()](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/constraint/ConstraintCatalogService.java#L43)　·　[顺序图](sequence/06-changeConstraintStatus.drawio)
+[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/constraint/FullPowerConstraintApplicationService.java#L54)　·　[Catalog.load()](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/constraint/ConstraintCatalogService.java#L37)　·　[顺序图](sequence/06-changeConstraintStatus.drawio)
 
 # 五、三套实现对照
 
@@ -378,6 +391,10 @@
 | --- | --- | --- | --- |
 | 规则配置 | `saveConstraint()` 编码并维护成员表 | 应用服务 `saveRule()` 组织保存 | `AuthorizationRule.saveConfiguration()` 自行保存 |
 | 规则是否适用 | 查询启用且匹配的规则 | 领域对象 `appliesTo()` | 规则自身检查状态，领域服务按 `appliesTo()` 筛选 |
-| 谁能看 UR 持有人 | `UsageLookup` 按部门过滤 | 应用服务调用 `visibleUserHolders()` | Catalog 调用 `visibleUserHolders()` |
+| 基数详情中的 UR 持有人 | `UsageLookup` 按部门过滤 | 应用服务调用 `visibleUserHolders()` | Catalog 调用 `visibleUserHolders()` |
+| 设置规则时生成可见名单 | `UsageLookup.visibleHolders()` | 领域服务的 `visibleUserHolders()` 或 `roleHolders()` | 领域服务的 `visibleUserHolders()` 或 `roleHolders()` |
 
-例如某角色限 3 人持有，已有 2 人占用，管理者只看得到其中 1 人。查询返回 `count = 2`，明细里只有 1 人。这个管理者还能分配 1 个名额。
+例如“教师”角色限 3 人持有，已有 2 人占用，管理者只看得到其中 1 人。查询返回 `usage.count = 2`，明细里只有 1 人。
+
+- 若将上限调到 1，设置失败。响应中的 `conflicts.count = 2`，`conflicts.holders` 列出可见的 1 人，上限仍为 3。
+- 若一次给另外 2 人分配“教师”，整批授权失败。提示该角色上限为 3 人，本次配置下有 4 人持有，不返回持有人名单。

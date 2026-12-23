@@ -1,9 +1,9 @@
-import { ref } from 'vue'
+import { ref, shallowRef } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 export function useTask() {
   const busy = ref(false)
-  const error = ref('')
+  const error = shallowRef<Error | string>('')
   async function run<T>(action: () => Promise<T>, success?: string): Promise<T | undefined> {
     busy.value = true
     error.value = ''
@@ -12,7 +12,7 @@ export function useTask() {
       if (success) ElMessage.success(success)
       return result
     } catch (failure) {
-      error.value = (failure as Error).message
+      error.value = failure as Error
     } finally {
       busy.value = false
     }

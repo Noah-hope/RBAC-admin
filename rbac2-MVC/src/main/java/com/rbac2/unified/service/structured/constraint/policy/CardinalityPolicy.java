@@ -1,15 +1,16 @@
 package com.rbac2.unified.service.structured.constraint.policy;
 
-import com.rbac2.unified.infrastructure.persistence.entity.ConstraintMemberEntity;
 import com.rbac2.unified.infrastructure.persistence.entity.ConstraintMemberEntity.MemberKind;
+import com.rbac2.unified.infrastructure.persistence.entity.ConstraintMemberEntity;
 import com.rbac2.unified.infrastructure.persistence.entity.ConstraintRuleEntity;
+import com.rbac2.unified.service.port.constraint.RuleConflict;
 import com.rbac2.unified.service.port.constraint.RuleSpec;
 import com.rbac2.unified.service.port.constraint.result.ConstraintResult.Usage;
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 /** 基数策略按单个成员统计持有者。 */
@@ -47,10 +48,12 @@ public class CardinalityPolicy implements ConstraintPolicy {
   }
 
   @Override
-  public String violation(ConstraintRuleEntity rule, List<ConstraintMemberEntity> members,
-      Collection<Set<Long>> holders) {
-    Long role = members.getFirst().getMemberId();
-    long count = holders.stream().filter(ids -> ids.contains(role)).count();
-    return count > rule.getMaxCount() ? "持有数量超过上限 " + rule.getMaxCount() : null;
+  public RuleConflict violation(ConstraintRuleEntity rule, List<ConstraintMemberEntity> members,
+      Map<Long, Set<Long>> assignments) {
+    Long member = members.getFirst().getMemberId();
+    Set<Long> holders = assignments.entrySet().stream().filter(entry -> entry.getValue().contains(member))
+        .map(Map.Entry::getKey).collect(Collectors.toSet());
+    return holders.size() > rule.getMaxCount()
+        ? new RuleConflict(holders, Set.of(member), null, rule.getMaxCount()) : null;
   }
 }

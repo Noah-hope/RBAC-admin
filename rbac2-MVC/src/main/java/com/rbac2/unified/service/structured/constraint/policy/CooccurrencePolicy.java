@@ -1,15 +1,15 @@
 package com.rbac2.unified.service.structured.constraint.policy;
 
-import com.rbac2.unified.infrastructure.persistence.entity.ConstraintMemberEntity;
 import com.rbac2.unified.infrastructure.persistence.entity.ConstraintMemberEntity.MemberKind;
+import com.rbac2.unified.infrastructure.persistence.entity.ConstraintMemberEntity;
 import com.rbac2.unified.infrastructure.persistence.entity.ConstraintRuleEntity;
 import com.rbac2.unified.infrastructure.persistence.repository.ConstraintMemberJpaRepository;
 import com.rbac2.unified.infrastructure.persistence.repository.ConstraintRuleJpaRepository;
+import com.rbac2.unified.service.port.constraint.RuleConflict;
 import com.rbac2.unified.service.port.constraint.RuleSpec;
 import com.rbac2.unified.service.port.constraint.TargetType;
 import com.rbac2.unified.service.port.error.BusinessException;
 import java.util.ArrayDeque;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -92,10 +92,20 @@ public class CooccurrencePolicy implements ConstraintPolicy {
   }
 
   @Override
-  public String violation(ConstraintRuleEntity rule, List<ConstraintMemberEntity> members,
-      Collection<Set<Long>> holders) {
+  public RuleConflict violation(ConstraintRuleEntity rule, List<ConstraintMemberEntity> members,
+      Map<Long, Set<Long>> assignments) {
     RuleSpec.Cooccurrence dependency = dependencyOf(members);
-    return holders.stream().anyMatch(ids -> ids.contains(dependency.dependentId()) && !ids.containsAll(dependency.requiredIds()))
-        ? "缺少共现规则要求的前置项" : null;
+    Long dependent = dependency.dependentId();
+    List<Long> required = dependency.requiredIds();
+    Set<Long> holders = new HashSet<>();
+    Set<Long> missing = new HashSet<>();
+    for (Map.Entry<Long, Set<Long>> entry : assignments.entrySet()) {
+      Set<Long> owned = entry.getValue();
+      if (owned.contains(dependent) && !owned.containsAll(required)) {
+        holders.add(entry.getKey());
+        required.stream().filter(id -> !owned.contains(id)).forEach(missing::add);
+      }
+    }
+    return holders.isEmpty() ? null : new RuleConflict(holders, missing, dependent, null);
   }
 }

@@ -1,9 +1,13 @@
+import type { ConstraintViolation } from './types'
+
 export class ApiError extends Error {
   constructor(
     public status: number,
-    message: string,
+    public detail: string,
+    public violations?: ConstraintViolation[],
   ) {
-    super(message)
+    const reasons = violations?.map(({ ruleName, reason }) => '「' + ruleName + '」' + reason)
+    super(reasons?.length ? [detail, ...reasons].join('\n') : detail)
   }
 }
 export const TOKEN_KEY = 'rbac.access-token'
@@ -26,23 +30,19 @@ export const http = {
     if (!response.ok) {
       let message =
         response.status >= 500 ? '服务暂时不可用，请稍后重试。' : `请求失败（${response.status}）`
+      let violations: ConstraintViolation[] | undefined
       if (response.headers.get('Content-Type')?.includes('json')) {
         const problem = (await response.json()) as {
           detail?: string
           title?: string
-          violations?: { ruleId: number; ruleName: string; reason: string }[]
+          violations?: ConstraintViolation[]
         }
         message = problem.detail || problem.title || message
-        if (problem.violations?.length) {
-          const conflicts = problem.violations.map(
-            ({ ruleName, reason }) => '「' + ruleName + '」' + reason,
-          )
-          message += ' ' + conflicts.join('；')
-        }
+        violations = problem.violations
       }
       if (response.status === 401 && token && token === sessionStorage.getItem(TOKEN_KEY))
         http.onUnauthorized()
-      throw new ApiError(response.status, message)
+      throw new ApiError(response.status, message, violations)
     }
     if (response.status === 204) return undefined as T
     return response.json() as Promise<T>

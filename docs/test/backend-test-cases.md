@@ -37,6 +37,7 @@
   - [23.1 单独运行业务单元测试](#231-单独运行业务单元测试)
   - [23.2 后端全量回归](#232-后端全量回归)
   - [23.3 前端测试](#233-前端测试)
+  - [23.5 约束冲突提示的本地回归](#235-约束冲突提示的本地回归)
 
 ## 1. 文档目标
 
@@ -75,7 +76,7 @@
 | [`AuthorizationBusinessTest`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java) | MVC · DDD、FullPower | 先计算继承后的有效角色，再检查互斥与共现。整批操作按最终分配校验，冲突时核对违规规则和模拟仓储中保留的授权。 |
 | [`StatusBusinessTest`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StatusBusinessTest.java) | MVC · DDD | 恢复用户或应用前，检查候选状态是否违反基数或互斥规则。比较停用对象和解除直接授权对名额占用的影响。 |
 
-以 RP-01 为例，某权限的直接授权上限为 2。分别让 1、2、3 个角色直接持有，再各增加一个仅通过继承取得权限的角色。前两组允许，第三组拒绝。打开 [`ConstraintBusinessTest.cardinality`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L51) 可查看三套实现的断言，参数表在同一文件的 `cardinalityCases` 中。对应的接口用例 BE-R10-11 还会检查创建规则后返回的占用名单，以及拒绝后原授权是否保留。
+以 RP-01 为例，某权限的直接授权上限为 2。分别让 1、2、3 个角色直接持有，再各增加一个仅通过继承取得权限的角色。前两组允许，第三组拒绝。打开 [`ConstraintBusinessTest.cardinality`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L56) 可查看三套实现的断言，参数表在同一文件的 `cardinalityCases` 中。对应的接口用例 BE-R10-11 还会检查创建规则后返回的占用名单，以及拒绝后原授权是否保留。
 
 ### 2.2 接口测试与策略扩展测试
 
@@ -338,7 +339,7 @@
 |---|---|---|---|---|
 | BE-R5f-01 停用用户 | S/A | 已登录的启用用户，提交 `DISABLED` | 200，状态变为 DISABLED，重新登录及原会话后续受保护操作均被拒绝 | [`UserCases.userStatus`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L147) |
 | BE-R5f-02 恢复启用 | S/A | 停用用户满足现有约束，保留目标应用登录权限，提交 `ACTIVE` | 200，状态变为 ACTIVE，使用正确凭据可重新登录 | [`UserCases.userStatus`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L147) |
-| BE-R5f-03 启用触发基数约束 | D/A/R | 角色上限 1，停用用户原有该角色，另一名启用用户已占用名额 | 409，指出基数规则，原用户仍停用，角色配置不变 | 单元 [`StatusBusinessTest.restoreUserOverCapacity`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StatusBusinessTest.java#L45)<br>接口 [`ConstraintCases.enableConflict`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L153) |
+| BE-R5f-03 启用触发基数约束 | D/A/R | 角色上限 1，停用用户原有该角色，另一名启用用户已占用名额 | 409，指出基数规则，原用户仍停用，角色配置不变 | 单元 [`StatusBusinessTest.restoreUserOverCapacity`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StatusBusinessTest.java#L46)<br>接口 [`ConstraintCases.enableConflict`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L153) |
 | BE-R5f-04 状态非法 | A | `status` 缺失、null、`active` 或 `UNKNOWN` | 400 `INVALID_INPUT` | [`UserCases.userStatus`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L147) |
 
 ### R5g 删除用户
@@ -364,9 +365,9 @@
 | BE-R5h-04 撤销后仍可继承 | D/A | A→B，用户直接持有 A、B，仅保留 A | 200，B 不再是直接角色，经 A 继承的 B 及其权限仍生效 | 单元 [`OrganizationBusinessTest.retainInheritedRole`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L206)<br>接口 [`RoleCases.multipleSources`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleCases.java#L95) |
 | BE-R5h-05 角色集合非法 | A | `roleIds` 缺失、null、含空项、重复编号、0 或负数 | 400 `INVALID_INPUT`，不清空原角色 | [`UserCases.replaceRoles`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L200) |
 | BE-R5h-06 部分角色不存在 | A/R | 同时提交有效角色和不存在的角色编号 | 404 `NOT_FOUND`，原集合完整保留 | [`UserCases.replaceRoles`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L200) |
-| BE-R5h-07 继承后互斥 | D/A/R | A→B，B 与 C 互斥，提交 A、C | 409，指出互斥规则，原授权不变 | 单元 [`AuthorizationBusinessTest.inheritedMutex`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L51)<br>接口 [`ConstraintCases.userRules`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L53) |
-| BE-R5h-08 缺少前置角色 | D/A/R | C 依赖 A、B，原有三者，替换后仅保留 A、C，且无法继承 B | 409，指出共现规则，B 未被撤销 | 单元 [`AuthorizationBusinessTest.inheritedPrerequisite`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L61)<br>接口 [`ConstraintCases.requiredRoles`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L303) |
-| BE-R5h-09 继承满足共现 | D/A | C 依赖 B，A→B，提交 A、C | 200，继承的 B 满足前置条件，无须直接分配 B | 单元 [`AuthorizationBusinessTest.inheritedPrerequisite`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L61)<br>接口 [`ConstraintCases.userRules`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L53) |
+| BE-R5h-07 继承后互斥 | D/A/R | A→B，B 与 C 互斥，提交 A、C | 409，指出互斥规则，原授权不变 | 单元 [`AuthorizationBusinessTest.inheritedMutex`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L52)<br>接口 [`ConstraintCases.userRules`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L53) |
+| BE-R5h-08 缺少前置角色 | D/A/R | C 依赖 A、B，原有三者，替换后仅保留 A、C，且无法继承 B | 409，指出共现规则，B 未被撤销 | 单元 [`AuthorizationBusinessTest.inheritedPrerequisite`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L63)<br>接口 [`ConstraintCases.requiredRoles`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L309) |
+| BE-R5h-09 继承满足共现 | D/A | C 依赖 B，A→B，提交 A、C | 200，继承的 B 满足前置条件，无须直接分配 B | 单元 [`AuthorizationBusinessTest.inheritedPrerequisite`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L63)<br>接口 [`ConstraintCases.userRules`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L53) |
 | BE-R5h-10 停用时分配角色 | A/R | 为停用用户分配停用的登录角色，逐一检查用户与角色启停状态的四种组合 | 分配后两者仍停用。直接角色始终保留，仅双方均启用时角色和权限生效，用户可以登录 | [`BoundaryCases.assignDisabledRole`](../../rbac2-MVC/src/test/java/com/rbac2/unified/BoundaryCases.java#L269) |
 
 ### R5i 批量分配与撤销角色
@@ -383,10 +384,10 @@
 | BE-R5i-06 操作非法 | A | `action` 缺失、null、`grant` 或 `UNKNOWN` | 400 `INVALID_INPUT` | [`UserCases.batchInput`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L320) |
 | BE-R5i-07 批次内资源不存在 | A/R | 有效批次中加入不存在的用户或角色编号 | 404 `NOT_FOUND`，整批不生效 | [`UserCases.batchInput`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L320) |
 | BE-R5i-08 批次内有人越界 | U/S/A/R | 同批包含丙和乙的用户，分别执行增授、撤销 | 403 `FORBIDDEN`，两人原授权均保留 | 单元 [`OrganizationBusinessTest.rejectMixedScopeBatch`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L248)<br>接口 [`SecurityCases.departmentScope`](../../rbac2-MVC/src/test/java/com/rbac2/unified/SecurityCases.java#L174) |
-| BE-R5i-09 恰好达到上限 | D/A | B 的有效持有人上限为 2，已有一人通过 A 继承 B，向该人和一名新用户直接授予 B | 200，按用户去重后恰好 2 人，两人的直接角色均更新 | 单元 [`AuthorizationBusinessTest.batchCardinality`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L77)<br>接口 [`ConstraintCases.inheritedLimit`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L178) |
-| BE-R5i-10 整批超过上限 | D/A/R | B 的上限为 2，已有 1 人通过继承获得 B。向另两名用户同时授予 B | 409，指出基数规则。两名新用户均未获权，占用量仍为 1 | 单元 [`AuthorizationBusinessTest.batchCardinality`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L77)<br>接口 [`ConstraintCases.inheritedLimit`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L178) |
-| BE-R5i-11 整批满足共现 | D/A | C 依赖 B，两名用户均未持有两者，按 C、B 的顺序一次增授 | 200，按最终集合校验，两人均获得 B、C | 单元 [`AuthorizationBusinessTest.batchCooccurrence`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L91)<br>接口 [`ConstraintCases.batchCooccurrence`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L132) |
-| BE-R5i-12 单人冲突导致整批撤销失败 | D/A/R | 两人均有 B，仅一人持有依赖 B 的 C，批量撤销 B，均无其他 B 来源 | 409，指出共现规则，两人均保留 B | 单元 [`AuthorizationBusinessTest.batchCooccurrence`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L91)<br>接口 [`ConstraintCases.batchCooccurrence`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L132) |
+| BE-R5i-09 恰好达到上限 | D/A | B 的有效持有人上限为 2，已有一人通过 A 继承 B，向该人和一名新用户直接授予 B | 200，按用户去重后恰好 2 人，两人的直接角色均更新 | 单元 [`AuthorizationBusinessTest.batchCardinality`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L80)<br>接口 [`ConstraintCases.inheritedLimit`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L178) |
+| BE-R5i-10 整批超过上限 | D/A/R | B 的上限为 2，已有 1 人通过继承获得 B。向另两名用户同时授予 B | 409，指出基数规则。两名新用户均未获权，占用量仍为 1 | 单元 [`AuthorizationBusinessTest.batchCardinality`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L80)<br>接口 [`ConstraintCases.inheritedLimit`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L178) |
+| BE-R5i-11 整批满足共现 | D/A | C 依赖 B，两名用户均未持有两者，按 C、B 的顺序一次增授 | 200，按最终集合校验，两人均获得 B、C | 单元 [`AuthorizationBusinessTest.batchCooccurrence`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L94)<br>接口 [`ConstraintCases.batchCooccurrence`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L132) |
+| BE-R5i-12 单人冲突导致整批撤销失败 | D/A/R | 两人均有 B，仅一人持有依赖 B 的 C，批量撤销 B，均无其他 B 来源 | 409，指出共现规则，两人均保留 B | 单元 [`AuthorizationBusinessTest.batchCooccurrence`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L94)<br>接口 [`ConstraintCases.batchCooccurrence`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L132) |
 
 ### R5j 查看用户有效权限与来源
 
@@ -525,7 +526,7 @@
 | BE-R7e-03 已登录会话再次访问 | S/A/I | 用户已用甲的令牌成功调用受保护接口，停用甲后立即用原令牌重试 | 下一次访问被拒绝，缓存中的旧结果不能放行 | [`ApplicationCases.appIsolation`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ApplicationCases.java#L85) |
 | BE-R7e-04 跨应用权限隔离 | D/S/A | 同一角色持有甲、乙的权限，用户已分别登录两应用，仅停用甲 | 本人有效权限中甲的权限消失，乙的权限仍生效，乙的会话仍可访问原有接口 | 单元 [`LoginBusinessTest.isolateApplications`](../../rbac2-MVC/src/test/java/com/rbac2/unified/LoginBusinessTest.java#L117)<br>接口 [`ApplicationCases.appIsolation`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ApplicationCases.java#L85) |
 | BE-R7e-05 恢复启用 | D/S/A/R | 甲停用前用户拥有登录权限和业务权限，停用期间配置未变且满足约束，提交 `ACTIVE` | 200，状态为 ACTIVE，用户可重新登录并使用原有有效权限 | 单元 [`LoginBusinessTest.statusGatesLogin`](../../rbac2-MVC/src/test/java/com/rbac2/unified/LoginBusinessTest.java#L75)<br>接口 [`ApplicationCases.appIsolation`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ApplicationCases.java#L85) |
-| BE-R7e-06 启用后违反互斥约束 | D/A/R | 已停用的甲下有两项权限配置给同一角色，启用甲将使两项互斥权限同时生效 | 409 `CONSTRAINT_VIOLATION`，`violations` 指出互斥规则，甲仍停用，原配置保留 | 单元 [`StatusBusinessTest.restoreApplicationWithMutex`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StatusBusinessTest.java#L64)<br>接口 [`ConstraintCases.enableConflict`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L153) |
+| BE-R7e-06 启用后违反互斥约束 | D/A/R | 已停用的甲下有两项权限配置给同一角色，启用甲将使两项互斥权限同时生效 | 409 `CONSTRAINT_VIOLATION`，`violations` 指出互斥规则，甲仍停用，原配置保留 | 单元 [`StatusBusinessTest.restoreApplicationWithMutex`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StatusBusinessTest.java#L66)<br>接口 [`ConstraintCases.enableConflict`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L153) |
 | BE-R7e-07 状态非法 | A | `status` 缺失、null、`active` 或 `UNKNOWN` | 400 `INVALID_INPUT` | [`ApplicationCases.applicationInput`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ApplicationCases.java#L50) |
 | BE-R7e-08 启停时夹带资料 | A | 提交合法状态并额外传入 `name` 或 `code` | 400 `INVALID_INPUT`，状态和资料均不变 | [`ApplicationCases.applicationInput`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ApplicationCases.java#L50) |
 
@@ -579,23 +580,26 @@ UR 表示用户与角色关系，RP 表示角色与权限关系。分别测试�
 
 | 用例 | 类型 | 等价类/输入 | 预期 | 自动化 |
 |---|---|---|---|---|
-| BE-R10-01 UR 基数 | D/A/R | 上限为 1，先提交两人，再仅提交一人 | 超限时整批拒绝，无人获权，等于上限时成功 | 单元 [`ConstraintBusinessTest.cardinality`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L51)<br>接口 [`ConstraintCases.batchLimit`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L34) |
-| BE-R10-02 UR 互斥 | D/A/R | 同组角色先不分配，再分配一项，最后直接或经继承同时获得两项 | 0、1 项均允许。2 项时返回 409，指出违规规则，保留原授权 | 单元 [`ConstraintBusinessTest.mutex`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L86)<br>接口 [`ConstraintCases.userRules`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L53) |
-| BE-R10-03 UR 共现 | D/A/R | 单独授予依赖项，再同时授予前置项 | 缺失前置项拒绝，补齐后成功 | 单元 [`ConstraintBusinessTest.cooccurrence`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L110)<br>接口 [`ConstraintCases.userRules`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L53) |
-| BE-R10-04 RP 基数 | D/A/R | 上限为 1，第二个角色尝试直接获得同一权限 | 409，第二个角色不获得权限 | 单元 [`ConstraintBusinessTest.cardinality`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L51)<br>接口 [`ConstraintCases.permissionRules`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L78) |
-| BE-R10-05 RP 互斥 | D/A/R | 分别配置空权限、继承一项、继承一项并直接授予同组另一项 | 0、1 项均允许。2 项时返回 409，指出违规规则，父角色和直接权限不变 | 单元 [`ConstraintBusinessTest.mutex`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L86)<br>接口 [`ConstraintCases.permissionRules`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L78) |
-| BE-R10-06 RP 共现 | D/A/R | 只授予依赖权限，再同时授予前置权限 | 第一次拒绝，第二次成功 | 单元 [`ConstraintBusinessTest.cooccurrence`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L110)<br>接口 [`ConstraintCases.permissionRules`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L78) |
+| BE-R10-01 UR 基数 | D/A/R | 上限为 1，先提交两人，再仅提交一人 | 超限时整批拒绝，无人获权，等于上限时成功 | 单元 [`ConstraintBusinessTest.cardinality`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L56)<br>接口 [`ConstraintCases.batchLimit`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L34) |
+| BE-R10-02 UR 互斥 | D/A/R | 同组角色先不分配，再分配一项，最后直接或经继承同时获得两项 | 0、1 项均允许。2 项时返回 409，指出违规规则，保留原授权 | 单元 [`ConstraintBusinessTest.mutex`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L91)<br>接口 [`ConstraintCases.userRules`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L53) |
+| BE-R10-03 UR 共现 | D/A/R | 单独授予依赖项，再同时授予前置项 | 缺失前置项拒绝，补齐后成功 | 单元 [`ConstraintBusinessTest.cooccurrence`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L115)<br>接口 [`ConstraintCases.userRules`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L53) |
+| BE-R10-04 RP 基数 | D/A/R | 上限为 1，第二个角色尝试直接获得同一权限 | 409，第二个角色不获得权限 | 单元 [`ConstraintBusinessTest.cardinality`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L56)<br>接口 [`ConstraintCases.permissionRules`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L78) |
+| BE-R10-05 RP 互斥 | D/A/R | 分别配置空权限、继承一项、继承一项并直接授予同组另一项 | 0、1 项均允许。2 项时返回 409，指出违规规则，父角色和直接权限不变 | 单元 [`ConstraintBusinessTest.mutex`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L91)<br>接口 [`ConstraintCases.permissionRules`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L78) |
+| BE-R10-06 RP 共现 | D/A/R | 只授予依赖权限，再同时授予前置权限 | 第一次拒绝，第二次成功 | 单元 [`ConstraintBusinessTest.cooccurrence`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L115)<br>接口 [`ConstraintCases.permissionRules`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L78) |
 | BE-R10-07 约束生命周期 | A/R | 查询、修改、启停、删除约束，检查启用状态的删除保护 | 启用时拒绝删除，停用后允许删除 | [`ConstraintCases.ruleLifecycle`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L103) |
 | BE-R10-08 规则输入 | A | 负基数、互斥组少于两项、重复成员、空前置集合 | 400，未生成规则 | [`ConstraintCases.badRule`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L121) |
 | BE-R10-09 间接循环 | A/R | 甲依赖乙、乙依赖丙，新增丙依赖甲，停用中间规则后重试 | 两次均返回 409，仍只有两条规则 | [`ConstraintCases.ruleCycle`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L204) |
 | BE-R10-10 基数上限取值 | A/R | UR、RP 均以 2147483647 新增，再依次修改为 0、1、2147483646、2147483647。另用 −1 和 2147483648 新增或编辑 | 合法数值回读一致。越界返回 400 `INVALID_INPUT`，规则列表或原配置不变 | [`ConstraintCases.maxCountBounds`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L219) |
-| BE-R10-11 按已有授权检查 RP 基数 | D/A/R | 权限分别由 1、2、3 个角色直接持有，另各有一个角色仅继承该权限。新增上限为 2 的规则 | 前两组创建并启用，名单只含直接持有者。第三组返回 409 `CONSTRAINT_VIOLATION`，规则列表及原授权不变 | 单元 [`ConstraintBusinessTest.cardinality`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L51)<br>接口 [`ConstraintCases.existingPermissionCount`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L251) |
-| BE-R10-12 零名额 | D/A/R | UR、RP 上限均为 0，分别尝试分配首名用户和首个直接获权的角色 | 均返回 409，命中相应规则。用户的角色、角色的直接权限均为空，两条规则占用量均为 0 | 单元 [`ConstraintBusinessTest.cardinality`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L51)<br>接口 [`ConstraintCases.zeroCapacity`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L282) |
-| BE-R10-13 两个前置角色 | D/A/R | 先只授予一个前置角色，再授予全部前置角色和依赖角色，最后分别撤去任一前置角色 | 前两次成功。撤去任一前置角色均返回 409，三项原授权保留 | 单元 [`ConstraintBusinessTest.cooccurrence`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L110)<br>接口 [`ConstraintCases.requiredRoles`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L303) |
-| BE-R10-14 两个前置权限 | D/A/R | 先只授予一项前置权限，授予依赖权限时分别缺少其中一项，再以直接和继承两种来源补齐 | 仅有前置权限时允许。依赖生效但缺任一项时返回 409 并保留原配置，补齐后三项权限均生效 | 单元 [`ConstraintBusinessTest.cooccurrence`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L110)<br>接口 [`ConstraintCases.requiredPermissions`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L324) |
-| BE-R10-15 下调权限上限 | D/A/R | 唯一名额已占用，分别停用角色、权限和应用后恢复。将上限改为 0，停用规则后再改为 0 并尝试启用，最后解除直接授权 | 停用对象不释放名额。启用中修改返回 409，上限仍为 1。停用期间可改为 0，启用失败时仍停用且原授权保留。解除授权后可启用 | 单元 [`StatusBusinessTest.directPermissionKeepsSeat`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StatusBusinessTest.java#L81)<br>接口 [`ConstraintCases.lowerCapacity`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L348) |
-| BE-R10-16 同时违反两条规则 | D/A/R | 用户持有甲，乙的上限为 0 且与甲互斥。提交甲、乙 | 409，返回两条违规信息，规则编号与名称一一对应，原因均非空。重新查询仍只有甲 | 单元 [`AuthorizationBusinessTest.multipleViolations`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L108)<br>接口 [`ConstraintCases.twoViolations`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L377) |
-| BE-R10-17 逐级共现 | D/A/R | 甲依赖乙，乙依赖丙。先提交甲、乙，再提交三项，最后单独撤去丙 | 首次返回 409，不自动补授。三项齐全时成功，撤去丙返回 409，三项均保留 | 单元 [`AuthorizationBusinessTest.chainedPrerequisites`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L121)<br>接口 [`ConstraintCases.chainedRequirements`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L400) |
+| BE-R10-11 按已有授权检查 RP 基数 | D/A/R | 权限分别由 1、2、3 个角色直接持有，另各有一个角色仅继承该权限。新增上限为 2 的规则 | 前两组创建并启用，名单只含直接持有者。第三组返回 409，指出直接占用 3 个、上限 2 个，名单只列直接持有者。规则列表及原授权不变 | 单元 [`ConstraintBusinessTest.cardinality`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L56)<br>接口 [`ConstraintCases.existingPermissionCount`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L251) |
+| BE-R10-12 零名额 | D/A/R | UR、RP 上限均为 0，分别尝试分配首名用户和首个直接获权的角色 | 均返回 409，命中相应规则。用户的角色、角色的直接权限均为空，两条规则占用量均为 0 | 单元 [`ConstraintBusinessTest.cardinality`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L56)<br>接口 [`ConstraintCases.zeroCapacity`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L288) |
+| BE-R10-13 两个前置角色 | D/A/R | 先只授予一个前置角色，再授予全部前置角色和依赖角色，最后分别撤去任一前置角色 | 前两次成功。撤去任一前置角色均返回 409，只提示实际缺少的前置角色，三项原授权保留 | 单元 [`ConstraintBusinessTest.cooccurrence`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L115)<br>接口 [`ConstraintCases.requiredRoles`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L309) |
+| BE-R10-14 两个前置权限 | D/A/R | 先只授予一项前置权限，授予依赖权限时分别缺少其中一项，再以直接和继承两种来源补齐 | 仅有前置权限时允许。依赖生效但缺任一项时返回 409 并保留原配置，补齐后三项权限均生效 | 单元 [`ConstraintBusinessTest.cooccurrence`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L115)<br>接口 [`ConstraintCases.requiredPermissions`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L333) |
+| BE-R10-15 下调权限上限 | D/A/R | 唯一名额已占用，分别停用角色、权限和应用后恢复。将上限改为 0，停用规则后再改为 0 并尝试启用，最后解除直接授权 | 停用对象不释放名额。启用中修改返回 409，上限仍为 1。停用期间可改为 0，启用失败时仍停用且原授权保留。解除授权后可启用 | 单元 [`StatusBusinessTest.directPermissionKeepsSeat`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StatusBusinessTest.java#L83)<br>接口 [`ConstraintCases.lowerCapacity`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L357) |
+| BE-R10-16 同时违反两条规则 | D/A/R | 用户持有甲，乙的上限为 0 且与甲互斥。提交甲、乙 | 409，返回两条违规信息，逐条提示违反的规则及超限数量、互斥角色，均无名单。重新查询仍只有甲 | 单元 [`AuthorizationBusinessTest.multipleViolations`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L112)<br>接口 [`ConstraintCases.twoViolations`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L386) |
+| BE-R10-17 逐级共现 | D/A/R | 甲依赖乙，乙依赖丙。先提交甲、乙，再提交三项，最后单独撤去丙 | 首次返回 409，不自动补授。三项齐全时成功，撤去丙返回 409，三项均保留 | 单元 [`AuthorizationBusinessTest.chainedPrerequisites`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L125)<br>接口 [`ConstraintCases.chainedRequirements`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L415) |
+| BE-R10-18 设置规则时的冲突用户 | A/R | 管理范围内外各有一人通过继承或直接分配持有教师角色。设置人数上限，再设置需要教研组长的共现规则 | 超额返回 409，全局计数，只列管理范围内用户。全部超出范围时名单为空。共现仅列缺少前置角色的用户。规则均未创建 | 接口 [`ConstraintCases.ruleUserConflicts`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L434) |
+| BE-R10-19 设置规则时的冲突角色 | A/R | 直接或继承后同时持有两项同名权限，修改和重新启用互斥规则 | 返回 409，仅列同时持有两项的角色，按编号区分同名权限。修改失败保留原规则，启用失败保留停用状态 | 接口 [`ConstraintCases.ruleRoleConflicts`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L479) |
+| BE-R10-20 授权失败的具体原因 | A/R | 单人和批量分配互斥角色，给角色分配缺少前置项的权限 | 返回 409，逐条给出规则名以及互斥角色或缺少的前置权限，不返回用户名单或角色名单。整批变更均不生效 | 接口 [`ConstraintCases.assignmentConflictReasons`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L511) |
 
 ## 15. R11 数据安全与完整性
 
@@ -650,7 +654,7 @@ UR 表示用户与角色关系，RP 表示角色与权限关系。分别测试�
 
 | 用例 | 类型 | 等价类/输入 | 预期 | 自动化 |
 |---|---|---|---|---|
-| BE-R16-01 约束策略扩展 | N/D | 向校验流程注入测试策略，输入符合该策略拒绝条件的授权数据 | 在不修改核心校验流程时识别新策略并返回对应违规原因 | 单元 [`StrategyExtensionTest.structuredExtension`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StrategyExtensionTest.java#L30)、[`StrategyExtensionTest.dddExtension`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StrategyExtensionTest.java#L51)、[`StrategyExtensionTest.fullpowerExtension`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StrategyExtensionTest.java#L66) |
+| BE-R16-01 约束策略扩展 | N/D | 向校验流程注入测试策略，输入符合该策略拒绝条件的授权数据 | 在不修改核心校验流程时识别新策略并返回对应违规原因 | 单元 [`StrategyExtensionTest.structuredExtension`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StrategyExtensionTest.java#L34)、[`StrategyExtensionTest.dddExtension`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StrategyExtensionTest.java#L57)、[`StrategyExtensionTest.fullpowerExtension`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StrategyExtensionTest.java#L73) |
 
 ## 21. 需求追踪矩阵
 
@@ -699,13 +703,13 @@ UR 表示用户与角色关系，RP 表示角色与权限关系。分别测试�
 | USR-03 | 账号、姓名、手机号与唯一性 | BE-R5-08～10、BE-R5c-01～03、BE-R5d-01～03 | — |
 | USR-04 | 初始密码、所属部门与初始授权 | BE-R5-11、BE-R5b-03、BE-R5c-01～06 | — |
 | USR-05 | 修改资料、密码和跨部门调动 | BE-R5d-01～06、BE-R5e-01～05 | [`transferUser`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L151) |
-| USR-06 | 账号启停和授权保留 | BE-R5b-02、BE-R5f-01～04、BE-R5h-10 | [`restoreUserOverCapacity`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StatusBusinessTest.java#L45) |
+| USR-06 | 账号启停和授权保留 | BE-R5b-02、BE-R5f-01～04、BE-R5h-10 | [`restoreUserOverCapacity`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StatusBusinessTest.java#L46) |
 | USR-07 | 删除账号和会话清理 | BE-R5g-01～04 | [`userDeletion`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L167) |
 | USR-08 | 本人账号的额外警告与取消 | [停用和删除本人账号](../../frontend/e2e/organization.spec.ts#L132) | — |
 | APP-01 | 应用列表与详情 | BE-R7a-01～02、BE-R7b-01～02 | — |
 | APP-02 | 登记、编码唯一与改名 | BE-R7c-01～02、BE-R7c-05～09、BE-R7d-01～04 | — |
 | APP-03 | 新应用登录资格 | BE-R7c-03～04、BE-R8-07、BE-R9-02 | [`standaloneLogin`](../../rbac2-MVC/src/test/java/com/rbac2/unified/CatalogBusinessTest.java#L48) |
-| APP-04 | 应用启停及影响 | BE-R7e-01～08 | [`restoreApplicationWithMutex`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StatusBusinessTest.java#L64) |
+| APP-04 | 应用启停及影响 | BE-R7e-01～08 | [`restoreApplicationWithMutex`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StatusBusinessTest.java#L66) |
 | APP-05 | 删除前解除引用和会话清理 | BE-R7f-01～07 | [`applicationReferences`](../../rbac2-MVC/src/test/java/com/rbac2/unified/CatalogBusinessTest.java#L38) |
 | PER-01 | 权限目录和详情 | BE-R8-02、BE-R8-04 | — |
 | PER-02 | 名称、标识和关联配置 | BE-COM-06、BE-R8-02、BE-R8-04、BE-R9-02 | — |
@@ -732,7 +736,7 @@ UR 表示用户与角色关系，RP 表示角色与权限关系。分别测试�
 | ASN-03 | 停用用户与停用角色 | BE-R5h-10 | — |
 | ASN-04 | 批量操作的选择和提交 | BE-R5i-01～03、BE-R5i-05～06。[未选与已选用户](../../frontend/e2e/organization.spec.ts#L107) | [`grantOnlyMissingRole`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L223) |
 | ASN-05 | 增授、撤销与重复提交 | BE-R5i-01～05 | [`grantOnlyMissingRole`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L223) |
-| ASN-06 | 整批范围检查、合并和回滚 | BE-R5i-07～12 | [`rejectMixedScopeBatch`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L248)、[`batchCooccurrence`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L91) |
+| ASN-06 | 整批范围检查、合并和回滚 | BE-R5i-07～12 | [`rejectMixedScopeBatch`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L248)、[`batchCooccurrence`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L94) |
 | EFF-01 | 直接与继承角色 | BE-R5h-04、BE-R5j-02～06 | [`directRoleSurvives`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L94) |
 | EFF-02 | 权限生效条件 | BE-R5j-04～06、BE-R5k-04、BE-R7e-01、BE-R8-01、BE-R8-06、BE-R2-02 | [`menuDependency`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/AccessBusinessTest.java#L98) |
 | EFF-03 | 去重和来源路径 | BE-R5j-02～05、BE-R5k-03、BE-R6-03 | [`diamondSources`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L59) |
@@ -743,20 +747,20 @@ UR 表示用户与角色关系，RP 表示角色与权限关系。分别测试�
 | OWN-03 | 指定接口及应用隔离 | BE-R5l-05～07、BE-R5l-10、BE-R5l-13 | [`loginAndOperationAreIndependent`](../../rbac2-MVC/src/test/java/com/rbac2/unified/LoginBusinessTest.java#L100) |
 | CST-01 | 约束筛选和占用情况 | BE-R10-07、BE-R10-11。[总数与可见名单](../../frontend/e2e/app.spec.ts#L204) | — |
 | CST-02 | 约束名称、类型和成员 | BE-COM-06、BE-R10-08。[两个前置项](../../frontend/e2e/app.spec.ts#L212) | — |
-| CST-03 | 以现有授权检验新规则 | BE-R10-11、BE-R10-15 | [`directPermissionKeepsSeat`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StatusBusinessTest.java#L81) |
-| CST-04 | 编辑、重新启用与删除 | BE-R10-07、BE-R10-09、BE-R10-15 | [`directPermissionKeepsSeat`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StatusBusinessTest.java#L81) |
-| CST-05 | 上限取值和占用边界 | BE-R10-01、BE-R10-04、BE-R10-10～12、BE-R10-15。[−1 改为 0、2147483648 改为 2147483647](../../frontend/e2e/app.spec.ts#L294) | [`cardinality`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L51) |
+| CST-03 | 以现有授权检验新规则 | BE-R10-11、BE-R10-15、BE-R10-18～19。[显示冲突名单](../../frontend/e2e/constraint-conflicts.spec.ts) | [`directPermissionKeepsSeat`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StatusBusinessTest.java#L83) |
+| CST-04 | 编辑、重新启用与删除 | BE-R10-07、BE-R10-09、BE-R10-15 | [`directPermissionKeepsSeat`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StatusBusinessTest.java#L83) |
+| CST-05 | 上限取值和占用边界 | BE-R10-01、BE-R10-04、BE-R10-10～12、BE-R10-15。[−1 改为 0、2147483648 改为 2147483647](../../frontend/e2e/app.spec.ts#L294) | [`cardinality`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L56) |
 | CST-06 | 互斥与共现成员数 | BE-R10-08、BE-R10-13～14 | — |
 | CST-07 | 间接成环及停用规则 | BE-R10-09 | — |
-| CST-08 | 多规则与逐级前置 | BE-R10-16～17 | [`chainedPrerequisites`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L121) |
-| CST-09 | 启用对象和授权变更 | BE-R5f-03、BE-R7e-06、BE-R10-02、BE-R10-05、BE-R10-15 | [`restoreApplicationWithMutex`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StatusBusinessTest.java#L64) |
-| CST-10 | 整批结果及多条违规信息 | BE-R5i-09～12、BE-R10-16。[逐条显示原因](../../frontend/src/api/http.test.ts#L68) | [`multipleViolations`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L108) |
-| UR-01 | 人数上限与多路径去重 | BE-R5i-09～10、BE-R10-01、BE-R10-12 | [`batchCardinality`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L77) |
-| UR-02 | 有效角色互斥 | BE-R5h-07、BE-R10-02、BE-R10-16 | [`inheritedMutex`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L51) |
-| UR-03 | 角色共现及继承满足 | BE-R5h-08～09、BE-R10-03、BE-R10-13、BE-R10-17 | [`inheritedPrerequisite`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L61) |
-| RP-01 | 直接占用与释放 | BE-R10-04、BE-R10-11～12、BE-R10-15 | [`cardinality`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L51) |
-| RP-02 | 直接及继承权限互斥 | BE-R7e-06、BE-R10-05 | [`mutex`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L86) |
-| RP-03 | 权限共现与继承补齐 | BE-R10-06、BE-R10-14 | [`cooccurrence`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L110) |
+| CST-08 | 多规则与逐级前置 | BE-R10-16～17 | [`chainedPrerequisites`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L125) |
+| CST-09 | 启用对象和授权变更 | BE-R5f-03、BE-R7e-06、BE-R10-02、BE-R10-05、BE-R10-15 | [`restoreApplicationWithMutex`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StatusBusinessTest.java#L66) |
+| CST-10 | 整批结果及多条违规信息 | BE-R5i-09～12、BE-R10-16、BE-R10-20。[逐条显示原因](../../frontend/src/api/http.test.ts#L68) | [`multipleViolations`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L112) |
+| UR-01 | 人数上限与多路径去重 | BE-R5i-09～10、BE-R10-01、BE-R10-12、BE-R10-18 | [`batchCardinality`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L80) |
+| UR-02 | 有效角色互斥 | BE-R5h-07、BE-R10-02、BE-R10-16、BE-R10-20 | [`inheritedMutex`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L52) |
+| UR-03 | 角色共现及继承满足 | BE-R5h-08～09、BE-R10-03、BE-R10-13、BE-R10-17～18 | [`inheritedPrerequisite`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L63) |
+| RP-01 | 直接占用与释放 | BE-R10-04、BE-R10-11～12、BE-R10-15 | [`cardinality`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L56) |
+| RP-02 | 直接及继承权限互斥 | BE-R7e-06、BE-R10-05、BE-R10-19 | [`mutex`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L91) |
+| RP-03 | 权限共现与继承补齐 | BE-R10-06、BE-R10-14、BE-R10-20 | [`cooccurrence`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L115) |
 | CHK-01 | 身份与权限清单 | BE-R2-01、BE-R15-01 | — |
 | CHK-02 | 单项权限判断 | BE-R2-02、BE-R2-04、BE-R15-01 | [`menuDependency`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/AccessBusinessTest.java#L98) |
 | CHK-03 | 接口清单去重和撤权 | BE-R2-03、BE-R9-05、BE-R15-01 | [`apiDecision`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/AccessBusinessTest.java#L113) |
@@ -780,7 +784,7 @@ UR 表示用户与角色关系，RP 表示角色与权限关系。分别测试�
 | QUA-02 | 双工程构建与高频业务结果 | BE-R15-01～02。集群联调时用同一会话比对 | — |
 | QUA-03 | 读缓存与授权变更 | BE-R9-05、BE-R12-01～02。集群联调时核对跨工程命中、失效和过期 | — |
 | QUA-04 | 日志存储和历史检索 | BE-R13-01～02、BE-R13-05。集群联调时核对真实读写与异常 | — |
-| QUA-05 | 新增约束策略 | BE-R16-01 | [`dddExtension`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StrategyExtensionTest.java#L51) |
+| QUA-05 | 新增约束策略 | BE-R16-01 | [`dddExtension`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StrategyExtensionTest.java#L57) |
 | QUA-06 | 双工程独立运行 | BE-R14-01、BE-R15-01。集群联调时分别验证单工程运行 | — |
 | QUA-07 | 集群部署和课程系统对接 | 集群联调时核对统一身份、撤销最后一项授权和退出后的令牌失效 | — |
 | UI-01 | 导航宽度与菜单授权 | [900 和 901 像素切换、遮罩与选页收起](../../frontend/e2e/app.spec.ts#L316) | — |
@@ -821,14 +825,14 @@ UR 表示用户与角色关系，RP 表示角色与权限关系。分别测试�
 | R7f | APP-05 | `deleteApplication` | 7 | 0 | `CatalogBusinessTest`、`ApplicationCases`、`CatalogCases` |
 | R8 | COM-04、APP-03、PER-01、PER-02、PER-03、PER-04、PER-05、PER-06、ROL-05、EFF-02 | `PermissionUseCase` | 9 | 0 | `CatalogBusinessTest`、`RoleBusinessTest`、`CatalogCases` |
 | R9 | COM-04、COM-06、ERR-04、ERR-05、APP-03、PER-02、PER-06、API-01、API-02、API-03、API-04、API-06、CHK-03、CHK-04、QUA-03 | `ApiUseCase` | 7 | 0 | `CatalogBusinessTest`、`LoginBusinessTest`、`CatalogCases` |
-| R10 | COM-01、ERR-05、PER-05、CST-01、CST-02、CST-03、CST-04、CST-05、CST-06、CST-07、CST-08、CST-09、CST-10、UR-01、UR-02、UR-03、RP-01、RP-02、RP-03 | `ConstraintUseCase` | 17 | 0 | `AuthorizationBusinessTest`、`ConstraintBusinessTest`、`StatusBusinessTest`、`ConstraintCases` |
+| R10 | COM-01、ERR-05、PER-05、CST-01、CST-02、CST-03、CST-04、CST-05、CST-06、CST-07、CST-08、CST-09、CST-10、UR-01、UR-02、UR-03、RP-01、RP-02、RP-03 | `ConstraintUseCase` | 20 | 0 | `AuthorizationBusinessTest`、`ConstraintBusinessTest`、`StatusBusinessTest`、`ConstraintCases` |
 | R11 | ERR-06、SEC-01、SEC-02、SEC-03 | 密码存储、个人信息加密、数据签名 | 2 | 0 | `HighFrequencyTest`、`SecurityCases` |
 | R12 | QUA-03 | 高频查询缓存与失效 | 2 | 2 | `HighFrequencyTest`、`RoleCases` |
 | R13 | COM-09、LOG-01、LOG-02、LOG-03、LOG-05、LOG-06、LOG-07、LOG-08、QUA-04 | 内部操作与 `AuditLogUseCase` | 5 | 2 | `SecurityCases` |
 | R14 | QUA-01、QUA-06 | Structured、DDD、FullPower | 1 | 0 | StructuredTest、DddTest、FullPowerTest |
 | R15 | ERR-02、AUT-03、AUT-04、AUT-05、AUT-06、CHK-01、CHK-02、CHK-03、CHK-04、SEC-04、QUA-02、QUA-06 | 四个高频接口的请求、响应和鉴权结果 | 2 | 1 | `AccessBusinessTest`、`HighFrequencyTest`、`SessionCases` |
 | R16 | QUA-05 | 可扩展的约束策略 | 1 | 0 | `StrategyExtensionTest` |
-| 合计 | — | 全部 | 244 | 5 | 两个工程 |
+| 合计 | — | 全部 | 247 | 5 | 两个工程 |
 
 ## 22. 集群联调阶段的验收安排
 
@@ -932,3 +936,14 @@ npm --prefix frontend run test:e2e
 | WebFlux | 24 / 24 | 回归共享用户数据的读取与鉴权。 |
 | 前端单元测试 | 22 / 22 | 回归现有页面与请求处理逻辑。 |
 | 浏览器测试 | 42 / 42 | 使用模拟接口检查编辑时的占位符、密码提交和清空、取消后切换用户，以及新增时初始密码必填。见[用户与部门页面测试](../../frontend/e2e/organization.spec.ts)。 |
+
+### 23.5 约束冲突提示的本地回归
+
+2026 年 12 月 23 日，新增 BE-R10-18～20，补充 BE-R10-11、13、16 的断言。后端使用本地测试库，浏览器使用模拟接口，未重跑第 22 节的集群场景。
+
+| 范围 | 通过数 | 验证内容 |
+|---|---:|---|
+| MVC | 359 / 359 | Structured、DDD、FullPower 各运行 92 项接口验收测试。设置规则时校验名单可见范围、直接和继承授权、同名权限和失败回滚。配置授权时逐条校验原因，确认响应不含名单。 |
+| WebFlux | 24 / 24 | 回归鉴权与权限查询。 |
+| 前端单元测试 | 23 / 23 | 保留冲突明细，按规则分行显示授权失败原因。 |
+| 浏览器测试 | 47 / 47 | [约束与授权页面](../../frontend/e2e/constraint-conflicts.spec.ts)覆盖新增、编辑、重新启用、范围外用户、同名用户、长名单及单人和批量授权失败。 |

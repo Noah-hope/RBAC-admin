@@ -1,10 +1,10 @@
 <script setup lang="ts">
-defineProps<{ message: string }>()
+defineProps<{ message: string | Error }>()
 </script>
 <template>
   <el-alert
     v-if="message"
-    :title="message"
+    :title="typeof message === 'string' ? message : message.message"
     type="error"
     show-icon
     :closable="false"
@@ -12,3 +12,9 @@ defineProps<{ message: string }>()
     role="alert"
   />
 </template>
+<style scoped>
+.task-error :deep(.el-alert__title) {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+</style>

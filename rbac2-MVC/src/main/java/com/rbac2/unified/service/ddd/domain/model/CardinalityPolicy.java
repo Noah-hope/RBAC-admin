@@ -1,5 +1,6 @@
 package com.rbac2.unified.service.ddd.domain.model;
 
+import com.rbac2.unified.service.port.constraint.RuleConflict;
 import com.rbac2.unified.service.port.constraint.TargetType;
 import com.rbac2.unified.service.port.error.BusinessException;
 import java.util.List;
@@ -26,10 +27,12 @@ public final class CardinalityPolicy implements ConstraintPolicy {
   }
 
   @Override
-  public List<String> evaluate(AuthorizationRule rule, Map<Long, Set<Long>> effective,
+  public List<RuleConflict> evaluate(AuthorizationRule rule, Map<Long, Set<Long>> effective,
       Map<Long, Set<Long>> direct) {
-    int count = holderIds(rule, effective, direct).size();
-    return count > rule.getMaxCount() ? List.of("超过基数上限") : List.of();
+    Set<Long> holders = holderIds(rule, effective, direct);
+    return holders.size() > rule.getMaxCount()
+        ? List.of(new RuleConflict(holders, rule.ids(AuthorizationRule.MemberKind.MEMBER), null, rule.getMaxCount()))
+        : List.of();
   }
 
   /** UR 统计有效持有角色的用户，RP 统计直接获授权限的角色。 */

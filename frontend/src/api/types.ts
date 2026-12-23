@@ -104,6 +104,19 @@ export interface AccessPreview {
   operationIds: string[]
 }
 export type TargetType = 'UR' | 'RP'
+interface HolderSummary {
+  count: number
+  holders: { id: number; name: string }[]
+}
+export interface ConstraintConflicts extends HolderSummary {
+  targetType: TargetType
+}
+export interface ConstraintViolation {
+  ruleId: number
+  ruleName: string
+  reason: string
+  conflicts?: ConstraintConflicts
+}
 interface ConstraintBase {
   name: string
   targetType: TargetType
@@ -118,6 +131,6 @@ type GroupRule =
   | { kind: 'COOCCURRENCE'; dependentId: number; requiredIds: number[] }
 export type ConstraintInput = ConstraintBase & (Cardinality | GroupRule)
 export type Constraint = ConstraintBase & { id: number; status: Status } & (
-    | (Cardinality & { usage: { count: number; holders: { id: number; name: string }[] } })
+    | (Cardinality & { usage: HolderSummary })
     | GroupRule
   )

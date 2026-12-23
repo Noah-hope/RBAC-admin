@@ -1178,6 +1178,7 @@ paths:
       summary: 新增角色
       operationId: createRole
       description: 名称与已有角色（含停用角色）重复时返回 409。允许多个父角色及跨应用授权，禁止自继承和循环。停用角色不提供权限。配置按钮时须直接或继承拥有其所属菜单。新建默认启用。
+        授权违规时逐条返回规则编号、名称和具体原因，省略 conflicts。
       servers:
       - url: http://localhost:8080
         description: 权限管理工程 · MVC + JPA
@@ -1250,6 +1251,7 @@ paths:
       summary: 修改角色
       operationId: updateRole
       description: 允许保留原名，与其他角色（含停用角色）重名时返回 409。允许多个父角色及跨应用授权，禁止自继承和循环。停用角色不提供权限。配置按钮时须直接或继承拥有其所属菜单。
+        授权违规时逐条返回规则编号、名称和具体原因，省略 conflicts。
       servers:
       - url: http://localhost:8080
         description: 权限管理工程 · MVC + JPA
@@ -2217,6 +2219,7 @@ paths:
       operationId: createConstraint
       description: UR 成员为角色，RP 成员为权限。基数详情 usage 返回占用量及占用者，管理范围外的用户仅计入总数，不返回身份。基数按有效持有角色的用户去重计数，或按直接获权角色计数。互斥组最多有效拥有一项。共现由 dependentId
         指向全部 requiredIds，具传递性，禁止自依赖和成环。新建默认启用。
+        已有授权与规则冲突时不创建规则，每条违规附带 conflicts。
       servers:
       - url: http://localhost:8080
         description: 权限管理工程 · MVC + JPA
@@ -2236,7 +2239,7 @@ paths:
         '404':
           $ref: '#/components/responses/NOT_FOUND'
         '409':
-          $ref: '#/components/responses/CONFLICT'
+          $ref: '#/components/responses/RULE_CONFLICT'
         '500':
           $ref: '#/components/responses/INTERNAL_ERROR'
       requestBody:
@@ -2319,6 +2322,7 @@ paths:
       operationId: updateConstraint
       description: UR 成员为角色，RP 成员为权限。基数详情 usage 返回占用量及占用者，管理范围外的用户仅计入总数，不返回身份。基数按有效持有角色的用户去重计数，或按直接获权角色计数。互斥组最多有效拥有一项。共现由 dependentId
         指向全部 requiredIds，具传递性，禁止自依赖和成环。
+        修改启用中的规则时，若已有授权与新配置冲突，保留原配置，每条违规附带 conflicts。修改停用规则时只检查配置合法性。
       servers:
       - url: http://localhost:8080
         description: 权限管理工程 · MVC + JPA
@@ -2338,7 +2342,7 @@ paths:
         '404':
           $ref: '#/components/responses/NOT_FOUND'
         '409':
-          $ref: '#/components/responses/CONFLICT'
+          $ref: '#/components/responses/RULE_CONFLICT'
         '500':
           $ref: '#/components/responses/INTERNAL_ERROR'
       parameters:
@@ -2425,8 +2429,7 @@ paths:
       - 授权约束
       summary: 启停授权约束
       operationId: changeConstraintStatus
-      description: 切换状态前校验影响范围及授权约束。UR 成员为角色，RP 成员为权限。基数详情 usage 返回占用量及占用者，管理范围外的用户仅计入总数，不返回身份。基数按有效持有角色的用户去重计数，或按直接获权角色计数。互斥组最多有效拥有一项。共现由
-        dependentId 指向全部 requiredIds，具传递性，禁止自依赖和成环。
+      description: 重新启用前检查已有授权。若存在冲突，规则仍为停用状态，每条违规附带 conflicts。停用不修改已有授权。
       servers:
       - url: http://localhost:8080
         description: 权限管理工程 · MVC + JPA
@@ -2446,7 +2449,7 @@ paths:
         '404':
           $ref: '#/components/responses/NOT_FOUND'
         '409':
-          $ref: '#/components/responses/CONFLICT'
+          $ref: '#/components/responses/RULE_CONFLICT'
         '500':
           $ref: '#/components/responses/INTERNAL_ERROR'
       parameters:
@@ -2471,7 +2474,7 @@ paths:
       - 用户管理
       summary: 设置用户直接角色
       operationId: replaceUserRoles
-      description: 按完整角色集合替换，空数组撤销全部。校验继承后的有效角色及约束。
+      description: 按完整角色集合替换，空数组撤销全部。校验继承后的有效角色及约束。授权违规时逐条返回规则编号、名称和具体原因，省略 conflicts。
       servers:
       - url: http://localhost:8080
         description: 权限管理工程 · MVC + JPA
@@ -2516,7 +2519,7 @@ paths:
       - 用户管理
       summary: 批量分配或撤销角色
       operationId: batchAssignRoles
-      description: 按增量变更直接角色，逐人检查管理范围，按整批最终结果校验约束。任一失败则整批回滚。
+      description: 按增量变更直接角色，逐人检查管理范围，按整批最终结果校验约束。任一失败则整批回滚。授权违规时逐条返回规则编号、名称和具体原因，省略 conflicts。
       servers:
       - url: http://localhost:8080
         description: 权限管理工程 · MVC + JPA
@@ -2763,6 +2766,9 @@ components:
                 type: string
                 minLength: 1
                 maxLength: 512
+                description: 基数说明成员、占用量和上限，互斥指出冲突成员，共现指出依赖项和缺少的前置项。同一条提示中，重名的成员附带编号。成员列表超过五项时列出前五项并说明总数。
+              conflicts:
+                $ref: '#/components/schemas/ConstraintConflicts'
             required:
             - ruleId
             - ruleName
@@ -2775,6 +2781,46 @@ components:
       - code
       - detail
       - violations
+      additionalProperties: false
+    ConstraintConflicts:
+      type: object
+      description: 仅新增、修改已启用规则或重新启用规则与已有授权冲突时返回。基数统计所有占用者，互斥和共现仅统计实际违反该规则的对象。授权操作的违规明细省略此字段。
+      properties:
+        targetType:
+          type: string
+          enum:
+          - UR
+          - RP
+          description: UR 表示用户与角色，冲突对象为用户。RP 表示角色与权限，冲突对象为角色。
+        count:
+          type: integer
+          minimum: 1
+          description: 涉及该规则的全局对象总数，包含管理范围外的用户，同一对象只计一次。
+        holders:
+          type: array
+          description: 按编号升序列出全部可见对象。UR 只列出管理者本部门及下级部门的用户，若均不可见则为空数组。RP 列出涉及的角色。基数按有效持有角色的用户或直接获权的角色统计。
+          items:
+            $ref: '#/components/schemas/ConstraintHolder'
+      required:
+      - targetType
+      - count
+      - holders
+      additionalProperties: false
+    ConstraintHolder:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: 用户姓名或角色名称。
+      required:
+      - id
+      - name
       additionalProperties: false
     LoginInput:
       type: object
@@ -3807,20 +3853,7 @@ components:
               holders:
                 type: array
                 items:
-                  type: object
-                  properties:
-                    id:
-                      type: integer
-                      format: int64
-                      minimum: 1
-                    name:
-                      type: string
-                      minLength: 1
-                      maxLength: 64
-                  required:
-                  - id
-                  - name
-                  additionalProperties: false
+                  $ref: '#/components/schemas/ConstraintHolder'
             required:
             - count
             - holders
@@ -4340,6 +4373,51 @@ components:
             code: NOT_FOUND
             detail: 目标资源不存在
             violations: []
+    RULE_CONFLICT:
+      description: 已有授权违反规则时返回 CONSTRAINT_VIOLATION，逐条列出冲突对象总数与可见名单。共现成环等配置错误返回 CONFLICT，violations 为空。
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          examples:
+            userLimit:
+              summary: 三人占用主管名额，其中两人在管理范围内
+              value:
+                type: about:blank
+                title: 重复登记、存在引用、继承成环或违反授权约束
+                status: 409
+                code: CONSTRAINT_VIOLATION
+                detail: 约束设置失败
+                violations:
+                - ruleId: 7
+                  ruleName: 主管人数
+                  reason: 角色「主管」的人数上限为 2 人，本次配置下有 3 人持有。
+                  conflicts:
+                    targetType: UR
+                    count: 3
+                    holders:
+                    - id: 15
+                      name: 王明
+                    - id: 17
+                      name: 陈洁
+            roleDependency:
+              summary: 一个角色缺少前置权限
+              value:
+                type: about:blank
+                title: 重复登记、存在引用、继承成环或违反授权约束
+                status: 409
+                code: CONSTRAINT_VIOLATION
+                detail: 约束设置失败
+                violations:
+                - ruleId: 8
+                  ruleName: 审核前置
+                  reason: 持有权限「审核订单」时，缺少前置权限「查看订单」。
+                  conflicts:
+                    targetType: RP
+                    count: 1
+                    holders:
+                    - id: 4
+                      name: 审核员
     CONFLICT:
       description: 重复登记、存在引用、继承成环或违反授权约束
       content:
@@ -4351,11 +4429,11 @@ components:
             title: 重复登记、存在引用、继承成环或违反授权约束
             status: 409
             code: CONSTRAINT_VIOLATION
-            detail: 授权失败，整批未保存
+            detail: 授权违反约束
             violations:
             - ruleId: 3
               ruleName: 岗位互斥
-              reason: 财务员与审核员不能同时拥有
+              reason: 互斥角色「财务员」、「审核员」中最多只能同时拥有一项。
     INTERNAL_ERROR:
       description: 服务内部错误
       content:

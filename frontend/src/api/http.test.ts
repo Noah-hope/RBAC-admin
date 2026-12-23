@@ -85,7 +85,28 @@ describe('HTTP boundary', () => {
     )
     await expect(http.request('/api/v1/user-role-assignments')).rejects.toMatchObject({
       status: 409,
-      message: '操作违反已启用的约束。 「课程管理员人数上限」人数超限；「岗位互斥」不能兼任',
+      message: '操作违反已启用的约束。\n「课程管理员人数上限」人数超限\n「岗位互斥」不能兼任',
+    })
+  })
+  it('保留每条约束的冲突对象，通用错误消息只包含规则名和原因', async () => {
+    const detail = '操作违反已启用的约束。'
+    const violations = [
+      {
+        ruleId: 5,
+        ruleName: '教师限额',
+        reason: '超过上限',
+        conflicts: { targetType: 'UR', count: 3, holders: [{ id: 7, name: '王芳' }] },
+      },
+      { ruleId: 8, ruleName: '岗位互斥', reason: '不能兼任' },
+    ]
+    vi.stubGlobal('fetch', async () =>
+      Response.json({ code: 'CONSTRAINT_VIOLATION', detail, violations }, { status: 409 }),
+    )
+    await expect(http.request('/api/v1/constraints/5', { method: 'PUT' })).rejects.toMatchObject({
+      status: 409,
+      detail,
+      violations,
+      message: '操作违反已启用的约束。\n「教师限额」超过上限\n「岗位互斥」不能兼任',
     })
   })
   it('reports a useful error when a proxy returns non-JSON failure', async () => {

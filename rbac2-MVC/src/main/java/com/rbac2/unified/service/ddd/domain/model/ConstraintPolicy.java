@@ -1,5 +1,6 @@
 package com.rbac2.unified.service.ddd.domain.model;
 
+import com.rbac2.unified.service.port.constraint.RuleConflict;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -13,6 +14,6 @@ public interface ConstraintPolicy {
   void validateConfiguration(AuthorizationRule rule, List<AuthorizationRule> rules);
 
   /** 按整批变更后的集合计算违规。 */
-  List<String> evaluate(AuthorizationRule rule, Map<Long, Set<Long>> effective,
+  List<RuleConflict> evaluate(AuthorizationRule rule, Map<Long, Set<Long>> effective,
       Map<Long, Set<Long>> direct);
 }

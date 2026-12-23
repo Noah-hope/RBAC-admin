@@ -1,6 +1,8 @@
 package com.rbac2.unified.service.ddd.domain.model;
 
+import com.rbac2.unified.service.port.constraint.RuleConflict;
 import com.rbac2.unified.service.port.error.BusinessException;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -23,10 +25,18 @@ public final class MutualExclusionPolicy implements ConstraintPolicy {
   }
 
   @Override
-  public List<String> evaluate(AuthorizationRule rule, Map<Long, Set<Long>> effective,
+  public List<RuleConflict> evaluate(AuthorizationRule rule, Map<Long, Set<Long>> effective,
       Map<Long, Set<Long>> direct) {
     Set<Long> group = rule.ids(AuthorizationRule.MemberKind.MEMBER);
-    return effective.values().stream().anyMatch(set -> set.stream().filter(group::contains).limit(2).count() > 1)
-        ? List.of("同时持有互斥项") : List.of();
+    Set<Long> holders = new HashSet<>();
+    Set<Long> conflicting = new HashSet<>();
+    for (Map.Entry<Long, Set<Long>> entry : effective.entrySet()) {
+      List<Long> matches = entry.getValue().stream().filter(group::contains).toList();
+      if (matches.size() > 1) {
+        holders.add(entry.getKey());
+        conflicting.addAll(matches);
+      }
+    }
+    return holders.isEmpty() ? List.of() : List.of(new RuleConflict(holders, conflicting, null, null));
   }
 }

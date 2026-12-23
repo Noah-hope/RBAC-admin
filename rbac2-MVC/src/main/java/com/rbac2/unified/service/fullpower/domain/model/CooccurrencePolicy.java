@@ -1,5 +1,6 @@
 package com.rbac2.unified.service.fullpower.domain.model;
 
+import com.rbac2.unified.service.port.constraint.RuleConflict;
 import com.rbac2.unified.service.port.error.BusinessException;
 import java.util.ArrayDeque;
 import java.util.HashSet;
@@ -40,11 +41,19 @@ public final class CooccurrencePolicy implements ConstraintPolicy {
   }
 
   @Override
-  public List<String> evaluate(AuthorizationRule rule, Map<Long, Set<Long>> effective,
+  public List<RuleConflict> evaluate(AuthorizationRule rule, Map<Long, Set<Long>> effective,
       Map<Long, Set<Long>> direct) {
     Long dependent = rule.ids(AuthorizationRule.MemberKind.DEPENDENT).iterator().next();
     Set<Long> required = rule.ids(AuthorizationRule.MemberKind.REQUIRED);
-    return effective.values().stream().anyMatch(set -> set.contains(dependent) && !set.containsAll(required))
-        ? List.of("缺少共现前置项") : List.of();
+    Set<Long> holders = new HashSet<>();
+    Set<Long> missing = new HashSet<>();
+    for (Map.Entry<Long, Set<Long>> entry : effective.entrySet()) {
+      Set<Long> owned = entry.getValue();
+      if (owned.contains(dependent) && !owned.containsAll(required)) {
+        holders.add(entry.getKey());
+        required.stream().filter(id -> !owned.contains(id)).forEach(missing::add);
+      }
+    }
+    return holders.isEmpty() ? List.of() : List.of(new RuleConflict(holders, missing, dependent, null));
   }
 }

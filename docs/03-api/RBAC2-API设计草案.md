@@ -30,8 +30,8 @@
 | 用户与部门 | `GET`、`POST /departments`、`PUT /departments/{departmentId}`、`GET`、`POST /users`、`GET`、`PUT /users/{userId}`、`PATCH /users/{userId}/status` | 新增和修改用户时 `phone` 必填。新增时 `initialPassword` 必填。编辑时 `password` 仅用于写入，省略或传 `null` 保留原密码，空串或 UTF-8 编码超过 72 字节返回 400。改密与资料更新同时生效，已有会话保留。 |
 | 删除用户 | `DELETE /users/{userId}` | 新增。仍有角色或待审核申请时拒绝删除，保留历史操作和已处理的申请。 |
 | 用户授权详情 | `GET /users/{userId}/authorization` | 新增。按管理范围读取指定用户的直接、继承角色及按应用分组的权限和 API。 |
-| 单人和批量授权 | `PUT /users/{userId}/roles`、`PATCH /user-role-assignments` | 沿用原提交方式。按拟保存结果检查约束，失败时整次保留原授权。 |
-| 约束管理 | `GET`、`POST /constraints`；`GET`、`PUT`、`PATCH`、`DELETE /constraints/{constraintId}` | 新增。列表返回摘要，详情返回规则成员和基数使用情况。 |
+| 单人和批量授权 | `PUT /users/{userId}/roles`、`POST /user-role-assignments` | 按拟保存结果检查约束。若违反约束，保留原授权并逐条提示规则名称和原因。 |
+| 约束管理 | `GET`、`POST /constraints`、`GET`、`PUT`、`DELETE /constraints/{constraintId}`、`PATCH /constraints/{constraintId}/status` | 详情返回规则成员和基数使用情况。设置规则与已有授权冲突时附带可见名单。 |
 | 我的权限 | `GET /me/permissions` | 新增 `authorization`，供页面按应用纵向展示当前生效权限、来源及 API。保留原响应字段。 |
 | 本人应用访问检查 | `GET /me/application-access?applicationCode=…&operationId=…` | 新增。只在权限中心查看本人的登录权及可选 API 结果。省略 `operationId` 时，同时返回分页 API 选择项。 |
 | 权限申请与角色创建申请 | 沿用 `/permission-requests`、`/role-creation-requests` 和各自的 `/reviews` | 审批保存时使用同一约束校验。失败返回 `409`，申请保持待审核。 |
@@ -39,24 +39,28 @@
 
 ## 3. 约束设计
 
-- `GET /constraints?type=CARDINALITY&page=1&pageSize=20` 对应标签页。也可按 `relation`、`status` 筛选。
-- `GET /constraints/{id}` 返回规则名称、类型、关系、状态和成员。基数额外返回 `usage.limit`、`usage.used` 及占用对象分页 `usage.holders`。`used` 是总人数或总角色数，与当前页无关。
-- `POST` 创建、`PUT` 保存完整规则、`PATCH` 仅改状态。详情中显示的成员名称、已用量由服务端计算。
-- `USER_ROLE` 使用业务角色 ID。基数按变更后的有效持有人数计数，包含直接与多层继承，同一用户只计一次。停用账号和角色带来的无效授权不占名额，重新启用时再校验。
-- `ROLE_PERMISSION` 使用权限 ID，权限可来自多个应用。基数计算直接配置该权限的角色数，互斥与共现检查合并后的有效权限。
+- `GET /constraints?kind=CARDINALITY&page=1&pageSize=20` 查询基数规则。也可按 `targetType`、`status` 筛选。
+- `GET /constraints/{constraintId}` 返回规则名称、类型、关系、状态和成员。基数规则的 `maxCount` 为上限，`usage.count` 为全局占用量，`usage.holders` 列出可见占用者。
+- `POST` 创建、`PUT` 保存完整规则、`PATCH` 仅改状态。新规则默认启用，修改保留原启停状态。
+- `UR` 使用角色 ID。基数按变更后的有效持有人数计数，包含直接与多层继承，同一用户只计一次。停用账号和角色带来的无效授权不占名额，重新启用时再校验。
+- `RP` 使用权限 ID，权限可来自多个应用。基数计算直接配置该权限的角色数，互斥与共现检查合并后的有效权限。
 - 用户角色互斥与共现按有效业务角色检查。调整继承时，还要校验相关角色及其全部祖先的互斥关系、受影响子角色的权限，以及受影响用户的授权和名额。
-- 启用规则或编辑已启用规则按存量检查。角色配置、单个授权、批量授权、审批和状态变更按拟保存结果校验。业务写入失败时原配置保持原状。批量授权整批提交，审批失败保持待审核。
+- 约束校验失败时，整次操作回滚。响应为 `409 CONSTRAINT_VIOLATION`，`violations` 逐条给出 `ruleId`、`ruleName` 和 `reason`。基数说明成员、占用量和上限，互斥指出冲突成员，共现指出依赖项与缺少的前置项。同一条提示中，重名的成员附带编号。互斥项或缺少的前置项超过五项时，原因中只列前五项及总数，可见名单仍完整返回。
+
+| 操作 | 错误响应 |
+| --- | --- |
+| 新增规则、修改已启用规则或重新启用规则 | 若已有授权与规则冲突，`detail` 为“约束设置失败”。每条违规附带 `conflicts`，其中 `targetType` 标明 UR 或 RP，`count` 是全局总数，`holders` 按编号升序列出全部可见对象的编号和名称。UR 只列管理范围内的用户，可能为空。RP 列出相关角色。基数列出可见占用者，互斥和共现只列实际违反规则的对象。 |
+| 为用户配置角色（含批量）或为角色配置权限 | `detail` 为“授权违反约束”。每条违规省略 `conflicts`。页面只显示规则名称和原因。 |
 
 角色人数上限的请求示例
 
 ~~~json
 {
   "name": "课程管理员人数上限",
-  "type": "CARDINALITY",
-  "relation": "USER_ROLE",
-  "memberIds": [41],
-  "limit": 1,
-  "status": "ACTIVE"
+  "kind": "CARDINALITY",
+  "targetType": "UR",
+  "memberId": 41,
+  "maxCount": 1
 }
 ~~~
 
@@ -76,11 +80,11 @@
 | `401` | 登录凭据无效、账号停用、令牌无效或退出。 |
 | `403` | 操作超出管理范围，目标应用不在令牌受众范围内，或当前用户无应用登录权。 |
 | `404` | 目标资源或已登记的接口不存在。 |
-| `409` | `CONSTRAINT_VIOLATION` 表示违反规则，返回规则、对象和人数或冲突成员。 `REFERENCE_CONFLICT` 表示资源仍有关联。 |
+| `409` | 已有或拟变更的授权违反规则时返回 `CONSTRAINT_VIOLATION`，明细见第 3 节。共现关系成环等配置错误返回 `CONFLICT`，不附冲突对象。 |
 | `429` | 登录尝试频率超出限制。 |
 | `500` / `503` | 受保护数据校验失败、系统异常或鉴权服务暂不可用。 |
 
-错误继续使用 `application/problem+json`。部门管理员的冲突响应只展示其范围内的用户，范围外命中人数可通过汇总字段表达。列表使用 `page/pageSize` 和 `total`，部门树、编辑所需的完整权限集合与规则成员保持完整。
+错误继续使用 `application/problem+json`。列表使用 `page/pageSize` 和 `total`，部门树、编辑所需的完整权限集合与规则成员保持完整。
 
 新增和修改用户时手机号必填，长度不超过 24 个字符，不能全为空白。密码摘要、加密和完整性签名属于服务端存储规则，接口和日志不返回这些字段。高频读取与缓存实现可替换，外部契约保持一致。退出、停用、撤销或修改授权后，下一次查询和检查应反映变化。
 

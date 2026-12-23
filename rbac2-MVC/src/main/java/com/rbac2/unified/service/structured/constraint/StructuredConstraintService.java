@@ -27,6 +27,7 @@ import com.rbac2.unified.service.structured.constraint.policy.ConstraintPolicy.C
 import com.rbac2.unified.service.structured.constraint.policy.ConstraintPolicy;
 import com.rbac2.unified.service.structured.department.DepartmentScope;
 import com.rbac2.unified.service.structured.role.StructuredGrants;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -122,11 +123,8 @@ public class StructuredConstraintService implements ConstraintUseCase {
 
   /** 只校验该规则适用的授权关系。 */
   private void validateExistingAssignments(TargetType targetType) {
-    if (targetType == TargetType.UR) {
-      constraints.validateUserRoles();
-    } else {
-      constraints.validateRolePermissions();
-    }
+    UsageLookup lookup = new UsageLookup();
+    constraints.validateExistingAssignments(targetType, ids -> lookup.visibleHolders(targetType, ids));
   }
 
   private ConstraintRuleEntity requireConstraint(Long constraintId) {
@@ -197,17 +195,22 @@ public class StructuredConstraintService implements ConstraintUseCase {
           ? grants.effectiveRoles(constraints.activeUserRoleAssignments()) : grants.directPermissionsByRole());
       List<Long> ids = all.entrySet().stream().filter(entry -> entry.getValue().contains(memberId))
           .map(Map.Entry::getKey).toList();
+      return new Usage(ids.size(), visibleHolders(target, ids));
+    }
+
+    /** 规则冲突与基数占用采用相同的管理范围。 */
+    private List<Holder> visibleHolders(TargetType target, Collection<Long> ids) {
       if (target == TargetType.RP) {
-        return new Usage(ids.size(), roles.findAllById(ids).stream()
-            .map(role -> new Holder(role.getId(), role.getName())).toList());
+        return roles.findAllById(ids).stream()
+            .map(role -> new Holder(role.getId(), role.getName())).toList();
       }
       if (scope == null) {
         UserEntity actor = users.findById(identity.currentIdentity().userId()).orElseThrow();
         scope = departments.subtree(actor.getDepartmentId());
       }
-      return new Usage(ids.size(), users.findAllById(ids).stream()
+      return users.findAllById(ids).stream()
           .filter(user -> scope.contains(user.getDepartmentId()))
-          .map(user -> new Holder(user.getId(), protection.decrypt(user.getNameCiphertext()))).toList());
+          .map(user -> new Holder(user.getId(), protection.decrypt(user.getNameCiphertext()))).toList();
     }
   }
 }

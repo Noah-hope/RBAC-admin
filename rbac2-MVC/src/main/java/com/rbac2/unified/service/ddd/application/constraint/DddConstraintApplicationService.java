@@ -131,10 +131,11 @@ public class DddConstraintApplicationService implements ConstraintUseCase {
   private void checkAssignments(AuthorizationRule rule) {
     if (rule.appliesTo(TargetType.UR)) {
       RoleHierarchy hierarchy = new RoleHierarchy(roles.findAll());
-      constraints.requireValidUserRoles(List.of(rule), users.findAll(), hierarchy);
+      List<User> allUsers = users.findAll();
+      constraints.checkUserRule(rule, allUsers, hierarchy, ids -> visibleUserHolders(ids, allUsers));
     } else if (rule.appliesTo(TargetType.RP)) {
       PermissionCatalog catalog = permissionCatalogGateway.loadAll();
-      constraints.requireValidRolePermissions(List.of(rule), roles.findAll(), catalog);
+      constraints.checkRoleRule(rule, roles.findAll(), catalog);
     }
   }
 
@@ -157,22 +158,20 @@ public class DddConstraintApplicationService implements ConstraintUseCase {
 
   /** 由领域层确定全部持有人，范围外用户仅计入总数。 */
   private Usage usage(AuthorizationRule rule) {
+    List<Role> allRoles = roles.findAll();
     if (rule.getTargetType() == TargetType.RP) {
-      List<Role> allRoles = roles.findAll();
       Set<Long> ids = constraints.cardinalityHolders(rule, List.of(), allRoles);
-      List<Holder> holders = allRoles.stream().filter(role -> ids.contains(role.getId()))
-          .map(role -> new Holder(role.getId(), role.getName())).toList();
-      return new Usage(ids.size(), holders);
+      return new Usage(ids.size(), constraints.roleHolders(ids, allRoles));
     }
+    List<User> allUsers = users.findAll();
+    Set<Long> ids = constraints.cardinalityHolders(rule, allUsers, allRoles);
+    return new Usage(ids.size(), visibleUserHolders(ids, allUsers));
+  }
+
+  private List<Holder> visibleUserHolders(Set<Long> ids, List<User> allUsers) {
     User manager = users.findById(identity.currentIdentity().userId())
         .orElseThrow(() -> BusinessException.unauthenticated("用户不存在"));
     DepartmentTree tree = new DepartmentTree(departments.findAll());
-    List<Role> allRoles = roles.findAll();
-    List<User> allUsers = users.findAll();
-    Set<Long> ids = constraints.cardinalityHolders(rule, allUsers, allRoles);
-    List<User> visibleUsers = constraints.visibleUserHolders(ids, allUsers, tree, manager.getDepartmentId());
-    List<Holder> visible = visibleUsers.stream()
-        .map(user -> new Holder(user.getId(), user.getName())).toList();
-    return new Usage(ids.size(), visible);
+    return constraints.visibleUserHolders(ids, allUsers, tree, manager.getDepartmentId());
   }
 }

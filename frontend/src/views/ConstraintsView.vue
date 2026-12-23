@@ -6,7 +6,7 @@ import type { Constraint, ConstraintInput, Page, TargetType } from '../api/types
 import { useSession } from '../stores/session'
 import { useTask, confirmAction } from '../composables/useTask'
 import ActionButton from '../components/ActionButton.vue'
-import TaskError from '../components/TaskError.vue'
+import ConstraintError from '../components/ConstraintError.vue'
 
 const session = useSession()
 const { busy, error, run } = useTask()
@@ -161,7 +161,7 @@ async function change(rule: Constraint, remove = false) {
       新增约束
     </ActionButton>
   </div>
-  <TaskError :message="error" />
+  <ConstraintError :message="error" />
   <form class="panel filter-panel" @submit.prevent="search()">
     <div class="filter-fields">
       <label>
@@ -291,7 +291,7 @@ async function change(rule: Constraint, remove = false) {
     :close-on-press-escape="!saving"
   >
     <form id="constraint-form" @submit.prevent="save">
-      <TaskError :message="formError" />
+      <ConstraintError :message="formError" />
       <fieldset :disabled="saving" class="plain-fieldset form-stack">
         <label for="rule-name">约束名称</label>
         <input id="rule-name" v-model="form.name" maxlength="24" pattern=".*\S.*" required />

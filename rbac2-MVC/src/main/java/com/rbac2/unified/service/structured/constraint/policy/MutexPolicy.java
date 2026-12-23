@@ -1,10 +1,11 @@
 package com.rbac2.unified.service.structured.constraint.policy;
 
-import com.rbac2.unified.infrastructure.persistence.entity.ConstraintMemberEntity;
 import com.rbac2.unified.infrastructure.persistence.entity.ConstraintMemberEntity.MemberKind;
+import com.rbac2.unified.infrastructure.persistence.entity.ConstraintMemberEntity;
 import com.rbac2.unified.infrastructure.persistence.entity.ConstraintRuleEntity;
+import com.rbac2.unified.service.port.constraint.RuleConflict;
 import com.rbac2.unified.service.port.constraint.RuleSpec;
-import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -37,10 +38,18 @@ public class MutexPolicy implements ConstraintPolicy {
   }
 
   @Override
-  public String violation(ConstraintRuleEntity rule, List<ConstraintMemberEntity> members,
-      Collection<Set<Long>> holders) {
-    boolean conflict = holders.stream().anyMatch(ids -> members.stream()
-        .filter(member -> ids.contains(member.getMemberId())).limit(2).count() > 1);
-    return conflict ? "不能同时拥有多个互斥项" : null;
+  public RuleConflict violation(ConstraintRuleEntity rule, List<ConstraintMemberEntity> members,
+      Map<Long, Set<Long>> assignments) {
+    Set<Long> group = members.stream().map(ConstraintMemberEntity::getMemberId).collect(Collectors.toSet());
+    Set<Long> holders = new HashSet<>();
+    Set<Long> conflicting = new HashSet<>();
+    for (Map.Entry<Long, Set<Long>> entry : assignments.entrySet()) {
+      List<Long> matches = entry.getValue().stream().filter(group::contains).toList();
+      if (matches.size() > 1) {
+        holders.add(entry.getKey());
+        conflicting.addAll(matches);
+      }
+    }
+    return holders.isEmpty() ? null : new RuleConflict(holders, conflicting, null, null);
   }
 }

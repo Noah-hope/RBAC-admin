@@ -20,6 +20,7 @@ import com.rbac2.unified.service.port.common.PermissionGrantResult.AssociatedApi
 import com.rbac2.unified.service.port.common.PermissionGrantResult.Source;
 import com.rbac2.unified.service.port.common.PermissionGrantResult;
 import com.rbac2.unified.service.port.common.ResourceStatus;
+import com.rbac2.unified.service.port.constraint.TargetType;
 import com.rbac2.unified.service.port.error.BusinessException;
 import com.rbac2.unified.service.port.user.query.PreviewMyAccessQuery;
 import com.rbac2.unified.service.port.user.result.AccessPreviewResult;
@@ -52,6 +53,15 @@ public class StructuredGrants {
   private final ApiPermissionJpaRepository apiPermissionRepository;
   private final ProtectedData protection;
   private final UserRoleJpaRepository userRoles;
+
+  /** 仅在约束校验失败时，批量查询本次冲突涉及的角色或权限名称。 */
+  public Map<Long, String> constraintMemberNames(TargetType target, Set<Long> ids) {
+    if (target == TargetType.UR) {
+      return roleRepository.findAllById(ids).stream().collect(Collectors.toMap(RoleEntity::getId, RoleEntity::getName));
+    }
+    return permissionRepository.findAllById(ids).stream()
+        .collect(Collectors.toMap(PermissionEntity::getId, PermissionEntity::getName));
+  }
 
   /** 查询当前应用的完整有效授权。 */
   public UserAuthorizationResult current(UserEntity user, Long applicationId) {

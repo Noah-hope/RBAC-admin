@@ -23,6 +23,7 @@ import com.rbac2.unified.service.ddd.domain.model.Role;
 import com.rbac2.unified.service.ddd.domain.model.RoleHierarchy;
 import com.rbac2.unified.service.ddd.domain.model.User;
 import com.rbac2.unified.service.port.error.BusinessException;
+import com.rbac2.unified.service.port.error.BusinessException.ConstraintMember;
 import com.rbac2.unified.service.port.error.BusinessException.ConstraintViolation;
 import com.rbac2.unified.service.port.error.ErrorCode;
 import java.util.List;
@@ -56,7 +57,8 @@ class StatusBusinessTest {
 
     candidate.changeStatus(ACTIVE);
     assertThat(constraints.cardinalityHolders(limit, users, roles)).containsExactlyInAnyOrder(8L, 9L);
-    assertViolation(limit, "超过基数上限", () -> constraints.requireValidUserRoles(List.of(limit), users, hierarchy));
+    assertViolation(limit, 2, List.of(new ConstraintMember(3L, "审核人")),
+        () -> constraints.requireValidUserRoles(List.of(limit), users, hierarchy));
   }
 
   @Test
@@ -72,7 +74,7 @@ class StatusBusinessTest {
 
     app.changeStatus(ACTIVE);
     assertThat(hierarchy.effectivePermissions(Set.of(3L), catalog())).containsExactlyInAnyOrder(21L, 22L);
-    assertViolation(mutex, "同时持有互斥项",
+    assertViolation(mutex, 1, List.of(new ConstraintMember(21L, "提交"), new ConstraintMember(22L, "审批")),
         () -> constraints.requireValidRolePermissions(List.of(mutex), List.of(role), catalog()));
   }
 
@@ -113,13 +115,16 @@ class StatusBusinessTest {
   /** 直接持有人名单和零上限的校验结论必须一致。 */
   private void assertOccupied(AuthorizationRule limit, Role role) {
     assertThat(constraints.cardinalityHolders(limit, List.of(), List.of(role))).containsExactly(role.getId());
-    assertViolation(limit, "超过基数上限",
+    assertViolation(limit, 1, List.of(new ConstraintMember(21L, "提交")),
         () -> constraints.requireValidRolePermissions(List.of(limit), List.of(role), catalog()));
   }
 
-  private static void assertViolation(AuthorizationRule rule, String reason, Executable validation) {
+  private static void assertViolation(AuthorizationRule rule, int count, List<ConstraintMember> members,
+      Executable validation) {
     BusinessException failure = assertThrows(BusinessException.class, validation);
     assertThat(failure.errorCode()).isEqualTo(ErrorCode.CONSTRAINT_VIOLATION);
-    assertThat(failure.violations()).containsExactly(new ConstraintViolation(rule.getId(), rule.getName(), reason));
+    assertThat(failure.violations()).containsExactly(new ConstraintViolation(
+        rule.getId(), rule.getName(), rule.getTargetType(), rule.getKind(),
+        count, rule.getMaxCount(), null, members, null));
   }
 }

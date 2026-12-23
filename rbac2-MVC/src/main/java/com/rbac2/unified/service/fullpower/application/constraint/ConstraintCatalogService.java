@@ -2,18 +2,14 @@ package com.rbac2.unified.service.fullpower.application.constraint;
 
 import com.rbac2.unified.service.fullpower.domain.collaboration.AuthorizationRuleDependencies;
 import com.rbac2.unified.service.fullpower.domain.model.AuthorizationRule;
-import com.rbac2.unified.service.fullpower.domain.model.DepartmentTree;
 import com.rbac2.unified.service.fullpower.domain.model.Role;
 import com.rbac2.unified.service.fullpower.domain.model.User;
-import com.rbac2.unified.service.fullpower.domain.repository.DepartmentRepository;
-import com.rbac2.unified.service.port.common.CurrentIdentityGateway;
 import com.rbac2.unified.service.port.common.PageResult;
 import com.rbac2.unified.service.port.constraint.RuleSpec;
 import com.rbac2.unified.service.port.constraint.TargetType;
 import com.rbac2.unified.service.port.constraint.command.ConfigureConstraintCommand;
 import com.rbac2.unified.service.port.constraint.query.ListConstraintsQuery;
 import com.rbac2.unified.service.port.constraint.result.ConstraintResult;
-import com.rbac2.unified.service.port.constraint.result.ConstraintResult.Holder;
 import com.rbac2.unified.service.port.constraint.result.ConstraintResult.Usage;
 import com.rbac2.unified.service.port.error.BusinessException;
 import java.util.Comparator;
@@ -30,8 +26,6 @@ import org.springframework.stereotype.Service;
 public class ConstraintCatalogService {
 
   private final AuthorizationRuleDependencies dependencies;
-  private final CurrentIdentityGateway identity;
-  private final DepartmentRepository departments;
   private final List<RuleMapping<?>> mappings;
 
   /** 查询约束规则详情，向调用方返回只读结果。 */
@@ -59,7 +53,7 @@ public class ConstraintCatalogService {
         .toList();
     long offset = Math.min(query.page() - 1, matches.size()) * query.pageSize();
     List<ConstraintResult> items = matches.stream().skip(offset).limit(query.pageSize())
-        .map(this::toResult).toList();
+        .map(rule -> toResult(rule.attach(dependencies))).toList();
     return new PageResult<>(query.page(), query.pageSize(), matches.size(), items);
   }
 
@@ -87,19 +81,10 @@ public class ConstraintCatalogService {
     List<Role> roles = dependencies.roles().findAll();
     if (rule.getTargetType() == TargetType.RP) {
       Set<Long> ids = dependencies.constraints().cardinalityHolders(rule, List.of(), roles);
-      List<Holder> holders = roles.stream().filter(role -> ids.contains(role.getId()))
-          .map(role -> new Holder(role.getId(), role.getName())).toList();
-      return new Usage(ids.size(), holders);
+      return new Usage(ids.size(), dependencies.constraints().roleHolders(ids, roles));
     }
-    User manager = dependencies.users().findById(identity.currentIdentity().userId())
-        .orElseThrow(() -> BusinessException.unauthenticated("用户不存在"));
-    DepartmentTree tree = new DepartmentTree(departments.findAll());
     List<User> users = dependencies.users().findAll();
     Set<Long> ids = dependencies.constraints().cardinalityHolders(rule, users, roles);
-    List<User> visibleUsers = dependencies.constraints()
-        .visibleUserHolders(ids, users, tree, manager.getDepartmentId());
-    List<Holder> visible = visibleUsers.stream()
-        .map(user -> new Holder(user.getId(), user.getName())).toList();
-    return new Usage(ids.size(), visible);
+    return new Usage(ids.size(), rule.visibleUserHolders(ids, users));
   }
 }
