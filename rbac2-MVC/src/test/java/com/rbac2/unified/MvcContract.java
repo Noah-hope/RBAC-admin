@@ -56,7 +56,7 @@ abstract class MvcContract implements ContractFixture {
     ApplicationRunner seedPermissionCenter(JdbcTemplate jdbc) {
       return args -> {
         // H2 不支持 MySQL 的 START TRANSACTION，直接复用正式种子数据的 INSERT。
-        String seed = new ClassPathResource("db/migration/V2__permission_center.sql")
+        String seed = new ClassPathResource("db/migration/V1__rbac2_schema.sql")
             .getContentAsString(StandardCharsets.UTF_8);
         for (String statement : seed.substring(seed.indexOf("INSERT INTO"), seed.lastIndexOf("COMMIT")).split(";")) {
           if (!statement.isBlank()) {

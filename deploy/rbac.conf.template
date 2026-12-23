@@ -1,0 +1,59 @@
+# 按容器监听端口选择实现。宿主机发布端口可在 .env 中调整。
+map $server_port $mvc_backend {
+    8088    mvc-structured:8080;
+    8089    mvc-ddd:8080;
+    8090    mvc-fullpower:8080;
+    80      mvc-fullpower:8080;
+}
+
+map $server_port $query_backend {
+    80      webflux:8081;
+    default $mvc_backend;
+}
+
+server {
+    listen 80;
+    listen 8088;
+    listen 8089;
+    listen 8090;
+    server_name _;
+    root /usr/share/nginx/html;
+    index index.html;
+    include /etc/nginx/http-access.conf;
+
+    # 使用 Docker 内置 DNS 解析 rbac2 Stack 的服务名。
+    resolver 127.0.0.11 ipv6=off valid=10s;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_connect_timeout 5s;
+    proxy_read_timeout 60s;
+
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    # 仅组合入口将四个高频查询交给 WebFlux。保留原始路径和查询参数。
+    location ~ ^/auth/(me|permissions/[^/]+|api-permissions(/[^/]+)?)$ {
+        add_header X-RBAC-Backend $query_backend always;
+        proxy_pass http://rbac2_$query_backend;
+    }
+    location ~ ^/(auth|api/v1)/ {
+        add_header X-RBAC-Backend $mvc_backend always;
+        proxy_pass http://rbac2_$mvc_backend;
+    }
+
+    location = /index.html {
+        add_header Cache-Control "no-cache";
+    }
+    location /assets/ {
+        try_files $uri =404;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+    }
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

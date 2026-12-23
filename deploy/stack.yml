@@ -3,12 +3,10 @@ version: "3.9"
 x-java: &java
   networks: [javaee-proxy, rbac2-data]
   stop_grace_period: 30s
-  deploy:
+  deploy: &java-deploy
     replicas: 1
-    placement:
-      constraints: [node.labels.rbac2 == app]
     update_config:
-      order: start-first
+      order: stop-first
       parallelism: 1
       monitor: 120s
       failure_action: rollback
@@ -16,8 +14,8 @@ x-java: &java
       condition: on-failure
       delay: 5s
     resources:
-      limits: {memory: 768M}
-      reservations: {memory: 256M}
+      limits: {memory: 832M}
+      reservations: {memory: 448M}
   logging:
     driver: json-file
     options: {max-size: "20m", max-file: "5"}
@@ -25,47 +23,101 @@ x-java: &java
 x-environment: &common
   SPRING_CONFIG_IMPORT: configtree:/run/secrets/
   RBAC_DB_USERNAME: rbac_app
+  JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=55 -XX:+UseSerialGC -XX:ActiveProcessorCount=2"
+
+x-mvc-env: &mvc-env
+  <<: *common
+  RBAC_DB_URL: jdbc:mysql://rbac2-mysql:3306/rbac?connectionTimeZone=UTC
+  SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "6"
+  SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: "1"
+
+x-mvc: &mvc
+  <<: *java
+  image: ${MVC_IMAGE:?请设置 MVC_IMAGE}
+  secrets:
+    - &db {source: rbac2_db, target: RBAC_DB_PASSWORD}
+    - &redis {source: rbac2_redis_url, target: RBAC_REDIS_URL}
+    - &aes {source: rbac2_aes, target: RBAC_AES_KEY}
+    - &mac {source: rbac2_mac, target: RBAC_MAC_KEY}
+    - &jwt {source: rbac2_jwt, target: RBAC_JWT_KEY}
+    - {source: rbac2_mongo_uri, target: RBAC_MONGO_URI}
 
 services:
-  mvc:
-    <<: *java
-    image: ${MVC_IMAGE:?请设置 MVC_IMAGE}
+  mvc-structured:
+    <<: *mvc
+    deploy:
+      <<: *java-deploy
+      placement:
+        constraints: [node.role == worker, node.labels.rbac2 == structured]
     environment:
-      <<: *common
-      APP_BACKEND_STRATEGY: ${RBAC_STRATEGY:-fullpower}
-      RBAC_DB_URL: jdbc:mysql://rbac2-mysql:3306/rbac?connectionTimeZone=UTC
-    secrets:
-      - &db {source: rbac2_db, target: RBAC_DB_PASSWORD}
-      - &redis {source: rbac2_redis_url, target: RBAC_REDIS_URL}
-      - &aes {source: rbac2_aes, target: RBAC_AES_KEY}
-      - &mac {source: rbac2_mac, target: RBAC_MAC_KEY}
-      - &jwt {source: rbac2_jwt, target: RBAC_JWT_KEY}
-      - {source: rbac2_mongo_uri, target: RBAC_MONGO_URI}
+      <<: *mvc-env
+      APP_BACKEND_STRATEGY: structured
+
+  mvc-ddd:
+    <<: *mvc
+    deploy:
+      <<: *java-deploy
+      placement:
+        constraints: [node.role == worker, node.labels.rbac2 == ddd]
+    environment:
+      <<: *mvc-env
+      APP_BACKEND_STRATEGY: ddd
+
+  mvc-fullpower:
+    <<: *mvc
+    deploy:
+      <<: *java-deploy
+      placement:
+        constraints: [node.role == worker, node.labels.rbac2 == fullpower]
+    environment:
+      <<: *mvc-env
+      APP_BACKEND_STRATEGY: fullpower
 
   webflux:
     <<: *java
+    deploy:
+      <<: *java-deploy
+      placement:
+        constraints: [node.role == worker, node.labels.rbac2 == webflux]
+      resources:
+        limits: {memory: 544M}
+        reservations: {memory: 320M}
     image: ${WEBFLUX_IMAGE:?请设置 WEBFLUX_IMAGE}
     environment:
       <<: *common
       RBAC_R2DBC_URL: r2dbc:mysql://rbac2-mysql:3306/rbac
+      SPRING_R2DBC_POOL_INITIAL_SIZE: "1"
+      SPRING_R2DBC_POOL_MAX_SIZE: "6"
     secrets: [*db, *redis, *aes, *mac, *jwt]
 
   frontend:
     image: ${FRONTEND_IMAGE:?请设置 FRONTEND_IMAGE}
-    environment:
-      RBAC_API_UPSTREAM: rbac2_mvc:8080
-      RBAC_WEBFLUX_UPSTREAM: rbac2_webflux:8081
+    configs:
+      - source: rbac_nginx_v2
+        target: /etc/nginx/templates/default.conf.template
+      - source: http_access_v1
+        target: /etc/nginx/http-access.conf
     networks:
       javaee-proxy:
         aliases: [rbac2-gateway]
     ports:
+      - target: 8088
+        published: ${RBAC_STRUCTURED_PORT:-8088}
+        mode: host
+      - target: 8089
+        published: ${RBAC_DDD_PORT:-8089}
+        mode: host
+      - target: 8090
+        published: ${RBAC_FULLPOWER_PORT:-8090}
+        mode: host
+      # 课程系统通过 rbac2-gateway:80 访问同一个组合入口。
       - target: 80
-        published: ${RBAC_HTTP_PORT:-8088}
+        published: ${RBAC_WEBFLUX_PORT:-8091}
         mode: host
     deploy:
       replicas: 1
       placement:
-        constraints: [node.role == manager]
+        constraints: [node.role == worker, node.labels.rbac2 == fullpower]
       update_config: {order: stop-first, failure_action: rollback}
       resources:
         limits: {memory: 128M}
@@ -73,6 +125,10 @@ services:
     logging:
       driver: json-file
       options: {max-size: "10m", max-file: "3"}
+
+configs:
+  rbac_nginx_v2: {file: ./rbac.conf.template}
+  http_access_v1: {file: ./http-access.conf}
 
 networks:
   javaee-proxy: {external: true}

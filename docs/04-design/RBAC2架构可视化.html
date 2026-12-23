@@ -995,7 +995,7 @@ const snapshots={
   "path": "rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/AuthorizationRule.java",
   "code": "public final class AuthorizationRule {\n  /** 内置规则的持久化标识，扩展策略可以自行定义新标识。 */\n  public static final String CARDINALITY = \"CARDINALITY\";\n  public static final String MUTEX = \"MUTEX\";\n  public static final String COOCCURRENCE = \"COOCCURRENCE\";\n\n  private final Long id;\n  private String name;\n  private String kind;\n  private TargetType targetType;\n  private ResourceStatus status;\n  private Integer maxCount;\n  private Set<Member> members;"
  },
- "schema:87-113": {
+ "schema:88-114": {
   "path": "rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql",
   "code": "CREATE TABLE sys_user_role (\n    user_id BIGINT NOT NULL,\n    role_id BIGINT NOT NULL,\n    PRIMARY KEY (user_id, role_id),\n    INDEX ix_user_role_reverse (role_id),\n    FOREIGN KEY (user_id) REFERENCES sys_user (id),\n    FOREIGN KEY (role_id) REFERENCES sys_role (id)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;\n\nCREATE TABLE sys_role_permission (\n    role_id BIGINT NOT NULL,\n    permission_id BIGINT NOT NULL,\n    PRIMARY KEY (role_id, permission_id),\n    INDEX ix_role_permission_reverse (permission_id),\n    FOREIGN KEY (role_id) REFERENCES sys_role (id),\n    FOREIGN KEY (permission_id) REFERENCES sys_permission (id)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;\n\nCREATE TABLE sys_role_inheritance (\n    role_id BIGINT NOT NULL,\n    parent_role_id BIGINT NOT NULL,\n    PRIMARY KEY (role_id, parent_role_id),\n    INDEX ix_role_inheritance_reverse (parent_role_id),\n    FOREIGN KEY (role_id) REFERENCES sys_role (id),\n    FOREIGN KEY (parent_role_id) REFERENCES sys_role (id)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;\n"
  },
@@ -1015,43 +1015,43 @@ const snapshots={
   "path": "rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql",
   "code": "CREATE TABLE sys_user (\n    id BIGINT NOT NULL AUTO_INCREMENT,\n    department_id BIGINT NOT NULL,\n    username VARCHAR(32) NOT NULL,\n    password_hash CHAR(60) NOT NULL,\n    name_ciphertext VARBINARY(255) NOT NULL,\n    phone_ciphertext VARBINARY(255) NOT NULL,\n    status VARCHAR(8) NOT NULL,\n    profile_mac BINARY(32) NOT NULL,\n    role_set_mac BINARY(32) NOT NULL,\n    PRIMARY KEY (id),\n    UNIQUE (username),\n    FOREIGN KEY (department_id) REFERENCES sys_department (id),\n    CHECK (status IN ('ACTIVE', 'DISABLED'))\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
  },
- "schema:37-45": {
+ "schema:37-46": {
   "path": "rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql",
-  "code": "CREATE TABLE sys_role (\n    id BIGINT NOT NULL AUTO_INCREMENT,\n    name VARCHAR(64) NOT NULL,\n    description VARCHAR(255) NULL,\n    status VARCHAR(8) NOT NULL,\n    permission_set_mac BINARY(32) NOT NULL,\n    PRIMARY KEY (id),\n    CHECK (status IN ('ACTIVE', 'DISABLED'))\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
+  "code": "CREATE TABLE sys_role (\n    id BIGINT NOT NULL AUTO_INCREMENT,\n    name VARCHAR(64) NOT NULL,\n    description VARCHAR(255) NULL,\n    status VARCHAR(8) NOT NULL,\n    permission_set_mac BINARY(32) NOT NULL,\n    PRIMARY KEY (id),\n    UNIQUE KEY uq_role_name (name),\n    CHECK (status IN ('ACTIVE', 'DISABLED'))\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
  },
- "schema:47-62": {
+ "schema:48-63": {
   "path": "rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql",
   "code": "CREATE TABLE sys_permission (\n    id BIGINT NOT NULL AUTO_INCREMENT,\n    application_id BIGINT NOT NULL,\n    parent_id BIGINT NULL,\n    code VARCHAR(96) COLLATE utf8mb4_bin NOT NULL,\n    name VARCHAR(64) NOT NULL,\n    type VARCHAR(8) NOT NULL,\n    status VARCHAR(8) NOT NULL,\n    PRIMARY KEY (id),\n    UNIQUE (application_id, code),\n    FOREIGN KEY (application_id) REFERENCES sys_application (id),\n    FOREIGN KEY (parent_id) REFERENCES sys_permission (id),\n    CHECK (status IN ('ACTIVE', 'DISABLED')),\n    CHECK (type IN ('MENU', 'BUTTON')),\n    CHECK (type = 'BUTTON' OR parent_id IS NULL)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
  },
- "schema:64-74": {
+ "schema:65-75": {
   "path": "rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql",
   "code": "CREATE TABLE sys_api (\n    id BIGINT NOT NULL AUTO_INCREMENT,\n    application_id BIGINT NOT NULL,\n    operation_id VARCHAR(128) COLLATE utf8mb4_bin NOT NULL,\n    http_method VARCHAR(10) NOT NULL,\n    path VARCHAR(512) COLLATE utf8mb4_bin NOT NULL,\n    PRIMARY KEY (id),\n    UNIQUE (application_id, operation_id),\n    UNIQUE (application_id, http_method, path),\n    FOREIGN KEY (application_id) REFERENCES sys_application (id)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
  },
- "schema:76-85": {
+ "schema:77-86": {
   "path": "rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql",
   "code": "CREATE TABLE sys_session (\n    token_hash BINARY(32) NOT NULL,\n    user_id BIGINT NOT NULL,\n    application_id BIGINT NOT NULL,\n    expires_at DATETIME(6) NOT NULL,\n    PRIMARY KEY (token_hash),\n    INDEX ix_session_expiry (expires_at),\n    FOREIGN KEY (user_id) REFERENCES sys_user (id) ON DELETE CASCADE,\n    FOREIGN KEY (application_id) REFERENCES sys_application (id) ON DELETE CASCADE\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
  },
- "schema:87-94": {
+ "schema:88-95": {
   "path": "rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql",
   "code": "CREATE TABLE sys_user_role (\n    user_id BIGINT NOT NULL,\n    role_id BIGINT NOT NULL,\n    PRIMARY KEY (user_id, role_id),\n    INDEX ix_user_role_reverse (role_id),\n    FOREIGN KEY (user_id) REFERENCES sys_user (id),\n    FOREIGN KEY (role_id) REFERENCES sys_role (id)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
  },
- "schema:96-103": {
+ "schema:97-104": {
   "path": "rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql",
   "code": "CREATE TABLE sys_role_permission (\n    role_id BIGINT NOT NULL,\n    permission_id BIGINT NOT NULL,\n    PRIMARY KEY (role_id, permission_id),\n    INDEX ix_role_permission_reverse (permission_id),\n    FOREIGN KEY (role_id) REFERENCES sys_role (id),\n    FOREIGN KEY (permission_id) REFERENCES sys_permission (id)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
  },
- "schema:105-112": {
+ "schema:106-113": {
   "path": "rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql",
   "code": "CREATE TABLE sys_role_inheritance (\n    role_id BIGINT NOT NULL,\n    parent_role_id BIGINT NOT NULL,\n    PRIMARY KEY (role_id, parent_role_id),\n    INDEX ix_role_inheritance_reverse (parent_role_id),\n    FOREIGN KEY (role_id) REFERENCES sys_role (id),\n    FOREIGN KEY (parent_role_id) REFERENCES sys_role (id)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
  },
- "schema:114-121": {
+ "schema:115-122": {
   "path": "rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql",
   "code": "CREATE TABLE sys_api_permission (\n    api_id BIGINT NOT NULL,\n    permission_id BIGINT NOT NULL,\n    PRIMARY KEY (api_id, permission_id),\n    INDEX ix_api_permission_reverse (permission_id),\n    FOREIGN KEY (api_id) REFERENCES sys_api (id),\n    FOREIGN KEY (permission_id) REFERENCES sys_permission (id)\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
  },
- "schema:123-134": {
+ "schema:124-135": {
   "path": "rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql",
   "code": "CREATE TABLE sys_constraint_rule (\n    id BIGINT NOT NULL AUTO_INCREMENT,\n    name VARCHAR(24) NOT NULL,\n    kind VARCHAR(24) NOT NULL,\n    max_count INT UNSIGNED NULL,\n    status VARCHAR(8) NOT NULL,\n    target_type CHAR(2) NOT NULL,\n    PRIMARY KEY (id),\n    CHECK (status IN ('ACTIVE', 'DISABLED')),\n    CHECK (target_type IN ('UR', 'RP')),\n    CHECK ((kind = 'CARDINALITY') = (max_count IS NOT NULL))\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
  },
- "schema:136-143": {
+ "schema:137-144": {
   "path": "rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql",
   "code": "CREATE TABLE sys_constraint_member (\n    rule_id BIGINT NOT NULL,\n    member_id BIGINT NOT NULL,\n    member_kind VARCHAR(12) NOT NULL,\n    PRIMARY KEY (rule_id, member_id),\n    FOREIGN KEY (rule_id) REFERENCES sys_constraint_rule (id),\n    CHECK (member_kind IN ('MEMBER', 'DEPENDENT', 'REQUIRED'))\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
  }
@@ -1268,13 +1268,13 @@ const pages={
  [['AuthorizationRule','用户角色 UR / 角色权限 RP','两类关系均受约束规则控制。规则类型包括基数、互斥、共现。角色变更后重新检查受影响的授权。','d.AuthorizationRule:16-28','rules']]
 ]],
 5:['选择存储查看访问路径。下方列出 V1 迁移脚本定义的业务表。',[
- [['MySQL','业务数据','MVC 使用 JPA 写入角色和关联，WebFlux 用 R2DBC 读取。同一库由 MVC 运行 Flyway 迁移。','schema:87-113','database']],
+ [['MySQL','业务数据','MVC 使用 JPA 写入角色和关联，WebFlux 用 R2DBC 读取。同一库由 MVC 运行 Flyway 迁移。','schema:88-114','database']],
  'MVC 写入业务数据，两个工程共用授权缓存',
  [['Redis','rbac:auth','查询命中后解密并返回，未命中时执行业务调用、加密后缓存。MVC 在授权变更后更新缓存版本。','AuthorizationCache:54-74','database'],
  ['MongoDB','operation_logs','MVC 在事务外记录业务操作的成功或失败。查询和会话认证不属于此切面记录范围。','OperationLogAspect:26-43','database']]
 ]]
 }
-const tables=[["sys_department","schema:2-9"],["sys_application","schema:11-19"],["sys_user","schema:21-35"],["sys_role","schema:37-45"],["sys_permission","schema:47-62"],["sys_api","schema:64-74"],["sys_session","schema:76-85"],["sys_user_role","schema:87-94"],["sys_role_permission","schema:96-103"],["sys_role_inheritance","schema:105-112"],["sys_api_permission","schema:114-121"],["sys_constraint_rule","schema:123-134"],["sys_constraint_member","schema:136-143"]]
+const tables=[["sys_department","schema:2-9"],["sys_application","schema:11-19"],["sys_user","schema:21-35"],["sys_role","schema:37-46"],["sys_permission","schema:48-63"],["sys_api","schema:65-75"],["sys_session","schema:77-86"],["sys_user_role","schema:88-95"],["sys_role_permission","schema:97-104"],["sys_role_inheritance","schema:106-113"],["sys_api_permission","schema:115-122"],["sys_constraint_rule","schema:124-135"],["sys_constraint_member","schema:137-144"]]
 function component(){return pages[view][1].filter(Array.isArray).flat()[detail]}
 function info(){
  const [intro,groups]=pages[view]

@@ -1,5 +1,4 @@
--- 仅在全新库执行。初始账号与授权集合需由程序使用部署密钥创建。
-START TRANSACTION;
+-- H2 合同测试专用。审计用例自行注册两个日志接口，其他用例从单应用开始。
 INSERT INTO sys_department (id, parent_id, name) VALUES (1, NULL, '根部门');
 INSERT INTO sys_application (id, code, name, status) VALUES (1, 'permission-center', '权限管理系统', 'ACTIVE');
 

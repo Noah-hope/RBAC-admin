@@ -1,8 +1,8 @@
-# RBAC2 统一权限管理系统 · 后端测试用例设计
+# RBAC2 统一权限管理系统 · 测试用例设计与执行记录
 
-> 版本：1.2（双工程验收）\
+> 版本：1.3（集群集成测试）\
 > 日期：2026-12-21\
-> 范围：权限管理工程（MVC）和高频查询与鉴权工程（WebFlux）的业务单元测试、接口测试及集成测试。第 21～23 节同时记录前端测试和集群联调安排。\
+> 范围：权限管理工程（MVC）、高频查询与鉴权工程（WebFlux）、权限前端及课程系统对接。第 21 节按需求追踪，第 22 节记录集成测试，第 23 节汇总执行结果。\
 > 依据：[需求规格说明书](../01-requirements/需求规格说明书.md)、[需求说明（通俗版）](../01-requirements/需求说明（通俗版）.md)、[RBAC2 用例与 UseCase 清单](../01-requirements/RBAC2用例文档.md)、[双工程 OpenAPI](../03-api/RBAC2-双工程.openapi.yaml)。
 
 ## 目录
@@ -32,16 +32,25 @@
 - [21. 需求追踪矩阵](#21-需求追踪矩阵)
   - [21.1 按需求编号查找](#211-按需求编号查找)
   - [21.2 按后端测试组统计](#212-按后端测试组统计)
-- [22. 集群联调阶段的验收安排](#22-集群联调阶段的验收安排)
+- [22. 集成测试用例与实测结果](#22-集成测试用例与实测结果)
+  - [22.1 环境、账号与执行方式](#221-环境账号与执行方式)
+  - [22.2 应用入口与会话](#222-应用入口与会话)
+  - [22.3 身份目录、数据保护与授权约束](#223-身份目录数据保护与授权约束)
+  - [22.4 缓存、接口鉴权与删除保护](#224-缓存接口鉴权与删除保护)
+  - [22.5 MongoDB 操作日志](#225-mongodb-操作日志)
+  - [22.6 课程系统和真实浏览器](#226-课程系统和真实浏览器)
+  - [22.7 隔离环境专项验证](#227-隔离环境专项验证)
 - [23. 运行与结果](#23-运行与结果)
   - [23.1 单独运行业务单元测试](#231-单独运行业务单元测试)
   - [23.2 后端全量回归](#232-后端全量回归)
   - [23.3 前端测试](#233-前端测试)
-  - [23.5 约束冲突提示的本地回归](#235-约束冲突提示的本地回归)
+  - [23.4 执行汇总与环境复核](#234-执行汇总与环境复核)
+  - [23.5 编辑用户密码的本地回归](#235-编辑用户密码的本地回归)
+  - [23.6 约束冲突提示的本地回归](#236-约束冲突提示的本地回归)
 
 ## 1. 文档目标
 
-按需求逐项设计后端测试用例。各组先说明测试目标，再列出有效等价类、无效等价类、边界值和异常场景。涉及权限或数据变更时，写明操作身份、业务状态及操作后应改变或保留的数据。
+按需求逐项设计测试用例，记录本地回归和集群联调的实际结果。各组先说明测试目标，再列出有效等价类、无效等价类、边界值和异常场景。涉及权限或数据变更时，写明操作身份、业务状态及操作后应改变或保留的数据。
 
 本文用 R1～R10 标识业务用例组，R11～R16 标识技术与架构要求。R13 同时覆盖接入应用的日志接口。[第 21 节](#21-需求追踪矩阵)按正式需求编号列出关联用例和可直接运行的单元测试。例如，ORG-04 对应 R4f，删除根部门由 BE-R4f-02 验证，自动化列可直接打开 [`OrganizationBusinessTest.departmentDeletion`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L129)。模块内按功能分节，子编号依次追加 a、b、c。公共用例使用 `BE-COM-序号`，业务与技术用例使用 `BE-测试组编号-序号`，序号从 01 开始。
 
@@ -57,7 +66,7 @@
 | I | 基础设施集成测试 | 会话存储、Redis、MongoDB、数据保护 |
 | N | 架构与非功能测试 | 工程依赖、分层边界、开闭原则 |
 
-同一用例可由多个层级共同验证。例如，`D/A` 表示既有领域单元测试，也有 HTTP 契约测试。自动化列中的“单元”链接指向独立执行的测试方法，“接口”链接指向通过 MockMvc 或 WebTestClient 发起请求的测试方法。用例标注“部分”时，尚未验证的内容见[第 22 节](#22-集群联调阶段的验收安排)。
+同一用例可由多个层级共同验证。例如，`D/A` 表示既有领域单元测试，也有 HTTP 契约测试。自动化列中的“单元”链接指向独立执行的测试方法，“接口”链接指向通过 MockMvc 或 WebTestClient 发起请求的测试方法。“本地部分覆盖”表示本地自动化只验证其中一部分。真实数据服务与跨工程的验证结果见[第 22 节](#22-集成测试用例与实测结果)，对应关系见[第 23.4 节](#234-执行汇总与环境复核)。
 
 ### 2.1 业务单元测试
 
@@ -83,7 +92,7 @@
 | 执行入口 | 测试编排 |
 |---|---|
 | [Structured](../../rbac2-MVC/src/test/java/com/rbac2/unified/StructuredTest.java)、[DDD](../../rbac2-MVC/src/test/java/com/rbac2/unified/DddTest.java)、[FullPower](../../rbac2-MVC/src/test/java/com/rbac2/unified/FullPowerTest.java) | 每套实现各用一个隔离的 H2 内存库。共享同一批 MockMvc 场景，执行正常请求、边界输入、拒绝操作和写后复查。 |
-| [MVC 测试环境](../../rbac2-MVC/src/test/java/com/rbac2/unified/MvcContract.java) | 每条测试方法执行前重建测试数据，复用 V2 初始权限与正式管理员初始化流程。每个请求独立提交事务，随后检查缓存是否失效。 |
+| [MVC 测试环境](../../rbac2-MVC/src/test/java/com/rbac2/unified/MvcContract.java) | 每条测试方法执行前重建测试数据，使用独立的单应用 H2 测试数据和正式管理员初始化流程。每个请求独立提交事务，随后检查缓存是否失效。 |
 | [策略扩展](../../rbac2-MVC/src/test/java/com/rbac2/unified/StrategyExtensionTest.java) | 以额外的策略标识验证三套实现能调用外部注入的策略。 |
 | [WebFlux](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/HighFrequencyTest.java) | 通过 WebTestClient 请求真实函数式路由，使用 StepVerifier 准备 H2 R2DBC 数据。测试跨应用隔离、会话、缓存和签名异常。 |
 
@@ -612,21 +621,21 @@ UR 表示用户与角色关系，RP 表示角色与权限关系。分别测试�
 
 ## 16. R12 Redis 读缓存
 
-验证缓存版本切换、命中和失效。缓存地址与版本值由测试替身提供。
+本地用内存缓存和可控版本值检查读取、命中和撤权。真实 Redis 的有效期和跨工程结果见 [IT-13](#it-13)～[IT-15](#it-15) 及 [IT-24](#it-24)。
 
 | 用例 | 类型 | 等价类/输入 | 预期 | 自动化 |
 |---|---|---|---|---|
-| BE-R12-01 缓存版本 | I/S | 重复读取后撤销角色权限，使用原会话再次查询 | 缓存不含明文资料，撤权后立即拒绝 | 部分，使用内存缓存。[`RoleCases.cacheRefresh`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleCases.java#L76) |
-| BE-R12-02 异步缓存 | I/S | 冷读、热读、切换版本再查询 | 同一版本命中，切换后读取新授权 | 部分，使用异步缓存替身。[`HighFrequencyTest.reactiveCache`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/HighFrequencyTest.java#L171) |
+| BE-R12-01 缓存版本 | I/S | 重复读取后撤销角色权限，使用原会话再次查询 | 缓存不含明文资料，撤权后立即拒绝 | 本地部分覆盖，使用内存缓存。[`RoleCases.cacheRefresh`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleCases.java#L76) |
+| BE-R12-02 异步缓存 | I/S | 冷读、热读、切换版本再查询 | 同一版本命中，切换后读取新授权 | 本地部分覆盖，使用异步缓存替身。[`HighFrequencyTest.reactiveCache`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/HighFrequencyTest.java#L171) |
 
 ## 17. R13 MongoDB 操作日志
 
-验证内部操作结果和外部应用的日志读写请求。用模拟存储检查参数、调用次数和返回内容。真实 MongoDB 的写入、去重、排序和时间过滤留到集群联调阶段。
+本地使用模拟存储检查参数、调用次数和返回内容。真实 MongoDB 的读写、去重、筛选及时间边界见 [IT-18](#it-18)～[IT-22](#it-22)，存储不可用和同毫秒排序见 [IT-33](#it-33)、[IT-34](#it-34)。
 
 | 用例 | 类型 | 等价类/输入 | 预期 | 自动化 |
 |---|---|---|---|---|
-| BE-R13-01 内部日志 | I | 部门新增成功，删除根部门失败 | 记录操作名、成功或失败结果，不带原始请求 | 部分，验证送往日志存储的内容。[`SecurityCases.auditOutcome`](../../rbac2-MVC/src/test/java/com/rbac2/unified/SecurityCases.java#L68) |
-| BE-R13-02 接入日志 | A/S | 合法写入、分页查询及携带敏感字段的写入 | 合法请求按当前应用处理，敏感请求被拒绝 | 部分，未连接真实 MongoDB。[`SecurityCases.auditRequest`](../../rbac2-MVC/src/test/java/com/rbac2/unified/SecurityCases.java#L88) |
+| BE-R13-01 内部日志 | I | 部门新增成功，删除根部门失败 | 记录操作名、成功或失败结果，不带原始请求 | 本地部分覆盖，验证送往日志存储的内容。[`SecurityCases.auditOutcome`](../../rbac2-MVC/src/test/java/com/rbac2/unified/SecurityCases.java#L68) |
+| BE-R13-02 接入日志 | A/S | 合法写入、分页查询及携带敏感字段的写入 | 合法请求按当前应用处理，敏感请求被拒绝 | 本地部分覆盖，未连接真实 MongoDB。[`SecurityCases.auditRequest`](../../rbac2-MVC/src/test/java/com/rbac2/unified/SecurityCases.java#L88) |
 | BE-R13-03 课程上下文与日期校验 | A | 课程上下文编号无效，操作对象为课程，提交有效学期信息。查询时另试起止时刻相同、倒序和缺少时区 | 从操作对象取得课程编号，保留学期编号，不返回班级编号。允许同一时刻，倒序或缺少时区时拒绝 | [`SecurityCases.auditRequest`](../../rbac2-MVC/src/test/java/com/rbac2/unified/SecurityCases.java#L88)、[`SecurityCases.auditTimeBounds`](../../rbac2-MVC/src/test/java/com/rbac2/unified/SecurityCases.java#L146) |
 | BE-R13-04 日志摘要 | A | 用不同请求编号分别写入 1、499、500 个字符的摘要，另试空串、全空白和 501 个字符 | 合法请求各返回 201，送入存储和返回的摘要均完整。其余返回 400 `INVALID_INPUT`，不调用写入方法 | [`SecurityCases.auditRequest`](../../rbac2-MVC/src/test/java/com/rbac2/unified/SecurityCases.java#L88) |
 | BE-R13-05 查询时间 | A | 只给起点或终点。两端均给出时，终点比起点早 1 毫秒、相等但时区不同、晚 1 毫秒。另试缺少时区 | 时间倒置或缺少时区返回 400，不访问存储。其余返回 200，传给存储的时间范围与输入一致 | [`SecurityCases.auditTimeBounds`](../../rbac2-MVC/src/test/java/com/rbac2/unified/SecurityCases.java#L146) |
@@ -641,11 +650,11 @@ UR 表示用户与角色关系，RP 表示角色与权限关系。分别测试�
 
 ## 19. R15 MVC 与 WebFlux 双工程一致性
 
-验证四条高频路由的响应和会话失效行为，共用数据库与缓存的真实部署联调另行记录。
+本地分别验证两端的四项高频查询和会话失效行为。共用数据库、缓存和令牌时的结果见 [IT-02](#it-02)～[IT-05](#it-05)、[IT-25](#it-25) 和 [IT-32](#it-32)。
 
 | 用例 | 类型 | 等价类/输入 | 预期 | 自动化 |
 |---|---|---|---|---|
-| BE-R15-01 双工程高频契约 | A/S | 分别请求四个高频接口，检查未登录及注销后读取 | 未认证返回 401，已认证身份和授权语义一致 | 部分，两端独立执行，未共享真实缓存。[`HighFrequencyTest.revokedSession`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/HighFrequencyTest.java#L115)、[`SessionCases.identity`](../../rbac2-MVC/src/test/java/com/rbac2/unified/SessionCases.java#L44)、[`HighFrequencyTest.identity`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/HighFrequencyTest.java#L124)、[`SessionCases.permissionDecision`](../../rbac2-MVC/src/test/java/com/rbac2/unified/SessionCases.java#L55)、[`HighFrequencyTest.permissionDecision`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/HighFrequencyTest.java#L137)、[`SessionCases.apiDecision`](../../rbac2-MVC/src/test/java/com/rbac2/unified/SessionCases.java#L63)、[`HighFrequencyTest.apiDecision`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/HighFrequencyTest.java#L149)、[`SessionCases.logoutRevokesOnlyCurrentSession`](../../rbac2-MVC/src/test/java/com/rbac2/unified/SessionCases.java#L18) |
+| BE-R15-01 双工程高频契约 | A/S | 分别请求四个高频接口，检查未登录及注销后读取 | 未认证返回 401，已认证身份和授权语义一致 | 本地部分覆盖，两端独立执行，未共享真实缓存。[`HighFrequencyTest.revokedSession`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/HighFrequencyTest.java#L115)、[`SessionCases.identity`](../../rbac2-MVC/src/test/java/com/rbac2/unified/SessionCases.java#L44)、[`HighFrequencyTest.identity`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/HighFrequencyTest.java#L124)、[`SessionCases.permissionDecision`](../../rbac2-MVC/src/test/java/com/rbac2/unified/SessionCases.java#L55)、[`HighFrequencyTest.permissionDecision`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/HighFrequencyTest.java#L137)、[`SessionCases.apiDecision`](../../rbac2-MVC/src/test/java/com/rbac2/unified/SessionCases.java#L63)、[`HighFrequencyTest.apiDecision`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/HighFrequencyTest.java#L149)、[`SessionCases.logoutRevokesOnlyCurrentSession`](../../rbac2-MVC/src/test/java/com/rbac2/unified/SessionCases.java#L18) |
 | BE-R15-02 会话有效性 | D/S/A | 令牌中的用户或应用与会话不符、会话过期，或依次停用再恢复账号和应用 | 失效期间拒绝认证，接口返回 401。恢复后，归属正确且尚未到期的原会话重新可用 | 单元 [`AccessBusinessTest.tokenMismatch`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/AccessBusinessTest.java#L60)、[`AccessBusinessTest.accountStatus`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/AccessBusinessTest.java#L71)、[`AccessBusinessTest.applicationStatus`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/AccessBusinessTest.java#L84)<br>接口 [`HighFrequencyTest.invalidSession`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/HighFrequencyTest.java#L186)、[`HighFrequencyTest.disabledAccount`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/HighFrequencyTest.java#L194) |
 
 ## 20. R16 架构约束与开闭原则
@@ -658,146 +667,146 @@ UR 表示用户与角色关系，RP 表示角色与权限关系。分别测试�
 
 ## 21. 需求追踪矩阵
 
-[需求规格说明书](../01-requirements/需求规格说明书.md)中的 126 项需求均在下表中列出。按编号可查到后端用例、前端测试或集群联调时的验收安排。后端用例的输入、预期和测试方法见第 4～20 节。编号区间沿用首项前缀，例如 `BE-R5a-03～08` 表示 `BE-R5a-03` 至 `BE-R5a-08`。
+[需求规格说明书](../01-requirements/需求规格说明书.md)中的 126 项需求均在下表中列出。按编号可查到后端用例、前端测试及集成测试实测结果。后端用例的输入、预期和测试方法见第 4～20 节。编号区间沿用首项前缀，例如 `BE-R5a-03～08` 表示 `BE-R5a-03` 至 `BE-R5a-08`。
 
-“单元测试示例”列提供对应方法的源码链接。破折号表示此处未列独立单元测试，可按关联用例查看其他验证方式。各方法实际断言的范围见用例表，真实环境验收安排见第 22 节。
+“单元测试示例”可直接打开源码。“集成测试”列链接至第 22 节的实测记录。破折号表示该列没有单独列项。共 83 项需求关联本轮 35 条集成用例，关联范围以相应用例的输入和断言为准。一条需求可由多个层级共同验证。
 
 ### 21.1 按需求编号查找
 
-| 需求编号 | 验证重点 | 关联用例、前端测试或验收安排 | 单元测试示例 |
-|---|---|---|---|
-| ACC-01 | 初始管理员和已有用户 | BE-COM-04 | — |
-| ACC-02 | 菜单、按钮和本人查询 | BE-R5-03。[菜单授权](../../frontend/e2e/app.spec.ts#L38)、[无权操作](../../frontend/e2e/app.spec.ts#L99) | — |
-| ACC-03 | 管理端凭据、应用归属和操作权限 | BE-COM-01、BE-R4-01～03、BE-R4-09、BE-R5-01～03、BE-R7-01～03 | — |
-| ACC-04 | 个人管理范围与整批越界 | BE-R4e-03、BE-R5-06、BE-R5a-05、BE-R5c-06、BE-R5e-01～05、BE-R5i-08 | [`transferUser`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L151) |
-| ACC-05 | 完整部门树与用户管理范围 | BE-R4a-03、BE-R5-06、BE-R3-01 | — |
-| ACC-06 | 按应用隔离身份与资格 | BE-R2-01～03、BE-R5l-07、BE-R7e-04 | [`isolateApplications`](../../rbac2-MVC/src/test/java/com/rbac2/unified/LoginBusinessTest.java#L117) |
-| COM-01 | 正整数编号、空列表、空项及重复项 | BE-COM-02、BE-R4-04、BE-R4-07、BE-R5-04、BE-R5-11、BE-R5h-03、BE-R5h-05、BE-R5i-05、BE-R7-04、BE-R10-08 | [`replaceDirectRoles`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L179) |
-| COM-02 | 各类名称长度 | BE-COM-06、BE-R4-06、BE-R4c-01～02、BE-R5-09、BE-R5d-01、BE-R6-05、BE-R7-07、BE-R7c-01～02 | — |
-| COM-03 | 应用编码格式和长度 | BE-R5l-08～09、BE-R7c-01～02、BE-R7c-06～08 | — |
-| COM-04 | 权限和接口标识 | BE-R2-04、BE-R5l-10、BE-R8-04、BE-R9-03 | — |
-| COM-05 | 分页大小、末页和越界页 | BE-R5a-01、BE-R5a-09～10、BE-R5a-12 | — |
-| COM-06 | 组合筛选、排序和关键字长度 | BE-R5a-01、BE-R5a-03～08、BE-R5a-11～12、BE-R9-07 | [`filterApiList`](../../rbac2-MVC/src/test/java/com/rbac2/unified/CatalogBusinessTest.java#L127) |
-| COM-07 | 初始状态、重复启停与编辑 | BE-COM-05、BE-R5f-04、BE-R7e-07～08 | — |
-| COM-08 | 资料替换和专用操作 | BE-R5-12、BE-R5h-02～03、BE-R7d-01～04 | [`replaceDirectRoles`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L179) |
-| COM-09 | 成功状态码、拒绝与正常否定结果 | BE-R1-01、BE-R2-02～03、BE-R4c-01、BE-R4f-01、BE-R13-04 | — |
-| ERR-01 | 参数不合法返回 400 | BE-COM-02、BE-R4-04～08、BE-R5-07～12、BE-R5d-06、BE-R7-06～07 | — |
-| ERR-02 | 身份验证失败返回 401 | BE-COM-01、BE-R1-01～03、BE-R15-02 | [`credentialsFirst`](../../rbac2-MVC/src/test/java/com/rbac2/unified/LoginBusinessTest.java#L50) |
-| ERR-03 | 登录或操作受限返回 403 | BE-R4-03、BE-R5-03、BE-R5-06、BE-R5e-02～03、BE-R7c-04 | [`transferUser`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L151) |
-| ERR-04 | 资源不存在返回 404 | BE-COM-03、BE-R4b-03、BE-R5-05、BE-R5h-06、BE-R5i-07、BE-R7-05、BE-R9-06 | [`rejectForeignPermission`](../../rbac2-MVC/src/test/java/com/rbac2/unified/CatalogBusinessTest.java#L115) |
-| ERR-05 | 业务冲突和约束违规返回 409 | BE-R4e-04～08、BE-R6-01～02、BE-R9-01、BE-R10-16 | [`rejectCycle`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L44) |
-| ERR-06 | 完整性错误与日志服务异常 | BE-R11-02。真实日志服务不可用时的 503 响应见第 22 节 | — |
-| AUT-01 | 登录参数和唯一目标应用 | BE-R1-02。[登录请求](../../frontend/e2e/app.spec.ts#L4) | — |
-| AUT-02 | 凭据和目标登录资格 | BE-R1-02、BE-R5d-04～05、BE-R7c-04、BE-R7e-02 | [`loginIsApplicationSpecific`](../../rbac2-MVC/src/test/java/com/rbac2/unified/LoginBusinessTest.java#L61)、[`statusGatesLogin`](../../rbac2-MVC/src/test/java/com/rbac2/unified/LoginBusinessTest.java#L75) |
-| AUT-03 | 单应用令牌与会话隔离 | BE-R1-01、BE-R4-02、BE-R5-02、BE-R15-02 | [`tokenMismatch`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/AccessBusinessTest.java#L60) |
-| AUT-04 | 会话到期与失效 | BE-R1-03、BE-R7e-03、BE-R15-02 | [`sessionExpiry`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/AccessBusinessTest.java#L50)、[`accountStatus`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/AccessBusinessTest.java#L71)、[`applicationStatus`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/AccessBusinessTest.java#L84) |
-| AUT-05 | 停用、恢复及单独撤销登录权限 | BE-R5f-01～02、BE-R5l-12～13、BE-R7e-01～05、BE-R15-02 | [`loginAndOperationAreIndependent`](../../rbac2-MVC/src/test/java/com/rbac2/unified/LoginBusinessTest.java#L100) |
-| AUT-06 | 只注销当前会话 | BE-R1-01、BE-R15-01 | [`logoutIsSessionSpecific`](../../rbac2-MVC/src/test/java/com/rbac2/unified/LoginBusinessTest.java#L147) |
-| AUT-07 | 登录跳转、刷新和恢复失败 | [浏览器登录及退出](../../frontend/e2e/app.spec.ts#L4)、[会话恢复及断网](../../frontend/src/stores/session.test.ts#L37) | — |
-| ORG-01 | 部门树和详情 | BE-R4a-01～03、BE-R4b-01～03 | — |
-| ORG-02 | 新增部门和根节点限制 | BE-R4-05～08、BE-R4c-01～04 | [`uniqueRoot`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L65) |
-| ORG-03 | 改名、迁移及防止成环 | BE-R4d-01～03、BE-R4e-01～09 | [`moveSubtree`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L99)、[`moveToRoot`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L115)、[`rejectedMoveKeepsNameAndParent`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L75) |
-| ORG-04 | 删除部门和解除引用 | BE-R4f-01～07 | [`departmentDeletion`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L129) |
-| USR-01 | 查询和组合筛选 | BE-R5a-01～12、BE-R5b-01～03 | [`userQueryScope`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L139) |
-| USR-02 | 直属、下级和管理范围 | BE-R5a-02～05、BE-R5b-01 | [`userQueryScope`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L139) |
-| USR-03 | 账号、姓名、手机号与唯一性 | BE-R5-08～10、BE-R5c-01～03、BE-R5d-01～03 | — |
-| USR-04 | 初始密码、所属部门与初始授权 | BE-R5-11、BE-R5b-03、BE-R5c-01～06 | — |
-| USR-05 | 修改资料、密码和跨部门调动 | BE-R5d-01～06、BE-R5e-01～05 | [`transferUser`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L151) |
-| USR-06 | 账号启停和授权保留 | BE-R5b-02、BE-R5f-01～04、BE-R5h-10 | [`restoreUserOverCapacity`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StatusBusinessTest.java#L46) |
-| USR-07 | 删除账号和会话清理 | BE-R5g-01～04 | [`userDeletion`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L167) |
-| USR-08 | 本人账号的额外警告与取消 | [停用和删除本人账号](../../frontend/e2e/organization.spec.ts#L132) | — |
-| APP-01 | 应用列表与详情 | BE-R7a-01～02、BE-R7b-01～02 | — |
-| APP-02 | 登记、编码唯一与改名 | BE-R7c-01～02、BE-R7c-05～09、BE-R7d-01～04 | — |
-| APP-03 | 新应用登录资格 | BE-R7c-03～04、BE-R8-07、BE-R9-02 | [`standaloneLogin`](../../rbac2-MVC/src/test/java/com/rbac2/unified/CatalogBusinessTest.java#L48) |
-| APP-04 | 应用启停及影响 | BE-R7e-01～08 | [`restoreApplicationWithMutex`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StatusBusinessTest.java#L66) |
-| APP-05 | 删除前解除引用和会话清理 | BE-R7f-01～07 | [`applicationReferences`](../../rbac2-MVC/src/test/java/com/rbac2/unified/CatalogBusinessTest.java#L38) |
-| PER-01 | 权限目录和详情 | BE-R8-02、BE-R8-04 | — |
-| PER-02 | 名称、标识和关联配置 | BE-COM-06、BE-R8-02、BE-R8-04、BE-R9-02 | — |
-| PER-03 | 菜单、按钮与登录权限的归属 | BE-R8-01、BE-R8-03、BE-R8-05、BE-R8-07～08 | [`menuOwnership`](../../rbac2-MVC/src/test/java/com/rbac2/unified/CatalogBusinessTest.java#L58) |
-| PER-04 | 菜单转换与改挂回滚 | BE-R8-03、BE-R8-06 | [`separateMenuSources`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L145) |
-| PER-05 | 停用菜单或权限 | BE-R8-01、BE-R5j-05、BE-R5k-04、BE-R10-15 | [`inheritedMenu`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L129) |
-| PER-06 | 权限删除和关联保护 | BE-R8-01～02、BE-R8-09、BE-R9-02 | [`permissionReferences`](../../rbac2-MVC/src/test/java/com/rbac2/unified/CatalogBusinessTest.java#L76) |
-| API-01 | 应用内清单与详情 | BE-R9-01、BE-R9-04、BE-R9-07。[接口清单](../../frontend/e2e/app.spec.ts#L153) | [`filterApiList`](../../rbac2-MVC/src/test/java/com/rbac2/unified/CatalogBusinessTest.java#L127) |
-| API-02 | 标识、路径和关联列表 | BE-R9-03～04。[两个入口均拦截第 513 个字符](../../frontend/e2e/app.spec.ts#L258) | — |
-| API-03 | 同应用两组唯一键 | BE-R9-01 | [`uniqueOperationAndRoute`](../../rbac2-MVC/src/test/java/com/rbac2/unified/CatalogBusinessTest.java#L86) |
-| API-04 | 多对多关联及最后一个有效来源 | BE-R5j-08、BE-R9-02、BE-R9-05～06 | [`rejectForeignPermission`](../../rbac2-MVC/src/test/java/com/rbac2/unified/CatalogBusinessTest.java#L115) |
-| API-05 | 权限保存失败后复用已登记接口 | [选择已有接口](../../frontend/e2e/app.spec.ts#L137)、[登记成功后权限保存失败](../../frontend/e2e/app.spec.ts#L381) | — |
-| API-06 | 删除前解除权限关联 | BE-R9-02。[关联时禁止删除](../../frontend/e2e/app.spec.ts#L153) | [`unlinkOnePermission`](../../rbac2-MVC/src/test/java/com/rbac2/unified/CatalogBusinessTest.java#L99) |
-| ROL-01 | 角色查询与停用筛选 | BE-R6-01。[关键字长度](../../frontend/e2e/app.spec.ts#L346) | — |
-| ROL-02 | 角色名、描述和重名 | BE-R6-01、BE-R6-05 | — |
-| ROL-03 | 角色授权与多应用来源 | BE-R5j-07、BE-R5k-03、BE-R6-03 | [`filterSourcesByApplication`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L110) |
-| ROL-04 | 多级继承及成环 | BE-R6-02～03、BE-R5j-03 | [`rejectCycle`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L44) |
-| ROL-05 | 按钮依赖的菜单 | BE-R8-01、BE-R8-03、BE-R8-06 | [`inheritedMenu`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L129) |
-| ROL-06 | 菜单勾选和直接、继承来源 | [菜单联动](../../frontend/src/domain/role-config.test.ts#L41)、[来源并存与保存失败](../../frontend/e2e/app.spec.ts#L171) | — |
-| ROL-07 | 停用角色及生效路径 | BE-R5h-10、BE-R5j-04～06、BE-R6-03 | [`directRoleSurvives`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L94) |
-| ROL-08 | 角色删除保护 | BE-R6-01、BE-R6-04 | [`roleReferences`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L162) |
-| ASN-01 | 目录权限和授权操作 | [无分配权](../../frontend/e2e/organization.spec.ts#L63)、[无角色查看权](../../frontend/e2e/organization.spec.ts#L75)、[仅按编号查询](../../frontend/e2e/organization.spec.ts#L122) | — |
-| ASN-02 | 完整替换和清空直接角色 | BE-R5h-01～06。[清空确认](../../frontend/e2e/organization.spec.ts#L89) | [`replaceDirectRoles`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L179)、[`retainInheritedRole`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L206) |
-| ASN-03 | 停用用户与停用角色 | BE-R5h-10 | — |
-| ASN-04 | 批量操作的选择和提交 | BE-R5i-01～03、BE-R5i-05～06。[未选与已选用户](../../frontend/e2e/organization.spec.ts#L107) | [`grantOnlyMissingRole`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L223) |
-| ASN-05 | 增授、撤销与重复提交 | BE-R5i-01～05 | [`grantOnlyMissingRole`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L223) |
-| ASN-06 | 整批范围检查、合并和回滚 | BE-R5i-07～12 | [`rejectMixedScopeBatch`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L248)、[`batchCooccurrence`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L94) |
-| EFF-01 | 直接与继承角色 | BE-R5h-04、BE-R5j-02～06 | [`directRoleSurvives`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L94) |
-| EFF-02 | 权限生效条件 | BE-R5j-04～06、BE-R5k-04、BE-R7e-01、BE-R8-01、BE-R8-06、BE-R2-02 | [`menuDependency`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/AccessBusinessTest.java#L98) |
-| EFF-03 | 去重和来源路径 | BE-R5j-02～05、BE-R5k-03、BE-R6-03 | [`diamondSources`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L59) |
-| EFF-04 | 管理端查看授权与失效项 | BE-R5-06、BE-R5j-01～08。[角色详情](../../frontend/e2e/app.spec.ts#L196) | [`inactiveSources`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L79) |
-| EFF-05 | 按应用筛选授权 | BE-R5j-07、BE-R5j-09、BE-R5k-05 | [`filterSourcesByApplication`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L110) |
-| OWN-01 | 本人有效权限和来源 | BE-R5-03、BE-R5k-01～06 | [`filterSourcesByApplication`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L110) |
-| OWN-02 | 登录资格与访问预览 | BE-R5-03、BE-R5l-01～04、BE-R5l-08～09、BE-R5l-11～13 | [`loginAndOperationAreIndependent`](../../rbac2-MVC/src/test/java/com/rbac2/unified/LoginBusinessTest.java#L100) |
-| OWN-03 | 指定接口及应用隔离 | BE-R5l-05～07、BE-R5l-10、BE-R5l-13 | [`loginAndOperationAreIndependent`](../../rbac2-MVC/src/test/java/com/rbac2/unified/LoginBusinessTest.java#L100) |
-| CST-01 | 约束筛选和占用情况 | BE-R10-07、BE-R10-11。[总数与可见名单](../../frontend/e2e/app.spec.ts#L204) | — |
-| CST-02 | 约束名称、类型和成员 | BE-COM-06、BE-R10-08。[两个前置项](../../frontend/e2e/app.spec.ts#L212) | — |
-| CST-03 | 以现有授权检验新规则 | BE-R10-11、BE-R10-15、BE-R10-18～19。[显示冲突名单](../../frontend/e2e/constraint-conflicts.spec.ts) | [`directPermissionKeepsSeat`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StatusBusinessTest.java#L83) |
-| CST-04 | 编辑、重新启用与删除 | BE-R10-07、BE-R10-09、BE-R10-15 | [`directPermissionKeepsSeat`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StatusBusinessTest.java#L83) |
-| CST-05 | 上限取值和占用边界 | BE-R10-01、BE-R10-04、BE-R10-10～12、BE-R10-15。[−1 改为 0、2147483648 改为 2147483647](../../frontend/e2e/app.spec.ts#L294) | [`cardinality`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L56) |
-| CST-06 | 互斥与共现成员数 | BE-R10-08、BE-R10-13～14 | — |
-| CST-07 | 间接成环及停用规则 | BE-R10-09 | — |
-| CST-08 | 多规则与逐级前置 | BE-R10-16～17 | [`chainedPrerequisites`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L125) |
-| CST-09 | 启用对象和授权变更 | BE-R5f-03、BE-R7e-06、BE-R10-02、BE-R10-05、BE-R10-15 | [`restoreApplicationWithMutex`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StatusBusinessTest.java#L66) |
-| CST-10 | 整批结果及多条违规信息 | BE-R5i-09～12、BE-R10-16、BE-R10-20。[逐条显示原因](../../frontend/src/api/http.test.ts#L68) | [`multipleViolations`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L112) |
-| UR-01 | 人数上限与多路径去重 | BE-R5i-09～10、BE-R10-01、BE-R10-12、BE-R10-18 | [`batchCardinality`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L80) |
-| UR-02 | 有效角色互斥 | BE-R5h-07、BE-R10-02、BE-R10-16、BE-R10-20 | [`inheritedMutex`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L52) |
-| UR-03 | 角色共现及继承满足 | BE-R5h-08～09、BE-R10-03、BE-R10-13、BE-R10-17～18 | [`inheritedPrerequisite`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L63) |
-| RP-01 | 直接占用与释放 | BE-R10-04、BE-R10-11～12、BE-R10-15 | [`cardinality`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L56) |
-| RP-02 | 直接及继承权限互斥 | BE-R7e-06、BE-R10-05、BE-R10-19 | [`mutex`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L91) |
-| RP-03 | 权限共现与继承补齐 | BE-R10-06、BE-R10-14、BE-R10-20 | [`cooccurrence`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L115) |
-| CHK-01 | 身份与权限清单 | BE-R2-01、BE-R15-01 | — |
-| CHK-02 | 单项权限判断 | BE-R2-02、BE-R2-04、BE-R15-01 | [`menuDependency`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/AccessBusinessTest.java#L98) |
-| CHK-03 | 接口清单去重和撤权 | BE-R2-03、BE-R9-05、BE-R15-01 | [`apiDecision`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/AccessBusinessTest.java#L113) |
-| CHK-04 | 单项接口判断 | BE-R2-03～04、BE-R9-02、BE-R9-05、BE-R15-01 | [`lastGrant`](../../rbac2-MVC/src/test/java/com/rbac2/unified/LoginBusinessTest.java#L128) |
-| DIR-01 | 逐层查询部门 | BE-R3-01 | — |
-| DIR-02 | 直属用户范围 | BE-R3-01 | — |
-| DIR-03 | 按统一编号查询用户 | BE-R3-01 | — |
-| LOG-01 | 外部日志请求与摘要长度 | BE-R13-02、BE-R13-04 | — |
-| LOG-02 | 拒绝敏感字段 | BE-R13-02 | — |
-| LOG-03 | 日志归属和操作人 | BE-R13-02。跨应用写入留待集群联调 | — |
-| LOG-04 | 同应用重试、不同应用同编号 | 集群联调时用真实 MongoDB 核对唯一性与首次记录 | — |
-| LOG-05 | 外部日志查询范围 | BE-R13-02。集群联调时核对隔离、筛选及排序 | — |
-| LOG-06 | 时间参数与闭区间 | BE-R13-03、BE-R13-05。集群联调时核对起止时刻及区间外 1 毫秒的记录 | — |
-| LOG-07 | 课程上下文及回退 | BE-R13-03 | — |
-| LOG-08 | 内部日志及处理结果 | BE-R5d-04、BE-R13-01 | — |
-| SEC-01 | 密码摘要 | BE-R5d-04～06、BE-R11-01 | — |
-| SEC-02 | 姓名与手机号的存储和读取 | BE-R11-01 | — |
-| SEC-03 | 三类数据的完整性 | BE-R5d-04、BE-R11-02 | — |
-| SEC-04 | 令牌有效性及会话归属 | BE-COM-01、BE-R1-03、BE-R15-02 | [`tokenMismatch`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/AccessBusinessTest.java#L60) |
-| QUA-01 | 三种业务实现 | BE-R14-01 | — |
-| QUA-02 | 双工程构建与高频业务结果 | BE-R15-01～02。集群联调时用同一会话比对 | — |
-| QUA-03 | 读缓存与授权变更 | BE-R9-05、BE-R12-01～02。集群联调时核对跨工程命中、失效和过期 | — |
-| QUA-04 | 日志存储和历史检索 | BE-R13-01～02、BE-R13-05。集群联调时核对真实读写与异常 | — |
-| QUA-05 | 新增约束策略 | BE-R16-01 | [`dddExtension`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StrategyExtensionTest.java#L57) |
-| QUA-06 | 双工程独立运行 | BE-R14-01、BE-R15-01。集群联调时分别验证单工程运行 | — |
-| QUA-07 | 集群部署和课程系统对接 | 集群联调时核对统一身份、撤销最后一项授权和退出后的令牌失效 | — |
-| UI-01 | 导航宽度与菜单授权 | [900 和 901 像素切换、遮罩与选页收起](../../frontend/e2e/app.spec.ts#L316) | — |
-| UI-02 | 确认、取消及失败后的表单 | [删除确认](../../frontend/e2e/organization.spec.ts#L53)、[清空确认](../../frontend/e2e/organization.spec.ts#L89)、[取消不提交](../../frontend/e2e/organization.spec.ts#L132)、[保存失败保留选择](../../frontend/e2e/app.spec.ts#L171) | — |
-| UI-03 | 页面搜索上限和接口边界 | BE-R5a-08、BE-R5a-11。[四个搜索框分别输入 100、101 和 128、129 个字符](../../frontend/e2e/app.spec.ts#L346) | — |
-| UI-04 | 加锁菜单、直接访问和返回 | BE-R5-03。[全部加锁、点击或直接访问不请求业务数据](../../frontend/e2e/app.spec.ts#L38)、[转到有权页面](../../frontend/e2e/app.spec.ts#L54)、[返回我的权限](../../frontend/e2e/app.spec.ts#L67)、[撤权后刷新](../../frontend/e2e/app.spec.ts#L87) | — |
-| UI-05 | 无权提示与未选择时禁用 | [点击和回车仅提示无权，不打开表单或发请求](../../frontend/e2e/app.spec.ts#L99)、[3499 毫秒仍可见，3500 毫秒开始消失](../../frontend/e2e/app.spec.ts#L362)、[无权时提示](../../frontend/e2e/organization.spec.ts#L63)、[有权未选时禁用](../../frontend/e2e/organization.spec.ts#L107) | — |
+| 需求编号 | 验证重点 | 后端用例或前端测试 | 单元测试示例 | 集成测试 |
+|---|---|---|---|---|
+| ACC-01 | 初始管理员和已有用户 | BE-COM-04 | — | [IT-30](#it-30) |
+| ACC-02 | 菜单、按钮和本人查询 | BE-R5-03。[菜单授权](../../frontend/e2e/app.spec.ts#L38)、[无权操作](../../frontend/e2e/app.spec.ts#L99) | — | [IT-14](#it-14)、[IT-27](#it-27)、[IT-28](#it-28) |
+| ACC-03 | 管理端凭据、应用归属和操作权限 | BE-COM-01、BE-R4-01～03、BE-R4-09、BE-R5-01～03、BE-R7-01～03 | — | — |
+| ACC-04 | 个人管理范围与整批越界 | BE-R4e-03、BE-R5-06、BE-R5a-05、BE-R5c-06、BE-R5e-01～05、BE-R5i-08 | [`transferUser`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L151) | [IT-08](#it-08) |
+| ACC-05 | 完整部门树与用户管理范围 | BE-R4a-03、BE-R5-06、BE-R3-01 | — | [IT-07](#it-07) |
+| ACC-06 | 按应用隔离身份与资格 | BE-R2-01～03、BE-R5l-07、BE-R7e-04 | [`isolateApplications`](../../rbac2-MVC/src/test/java/com/rbac2/unified/LoginBusinessTest.java#L117) | [IT-02](#it-02)、[IT-05](#it-05)、[IT-14](#it-14) |
+| COM-01 | 正整数编号、空列表、空项及重复项 | BE-COM-02、BE-R4-04、BE-R4-07、BE-R5-04、BE-R5-11、BE-R5h-03、BE-R5h-05、BE-R5i-05、BE-R7-04、BE-R10-08 | [`replaceDirectRoles`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L179) | — |
+| COM-02 | 各类名称长度 | BE-COM-06、BE-R4-06、BE-R4c-01～02、BE-R5-09、BE-R5d-01、BE-R6-05、BE-R7-07、BE-R7c-01～02 | — | — |
+| COM-03 | 应用编码格式和长度 | BE-R5l-08～09、BE-R7c-01～02、BE-R7c-06～08 | — | — |
+| COM-04 | 权限和接口标识 | BE-R2-04、BE-R5l-10、BE-R8-04、BE-R9-03 | — | — |
+| COM-05 | 分页大小、末页和越界页 | BE-R5a-01、BE-R5a-09～10、BE-R5a-12 | — | [IT-34](#it-34) |
+| COM-06 | 组合筛选、排序和关键字长度 | BE-R5a-01、BE-R5a-03～08、BE-R5a-11～12、BE-R9-07 | [`filterApiList`](../../rbac2-MVC/src/test/java/com/rbac2/unified/CatalogBusinessTest.java#L127) | — |
+| COM-07 | 初始状态、重复启停与编辑 | BE-COM-05、BE-R5f-04、BE-R7e-07～08 | — | — |
+| COM-08 | 资料替换和专用操作 | BE-R5-12、BE-R5h-02～03、BE-R7d-01～04 | [`replaceDirectRoles`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L179) | — |
+| COM-09 | 成功状态码、拒绝与正常否定结果 | BE-R1-01、BE-R2-02～03、BE-R4c-01、BE-R4f-01、BE-R13-04 | — | — |
+| ERR-01 | 参数不合法返回 400 | BE-COM-02、BE-R4-04～08、BE-R5-07～12、BE-R5d-06、BE-R7-06～07 | — | [IT-20](#it-20)、[IT-22](#it-22) |
+| ERR-02 | 身份验证失败返回 401 | BE-COM-01、BE-R1-01～03、BE-R15-02 | [`credentialsFirst`](../../rbac2-MVC/src/test/java/com/rbac2/unified/LoginBusinessTest.java#L50) | [IT-01](#it-01)、[IT-03](#it-03)、[IT-06](#it-06) |
+| ERR-03 | 登录或操作受限返回 403 | BE-R4-03、BE-R5-03、BE-R5-06、BE-R5e-02～03、BE-R7c-04 | [`transferUser`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L151) | [IT-06](#it-06)、[IT-08](#it-08)、[IT-20](#it-20) |
+| ERR-04 | 资源不存在返回 404 | BE-COM-03、BE-R4b-03、BE-R5-05、BE-R5h-06、BE-R5i-07、BE-R7-05、BE-R9-06 | [`rejectForeignPermission`](../../rbac2-MVC/src/test/java/com/rbac2/unified/CatalogBusinessTest.java#L115) | [IT-07](#it-07)、[IT-17](#it-17) |
+| ERR-05 | 业务冲突和约束违规返回 409 | BE-R4e-04～08、BE-R6-01～02、BE-R9-01、BE-R10-16 | [`rejectCycle`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L44) | [IT-09](#it-09)、[IT-16](#it-16) |
+| ERR-06 | 完整性错误与日志服务异常 | BE-R11-02 | — | [IT-33](#it-33)、[IT-35](#it-35) |
+| AUT-01 | 登录参数和唯一目标应用 | BE-R1-02。[登录请求](../../frontend/e2e/app.spec.ts#L4) | — | — |
+| AUT-02 | 凭据和目标登录资格 | BE-R1-02、BE-R5d-04～05、BE-R7c-04、BE-R7e-02 | [`loginIsApplicationSpecific`](../../rbac2-MVC/src/test/java/com/rbac2/unified/LoginBusinessTest.java#L61)、[`statusGatesLogin`](../../rbac2-MVC/src/test/java/com/rbac2/unified/LoginBusinessTest.java#L75) | [IT-04](#it-04)、[IT-06](#it-06) |
+| AUT-03 | 单应用令牌与会话隔离 | BE-R1-01、BE-R4-02、BE-R5-02、BE-R15-02 | [`tokenMismatch`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/AccessBusinessTest.java#L60) | [IT-03](#it-03)、[IT-23](#it-23) |
+| AUT-04 | 会话到期与失效 | BE-R1-03、BE-R7e-03、BE-R15-02 | [`sessionExpiry`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/AccessBusinessTest.java#L50)、[`accountStatus`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/AccessBusinessTest.java#L71)、[`applicationStatus`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/AccessBusinessTest.java#L84) | [IT-04](#it-04) |
+| AUT-05 | 停用、恢复及单独撤销登录权限 | BE-R5f-01～02、BE-R5l-12～13、BE-R7e-01～05、BE-R15-02 | [`loginAndOperationAreIndependent`](../../rbac2-MVC/src/test/java/com/rbac2/unified/LoginBusinessTest.java#L100) | [IT-04](#it-04)、[IT-05](#it-05) |
+| AUT-06 | 只注销当前会话 | BE-R1-01、BE-R15-01 | [`logoutIsSessionSpecific`](../../rbac2-MVC/src/test/java/com/rbac2/unified/LoginBusinessTest.java#L147) | [IT-03](#it-03)、[IT-25](#it-25) |
+| AUT-07 | 登录跳转、刷新和恢复失败 | [浏览器登录及退出](../../frontend/e2e/app.spec.ts#L4)、[会话恢复及断网](../../frontend/src/stores/session.test.ts#L37) | — | [IT-28](#it-28) |
+| ORG-01 | 部门树和详情 | BE-R4a-01～03、BE-R4b-01～03 | — | — |
+| ORG-02 | 新增部门和根节点限制 | BE-R4-05～08、BE-R4c-01～04 | [`uniqueRoot`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L65) | [IT-31](#it-31) |
+| ORG-03 | 改名、迁移及防止成环 | BE-R4d-01～03、BE-R4e-01～09 | [`moveSubtree`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L99)、[`moveToRoot`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L115)、[`rejectedMoveKeepsNameAndParent`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L75) | — |
+| ORG-04 | 删除部门和解除引用 | BE-R4f-01～07 | [`departmentDeletion`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L129) | [IT-16](#it-16) |
+| USR-01 | 查询和组合筛选 | BE-R5a-01～12、BE-R5b-01～03 | [`userQueryScope`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L139) | — |
+| USR-02 | 直属、下级和管理范围 | BE-R5a-02～05、BE-R5b-01 | [`userQueryScope`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L139) | [IT-08](#it-08) |
+| USR-03 | 账号、姓名、手机号与唯一性 | BE-R5-08～10、BE-R5c-01～03、BE-R5d-01～03 | — | [IT-06](#it-06)、[IT-16](#it-16) |
+| USR-04 | 初始密码、所属部门与初始授权 | BE-R5-11、BE-R5b-03、BE-R5c-01～06 | — | [IT-06](#it-06) |
+| USR-05 | 修改资料、密码和跨部门调动 | BE-R5d-01～06、BE-R5e-01～05 | [`transferUser`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L151) | [IT-08](#it-08) |
+| USR-06 | 账号启停和授权保留 | BE-R5b-02、BE-R5f-01～04、BE-R5h-10 | [`restoreUserOverCapacity`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StatusBusinessTest.java#L46) | [IT-04](#it-04)、[IT-28](#it-28) |
+| USR-07 | 删除账号和会话清理 | BE-R5g-01～04 | [`userDeletion`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L167) | [IT-16](#it-16)、[IT-17](#it-17)、[IT-21](#it-21) |
+| USR-08 | 本人账号的额外警告与取消 | [停用和删除本人账号](../../frontend/e2e/organization.spec.ts#L132) | — | — |
+| APP-01 | 应用列表与详情 | BE-R7a-01～02、BE-R7b-01～02 | — | — |
+| APP-02 | 登记、编码唯一与改名 | BE-R7c-01～02、BE-R7c-05～09、BE-R7d-01～04 | — | [IT-31](#it-31) |
+| APP-03 | 新应用登录资格 | BE-R7c-03～04、BE-R8-07、BE-R9-02 | [`standaloneLogin`](../../rbac2-MVC/src/test/java/com/rbac2/unified/CatalogBusinessTest.java#L48) | [IT-05](#it-05) |
+| APP-04 | 应用启停及影响 | BE-R7e-01～08 | [`restoreApplicationWithMutex`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StatusBusinessTest.java#L66) | [IT-05](#it-05) |
+| APP-05 | 删除前解除引用和会话清理 | BE-R7f-01～07 | [`applicationReferences`](../../rbac2-MVC/src/test/java/com/rbac2/unified/CatalogBusinessTest.java#L38) | [IT-16](#it-16)、[IT-17](#it-17) |
+| PER-01 | 权限目录和详情 | BE-R8-02、BE-R8-04 | — | — |
+| PER-02 | 名称、标识和关联配置 | BE-COM-06、BE-R8-02、BE-R8-04、BE-R9-02 | — | [IT-29](#it-29) |
+| PER-03 | 菜单、按钮与登录权限的归属 | BE-R8-01、BE-R8-03、BE-R8-05、BE-R8-07～08 | [`menuOwnership`](../../rbac2-MVC/src/test/java/com/rbac2/unified/CatalogBusinessTest.java#L58) | — |
+| PER-04 | 菜单转换与改挂回滚 | BE-R8-03、BE-R8-06 | [`separateMenuSources`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L145) | — |
+| PER-05 | 停用菜单或权限 | BE-R8-01、BE-R5j-05、BE-R5k-04、BE-R10-15 | [`inheritedMenu`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L129) | [IT-15](#it-15) |
+| PER-06 | 权限删除和关联保护 | BE-R8-01～02、BE-R8-09、BE-R9-02 | [`permissionReferences`](../../rbac2-MVC/src/test/java/com/rbac2/unified/CatalogBusinessTest.java#L76) | [IT-16](#it-16) |
+| API-01 | 应用内清单与详情 | BE-R9-01、BE-R9-04、BE-R9-07。[接口清单](../../frontend/e2e/app.spec.ts#L153) | [`filterApiList`](../../rbac2-MVC/src/test/java/com/rbac2/unified/CatalogBusinessTest.java#L127) | — |
+| API-02 | 标识、路径和关联列表 | BE-R9-03～04。[两个入口均拦截第 513 个字符](../../frontend/e2e/app.spec.ts#L258) | — | — |
+| API-03 | 同应用两组唯一键 | BE-R9-01 | [`uniqueOperationAndRoute`](../../rbac2-MVC/src/test/java/com/rbac2/unified/CatalogBusinessTest.java#L86) | [IT-16](#it-16) |
+| API-04 | 多对多关联及最后一个有效来源 | BE-R5j-08、BE-R9-02、BE-R9-05～06 | [`rejectForeignPermission`](../../rbac2-MVC/src/test/java/com/rbac2/unified/CatalogBusinessTest.java#L115) | [IT-15](#it-15)、[IT-29](#it-29) |
+| API-05 | 权限保存失败后复用已登记接口 | [选择已有接口](../../frontend/e2e/app.spec.ts#L137)、[登记成功后权限保存失败](../../frontend/e2e/app.spec.ts#L381) | — | [IT-29](#it-29) |
+| API-06 | 删除前解除权限关联 | BE-R9-02。[关联时禁止删除](../../frontend/e2e/app.spec.ts#L153) | [`unlinkOnePermission`](../../rbac2-MVC/src/test/java/com/rbac2/unified/CatalogBusinessTest.java#L99) | [IT-16](#it-16) |
+| ROL-01 | 角色查询与停用筛选 | BE-R6-01。[关键字长度](../../frontend/e2e/app.spec.ts#L346) | — | — |
+| ROL-02 | 角色名、描述和重名 | BE-R6-01、BE-R6-05 | — | [IT-31](#it-31) |
+| ROL-03 | 角色授权与多应用来源 | BE-R5j-07、BE-R5k-03、BE-R6-03 | [`filterSourcesByApplication`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L110) | — |
+| ROL-04 | 多级继承及成环 | BE-R6-02～03、BE-R5j-03 | [`rejectCycle`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L44) | — |
+| ROL-05 | 按钮依赖的菜单 | BE-R8-01、BE-R8-03、BE-R8-06 | [`inheritedMenu`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L129) | — |
+| ROL-06 | 菜单勾选和直接、继承来源 | [菜单联动](../../frontend/src/domain/role-config.test.ts#L41)、[来源并存与保存失败](../../frontend/e2e/app.spec.ts#L171) | — | — |
+| ROL-07 | 停用角色及生效路径 | BE-R5h-10、BE-R5j-04～06、BE-R6-03 | [`directRoleSurvives`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L94) | — |
+| ROL-08 | 角色删除保护 | BE-R6-01、BE-R6-04 | [`roleReferences`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L162) | [IT-16](#it-16) |
+| ASN-01 | 目录权限和授权操作 | [无分配权](../../frontend/e2e/organization.spec.ts#L63)、[无角色查看权](../../frontend/e2e/organization.spec.ts#L75)、[仅按编号查询](../../frontend/e2e/organization.spec.ts#L122) | — | — |
+| ASN-02 | 完整替换和清空直接角色 | BE-R5h-01～06。[清空确认](../../frontend/e2e/organization.spec.ts#L89) | [`replaceDirectRoles`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L179)、[`retainInheritedRole`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L206) | — |
+| ASN-03 | 停用用户与停用角色 | BE-R5h-10 | — | — |
+| ASN-04 | 批量操作的选择和提交 | BE-R5i-01～03、BE-R5i-05～06。[未选与已选用户](../../frontend/e2e/organization.spec.ts#L107) | [`grantOnlyMissingRole`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L223) | — |
+| ASN-05 | 增授、撤销与重复提交 | BE-R5i-01～05 | [`grantOnlyMissingRole`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L223) | [IT-09](#it-09) |
+| ASN-06 | 整批范围检查、合并和回滚 | BE-R5i-07～12 | [`rejectMixedScopeBatch`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L248)、[`batchCooccurrence`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L94) | [IT-08](#it-08)、[IT-09](#it-09) |
+| EFF-01 | 直接与继承角色 | BE-R5h-04、BE-R5j-02～06 | [`directRoleSurvives`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L94) | [IT-10](#it-10) |
+| EFF-02 | 权限生效条件 | BE-R5j-04～06、BE-R5k-04、BE-R7e-01、BE-R8-01、BE-R8-06、BE-R2-02 | [`menuDependency`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/AccessBusinessTest.java#L98) | [IT-12](#it-12)、[IT-15](#it-15) |
+| EFF-03 | 去重和来源路径 | BE-R5j-02～05、BE-R5k-03、BE-R6-03 | [`diamondSources`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L59) | — |
+| EFF-04 | 管理端查看授权与失效项 | BE-R5-06、BE-R5j-01～08。[角色详情](../../frontend/e2e/app.spec.ts#L196) | [`inactiveSources`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L79) | — |
+| EFF-05 | 按应用筛选授权 | BE-R5j-07、BE-R5j-09、BE-R5k-05 | [`filterSourcesByApplication`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L110) | — |
+| OWN-01 | 本人有效权限和来源 | BE-R5-03、BE-R5k-01～06 | [`filterSourcesByApplication`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L110) | [IT-14](#it-14)、[IT-28](#it-28) |
+| OWN-02 | 登录资格与访问预览 | BE-R5-03、BE-R5l-01～04、BE-R5l-08～09、BE-R5l-11～13 | [`loginAndOperationAreIndependent`](../../rbac2-MVC/src/test/java/com/rbac2/unified/LoginBusinessTest.java#L100) | [IT-14](#it-14)、[IT-24](#it-24) |
+| OWN-03 | 指定接口及应用隔离 | BE-R5l-05～07、BE-R5l-10、BE-R5l-13 | [`loginAndOperationAreIndependent`](../../rbac2-MVC/src/test/java/com/rbac2/unified/LoginBusinessTest.java#L100) | — |
+| CST-01 | 约束筛选和占用情况 | BE-R10-07、BE-R10-11。[总数与可见名单](../../frontend/e2e/app.spec.ts#L204) | — | — |
+| CST-02 | 约束名称、类型和成员 | BE-COM-06、BE-R10-08。[两个前置项](../../frontend/e2e/app.spec.ts#L212) | — | — |
+| CST-03 | 以现有授权检验新规则 | BE-R10-11、BE-R10-15、BE-R10-18～19。[显示冲突名单](../../frontend/e2e/constraint-conflicts.spec.ts) | [`directPermissionKeepsSeat`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StatusBusinessTest.java#L83) | — |
+| CST-04 | 编辑、重新启用与删除 | BE-R10-07、BE-R10-09、BE-R10-15 | [`directPermissionKeepsSeat`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StatusBusinessTest.java#L83) | [IT-16](#it-16) |
+| CST-05 | 上限取值和占用边界 | BE-R10-01、BE-R10-04、BE-R10-10～12、BE-R10-15。[−1 改为 0、2147483648 改为 2147483647](../../frontend/e2e/app.spec.ts#L294) | [`cardinality`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L56) | [IT-09](#it-09)、[IT-11](#it-11) |
+| CST-06 | 互斥与共现成员数 | BE-R10-08、BE-R10-13～14 | — | — |
+| CST-07 | 间接成环及停用规则 | BE-R10-09 | — | — |
+| CST-08 | 多规则与逐级前置 | BE-R10-16～17 | [`chainedPrerequisites`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L125) | — |
+| CST-09 | 启用对象和授权变更 | BE-R5f-03、BE-R7e-06、BE-R10-02、BE-R10-05、BE-R10-15 | [`restoreApplicationWithMutex`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StatusBusinessTest.java#L66) | [IT-10](#it-10)、[IT-11](#it-11) |
+| CST-10 | 整批结果及多条违规信息 | BE-R5i-09～12、BE-R10-16、BE-R10-20。[逐条显示原因](../../frontend/src/api/http.test.ts#L68) | [`multipleViolations`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L112) | — |
+| UR-01 | 人数上限与多路径去重 | BE-R5i-09～10、BE-R10-01、BE-R10-12、BE-R10-18 | [`batchCardinality`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L80) | [IT-09](#it-09) |
+| UR-02 | 有效角色互斥 | BE-R5h-07、BE-R10-02、BE-R10-16、BE-R10-20 | [`inheritedMutex`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L52) | [IT-10](#it-10) |
+| UR-03 | 角色共现及继承满足 | BE-R5h-08～09、BE-R10-03、BE-R10-13、BE-R10-17～18 | [`inheritedPrerequisite`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L63) | [IT-10](#it-10) |
+| RP-01 | 直接占用与释放 | BE-R10-04、BE-R10-11～12、BE-R10-15 | [`cardinality`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L56) | [IT-11](#it-11) |
+| RP-02 | 直接及继承权限互斥 | BE-R7e-06、BE-R10-05、BE-R10-19 | [`mutex`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L91) | [IT-12](#it-12) |
+| RP-03 | 权限共现与继承补齐 | BE-R10-06、BE-R10-14、BE-R10-20 | [`cooccurrence`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L115) | [IT-12](#it-12) |
+| CHK-01 | 身份与权限清单 | BE-R2-01、BE-R15-01 | — | [IT-02](#it-02)、[IT-23](#it-23)、[IT-26](#it-26) |
+| CHK-02 | 单项权限判断 | BE-R2-02、BE-R2-04、BE-R15-01 | [`menuDependency`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/AccessBusinessTest.java#L98) | [IT-02](#it-02)、[IT-14](#it-14)、[IT-15](#it-15) |
+| CHK-03 | 接口清单去重和撤权 | BE-R2-03、BE-R9-05、BE-R15-01 | [`apiDecision`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/AccessBusinessTest.java#L113) | [IT-02](#it-02)、[IT-15](#it-15)、[IT-24](#it-24) |
+| CHK-04 | 单项接口判断 | BE-R2-03～04、BE-R9-02、BE-R9-05、BE-R15-01 | [`lastGrant`](../../rbac2-MVC/src/test/java/com/rbac2/unified/LoginBusinessTest.java#L128) | [IT-02](#it-02)、[IT-14](#it-14)、[IT-15](#it-15)、[IT-24](#it-24)、[IT-26](#it-26) |
+| DIR-01 | 逐层查询部门 | BE-R3-01 | — | [IT-07](#it-07) |
+| DIR-02 | 直属用户范围 | BE-R3-01 | — | [IT-07](#it-07) |
+| DIR-03 | 按统一编号查询用户 | BE-R3-01 | — | [IT-07](#it-07) |
+| LOG-01 | 外部日志请求与摘要长度 | BE-R13-02、BE-R13-04 | — | [IT-20](#it-20) |
+| LOG-02 | 拒绝敏感字段 | BE-R13-02 | — | [IT-20](#it-20) |
+| LOG-03 | 日志归属和操作人 | BE-R13-02 | — | [IT-19](#it-19)、[IT-21](#it-21) |
+| LOG-04 | 同应用重试、不同应用同编号 | — | — | [IT-19](#it-19) |
+| LOG-05 | 外部日志查询范围 | BE-R13-02 | — | [IT-19](#it-19)、[IT-20](#it-20)、[IT-21](#it-21)、[IT-26](#it-26) |
+| LOG-06 | 时间参数与闭区间 | BE-R13-03、BE-R13-05 | — | [IT-22](#it-22)、[IT-34](#it-34) |
+| LOG-07 | 课程上下文及回退 | BE-R13-03 | — | [IT-21](#it-21) |
+| LOG-08 | 内部日志及处理结果 | BE-R5d-04、BE-R13-01 | — | [IT-18](#it-18)、[IT-33](#it-33) |
+| SEC-01 | 密码摘要 | BE-R5d-04～06、BE-R11-01 | — | [IT-06](#it-06) |
+| SEC-02 | 姓名与手机号的存储和读取 | BE-R11-01 | — | [IT-06](#it-06)、[IT-13](#it-13)、[IT-21](#it-21) |
+| SEC-03 | 三类数据的完整性 | BE-R5d-04、BE-R11-02 | — | [IT-35](#it-35) |
+| SEC-04 | 令牌有效性及会话归属 | BE-COM-01、BE-R1-03、BE-R15-02 | [`tokenMismatch`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/AccessBusinessTest.java#L60) | [IT-03](#it-03)、[IT-17](#it-17)、[IT-25](#it-25) |
+| QUA-01 | 三种业务实现 | BE-R14-01 | — | [IT-09](#it-09)、[IT-10](#it-10)、[IT-11](#it-11)、[IT-12](#it-12) |
+| QUA-02 | 双工程构建与高频业务结果 | BE-R15-01～02 | — | [IT-02](#it-02)、[IT-03](#it-03)、[IT-25](#it-25)、[IT-32](#it-32) |
+| QUA-03 | 读缓存与授权变更 | BE-R9-05、BE-R12-01～02 | — | [IT-04](#it-04)、[IT-13](#it-13)、[IT-14](#it-14)、[IT-15](#it-15)、[IT-24](#it-24) |
+| QUA-04 | 日志存储和历史检索 | BE-R13-01～02、BE-R13-05 | — | [IT-18](#it-18)、[IT-19](#it-19)、[IT-22](#it-22)、[IT-33](#it-33)、[IT-34](#it-34) |
+| QUA-05 | 新增约束策略 | BE-R16-01 | [`dddExtension`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StrategyExtensionTest.java#L57) | — |
+| QUA-06 | 双工程独立运行 | BE-R14-01、BE-R15-01 | — | [IT-01](#it-01)、[IT-30](#it-30)、[IT-32](#it-32) |
+| QUA-07 | 集群部署和课程系统对接 | — | — | [IT-01](#it-01)、[IT-23](#it-23)、[IT-24](#it-24)、[IT-25](#it-25)、[IT-26](#it-26) |
+| UI-01 | 导航宽度与菜单授权 | [900 和 901 像素切换、遮罩与选页收起](../../frontend/e2e/app.spec.ts#L316) | — | [IT-27](#it-27) |
+| UI-02 | 确认、取消及失败后的表单 | [删除确认](../../frontend/e2e/organization.spec.ts#L53)、[清空确认](../../frontend/e2e/organization.spec.ts#L89)、[取消不提交](../../frontend/e2e/organization.spec.ts#L132)、[保存失败保留选择](../../frontend/e2e/app.spec.ts#L171) | — | [IT-29](#it-29) |
+| UI-03 | 页面搜索上限和接口边界 | BE-R5a-08、BE-R5a-11。[四个搜索框分别输入 100、101 和 128、129 个字符](../../frontend/e2e/app.spec.ts#L346) | — | — |
+| UI-04 | 加锁菜单、直接访问和返回 | BE-R5-03。[全部加锁、点击或直接访问不请求业务数据](../../frontend/e2e/app.spec.ts#L38)、[转到有权页面](../../frontend/e2e/app.spec.ts#L54)、[返回我的权限](../../frontend/e2e/app.spec.ts#L67)、[撤权后刷新](../../frontend/e2e/app.spec.ts#L87) | — | [IT-27](#it-27)、[IT-28](#it-28) |
+| UI-05 | 无权提示与未选择时禁用 | [点击和回车仅提示无权，不打开表单或发请求](../../frontend/e2e/app.spec.ts#L99)、[3499 毫秒仍可见，3500 毫秒开始消失](../../frontend/e2e/app.spec.ts#L362)、[无权时提示](../../frontend/e2e/organization.spec.ts#L63)、[有权未选时禁用](../../frontend/e2e/organization.spec.ts#L107) | — | [IT-27](#it-27) |
 
 ### 21.2 按后端测试组统计
 
-每条后端设计用例只计一次，部分覆盖计入设计数。前端测试与待联调事项单列，不计入后端设计数。
+每条后端设计用例只计一次。“本地部分覆盖”计入设计数。前端测试和集成测试单列统计，见[第 23 节](#23-运行与结果)。
 
-| 测试组 | 需求规格说明书编号 | 对应用例或技术要求 | 设计数 | 部分覆盖 | 测试类或接口 |
+| 测试组 | 需求规格说明书编号 | 对应用例或技术要求 | 设计数 | 本地部分覆盖 | 测试类或接口 |
 |---|---|---|---:|---:|---|
 | COM | ACC-01、ACC-03、COM-01、COM-02、COM-07、ERR-01、ERR-02、ERR-04、PER-02、CST-02、SEC-04 | 初始化、认证、参数及资源状态 | 6 | 0 | `BoundaryCases` |
 | R1 | COM-09、ERR-02、AUT-01、AUT-02、AUT-03、AUT-04、AUT-06、SEC-04 | `SessionUseCase` | 3 | 0 | `AccessBusinessTest`、`LoginBusinessTest`、`SessionCases` |
@@ -834,32 +843,107 @@ UR 表示用户与角色关系，RP 表示角色与权限关系。分别测试�
 | R16 | QUA-05 | 可扩展的约束策略 | 1 | 0 | `StrategyExtensionTest` |
 | 合计 | — | 全部 | 247 | 5 | 两个工程 |
 
-## 22. 集群联调阶段的验收安排
+## 22. 集成测试用例与实测结果
 
-本轮只执行本地自动化测试。涉及真实服务的集成测试统一留到集群联调阶段。本轮部分覆盖的 5 条用例为 BE-R12-01、BE-R12-02、BE-R13-01、BE-R13-02 和 BE-R15-01。
+### 22.1 环境、账号与执行方式
 
-| 范围 | 本地已验证 | 集群联调时执行，尚未验收 |
+2026 年 12 月 21 日 16:43 至 17:10（北京时间）执行。以下按业务场景编排，每行分别记录操作、预期、观察结果和判定。同一用例可能包含多次请求和多套实现。测试记录的资源编号仅用于核对本轮结果，复测时应使用当次创建的编号。
+
+| 环境 | 版本及范围 | 验证方式 |
 |---|---|---|
-| MySQL | 在 H2 中验证 JPA 和 R2DBC 读写。MVC 复用 V2 初始权限 | 在独立的 MySQL 测试库执行全部 Flyway 迁移，核对函数索引、唯一键、外键和事务回滚 |
-| Redis · QUA-03 | 使用内存缓存和可控版本值检查命中、撤权及重新读取 | 两工程共用 Redis，交替请求四个高频接口。核对用户和应用隔离、撤权后立即失效、令牌注销及 5 分钟过期 |
-| MongoDB · LOG-03、LOG-04、LOG-05、LOG-06、QUA-04 | 检查身份归属、摘要、时间参数、调用次数和结果映射 | 两应用使用同一请求编号，甲再以原编号换摘要重试。各自只查到本应用的一条原记录，甲的编号、摘要、操作人和时间均不变。另查索引、同毫秒排序、区间两端及区间外 1 毫秒的记录。存储不可用时核对 503 |
-| 共享会话 · QUA-02、QUA-06 | 三套 MVC 实现执行相同场景，WebFlux 独立验证四个高频接口 | 共用数据库和 Redis，分别验证单工程运行。用同一令牌和请求逐项比较两端的响应状态、身份、权限、API 清单和单项判断 |
-| Swarm 与课程系统 · QUA-07 | 本地验证最后一个 API 授权来源消失时的鉴权结果 | 在 Swarm 集群中用统一账号登录课程系统并比对身份。撤去最后一个有效来源后，原会话再次检查该 API 应被拒绝。退出后两端均应拒绝原令牌 |
-| 浏览器与后端 | 浏览器使用模拟接口检查菜单、提示、确认框和请求内容 | 以真实账号完成授权、撤权和账号停用，刷新后核对页面和会话。另核对权限保存失败后，已登记的 API 仍可重新查询和选用 |
+| 已部署集群，IT-01～IT-29 | 1 台 Manager、6 台 Worker。后端镜像标签 `20261221-8ed8c67a`，前端标签 `20261221-8ed8c67a-r2`。MySQL 8.4.8、Redis 7.4.12、MongoDB 8.0.40 | 从 Manager 访问 Worker 上的 Nginx，使用实际登录令牌请求受保护接口。在数据节点核对业务表、缓存和日志。浏览器通过临时 SSH 通道访问组合入口，Chrome 和 Playwright 直接使用已部署的页面和后端。 |
+| 集群节点上的隔离环境，IT-30～IT-35 | 从相同发布镜像启动临时容器，单独使用空库、缓存和密钥。仅容器组内部可通信，无对外端口 | 单独执行迁移、数据库约束、独立启动、故障和数据边界测试。只在此环境停止测试容器、模拟存储不可用、设置日志时间或异常校验值。 |
 
-审计接口的测试环境先为权限中心登记 `writeAuditLog`、`listAuditLogs`，并关联测试账号持有的权限。当前 V2 种子数据没有这两个标识。外部系统联调时，应按实际应用核对接口登记和权限配置。测试环境中的登记不会写入部署数据库。
+| 入口 | 登录、退出和管理 | 四项高频查询 |
+|---|---|---|
+| Node5 的 8088、8089、8090 | 分别由 Structured、DDD、FullPower MVC 处理 | 与各自的 MVC 一致 |
+| Node5 的 8091 | FullPower MVC | WebFlux |
+| Node6 的 8089 | 课程登录经过课程后端，统一身份退出经过 FullPower MVC | WebFlux |
+
+四项查询为 `GET /auth/me`、`GET /auth/permissions/{permission}`、`GET /auth/api-permissions` 和 `GET /auth/api-permissions/{operationId}`。用 `X-RBAC-Backend` 确认请求去向，再核对状态码、身份字段、有效权限、API 清单和单项判断。角色与权限按集合比较，API 清单另查排序和重复项。下文的“四个入口”指 Node5 的四个端口，“五个入口”还包括课程入口。
+
+- **操作身份**　管理员维护测试配置。甲、乙在同一临时部门，丙用于跨部门检查。甲另绑定临时教师，乙在学生用例中另绑定临时学号。角色按各用例需要授予和撤回，原有师生的角色不变。
+- **数据范围**　本轮资源前缀为 `it122116441ee2`。临时应用内的权限 P、Q、R 及角色 A、B、C、D 均为测试对象。课程操作使用已登记的新增学期标识 `TC`，为甲保留学期菜单和新增按钮（`MTR`、`MTRC`），另用两个临时角色各授予一次 `TC`。
+- **复测入口**　[部署指南第 6.2 节](../../deploy/README.md#62-验收)与 [smoke.py](../../deploy/smoke.py) 可复查登录、分流、四项查询和退出。需要比较同一令牌、变更授权、检查数据库或操作浏览器的用例，按下表步骤单独执行。
+
+本地 [H2 测试数据](../../rbac2-MVC/src/test/resources/db/migration/V1__rbac2_schema.sql) 仅预置权限中心，审计用例运行前另行登记 `writeAuditLog` 和 `listAuditLogs`。集群使用[正式 V1](../../rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql)，两个应用分别登记这两个接口。课程库的 Flyway 迁移已执行到 V14，迁移记录均成功。时间字段末尾的 `Z` 表示 UTC。
+
+### 22.2 应用入口与会话
+
+| 编号与验证点 | 关联需求 | 测试操作 | 预期结果 | 实测结果 | 结论 |
+|---|---|---|---|---|---|
+| IT-01 <a id="it-01"></a><br>集群、入口和未登录访问 | QUA-07、QUA-06、ERR-02 | 核对节点、服务副本和运行位置。逐个访问五个入口的首页、`/healthz` 和未带令牌的 `/auth/me`。 | 项目服务均运行在 Worker。首页和健康检查可访问，身份查询须认证。 | 7 个节点均为 Ready，10 个服务均为 1/1。五组状态码均为 200、200、401。四个权限入口按表分流，课程查询进入 WebFlux。 | 通过 |
+| IT-02 <a id="it-02"></a><br>四项查询结果一致 | QUA-02、CHK-01、CHK-02、CHK-03、CHK-04、ACC-06 | 保持授权配置不变，用同一令牌访问四个权限入口。分别用管理员、临时账号和课程会话比较四项查询。 | 身份和有效权限一致。API 清单升序且无重复，单项判断与清单相符。 | 四个入口均返回 200。管理员在各入口的清单均有 57 项。追加目录权限后，甲的权限中心和课程会话分别有 20 和 26 项，各入口在同一应用内结果一致。 | 通过 |
+| IT-03 <a id="it-03"></a><br>只退出当前会话 | AUT-03、AUT-06、SEC-04、ERR-02、QUA-02 | 甲同时持有两份权限中心令牌和一份课程令牌。从 Structured 退出第二份中心会话，再在四个入口分别使用旧令牌和空凭据请求四项查询。 | 退出返回 204。旧令牌和空凭据都被拒绝，其余两份令牌仍可用。 | 注销返回 204。旧令牌 16 次、空凭据 16 次均返回 401。另两份令牌查询身份均返回 200。 | 通过 |
+| IT-04 <a id="it-04"></a><br>停用与恢复账号 | AUT-02、AUT-04、AUT-05、USR-06、QUA-03 | 甲已登录两个应用。通过 DDD 停用甲的账号，检查原令牌、新登录和乙的身份，再通过 Structured 恢复甲的账号。 | 停用期间不签发新令牌，已有会话暂时失效，乙不受影响。恢复后未注销的令牌仍有效。 | MySQL 中甲的 2 条会话仍在。新登录返回 403，两个应用复查原会话均返回 401，乙返回 200。恢复后甲的两份原令牌均返回 200。 | 通过 |
+| IT-05 <a id="it-05"></a><br>停用应用与撤销登录权 | APP-03、APP-04、AUT-05、ACC-06 | 乙同时登录临时应用和权限中心。停用再恢复临时应用。随后只撤销该应用的 `application:login`，保留业务权限。 | 停用只影响目标应用。恢复后原会话可用。单独撤销登录权阻止新登录，保留原会话的有效业务权限。 | 停用时新登录为 403，四个入口复用原令牌均为 401，权限中心仍为 200。恢复后四项查询与停用前一致。单独撤销登录权后新登录为 403，原令牌的业务 API 鉴权仍为 `true`。 | 通过 |
+
+### 22.3 身份目录、数据保护与授权约束
+
+| 编号与验证点 | 关联需求 | 测试操作 | 预期结果 | 实测结果 | 结论 |
+|---|---|---|---|---|---|
+| IT-06 <a id="it-06"></a><br>账号初始状态与资料保护 | USR-03、USR-04、SEC-01、SEC-02、AUT-02、ERR-02、ERR-03 | 新建甲、乙。未分配角色时登录，给甲授权后分别输入正确和错误密码。对照用户详情与 MySQL 中的资料。 | 仅凭正确密码不能越过登录资格。错误密码被拒绝，获授权后可读原资料，密码及摘要不随详情返回。 | 无角色时两人均为 403。授权后正确密码可登录，错误密码为 401。存储摘要长 60 字符且以 `$2` 开头。姓名、电话密文字段均未检出对应明文，详情还原了两项原值，未含密码及摘要。 | 通过 |
+| IT-07 <a id="it-07"></a><br>身份目录和直属用户 | DIR-01、DIR-02、DIR-03、ACC-05、ERR-04 | 甲通过课程入口查乙，授予目录查询权后重试。按上级和关键字查部门。丙在子部门时查直属名单，调出丙并停用乙后再查，最后查已删除对象。 | 授权前拒绝，授权后只列直属用户，包含停用者。单人查询限于编号、账号、姓名。删除后按编号查不到。 | 查乙从 403 变为 200，仅返回 `userId`、`no`、`name`。父部门的下级标志为真，直属名单不含丙、包含停用的乙。空部门用户数和叶节点的下级数均为 0。查已删除的丙及其原部门，均为 404。 | 通过 |
+| IT-08 <a id="it-08"></a><br>跨部门调动和整批越界 | ACC-04、USR-02、USR-05、ASN-06、ERR-03 | 甲有用户查看和批量授权权限。管理员将丙从甲的下级部门调至平级部门。甲再次查丙，并给乙、丙一起分配角色。 | 调动后甲无权查看丙。批量授权只要有一人越界就整批拒绝。 | 调动前可查丙。调动后详情与批量请求均为 403。核对 MySQL，乙和丙的直接角色均与请求前相同。 | 通过 |
+| IT-09 <a id="it-09"></a><br>用户与角色的名额及重复提交 | UR-01、CST-05、ASN-05、ASN-06、ERR-05、QUA-01 | 新角色只有 1 个名额。三个 MVC 入口分别尝试同时分配给甲、乙。随后单独给乙分配两次，再对甲、乙整批撤销两次。 | 超限时整批失败，并指出违反的规则。恰好满额可保存。重复提交只报告实际发生变化的用户。 | 三次超限均为 409 `CONSTRAINT_VIOLATION`，均指出目标规则，数据库两人原授权不变。后四次返回的变更名单依次为乙、空、乙、空。 | 通过 |
+| IT-10 <a id="it-10"></a><br>角色继承中的互斥和共现 | UR-02、UR-03、EFF-01、CST-09、QUA-01 | 角色 A 与 B 互斥，D 要求具备 A，子角色 C 继承 A。各 MVC 入口按相同初始状态依次为乙添加 B+C、仅 D、D+C。 | 继承的 A 既参与互斥，也可满足前置要求。拒绝时保留此前的直接角色。 | 三套实现均依次返回 409、409、200。前两次均命中相应规则，复查数据库无新增分配。最后一次只追加 D 和 C。 | 通过 |
+| IT-11 <a id="it-11"></a><br>权限直接授予名额 | RP-01、CST-05、CST-09、QUA-01 | 权限 P 最多直接授予一个角色。首个角色已占用名额，第二个角色分别尝试直接取得和继承取得。再停用首个角色，恢复后解除其直接授权。 | 继承不占用名额，停用角色不释放名额，解除直接授权才释放。 | 三套实现均拒绝第二次直接授予，返回 409，改为继承均成功。FullPower 复查时，停用首个角色仍为 409，解除直接授权后为 200。 | 通过 |
+| IT-12 <a id="it-12"></a><br>角色所持权限的互斥和共现 | RP-02、RP-03、EFF-02、QUA-01 | P 与 Q 互斥，R 要求 Q。三套实现分别给同一角色配置继承 P 并直接授予 Q、只授予 R、同时授予 R 和 Q。 | 前两种配置被拒绝，不保存新父角色或直接权限。第三种满足前置条件。 | 各实现均返回 409、409、200。被拒时错误包含相应规则编号，复查父角色和直接权限均为空。第三种配置保存了 R 和 Q。 | 通过 |
+
+### 22.4 缓存、接口鉴权与删除保护
+
+| 编号与验证点 | 关联需求 | 测试操作 | 预期结果 | 实测结果 | 结论 |
+|---|---|---|---|---|---|
+| IT-13 <a id="it-13"></a><br>四项查询复用缓存及到期 | QUA-03、SEC-02 | 从 Structured 查询甲的身份、`permission:viewOwn`、API 清单和未登记的 `getMyPermissions`。记录 Redis 的键、值和剩余毫秒数，依次从 WebFlux、DDD、FullPower、Structured 重读，跟踪最初的 4 个键。 | 四项查询都能复用同版本缓存。缓存值不含可直接读出的个人资料，约 5 分钟后原键过期。 | 新增 4 个键，首次读取剩余 299.785～299.840 秒。复查键和值相同，剩余时间减少，未见测试账号、姓名或电话明文。第 291 秒还剩约 8 秒，第 313 秒复查时 4 个原键均返回 `PTTL=-2`。 | 通过 |
+| IT-14 <a id="it-14"></a><br>用户、应用与查询条件隔离 | ACC-02、ACC-06、OWN-01、OWN-02、CHK-02、CHK-04、QUA-03 | 甲有 `permission:viewOwn`，乙起初仅有中心登录权。交替查本人权限和应用预览。再用甲的两个应用令牌检查 `TC`，另查未登记标识。 | 用户、目标应用和查询参数各自生效。无权打开本人页面须拒绝，单项鉴权的正常否定返回 200。 | 四个权限入口的两项本人接口对甲均为 200、对乙均为 403。甲在课程应用检查 `TC` 为 `true`，在权限中心为 `false`。未登记的 API 返回 200 和 `allowed=false`。 | 通过 |
+| IT-15 <a id="it-15"></a><br>一个 API 有两项关联权限 | API-04、PER-05、CHK-02、CHK-03、CHK-04、EFF-02、QUA-03 | 给临时应用的一个 API 关联 P、Q。用原令牌依次检查持有两项、仅 Q、无、仅 P 四种状态。恢复两项后停用 P。 | 清单不重复。撤去最后一项，清单和单项判断随即变化。仅停用 P 时 Q 仍可授权。 | 每次保存后先查 WebFlux，再查三套 MVC。清单出现次数依次为 1、1、0、1，对应判定为允许、允许、拒绝、允许。停用 P 后，P 的判断为否，API 仍可用。 | 通过 |
+| IT-16 <a id="it-16"></a><br>唯一性及引用保护 | ORG-04、USR-03、USR-07、APP-05、PER-06、API-03、API-06、ROL-08、CST-04、ERR-05 | 重复提交用户名、同应用的接口标识、同应用的相同请求方法与路径组合。分别尝试删除含用户的部门、有角色的用户、有人持有的角色、仍有配置的应用、相互关联的权限和 API、启用中的约束。 | 重复项不能写入。存在依赖或状态不允许时，删除失败，原有授权保留。 | 各请求均返回 409。复查原 API 仍关联两项权限，四个入口的单项鉴权均为允许。解除引用后逐项删除成功。 | 通过 |
+| IT-17 <a id="it-17"></a><br>删除应用和用户的会话处理 | APP-05、USR-07、ERR-04、SEC-04 | 先解除乙在临时应用的授权并删除临时角色，再清空权限和接口并删除该应用。分别清空甲乙的直接角色后删除用户。 | 删除应用只注销该应用的会话，删除用户注销该用户全部会话。删除后按编号查不到用户。 | 应用删除前旧令牌仍可读身份，删除后返回 401，乙的中心会话仍为 200。甲、乙删除前分别有 1、2 条会话，删除后各为 0。详情均为 404，原中心令牌的四项查询均为 401。 | 通过 |
+
+### 22.5 MongoDB 操作日志
+
+| 编号与验证点 | 关联需求 | 测试操作 | 预期结果 | 实测结果 | 结论 |
+|---|---|---|---|---|---|
+| IT-18 <a id="it-18"></a><br>管理操作成功和拒绝 | LOG-08、QUA-04 | 管理员新增临时部门。部门有直属用户时尝试删除。核对两条内部记录、成功和失败的登录记录，再在外部日志读写前后统计内部记录。 | 内部记录应反映业务结果和操作人，登录不保存操作人快照。外部读写不再另记内部操作。 | `createDepartment` 为 `SUCCESS`，`deleteDepartment` 为 `FAILURE`。两条都有管理员和时间，`before`、`after` 均为空。登录记录没有操作人快照。外部日志测试前后内部记录均为 88 条。 | 通过 |
+| IT-19 <a id="it-19"></a><br>重复提交和应用隔离 | LOG-03、LOG-04、LOG-05、QUA-04 | 甲在权限中心与课程应用使用同一 UUID 分别 写入不同摘要，再从另一 MVC 入口以原编号、不同摘要重试中心写入。按相同摘要前缀查询。 | 两应用各有一条外部记录。合法重试返回首次写入的记录，不改写内容和时间，查询范围仅限当前应用。 | 三次均为 201，返回日志编号依次为 89、90、89。重试响应与首次相同，检索新摘要为 0 条。两应用各自查到 1 条，MongoDB 中用该 UUID 查到 2 条。 | 通过 |
+| IT-20 <a id="it-20"></a><br>非法内容与无权读写 | LOG-01、LOG-02、LOG-05、ERR-01、ERR-03 | 依次提交嵌套的 `password` 字段、含模拟 Bearer 凭据的摘要、长 501 个字符的摘要和非法请求编号。乙未取得中心日志权限时再试查询和写入。 | 非法内容返回 400，不能入库。缺少对应权限的读写请求均须拒绝。 | 4 次均为 400 `INVALID_INPUT`，按测试请求编号在 MongoDB 中查到 0 条。乙的查询和写入均为 403。 | 通过 |
+| IT-21 <a id="it-21"></a><br>组合筛选与历史操作人 | LOG-03、LOG-05、LOG-07、SEC-02、USR-07 | 按甲的编号、姓名或大写账号、大小写不同的摘要交叉检索。写入时给出有效学期、错误的上下文课程编号和有效课程对象。甲改名并删除后由管理员重查。 | 条件取交集。上下文缺少有效课程编号时使用操作对象。账号变动不改写历史，删除后标明状态。 | 两应用正确条件各命中 1 条，换乙的编号为 0 条。返回 `cpm-term-2`、`cpm-course-7`，无班级编号。库内姓名快照为二进制。管理员复查日志 89，原账号、姓名、角色和时间不变，删除标记从 `false` 变为 `true`。 | 通过 |
+| IT-22 <a id="it-22"></a><br>时间闭区间 | LOG-06、QUA-04、ERR-01 | 分别取日志 89 和 90 的返回时间 T。按同一摘要前缀，依次查 `[T,T]`、仅起点 T+1 毫秒、仅终点 T−1 毫秒、`[T−1,T+1]`，最后反置起止时间。 | 包含两个端点，区间外的记录不返回。起点晚于终点时拒绝查询。 | 两应用的命中条数都依次为 1、0、0、1，倒序时间均为 400。时间 T 分别为 `08:51:58.702Z`、`08:51:58.820Z`。 | 通过 |
+
+### 22.6 课程系统和真实浏览器
+
+| 编号与验证点 | 关联需求 | 测试操作 | 预期结果 | 实测结果 | 结论 |
+|---|---|---|---|---|---|
+| IT-23 <a id="it-23"></a><br>统一身份与教师登录 | QUA-07、CHK-01、AUT-03 | 按工号和学号核对原名册与统一用户编号。甲以临时教师身份通过课程系统登录，比较课程响应和统一身份，再查询学期。 | 原账号绑定正确。课程登录与统一身份中的用户编号、工号及姓名一致，可按权限访问课程业务。 | 191 名教师和 9811 名学生的统一账号均与课程库绑定一致。甲的三个身份字段逐一相同。`GET /api/terms` 返回 200。 | 通过 |
+| IT-24 <a id="it-24"></a><br>撤销课程操作的最后一个授权来源 | QUA-07、QUA-03、CHK-03、CHK-04、OWN-02 | 甲经两个不同角色获得新增学期 API `TC`，先创建一个非当前学期。用 Structured 撤去一个来源，再用 DDD 撤去最后一个。全撤后复用原令牌再次新增，最后由 FullPower 恢复授权。每次变更后复查清单、单项判断和本人预览。 | 有任一来源时允许。最后一个来源撤销后立即拒绝，学期不增加。恢复后原会话重新可用。 | 首次创建为 201。两项、剩一项、全撤、恢复时，清单中 `TC` 依次出现 1、1、0、1 次。五个入口及本人预览一致。全撤后首次鉴权即为 `false`，新增为 403 `FORBIDDEN`，总数保持 4 条。删除临时学期返回 204，总数恢复为 3。 | 通过 |
+| IT-25 <a id="it-25"></a><br>课程退出与跨端注销 | QUA-07、QUA-02、AUT-06、SEC-04 | 通过课程入口退出。将原课程令牌分别用于四个权限入口及课程入口的四项查询，另查甲在权限中心的会话。 | 注销后所有入口均拒绝该令牌，甲在权限中心的独立会话仍可用。 | 退出返回 204。五个入口共 20 次查询均为 401，甲的中心会话查询身份仍为 200。 | 通过 |
+| IT-26 <a id="it-26"></a><br>学生身份与操作范围 | QUA-07、CHK-01、CHK-04、LOG-05 | 乙绑定临时学号，在课程应用中只保留学生角色。以学生身份登录并读取本人课程，检查新增学期和日志查询权。 | 返回乙的统一编号和学号，可列出本人课程，不能新增学期或读取课程审计日志。 | 两端身份相符，五个入口对学生课程接口均判为允许。`GET /api/me/courses` 为 200，`TC` 为 `false`，日志查询为 403。退出为 204，原令牌复查为 401。 | 通过 |
+| IT-27 <a id="it-27"></a><br>加锁菜单和无权按钮 | ACC-02、UI-01、UI-04、UI-05 | 乙只有中心登录权时，点击加锁的角色管理，直接打开 `/me/`。核对 901 和 900 像素下的导航。授予应用查看权但不授予新增权，点击“新增应用”。 | 无权菜单仍显示，进入受限页时提示无权且不请求业务数据。窄屏能打开和关闭导航。无权按钮只提示，不提交请求。 | 六个菜单均带锁，两页都显示“暂时无法访问”，未发出 `/api/v1/` 请求。901 像素时导航常驻，900 像素时可展开再收起，锁数不变。点击新增应用提示“当前账号没有此操作权限”，弹窗和新增请求均为 0。 | 通过 |
+| IT-28 <a id="it-28"></a><br>授权、撤权和停用后的页面 | ACC-02、OWN-01、UI-04、AUT-07、USR-06 | 乙停留在无权页面。授予本人查看权和应用菜单等权限后重新加载。撤销这两项后点击“刷新权限”。再停用乙并刷新浏览器。 | 授权后显示本人数据。撤权后不再展示原数据。停用后会话恢复失败，清除令牌并回到登录页。 | 重新加载后有 14 条授权明细、4 个锁图标。撤权刷新后明细为 0、锁图标为 6 个，不再请求本人权限明细。停用后 `/auth/me` 为 401，标签页令牌清空并跳转至登录页。 | 通过 |
+| IT-29 <a id="it-29"></a><br>登记 API 后权限保存失败 | API-05、API-04、PER-02、UI-02 | 乙在临时应用内新增权限，同时登记一个新 API，权限标识故意与已有项重复。取消后重新加载，在 API 清单中找到该接口，换用新权限标识并选择原接口。 | 接口登记独立生效，冲突不产生关联。修正后可直接复用原接口。 | 登记接口返回 201，保存权限返回 409。页面提示“应用内权限标识已存在”。重载后接口 147 显示“未关联”。再次保存为 201，未重复登记。接口 147 和权限 87 双向查询均能找到对方，MySQL 关联一致。 | 通过 |
+
+### 22.7 隔离环境专项验证
+
+| 编号与验证点 | 关联需求 | 测试操作 | 预期结果 | 实测结果 | 结论 |
+|---|---|---|---|---|---|
+| IT-30 <a id="it-30"></a><br>空库迁移和重复启动 | ACC-01、QUA-06 | 在空的 MySQL 库上启动 FullPower MVC，启用管理员初始化。核对迁移历史及初始数据，保留数据库并再次启动。 | 首启自动完成迁移和初始化，再次启动不重复建表或新增管理员。 | 启动前为 0 张表。V1 成功，校验值与联调库均为 `-1440782399`。初始有 2 个应用、82 项权限、145 个 API。两次启动后均为 1 条迁移记录、1 个用户及 1 个角色。 | 通过 |
+| IT-31 <a id="it-31"></a><br>MySQL 唯一键、外键和回滚 | ORG-02、APP-02、ROL-02 | 在迁移后的隔离库中开启事务，依次插入第二个根部门、上级不存在的部门、重复应用编码、重复角色名。再增加一个合法下级，回滚事务。 | 三项重复值均触发唯一性检查，缺失上级触发外键检查。合法插入在事务内可见，回滚后消失。 | 根节点函数索引为唯一索引。按操作顺序取得 MySQL 错误 1062、1452、1062、1062。部门数在事务前、合法插入后、回滚后依次为 1、2、1。 | 通过 |
+| IT-32 <a id="it-32"></a><br>两个后端分别运行 | QUA-02、QUA-06 | 未启动 WebFlux 时用 MVC 登录、查询并创建部门。随后停止隔离环境的 MVC，保留 MySQL，使用空 Redis 启动 WebFlux，复用原令牌和四个请求。 | MVC 独立完成登录、配置和查询。WebFlux 无须调用 MVC 也能从共享数据识别会话并完成查询。 | MVC 登录为 200，新增部门为 201。两个后端各自的四项查询均为 200，身份、权限、57 项 API 及单项判断一致。WebFlux 查询后隔离 Redis 的键数由 0 变为 4。 | 通过 |
+| IT-33 <a id="it-33"></a><br>MongoDB 不可用 | LOG-08、ERR-06、QUA-04 | 隔离网络内不启动 MongoDB。管理员登录、新增部门，再分别调用 `GET /auth/audit-logs` 和 `POST /auth/audit-logs`。 | 内部日志写入失败不阻断业务。外部日志查询和写入要明确报告存储不可用。 | 登录返回 200，新增返回 201，数据库部门数从 1 变为 2。日志读写均返回 503 `IDENTITY_SERVICE_UNAVAILABLE`。 | 通过 |
+| IT-34 <a id="it-34"></a><br>同毫秒排序及跨页边界 | LOG-06、QUA-04、COM-05 | 启动隔离 MongoDB。通过接口写入四条日志，仅在该副本把时间依次设为 T−1 毫秒、T、T、T+1 毫秒。取 T 为 `2026-12-01T13:14:15.500Z`。用 `[T,T]` 检索，再按每页 2 条查询全部。 | 同一毫秒按日志编号降序，精确边界只命中这两条。翻页无重复和遗漏，越界页为空且总数不变。 | 四次写入均为 201，编号为 1 至 4。精确边界返回 3、2。第 1 页为 4、3，第 2 页为 2、1，第 3 页为空，三页总数均为 4。 | 通过 |
+| IT-35 <a id="it-35"></a><br>资料和授权集合完整性 | SEC-03、ERR-06 | 在隔离库为测试用户分配角色。逐一将用户资料、用户直接角色集合、角色直接权限集合的校验值置为全零。每次读取对应详情后恢复该项再查。 | 数据校验失败时中止读取，返回统一错误，不回显受保护字段。恢复后可正常读取。 | 三次异常均返回 500 `INTERNAL_ERROR`，均未携带姓名、手机号、用户名、角色编号列表或权限编号列表。三次恢复后读取均为 200。 | 通过 |
 
 ## 23. 运行与结果
 
-以下命令在仓库根目录执行，使用 JDK 21 和 Maven。本轮使用离线模式（`-o`），各工程的 `target/surefire-reports/` 保存逐方法结果。
+第 23.1～23.3 节记录 2026 年 12 月 21 日的本地自动化回归。命令在仓库根目录执行，后端使用 JDK 21、Maven 3.9.11 和离线模式（`-o`）。各工程的 `target/surefire-reports/` 保存逐方法结果。集群验证及清理结果见[第 23.4 节](#234-执行汇总与环境复核)。
 
 ### 23.1 单独运行业务单元测试
 
 下面两条命令只运行各工程中的 `*BusinessTest`，无需配置数据服务。
 
 ```shell
-mvn -f rbac2-MVC/pom.xml test "-Dtest=*BusinessTest"
-mvn -f rbac2-WebFlux/pom.xml test "-Dtest=*BusinessTest"
+mvn -o -f rbac2-MVC/pom.xml test "-Dtest=*BusinessTest"
+mvn -o -f rbac2-WebFlux/pom.xml test "-Dtest=*BusinessTest"
 ```
 
 抽查一条需求时，可从[追踪矩阵](#211-按需求编号查找)打开方法，在 IDE 中直接运行，或按 `测试类#方法名` 选择。以下命令只验证基数约束。
@@ -884,11 +968,11 @@ mvn -f rbac2-MVC/pom.xml test "-Dtest=ConstraintBusinessTest#cardinality"
 
 ### 23.2 后端全量回归
 
-两个工程分别构建。下表包含第 23.1 节的业务单元测试。原有 3 项策略扩展测试也独立运行，单列统计。其余测试通过 MockMvc 或 WebTestClient 请求接口，使用 H2 内存数据库。
+下表包含第 23.1 节的业务单元测试，另列 3 项策略扩展测试。其余测试通过 MockMvc 或 WebTestClient 请求接口，使用 H2 内存数据库。本次复核执行两个工程的 `test` 阶段。完整构建可用 `clean verify`。
 
 ```shell
-mvn -f rbac2-MVC/pom.xml clean verify
-mvn -f rbac2-WebFlux/pom.xml clean verify
+mvn -o -f rbac2-MVC/pom.xml test
+mvn -o -f rbac2-WebFlux/pom.xml test
 ```
 
 复查同一规则的接口行为时，选择对应的契约测试类。以下命令验证 Structured 实现如何处理整批授权超限。
@@ -924,9 +1008,36 @@ npm --prefix frontend run test:e2e
 | Vitest | 4 个单元测试文件 | 22 | 22 | 0 | 0 |
 | Playwright | [应用与权限](../../frontend/e2e/app.spec.ts)、[组织与授权](../../frontend/e2e/organization.spec.ts) | 39 | 39 | 0 | 0 |
 
-当次回归的后端设计用例为 241 条，其中 5 条仅覆盖本地可验证的部分。后端全量回归执行 362 项。前端沿用上次回归结果，Vitest 通过 22 项，Playwright 通过 39 项。真实环境集成测试留待集群联调。
+### 23.4 执行汇总与环境复核
 
-### 23.4 编辑用户密码的本地回归
+| 统计范围 | 执行 | 通过 | 失败 | 跳过 |
+|---|---:|---:|---:|---:|
+| 已部署集群，IT-01～IT-29 | 29 | 29 | 0 | 0 |
+| 隔离环境，IT-30～IT-35 | 6 | 6 | 0 | 0 |
+| 集成测试合计 | 35 | 35 | 0 | 0 |
+
+当次回归的后端设计用例为 241 条，未包含后来新增的 BE-R5d-04～06 和 BE-R10-18～20。第 23.2 节的 362 项后端回归包含 86 项业务单元测试，前端另有 22 项单元测试和 39 项模拟接口浏览器测试。以上是同日集群测试前的本地回归结果。集成测试按场景单独计数。
+
+本地标为“部分覆盖”的 5 条用例在本轮补充了以下验证。
+
+| 本地用例 | 补充验证 | 集成用例 |
+|---|---|---|
+| `BE-R12-01`、`BE-R12-02` | Redis 实际有效期、跨工程读取、撤权后使用原会话查询 | [IT-13](#it-13)、[IT-14](#it-14)、[IT-15](#it-15)、[IT-24](#it-24) |
+| `BE-R13-01` | MongoDB 内部成功与失败记录、存储故障时的业务结果。集群用“删除仍有直属用户的临时部门”触发拒绝，本地用例保留删除根部门的场景 | [IT-18](#it-18)、[IT-33](#it-33) |
+| `BE-R13-02` | 外部写入、重试去重、隔离、筛选、历史快照、排序和存储不可用 | [IT-19](#it-19)～[IT-22](#it-22)、[IT-33](#it-33)、[IT-34](#it-34) |
+| `BE-R15-01` | 复用同一令牌比较四项结果，退出后跨入口复查，两个工程分别独立运行 | [IT-02](#it-02)、[IT-03](#it-03)、[IT-25](#it-25)、[IT-32](#it-32) |
+
+**环境复核**　按测试前缀和当次资源编号清理临时数据，保留系统生成的审计记录。数据库自增编号按正常写入递增，清理时未重置。
+
+| 检查对象 | 清理后的实测结果 |
+|---|---|
+| 权限中心 | 12 张业务及关联表的记录数与测试前一致。用户 10003 人、角色 5 个、应用 2 个、权限 82 项、API 145 项。临时用户和临时应用的会话均为 0 条。 |
+| 课程系统 | 教师 191 人、学生 9811 人，按账号与统一用户编号复核均匹配。学期 3 条，其中 1 条为当前学期。临时师生、学期均为 0 条。 |
+| 服务与测试环境 | 项目 10 个服务均为 1/1，五个入口健康检查均为 200，无令牌访问身份接口均为 401。隔离容器剩余 0 个，临时浏览器通道已关闭。 |
+| Redis | 17:14 复查，3 个临时用户及临时应用的授权查询缓存均已自然过期，剩余 0 条。 |
+| MongoDB | 从测试前记录的最大日志编号 61 起，至复核时新增内部日志 186 条、外部日志 2 条。外部记录 89、90 分属两个应用，均保留。 |
+
+### 23.5 编辑用户密码的本地回归
 
 2026 年 12 月 23 日，新增 BE-R5d-04～06，并在 BE-R5e-02 中检查越界提交密码后原摘要保持不变。此次回归使用 H2 内存库和测试替身，未重跑第 22 节的集群场景。
 
@@ -937,7 +1048,7 @@ npm --prefix frontend run test:e2e
 | 前端单元测试 | 22 / 22 | 回归现有页面与请求处理逻辑。 |
 | 浏览器测试 | 42 / 42 | 使用模拟接口检查编辑时的占位符、密码提交和清空、取消后切换用户，以及新增时初始密码必填。见[用户与部门页面测试](../../frontend/e2e/organization.spec.ts)。 |
 
-### 23.5 约束冲突提示的本地回归
+### 23.6 约束冲突提示的本地回归
 
 2026 年 12 月 23 日，新增 BE-R10-18～20，补充 BE-R10-11、13、16 的断言。后端使用本地测试库，浏览器使用模拟接口，未重跑第 22 节的集群场景。
 

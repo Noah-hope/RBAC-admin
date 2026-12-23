@@ -10,7 +10,7 @@ x-data: &data
 x-placement: &data-deploy
   replicas: 1
   placement:
-    constraints: [node.labels.rbac2 == data]
+    constraints: [node.role == worker, node.labels.rbac2 == data]
   # 同一份数据目录只允许一个进程写入。
   update_config: {order: stop-first}
   rollback_config: {order: stop-first}
@@ -19,6 +19,7 @@ services:
   rbac2-mysql:
     <<: *data
     image: ${MYSQL_IMAGE:-mysql:8.4}
+    command: ["mysqld", "--innodb-buffer-pool-size=128M", "--max-connections=80", "--mysqlx=OFF", "--performance-schema=OFF"]
     environment:
       MYSQL_DATABASE: rbac
       MYSQL_USER: rbac_app
@@ -40,13 +41,13 @@ services:
     deploy:
       <<: *data-deploy
       resources:
-        limits: {memory: 1280M}
+        limits: {memory: 896M}
         reservations: {memory: 512M}
 
   rbac2-redis:
     <<: *data
     image: ${REDIS_IMAGE:-redis:7.4-alpine}
-    command: ["redis-server", "/run/secrets/rbac2_redis_conf", "--appendonly", "yes"]
+    command: ["redis-server", "/run/secrets/rbac2_redis_conf", "--appendonly", "yes", "--maxmemory", "128mb"]
     secrets: [rbac2_redis_conf, rbac2_redis_password]
     volumes:
       - /srv/rbac2/redis:/data
@@ -57,7 +58,7 @@ services:
     deploy:
       <<: *data-deploy
       resources:
-        limits: {memory: 384M}
+        limits: {memory: 224M}
         reservations: {memory: 64M}
 
   rbac2-mongo:
@@ -81,8 +82,10 @@ services:
       start_period: 60s
     deploy:
       <<: *data-deploy
+      placement:
+        constraints: [node.role == worker, node.labels.rbac2 == webflux]
       resources:
-        limits: {memory: 1024M}
+        limits: {memory: 608M}
         reservations: {memory: 384M}
 
 networks:

@@ -1,6 +1,6 @@
 # RBAC2 权限管理工程
 
-使用 Java 21。在本目录执行 `mvn clean test`。通过 `app.backend-strategy` 选择 `structured`（默认）、`ddd` 或 `fullpower`。每套实现均覆盖 10 个 UseCase、55 个公开接口和内部会话校验。会话有效期由 `app.session.ttl-seconds` 配置，默认 3600 秒。
+使用 Java 21。在本目录执行 `mvn clean test`。通过 `app.backend-strategy` 选择 `structured`（默认）、`ddd` 或 `fullpower`。每套实现均覆盖 57 个公开接口和内部会话校验。会话有效期由 `app.session.ttl-seconds` 配置，默认 3600 秒。
 
 三种实现共用一份[后端测试用例设计](../docs/test/backend-test-cases.md)。自动化测试正在逐功能重建。
 
@@ -9,8 +9,11 @@
 MVC 和 WebFlux 共用 MySQL 8.4 的 `rbac` 库。仅 MVC 运行 Flyway，Hibernate 只校验表结构。业务库由管理员预先创建，首次迁移使用空库。
 
 1. 设置环境变量 `RBAC_DB_USERNAME` 和 `RBAC_DB_PASSWORD`。默认连接本机 3306 端口的 `rbac` 库，其他地址通过 `RBAC_DB_URL` 指定。
-2. [V1 和 V2](src/main/resources/db/migration) 创建 13 张业务表、根部门、权限管理系统（`permission-center`）、权限与接口目录。初始用户和角色需要使用部署环境的密码和加密、签名密钥另行创建。迁移脚本不包含默认账号或密码。
-3. [V3](src/main/resources/db/migration/V3__unique_role_name.sql) 为角色名称建立全局唯一索引。已有库升级前用 `SELECT TRIM(name), COUNT(*) FROM sys_role GROUP BY TRIM(name) HAVING COUNT(*) > 1` 检查重名，先处理重名和名称首尾空白。迁移不会自动合并或删除角色。
+2. 启动 MVC，让 Flyway 执行 [V1 初始化脚本](src/main/resources/db/migration/V1__rbac2_schema.sql)，创建 13 张业务表、角色名称唯一索引、根部门、权限中心和课程管理系统的权限与接口目录。也可以在首次启动前手动导入[部署 SQL](../deploy/init-rbac.sql)，导入后保持 Flyway 启用。
+3. 首次启动时通过管理员初始化配置创建初始用户、角色和授权关系。数据库脚本不包含默认密码。
+4. 按[部署说明](../deploy/README.md)导入课程库中的教师和学生，并指定一位在职教师兼任课程管理员。
+
+合并后的 V1 仅适用于新库。已有旧版迁移记录的数据库会因校验和或版本不匹配而启动失败，升级前需单独处理迁移历史。
 
 ## 领域实现审查
 

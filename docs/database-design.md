@@ -2,7 +2,7 @@
 
 > 设计依据为[需求文档](01-requirements/需求说明（通俗版）.md)、[用例文档](01-requirements/RBAC2用例文档.md)和[双工程 OpenAPI](03-api/RBAC2-双工程.openapi.yaml)。
 >
-> MySQL 结构对应 Flyway V1–V3。第 7 节给出统一操作日志的目标设计，当前 MVC 仅实现了内部操作的 AOP 记录。
+> MySQL 结构对应 Flyway V1。第 7 节说明 MVC 内部操作日志和接入应用的日志如何写入、查询与隔离。
 
 [实体联系](#3-实体联系清单) · [MySQL 数据字典](#4-mysql-实体数据字典) · [完整性约束](#6-关键完整性约束) · [MongoDB 操作日志](#7-mongodb-统一操作日志) · [Redis 缓存](#8-redis-鉴权读缓存)
 
@@ -56,7 +56,7 @@
 | `parent_id` | `BIGINT` | 是 | FK → `sys_department.id`，根部门为空 |
 | `name` | `VARCHAR(64)` | 否 | 部门名称 |
 
-唯一索引 `uq_department_root` 的表达式为 `IF(parent_id IS NULL, 1, NULL)`。根部门的索引值为 1，其他部门为 NULL，因此最多有一个根部门。V2 创建根部门，业务层禁止删除根部门。
+唯一索引 `uq_department_root` 的表达式为 `IF(parent_id IS NULL, 1, NULL)`。根部门的索引值为 1，其他部门为 NULL，因此最多有一个根部门。V1 创建根部门，业务层禁止删除根部门。
 
 ### 4.2 用户 `sys_user`
 
@@ -86,7 +86,7 @@
 | 字段 | 类型 | 可空 | 含义与约束 |
 | --- | --- | --- | --- |
 | `id` | `BIGINT` | 否 | PK，角色编号 |
-| `name` | `VARCHAR(64)` | 否 | UQ，V3 创建 `uq_role_name`。名称去除首尾空白后全局唯一，停用仍占用名称 |
+| `name` | `VARCHAR(64)` | 否 | UQ，唯一索引 `uq_role_name`。名称去除首尾空白后全局唯一，停用仍占用名称 |
 | `description` | `VARCHAR(255)` | 是 | 角色说明 |
 | `status` | `VARCHAR(8)` | 否 | 角色状态 |
 | `permission_set_mac` | `BINARY(32)` | 否 | 角色直接权限集合的完整性校验值 |
@@ -363,13 +363,12 @@ MVC 和 WebFlux 共用 `rbac:auth` 缓存。两端先验证 MySQL 会话，再�
 
 | 脚本或步骤 | 作用 |
 | --- | --- |
-| [V1 建表](../rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql) | 创建 13 张业务表及主外键、唯一键、检查约束和索引 |
-| [V2 初始数据](../rbac2-MVC/src/main/resources/db/migration/V2__permission_center.sql) | 创建根部门、`permission-center` 应用、33 项权限、55 个 API 及其权限关联 |
-| [V3 角色名称唯一](../rbac2-MVC/src/main/resources/db/migration/V3__unique_role_name.sql) | 为角色名称建立唯一索引 |
+| [V1 初始化](../rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql) | 创建 13 张业务表及约束和索引，写入根部门、权限中心和课程应用、82 项权限、145 条 API 及授权关联 |
+| [手动导入](../deploy/init-rbac.sql) | 可在 MVC 首次启动前执行，写入与 V1 一致的表结构、数据和迁移记录 |
 | [首次管理员初始化](../rbac2-MVC/README.md) | 用户表为空时，设置 `RBAC_BOOTSTRAP_ENABLED=true` 并提供 `RBAC_ADMIN_PHONE` 和 `RBAC_ADMIN_PASSWORD`。MVC 创建初始管理员及授权关系后，移除初始化配置 |
-| MongoDB 初始化 | 在首次接收外部日志前按第 7.4 节创建三个自定义索引。首次分配日志编号时创建计数文档 |
+| [MongoDB 初始化](../deploy/init-mongo.js) | 首次使用空数据目录时创建日志账号、`operation_logs` 和 `counters` 集合及第 7.4 节的三个自定义索引。计数器初值为 0，首次取号得到 1 |
 
-V2 的 55 个 API 尚未包含 `writeAuditLog` 和 `listAuditLogs`。两个接口已在 OpenAPI 定义，后续接入时需核对接口登记与授权配置。MongoDB 集合和索引独立于 MySQL 的 Flyway 迁移。
+V1 在两个应用内分别登记 `writeAuditLog` 和 `listAuditLogs`，绑定 `audit:write` 和 `audit:read`。权限中心有 35 项权限和 57 条 API，课程应用有 47 项权限和 88 条 API。首次管理员创建后，按[部署说明](../deploy/README.md)从课程库导入师生、分配角色并更新身份绑定。MongoDB 集合和索引独立于 MySQL 的 Flyway 迁移。
 
 统一日志的验收要点如下。
 

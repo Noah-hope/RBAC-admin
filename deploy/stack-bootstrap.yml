@@ -2,7 +2,13 @@ version: "3.9"
 
 # 仅首次空库叠加，正常发布只使用 stack.yml。
 services:
-  mvc:
+  mvc-structured:
+    deploy:
+      replicas: 0
+  mvc-ddd:
+    deploy:
+      replicas: 0
+  mvc-fullpower:
     environment:
       RBAC_BOOTSTRAP_ENABLED: "true"
     secrets:
