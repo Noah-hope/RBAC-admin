@@ -14,7 +14,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 结构化部门服务，直接通过共享 JPA 仓储维护部门树。 */
+/** 【GRASP 13.3 控制器】结构化服务接收部门操作，直接通过 JPA 仓储读写部门，变更上级时先检查迁移是否合法。 */
 @Service
 @Transactional(readOnly = true)
 @RequiredArgsConstructor

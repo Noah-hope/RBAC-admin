@@ -6,8 +6,8 @@ beforeEach(() => {
   http.onUnauthorized = vi.fn()
 })
 afterEach(() => vi.unstubAllGlobals())
-describe('HTTP boundary', () => {
-  it('sends the current bearer and returns an unwrapped response', async () => {
+describe('HTTP 请求与响应处理', () => {
+  it('AUT-03 查询角色时携带当前令牌，返回完整分页数据', async () => {
     sessionStorage.setItem(TOKEN_KEY, 'live-token')
     vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
       expect(path).toBe('/api/v1/roles')
@@ -21,7 +21,7 @@ describe('HTTP boundary', () => {
       total: 1,
     })
   })
-  it('does not send an old bearer when signing in', async () => {
+  it('AUT-03 登录请求不发送旧令牌，成功后读取新令牌', async () => {
     sessionStorage.setItem(TOKEN_KEY, 'old-token')
     vi.stubGlobal('fetch', async (_path: string, init: RequestInit) => {
       expect(new Headers(init.headers).has('Authorization')).toBe(false)
@@ -32,11 +32,11 @@ describe('HTTP boundary', () => {
       await http.request('/auth/login', { method: 'POST', body: '{}', anonymous: true }),
     ).toHaveProperty('accessToken', 'fresh')
   })
-  it('handles a 204 logout without parsing JSON', async () => {
+  it('COM-09 退出返回 204 时不解析空响应体', async () => {
     vi.stubGlobal('fetch', async () => new Response(null, { status: 204 }))
     await expect(http.request('/auth/logout', { method: 'POST' })).resolves.toBeUndefined()
   })
-  it('expires authenticated sessions on 401', async () => {
+  it('ERR-02 已认证请求收到 401 时触发会话失效处理', async () => {
     sessionStorage.setItem(TOKEN_KEY, 'expired')
     let expired = false
     http.onUnauthorized = () => {
@@ -49,7 +49,7 @@ describe('HTTP boundary', () => {
     })
     expect(expired).toBe(true)
   })
-  it('preserves sessions and server detail on 403', async () => {
+  it('ERR-03 收到 403 时保留有效令牌和服务端拒绝原因', async () => {
     sessionStorage.setItem(TOKEN_KEY, 'valid')
     let expired = false
     http.onUnauthorized = () => {
@@ -65,7 +65,7 @@ describe('HTTP boundary', () => {
     expect(expired).toBe(false)
     expect(sessionStorage.getItem(TOKEN_KEY)).toBe('valid')
   })
-  it('shows each rule name and reason returned by the backend', async () => {
+  it('CST-10 批量授权失败时逐条显示规则名称和原因', async () => {
     vi.stubGlobal('fetch', async () =>
       Response.json(
         {
@@ -88,7 +88,7 @@ describe('HTTP boundary', () => {
       message: '操作违反已启用的约束。\n「课程管理员人数上限」人数超限\n「岗位互斥」不能兼任',
     })
   })
-  it('保留每条约束的冲突对象，通用错误消息只包含规则名和原因', async () => {
+  it('CST-03 保留规则冲突明细，通用提示只列规则名和原因', async () => {
     const detail = '操作违反已启用的约束。'
     const violations = [
       {
@@ -109,11 +109,11 @@ describe('HTTP boundary', () => {
       message: '操作违反已启用的约束。\n「教师限额」超过上限\n「岗位互斥」不能兼任',
     })
   })
-  it('reports a useful error when a proxy returns non-JSON failure', async () => {
+  it('UI-02 代理返回非 JSON 的 502 响应时抛出请求错误', async () => {
     vi.stubGlobal('fetch', async () => new Response('Bad Gateway', { status: 502 }))
     await expect(http.request('/api/v1/roles')).rejects.toBeInstanceOf(ApiError)
   })
-  it('reads every page for complete role and API selectors', async () => {
+  it('COM-05 逐页读取选项，合并末页的剩余记录', async () => {
     const pages = [
       { items: [1, 2], page: 1, pageSize: 2, total: 3 },
       { items: [3], page: 2, pageSize: 2, total: 3 },

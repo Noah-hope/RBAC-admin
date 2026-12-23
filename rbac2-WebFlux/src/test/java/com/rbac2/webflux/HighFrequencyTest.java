@@ -120,7 +120,7 @@ class HighFrequencyTest {
   }
 
   @Test
-  @DisplayName("BE-R2-01 本人身份包含继承权限，排除其他应用和敏感字段")
+  @DisplayName("BE-R2-01、BE-R15-01 本人身份包含继承权限，排除其他应用和敏感字段")
   void identity() {
     get("/auth/me").expectStatus().isOk().expectBody()
         .jsonPath("$.subject").isEqualTo("1")
@@ -133,7 +133,7 @@ class HighFrequencyTest {
   }
 
   @Test
-  @DisplayName("BE-R2-02 区分授权、无授权和其他应用的权限")
+  @DisplayName("BE-R2-02、BE-R15-01 区分授权、无授权和其他应用的权限")
   void permissionDecision() {
     allowed("/auth/permissions/users:view", true);
     allowed("/auth/permissions/users:edit", false);
@@ -145,7 +145,7 @@ class HighFrequencyTest {
   }
 
   @Test
-  @DisplayName("BE-R2-03 命中任一关联权限即可调用，列表排除其他应用")
+  @DisplayName("BE-R2-03、BE-R15-01 命中任一关联权限即可调用，列表排除其他应用")
   void apiDecision() {
     get("/auth/api-permissions").expectStatus().isOk().expectBody()
         .jsonPath("$.operationIds.length()").isEqualTo(1)

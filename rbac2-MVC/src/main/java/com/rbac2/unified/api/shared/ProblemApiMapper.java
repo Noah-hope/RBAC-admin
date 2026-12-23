@@ -14,7 +14,7 @@ import java.util.stream.Collectors;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
-/** 统一错误响应映射。 */
+/** 【GRASP 13.7 纯虚构】映射器将业务错误和约束违规明细转换为统一的 HTTP 错误响应，领域对象无须依赖响应格式。 */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ProblemApiMapper {
 

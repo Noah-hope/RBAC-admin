@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { button, dialog, setup } from './fixtures'
 
-test('编辑角色时勾选按钮补选菜单，取消未继承的菜单时移除按钮', async ({ page }) => {
+test('ROL-06 编辑角色时勾选按钮补选菜单，取消未继承的菜单时移除按钮', async ({ page }) => {
   await setup(page)
   await page.goto('/roles')
   await button(page, '编辑').first().click()
@@ -18,7 +18,7 @@ test('编辑角色时勾选按钮补选菜单，取消未继承的菜单时移�
   await expect(create).not.toBeChecked()
 })
 
-test('互斥权限可跨系统选择、检索和移除，选择按钮不会自动加入菜单', async ({ page }) => {
+test('CST-02 可跨应用选择、检索和移除互斥权限，选按钮不自动选菜单', async ({ page }) => {
   const { calls } = await setup(page)
   await page.route('**/api/v1/applications', (route) =>
     route.fulfill({
@@ -77,7 +77,7 @@ test('互斥权限可跨系统选择、检索和移除，选择按钮不会自�
   })
 })
 
-test('手机宽度下共现权限共用一棵树，依赖项不能作为自身前置项', async ({ page }) => {
+test('CST-06 窄屏下共现权限共用一棵树，依赖项不能作为自身前置项', async ({ page }) => {
   const { calls } = await setup(page)
   await page.setViewportSize({ width: 390, height: 650 })
   await page.goto('/constraints')

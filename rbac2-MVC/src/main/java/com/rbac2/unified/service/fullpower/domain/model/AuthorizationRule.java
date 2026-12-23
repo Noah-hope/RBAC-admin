@@ -80,7 +80,7 @@ public final class AuthorizationRule {
         ids.stream().map(id -> new Member(id, MemberKind.MEMBER)).collect(Collectors.toSet()));
   }
 
-  /** 建立有方向的共现关系。 */
+  /** 【GRASP 13.2 创建者】共现规则持有成员，也知道依赖方向，因此由规则创建一个依赖项和各个前置项。 */
   public static AuthorizationRule requires(String name, TargetType target, Long dependent, Set<Long> required) {
     Set<Member> members = new HashSet<>();
     members.add(new Member(dependent, MemberKind.DEPENDENT));

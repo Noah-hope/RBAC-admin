@@ -17,7 +17,7 @@ import java.util.Map;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
-/** 将已计算的权限来源、应用名称和接口信息映射为授权明细。 */
+/** 【GRASP 13.7 纯虚构】由映射器将已有的权限来源、应用名称和关联接口组装成授权明细，角色图无须了解返回格式。 */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class PermissionGrantResultMapper {
 

@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 
 interface DepartmentCases extends ContractFixture {
   @Test
-  @DisplayName("BE-R4a-01 根节点、分支与多层目录")
+  @DisplayName("BE-R4a-01、BE-R4a-02、BE-R4b-01、BE-R4b-02、BE-R4c-01 创建多层部门，列表和详情返回相同的父子关系")
   default void departmentTree() throws Exception {
     var c = client();
     var root = c.get(DEPS + "/1");
@@ -28,7 +28,7 @@ interface DepartmentCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R4-06 名称、上级编号和请求结构边界")
+  @DisplayName("BE-R4-05、BE-R4-06、BE-R4-07、BE-R4-08、BE-R4c-02 校验部门名称、上级编号和请求结构，失败时不保存")
   default void departmentInput() throws Exception {
     var c = client();
     for (String name : List.of("", " ".repeat(24), "名".repeat(25))) {
@@ -59,7 +59,7 @@ interface DepartmentCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R4c-03 不能增加第二个根或把根挂到其他节点")
+  @DisplayName("BE-R4c-03、BE-R4d-01、BE-R4e-07、BE-R4e-08 不能增加第二个根或把根挂到其他节点")
   default void uniqueRoot() throws Exception {
     var c = client();
     var root = c.json.createObjectNode().put("name", "根").putNull("parentId");
@@ -73,7 +73,7 @@ interface DepartmentCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R4e-06 自身、直接下级与间接下级均不能作为上级")
+  @DisplayName("BE-R4c-04、BE-R4d-03、BE-R4e-04、BE-R4e-05、BE-R4e-06、BE-R4e-09 自身、直接下级与间接下级均不能作为上级")
   default void departmentCycle() throws Exception {
     var c = client();
     long a = c.department("甲", 1);
@@ -93,7 +93,7 @@ interface DepartmentCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R4e-02 整支迁移保留下级及用户归属")
+  @DisplayName("BE-R4d-02、BE-R4e-01、BE-R4e-02 整支迁移保留下级及用户归属")
   default void moveBranch() throws Exception {
     var c = client();
     long a = c.department("甲", 1);
@@ -121,7 +121,7 @@ interface DepartmentCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R4f-01 校验根、下级、直属用户以及移除最后一项引用")
+  @DisplayName("BE-R4f-01、BE-R4f-02、BE-R4f-03、BE-R4f-04、BE-R4f-05、BE-R4f-06 根部门和受引用部门禁止删除，调走最后一名用户后可删除")
   default void deleteDepartment() throws Exception {
     var c = client();
     c.reject("DELETE", DEPS + "/1", null, 409);
@@ -149,10 +149,11 @@ interface DepartmentCases extends ContractFixture {
     c.put(USERS + "/" + u, user("member", 1));
     c.delete(path);
     assertThat(c.get(DEPS)).hasSize(1);
+    assertThat(c.get(USERS + "/" + u).required("departmentId").asLong()).isOne();
   }
 
   @Test
-  @DisplayName("BE-R4e-03 部门整支迁移和管理者调动后旧会话即时更新范围")
+  @DisplayName("BE-R4a-03、BE-R4e-03、BE-R5b-01、BE-R5e-05 部门整支迁移和管理者调动后旧会话即时更新范围")
   default void movingScope() throws Exception {
     var c = client();
     long a = c.department("甲", 1);

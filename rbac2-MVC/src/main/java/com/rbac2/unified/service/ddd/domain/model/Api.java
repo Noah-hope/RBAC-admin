@@ -120,7 +120,7 @@ public final class Api {
     permissionIds = Set.copyOf(next);
   }
 
-  /** 目标应用一致且任一有效权限命中即可访问。 */
+  /** 【GRASP 13.1 信息专家】接口先核对所属应用，再判断自身关联的权限与用户的有效权限是否有交集。 */
   public boolean allows(Long appId, Set<Long> effectivePermissions) {
     return belongsTo(appId) && !Collections.disjoint(permissionIds, effectivePermissions);
   }

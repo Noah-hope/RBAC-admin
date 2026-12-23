@@ -5,7 +5,7 @@ import com.rbac2.unified.service.port.app.result.ApplicationResult;
 import com.rbac2.unified.service.port.common.ResourceStatus;
 import java.util.List;
 
-/** 接入应用管理（含权限管理系统自身及业务应用）。 */
+/** 【GRASP 13.9 防止变化】三套 MVC 实现通过同一契约管理权限中心及各业务应用。内部查重和保存方式的差异不影响调用方。 */
 public interface ApplicationUseCase {
 
   /** 一次返回全部接入应用，包含已停用的应用。 */

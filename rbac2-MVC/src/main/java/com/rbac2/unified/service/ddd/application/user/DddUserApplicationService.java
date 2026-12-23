@@ -98,7 +98,7 @@ public class DddUserApplicationService implements UserUseCase {
     return toResult(managedUser(userId));
   }
 
-  /** 由用户聚合校验调出、调入部门并保留直接角色。 */
+  /** 【GRASP 13.3 控制器】应用服务先让用户校验调出和调入范围，再查重、更新资料并保存，调动保留直接角色。 */
   @Override
   @Transactional
   public UserResult updateUser(Long userId, UpdateUserCommand command) {

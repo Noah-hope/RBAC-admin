@@ -48,7 +48,7 @@ interface BoundaryCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-COM-01 无凭据、无效凭据和注销后均无法使用管理接口")
+  @DisplayName("BE-COM-01、BE-R4-01、BE-R5-01、BE-R7-01 管理接口拒绝无凭据、无效凭据和已注销的会话")
   default void missingAuthentication() throws Exception {
     var c = client();
     c.call(c.token, "POST", "/auth/logout", null, 204);
@@ -92,7 +92,7 @@ interface BoundaryCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R4-02 其他应用的会话不能进入权限管理端")
+  @DisplayName("BE-R4-02、BE-R5-02、BE-R7-02 其他应用的会话不能进入权限管理端")
   default void otherApplication() throws Exception {
     var c = client();
     long app = c.application("course");
@@ -106,7 +106,7 @@ interface BoundaryCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-COM-02 资源编号和分页输入边界")
+  @DisplayName("BE-COM-02、BE-R4-04、BE-R4-05、BE-R5-04、BE-R5-07、BE-R5a-10、BE-R7-04、BE-R7-06 主键、分页和筛选参数越界时返回 400")
   default void badInput() throws Exception {
     var c = client();
     for (String path : List.of(DEPS, USERS, ROLES, APPS, RULES, APPS + "/1/permissions", APPS + "/1/apis")) {
@@ -144,9 +144,10 @@ interface BoundaryCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-COM-03 合法编号无对应资源")
+  @DisplayName("BE-COM-03、BE-R4b-03、BE-R4f-07、BE-R5-05、BE-R7-05 合法编号无对应资源")
   default void missingResource() throws Exception {
     var c = client();
+    var departments = c.get(DEPS);
     c.reject("PUT", APPS + "/99999", Map.of("name", "教学"), 404);
     c.reject("PUT", USERS + "/99999", user("ghost", 1), 404);
     c.reject("GET", USERS + "/99999/authorization", null, 404);
@@ -160,10 +161,11 @@ interface BoundaryCases extends ContractFixture {
         assertThat(error.required("code").asText()).isEqualTo("NOT_FOUND");
       }
     }
+    assertThat(c.get(DEPS)).isEqualTo(departments);
   }
 
   @Test
-  @DisplayName("BE-R5-03 本人权限查询和访问预览随“我的权限”授权与撤销即时生效")
+  @DisplayName("BE-R4-03、BE-R5-03、BE-R5k-01、BE-R5l-01、BE-R7-03 本人查询和预览随授权生效，管理操作仍被拒绝")
   default void leastPrivilege() throws Exception {
     MvcContract c = client();
     long id = c.create(USERS, registration("reader", 1));

@@ -170,7 +170,7 @@ interface SecurityCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R5-06 管理范围同时限制读取、调入、调出和批量授权")
+  @DisplayName("BE-R5-06、BE-R5a-05、BE-R5c-06、BE-R5e-02、BE-R5e-03、BE-R5i-08 管理范围同时限制读取、调入、调出和批量授权")
   default void departmentScope() throws Exception {
     var c = client();
     long a = c.department("甲", 1);

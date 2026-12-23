@@ -15,7 +15,7 @@ beforeEach(() => {
   sessionStorage.clear()
 })
 afterEach(() => vi.unstubAllGlobals())
-it('signs in for permission-center then obtains current identity', async () => {
+it('AUT-01、AUT-07 登录权限中心后保存令牌，用新令牌查询身份', async () => {
   vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
     if (path === '/auth/login') {
       expect(JSON.parse(init.body as string)).toEqual({
@@ -34,14 +34,14 @@ it('signs in for permission-center then obtains current identity', async () => {
   expect(session.user).toEqual(identity)
   expect(sessionStorage.getItem(TOKEN_KEY)).toBe('signed')
 })
-it('restores identity from the server instead of trusting stored permissions', async () => {
+it('AUT-07 恢复会话时从服务端读取当前权限', async () => {
   sessionStorage.setItem(TOKEN_KEY, 'stored')
   vi.stubGlobal('fetch', async () => Response.json(identity))
   const session = useSession()
   await session.restore()
   expect(session.user?.permissions).toEqual(['user:view'])
 })
-it('clears an expired restored session', async () => {
+it('ERR-02 恢复会话收到 401 时清除令牌和身份', async () => {
   sessionStorage.setItem(TOKEN_KEY, 'expired')
   vi.stubGlobal('fetch', async () => Response.json({ detail: '已失效' }, { status: 401 }))
   const session = useSession()
@@ -49,7 +49,7 @@ it('clears an expired restored session', async () => {
   expect(sessionStorage.getItem(TOKEN_KEY)).toBeNull()
   expect(session.user).toBeNull()
 })
-it('retains the token when restore fails because the backend is offline', async () => {
+it('AUT-07 恢复会话遇到断网时保留令牌并提示连接失败', async () => {
   sessionStorage.setItem(TOKEN_KEY, 'stored')
   vi.stubGlobal('fetch', async () => {
     throw new TypeError('Failed to fetch')
@@ -59,7 +59,7 @@ it('retains the token when restore fails because the backend is offline', async 
   expect(sessionStorage.getItem(TOKEN_KEY)).toBe('stored')
   expect(session.restoreError).toContain('连接')
 })
-it('keeps a session available for retry when logout cannot reach the backend', async () => {
+it('AUT-06 退出请求遇到断网时保留令牌以便重试', async () => {
   sessionStorage.setItem(TOKEN_KEY, 'stored')
   vi.stubGlobal('fetch', async () => {
     throw new TypeError('Failed to fetch')
@@ -67,7 +67,7 @@ it('keeps a session available for retry when logout cannot reach the backend', a
   await expect(useSession().logout()).rejects.toThrow()
   expect(sessionStorage.getItem(TOKEN_KEY)).toBe('stored')
 })
-it('removes the local bearer after server-confirmed logout', async () => {
+it('AUT-06 服务端确认退出后清除本地令牌', async () => {
   sessionStorage.setItem(TOKEN_KEY, 'stored')
   vi.stubGlobal('fetch', async () => new Response(null, { status: 204 }))
   await useSession().logout()

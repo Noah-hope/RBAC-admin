@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 
 interface ApplicationCases extends ContractFixture {
   @Test
-  @DisplayName("BE-R7c-01 编码和名称长度边界、重复登记、修改与删除")
+  @DisplayName("BE-R7a-01、BE-R7b-01、BE-R7b-02、BE-R7c-01、BE-R7c-02、BE-R7c-03、BE-R7c-04、BE-R7c-05、BE-R7d-01、BE-R7e-01、BE-R7f-01 登记、查询、改名和删除应用，停用后仍拒绝重复编码")
   default void applicationLifecycle() throws Exception {
     var c = client();
     for (int length : List.of(1, 63, 64)) {
@@ -32,7 +32,7 @@ interface ApplicationCases extends ContractFixture {
         var saved = c.get(path);
         assertThat(saved.required("status").asText()).isEqualTo(state);
         assertThat(saved.required("name").asText()).isEqualTo(name);
-        assertThat(c.get(APPS)).containsExactlyInAnyOrder(c.get(APPS + "/1"), saved);
+        assertListedApplications(c, saved);
       }
       c.put(path, Map.of("name", "新".repeat(length)));
       var renamed = c.get(path);
@@ -46,7 +46,7 @@ interface ApplicationCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R7c-06 应用编码字符集与不允许修改的属性")
+  @DisplayName("BE-R7-07、BE-R7c-06、BE-R7c-07、BE-R7c-08、BE-R7c-09、BE-R7d-03、BE-R7d-04、BE-R7e-07、BE-R7e-08 拒绝越界名称、非法编码和跨操作字段")
   default void applicationInput() throws Exception {
     var c = client();
     for (String code : List.of("", "x".repeat(65), "1app", "App", "-app", "myApp", "my.app", "my_app", "my app", "a汉")) {
@@ -81,7 +81,7 @@ interface ApplicationCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R7e-03 应用停用后原会话失效，另一应用仍可使用")
+  @DisplayName("BE-R5l-04、BE-R7e-02、BE-R7e-03、BE-R7e-04、BE-R7e-05、BE-R7f-02、BE-R7f-07 应用停用后原会话被拒，另一应用不受影响")
   default void appIsolation() throws Exception {
     var c = client();
     long id = c.application("course");
@@ -123,7 +123,7 @@ interface ApplicationCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R5l-09 应用编码和接口标识非法，目标应用不存在")
+  @DisplayName("BE-R5j-09、BE-R5l-09、BE-R5l-10、BE-R5l-11 拒绝无效筛选条件，区分非法编码和应用不存在")
   default void previewInput() throws Exception {
     var c = client();
     String path = API + "me/application-access";
@@ -142,7 +142,7 @@ interface ApplicationCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R5l-02 预览独立于登录，不建会话且隔离同名接口")
+  @DisplayName("BE-R5j-07、BE-R5k-05、BE-R5l-02、BE-R5l-03、BE-R5l-05、BE-R5l-06、BE-R5l-07、BE-R5l-08、BE-R5l-12、BE-R5l-13、BE-R7d-02 同名接口按应用判断，预览不签发会话")
   default void previewAccess() throws Exception {
     var c = client();
     String prefix = API + "me/application-access?applicationCode=";
@@ -233,5 +233,13 @@ interface ApplicationCases extends ContractFixture {
     c.call(first, "GET", "/auth/me", null, 401);
     c.call(second, "GET", "/auth/me", null, 401);
     c.call(keep, "GET", "/auth/me", null, 200);
+  }
+
+  private static void assertListedApplications(MvcContract c, com.fasterxml.jackson.databind.JsonNode saved) throws Exception {
+    var center = c.get(APPS + "/1");
+    assertThat(center.required("id").asLong()).isOne();
+    assertThat(center.required("code").asText()).isEqualTo(CENTER);
+    assertThat(center.required("status").asText()).isEqualTo("ACTIVE");
+    assertThat(c.get(APPS)).containsExactlyInAnyOrder(center, saved);
   }
 }

@@ -200,7 +200,15 @@ abstract class MvcContract implements ContractFixture {
     JsonNode result = json.readTree(text);
     if (status >= 400) {
       assertThat(result.required("status").asInt()).isEqualTo(status);
-      assertThat(result.required("code").asText()).isNotBlank();
+      String code = result.required("code").asText();
+      switch (status) {
+        case 400 -> assertThat(code).isEqualTo("INVALID_INPUT");
+        case 401 -> assertThat(code).isEqualTo("UNAUTHENTICATED");
+        case 403 -> assertThat(code).isEqualTo("FORBIDDEN");
+        case 404 -> assertThat(code).isEqualTo("NOT_FOUND");
+        case 409 -> assertThat(code).isIn("CONFLICT", "CONSTRAINT_VIOLATION");
+        default -> assertThat(code).isNotBlank();
+      }
     }
     return result;
   }

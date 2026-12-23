@@ -38,7 +38,7 @@ public class FullPowerDepartmentApplicationService implements DepartmentUseCase 
     return catalog.getDepartment(departmentId);
   }
 
-  /** 修改部门名称，仅在上级变化时加载部门树并调整归属。 */
+  /** 【GRASP 13.3 控制器】应用服务通过目录取得部门，将迁移、改名和保存交给部门对象，再由目录转换结果。 */
   @Override
   @Transactional
   public DepartmentResult updateDepartment(Long departmentId, ConfigureDepartmentCommand command) {

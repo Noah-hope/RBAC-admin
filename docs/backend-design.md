@@ -20,6 +20,7 @@
 | [10. 七大面向对象设计原则](#10-七大面向对象设计原则) | [SRP](#101-单一职责原则-srp) · [OCP](#102-开闭原则-ocp) · [LSP](#103-里氏替换原则-lsp) · [ISP](#104-接口隔离原则-isp) · [DIP](#105-依赖倒置原则-dip) · [LoD](#106-迪米特法则-lod) · [CRP](#107-合成复用原则-crp) |
 | [11. Java EE 平台技术要点](#11-java-ee-平台技术要点) | [条件装配](#111-bean-选择与事务代理) · [身份传递](#112-同一请求中的身份传递) · [缓存执行时机](#113-持久化与缓存的执行时机) |
 | [12. 六个业务场景的职责对比](#12-六个业务场景的职责对比) | [删除部门](#121-部门组织与删除条件) · [批量授权](#122-用户管理与批量授权) · [应用启停](#123-接入应用与跨应用依赖) · [移动按钮](#124-菜单与按钮的归属变更) · [编辑接口](#125-应用接口与权限关联) · [人数上限](#126-新增角色人数上限) · [冲突](#127-配置冲突与授权冲突) · [扩展](#128-新增约束类型的影响范围) |
+| [13. GRASP 职责分配原则](#13-grasp-职责分配原则) | [信息专家](#131-信息专家-information-expert) · [创建者](#132-创建者-creator) · [控制器](#133-控制器-controller) · [低耦合](#134-低耦合-low-coupling) · [高内聚](#135-高内聚-high-cohesion) · [多态](#136-多态-polymorphism) · [纯虚构](#137-纯虚构-pure-fabrication) · [间接性](#138-间接性-indirection) · [防止变化](#139-防止变化-protected-variations) |
 
 ## 1. 设计目标与技术栈
 
@@ -1154,3 +1155,292 @@ CST-02、CST-03、CST-10、UR-01　[业务规则](ProjectMarkdown/constraint/REA
 系统已经实现的规则类型是基数、互斥和共现。[策略扩展测试](../rbac2-MVC/src/test/java/com/rbac2/unified/StrategyExtensionTest.java#L33-L85)向三种实现分别注入测试策略，检验原校验流程能否分派到新策略。这个测试覆盖服务内部的扩展能力。
 
 外部请求还要经过 [输入类型](../rbac2-MVC/src/main/java/com/rbac2/unified/api/constraint/dto/ConstraintDTO.java#L16-L21) 和 [规则映射](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/constraint/RuleMapping.java#L11-L24)。在满血模型中，[Spring 配置](../rbac2-MVC/src/main/java/com/rbac2/unified/infrastructure/config/FullPowerConstraintConfiguration.java#L10-L18)负责注册策略。因此，测试里的 `TEST_ONLY` 可以参与一次校验，实际管理接口仍只接受既有规则类型。
+
+## 13. GRASP 职责分配原则
+
+GRASP（General Responsibility Assignment Software Patterns）用于判断一项职责应交给哪个对象。以下九节各选一个业务场景，沿调用过程分析对象掌握的信息、承担的判断和依赖的协作者。每节末尾给出验证该行为的测试，并简列两处同类实现。
+
+### 13.1 信息专家 Information Expert
+
+**判断课程列表接口能否访问。** 在 DDD 的鉴权测试中，课程列表接口 `listCourses` 关联“查询”和“管理”两项权限。用户失去“管理”权限后，系统需要判断能否继续把这个接口列入可调用清单。
+
+[`User.allowedOperations`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/User.java#L135-L145) 先计算用户在目标应用中的有效权限，再把应用编号和权限集合传给每个候选接口。
+
+[`Api.java` 第 124–126 行](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/Api.java#L124-L126)
+
+```java
+  public boolean allows(Long appId, Set<Long> effectivePermissions) {
+    return belongsTo(appId) && !Collections.disjoint(permissionIds, effectivePermissions);
+  }
+```
+
+`Api` 保存着[所属应用编号和关联权限集合](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/Api.java#L17-L23)。`belongsTo` 核对应用，`!Collections.disjoint` 判断两组权限是否有交集。用户只保留“查询”时，交集仍有一项，接口继续可用。
+
+**`User` 提供本次访问的有效权限，`Api` 根据自己的配置决定是否放行。** 这项判断集中在 `allows` 中，[单项鉴权](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/auth/DddPermissionCheckApplicationService.java#L84-L94)和清单查询就能共用同一条放行规则。
+
+**验证**　[`LoginBusinessTest.lastGrant`](../rbac2-MVC/src/test/java/com/rbac2/unified/LoginBusinessTest.java#L127-L143) 分别保留两项、只保留“查询”、只保留“管理”，三次都能访问。撤去最后一项后，清单为空，单项判断也返回 `false`。
+
+**类似实现**
+
+- [`LoginSession.isExpired`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/LoginSession.java#L43-L46) 用会话保存的到期时刻与当前时间比较，判断会话是否过期。
+- [`User.matchesQuery`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/User.java#L49-L63) 根据自身的状态、直接角色、账号和姓名判断是否符合查询条件。
+
+### 13.2 创建者 Creator
+
+**创建共现规则的成员。** “持有 A 时必须同时持有 B 和 C”是一条有方向的规则。满血模型的 [`CooccurrenceMapping`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/constraint/RuleMapping.java#L93-L96) 将依赖项 A 和前置项集合 `{B, C}` 交给 `AuthorizationRule.requires`。
+
+[`AuthorizationRule.java` 第 84–89 行](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/AuthorizationRule.java#L84-L89)
+
+```java
+  public static AuthorizationRule requires(String name, TargetType target, Long dependent, Set<Long> required) {
+    Set<Member> members = new HashSet<>();
+    members.add(new Member(dependent, MemberKind.DEPENDENT));
+    required.forEach(id -> members.add(new Member(id, MemberKind.REQUIRED)));
+    return create(name, COOCCURRENCE, target, null, members);
+  }
+```
+
+**创建成员的职责归属规则对象。** `AuthorizationRule` [定义成员用途并持有成员集合](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/AuthorizationRule.java#L33-L64)。它掌握每个编号在这条规则中的含义，因此将 A 标为 `DEPENDENT`，将 B、C 分别标为 `REQUIRED`。调用方只需给出依赖方向，无须逐个构造成员或指定枚举值。
+
+创建完成后，[共现策略](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/CooccurrencePolicy.java#L43-L58)按用途取出这两组信息。只有 A 生效时才检查前置项，单独持有 B 不会反过来要求持有 A。
+
+**验证**　[`ConstraintBusinessTest.cooccurrence`](../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintBusinessTest.java#L112-L136) 用 `requires` 创建规则。有效集合为 `{B}` 时通过，`{A, B}` 时报告缺少 C，`{A, B, C}` 时通过。
+
+**类似实现**
+
+- [`AuthorizationRule.mutex`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/AuthorizationRule.java#L77-L81) 创建互斥组时，把每个编号封装成用途相同的组成员。
+- [`User.login`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/User.java#L147-L157) 在资格检查通过后取得令牌，连同用户编号、目标应用编号和到期时刻一起交给 `LoginSession.create` 创建会话。
+
+### 13.3 控制器 Controller
+
+**同时修改部门名称和上级。** 管理员将甲部门改名，并把它移到丙部门下。若丙原本就在甲的下级，移动会形成环，改名也应一并取消。
+
+[`DepartmentController`](../rbac2-MVC/src/main/java/com/rbac2/unified/api/department/DepartmentController.java#L62-L74) 接收 HTTP 请求，转换成一条修改命令。在 DDD 实现中，`DddDepartmentApplicationService` 接收这条命令，组织整个用例。
+
+[`DddDepartmentApplicationService.java` 第 49–57 行](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/department/DddDepartmentApplicationService.java#L49-L57)
+
+```java
+  @Transactional
+  public DepartmentResult updateDepartment(Long departmentId, ConfigureDepartmentCommand command) {
+    Department department = requireDepartment(departmentId);
+    if (department.parentChanged(command.parentId())) {
+      department.moveUnder(command.parentId(), loadTree());
+    }
+    department.rename(command.name());
+    return toResult(departmentRepository.save(department));
+  }
+```
+
+**用例控制器安排执行顺序，领域对象判断迁移是否合法。** 应用服务先取得甲部门。上级未变化时，直接改名并保存。上级变化时，先加载部门树，调用 [`Department.moveUnder`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/Department.java#L55-L64)。部门对象随即调用 [`DepartmentTree.ensureCanMove`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/DepartmentTree.java#L80-L95) 检查新上级。如果新上级位于甲的子树中，检查立即抛出异常。此时还没有修改上级关系，也没有执行改名和保存。
+
+HTTP 入口只发出一次修改请求。加载部门树和写入仓储的时机都由同一个应用服务掌握，部门对象只需在迁移前确认新的上级合法。
+
+**验证**　[`OrganizationBusinessTest.rejectedMoveKeepsNameAndParent`](../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L74-L95) 同时提交新名称和非法上级，检查原名称、上级均保持不变，并验证仓储的 `save` 从未被调用。
+
+**类似实现**
+
+- [`DddUserApplicationService.updateUser`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L101-L114) 协调部门调动、账号查重、资料修改和保存。
+- [`DddApiApplicationService.updateApi`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/api/DddApiApplicationService.java#L62-L86) 取得目标接口，准备同应用的候选接口和权限目录，交给 `Api` 校验后保存。
+
+### 13.4 低耦合 Low Coupling
+
+**停用“课程”菜单后，哪些按钮还能用？** 子角色从父角色继承“课程”菜单，自身有两个按钮。“编辑”属于该菜单，“导出”没有上级菜单。停用“课程”后，“编辑”的配置仍为启用，但只有“导出”可以继续使用。
+
+这个判断需要两类信息。角色继承图记录父子角色及其权限，权限目录记录应用状态和菜单归属。DDD 实现让两个对象通过权限编号集合协作。
+
+[`RoleHierarchy.java` 第 84–88 行](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/RoleHierarchy.java#L84-L88)
+
+```java
+  /** 按直接角色分别检查菜单归属，避免跨角色拼接按钮和菜单。 */
+  public Set<Long> effectivePermissions(Set<Long> direct, PermissionCatalog catalog) {
+    return direct.stream().flatMap(id -> catalog.filterActivePermissions(
+        permissionsOf(effectiveRoles(Set.of(id)))).stream()).collect(Collectors.toUnmodifiableSet());
+  }
+```
+
+`RoleHierarchy` 从每个直接角色分别出发，沿[启用的继承路径](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/RoleHierarchy.java#L71-L82)收集权限编号。`PermissionCatalog` [检查所属应用、权限状态和上级菜单](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/PermissionCatalog.java#L52-L67)，返回其中能生效的编号。先分组检查再合并，可以防止一个直接角色的菜单被用来激活另一个无关角色的按钮。
+
+**角色图通过 `filterActivePermissions` 取得筛选结果，传入和返回的都是权限编号集合。** 在这次计算中，角色图无须读取按钮的上级菜单编号，也不直接查询权限表或应用表。即使两处调用加载的数据范围不同，也能复用这段计算。
+
+| 调用场景 | 权限目录从哪里来 | 调用位置 |
+| --- | --- | --- |
+| 检查一个接口能否调用 | [鉴权服务](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/auth/DddPermissionCheckApplicationService.java#L84-L98)只装入当前应用及其权限 | [用户对象](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/User.java#L114-L122)传入直接角色和本应用目录 |
+| 修改角色后校验授权 | [角色应用服务](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/role/DddRoleApplicationService.java#L135-L149)通过[目录网关](../rbac2-MVC/src/main/java/com/rbac2/unified/infrastructure/persistence/gateway/ddd/JpaPermissionCatalogGateway.java#L13-L21)加载全部权限和应用 | [约束校验器](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/AuthorizationConstraints.java#L80-L90)逐个角色传入同一份完整目录 |
+
+**验证**　[`RoleBusinessTest.inheritedMenu`](../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L127-L141) 直接用内存中的角色和权限目录计算。停用菜单前，菜单、编辑、导出三项都生效。停用后只剩导出，编辑按钮自身仍为启用。重新启用菜单后，三项全部恢复。
+
+**类似实现**
+
+- [`User.transferTo`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/User.java#L77-L83) 只向部门树询问调出、调入是否都在管理范围内，无须自己遍历上下级。
+- WebFlux 的 [`LoginSession.authenticate`](../rbac2-WebFlux/src/main/java/com/rbac2/webflux/service/fullpower/domain/model/LoginSession.java#L26-L49) 通过两个仓储接口获取用户和应用，读取数据行、还原用户资料的工作留给 [R2DBC 适配器](../rbac2-WebFlux/src/main/java/com/rbac2/webflux/infrastructure/persistence/adapter/R2dbcUserRepositoryAdapter.java#L20-L35)。
+
+### 13.5 高内聚 High Cohesion
+
+**查询用户时确定可见部门。** 根部门下设甲、乙，甲下设丙，丙下设丁。甲的管理员可以查本部门和下级的用户，却不能查乙。查询范围还取决于请求是否指定部门，以及是否包含下级。
+
+DDD 的 [`listUsers`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L68-L80) 加载部门树，先用 `userQueryScope` 得到部门编号集合，再按这些编号查询用户。
+
+[`DepartmentTree.java` 第 70–78 行](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/DepartmentTree.java#L70-L78)
+
+```java
+  public Set<Long> userQueryScope(Long managerDepartmentId, Long requestedDepartmentId, boolean includeChildren) {
+    if (requestedDepartmentId == null) {
+      return subtreeOf(managerDepartmentId);
+    }
+    if (!covers(managerDepartmentId, requestedDepartmentId)) {
+      throw BusinessException.forbidden("超出用户管理范围");
+    }
+    return includeChildren ? subtreeOf(requestedDepartmentId) : Set.of(requestedDepartmentId);
+  }
+```
+
+**向上判断归属、向下收集子树、确定查询范围，三项工作共用一份组织关系。** `DepartmentTree` 在构造时建立[部门与直属下级的索引](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/DepartmentTree.java#L15-L38)。[`covers`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/DepartmentTree.java#L97-L107) 从目标部门向上查找管理者所在部门，[`subtreeOf`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/DepartmentTree.java#L55-L67) 从给定部门向下收集整支子树。两项运算在 `userQueryScope` 中组合，范围校验和范围展开始终使用同一份部门关系。
+
+部门树只返回部门编号。用户名、状态和角色的筛选，以及分页，都留在用户查询流程中。
+
+**验证**　[`OrganizationBusinessTest.userQueryScope`](../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L138-L147) 区分了容易混淆的两次查询。同样传入 `includeChildren=false`，不指定部门时得到甲、丙、丁，指定甲时只得到甲。另一组输入指定乙，系统拒绝越界查询。
+
+**类似实现**
+
+- WebFlux 的 [`RoleHierarchy`](../rbac2-WebFlux/src/main/java/com/rbac2/webflux/service/fullpower/domain/model/RoleHierarchy.java#L22-L53) 围绕同一张继承图展开有效角色，角色名称清单和权限计算都复用这项运算。
+- 满血模型的 [`PermissionCatalog`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/PermissionCatalog.java#L42-L67) 使用同一份权限目录检查按钮归属，并在计算有效权限时核对菜单状态。
+
+### 13.6 多态 Polymorphism
+
+**一次授权同时触发两条规则。** 用户已有角色甲，管理员准备增授乙。第 21 号规则将角色乙的人数上限设为 0，第 22 号规则规定甲、乙互斥。两条规则面对同一份拟授权结果，却需要执行不同的算法。
+
+DDD 的 `AuthorizationConstraints` 在构造时[按类型登记策略](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/AuthorizationConstraints.java#L19-L25)。校验时，[`policy(rule)`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/AuthorizationConstraints.java#L171-L177) 取得当前规则对应的策略对象，调用统一的 [`ConstraintPolicy.evaluate`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/ConstraintPolicy.java#L16-L18)。
+
+[`AuthorizationConstraints.java` 第 48–59 行](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/AuthorizationConstraints.java#L48-L59)
+
+```java
+    for (AuthorizationRule rule : rules) {
+      if (!rule.appliesTo(type)) {
+        continue;
+      }
+      for (RuleConflict conflict : policy(rule).evaluate(rule, effective, direct)) {
+        ConstraintMember dependent = conflict.dependentId() == null ? null : member.apply(conflict.dependentId());
+        List<ConstraintMember> members = conflict.memberIds().stream().sorted().map(member).toList();
+        List<Holder> holders = visibleHolders == null ? null : visibleHolders.apply(conflict.holderIds());
+        violations.add(new ConstraintViolation(rule.getId(), rule.getName(), type, rule.getKind(),
+            conflict.holderIds().size(), conflict.maxCount(), dependent, members, holders));
+      }
+    }
+```
+
+**校验器决定检查哪些规则，策略对象决定怎样判断违规。** 这次授权中，第 52 行的调用执行两次。
+
+| 规则 | 实际执行的方法 | 判定结果 |
+| --- | --- | --- |
+| 21　乙无名额 | [`CardinalityPolicy.evaluate`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/CardinalityPolicy.java#L29-L45) | 按拟授权结果统计乙的有效持有人，共有 1 人，超过上限 0 |
+| 22　甲乙互斥 | [`MutualExclusionPolicy.evaluate`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/MutualExclusionPolicy.java#L27-L41) | 同一用户的有效角色命中互斥组中的两个成员 |
+
+两种算法都返回 `RuleConflict` 列表。校验器汇总各条规则返回的冲突，[检查完毕后统一拒绝授权](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/AuthorizationConstraints.java#L156-L168)。因此第一条规则触发后，第二条违规仍能一并报告。
+
+**验证**　[`AuthorizationBusinessTest.multipleViolations`](../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L110-L121) 在同一次授权校验中断言违规列表恰好包含“21 · 乙无名额”和“22 · 甲乙互斥”，不限定返回顺序。
+
+**类似实现**
+
+- [`CooccurrencePolicy.evaluate`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/CooccurrencePolicy.java#L43-L58) 实现同一接口，在依赖项生效时找出缺少的前置项。
+- [`DddConstraintApplicationService`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/constraint/DddConstraintApplicationService.java#L142-L156) 调用 [`RuleMapping.create` 和 `read`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/constraint/RuleMapping.java#L11-L24)，由各类映射对象完成规则参数与领域配置之间的双向转换。
+
+### 13.7 纯虚构 Pure Fabrication
+
+**把两条继承路径整理成一项授权明细。** 甲分别通过乙、丙继承丁，只有丁直接配置了查看权限。查询甲的授权时，查看权限应当只出现一次，来源中却要保留“甲 → 乙 → 丁”和“甲 → 丙 → 丁”两条路径。
+
+满血模型的 [`RoleHierarchy`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/RoleHierarchy.java#L126-L159) 按权限编号汇总路径。返回查询结果还需要角色名称、应用名称和关联接口。为此，应用层引入了 `PermissionGrantResultMapper`，先[按权限编号整理接口](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/role/PermissionGrantResultMapper.java#L25-L34)，再逐项组装授权明细。
+
+[`PermissionGrantResultMapper.java` 第 35–43 行](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/role/PermissionGrantResultMapper.java#L35-L43)
+
+```java
+    return grants.stream()
+        .sorted(Comparator.comparing(EffectivePermission::permissionId))
+        .map(item -> {
+          Permission p = permissions.require(item.permissionId());
+          List<Source> sources = item.rolePaths().stream()
+              .map(path -> new Source(path.getLast(), hierarchy.require(path.getLast()).getName(), path)).toList();
+          return new PermissionGrantResult(p.getId(), p.getApplicationId(), apps.get(p.getApplicationId()).getName(),
+              p.getName(), p.getCode(), item.effective(), sources, links.getOrDefault(p.getId(), List.of()));
+        }).toList();
+```
+
+**映射器专门承担跨对象的结果转换。** `PermissionGrantResultMapper` 在授权业务中没有对应的实体。它把分散在角色、权限、应用和接口中的信息组合成查询结果。外层 `map` 为每项权限产生一个结果，内层 `map` 为每条路径产生一个来源。两条路径的 `getLast()` 都指向丁，`Source` 仍保留各自的完整路径。
+
+若让角色继承图组装结果，它还要了解应用名称和接口的返回格式。独立的映射器让[角色授权查询](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/role/RoleCatalogService.java#L79-L83)和[用户授权查询](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/user/UserCatalogService.java#L97-L101)共用一份转换逻辑，角色图仍专注于计算路径和有效性。
+
+**验证**　[`RoleCases.diamond`](../rbac2-MVC/src/test/java/com/rbac2/unified/RoleCases.java#L45-L65) 确认用户授权结果只有一项权限、两条来源，角色授权查询也保留两条来源。停用乙后，用户仍保留经过丙的路径。
+
+**类似实现**
+
+- [`PageApiMapper`](../rbac2-MVC/src/main/java/com/rbac2/unified/api/shared/PageApiMapper.java#L9-L17) 统一转换分页结果，保留页码、每页数量和总数，逐项调用业务模块提供的映射函数。
+- [`ProblemApiMapper`](../rbac2-MVC/src/main/java/com/rbac2/unified/api/shared/ProblemApiMapper.java#L21-L39) 将错误说明、违规原因和可见持有人整理成统一的错误响应。
+
+### 13.8 间接性 Indirection
+
+**在执行“我的权限”查询前鉴权。** MVC 的 [`UserController`](../rbac2-MVC/src/main/java/com/rbac2/unified/api/user/UserController.java#L188-L197) 用 `@ApiPermission("getMyAuthorization")` 标记查询方法。`getMyAuthorization` 是操作标识，在这个场景中对应的权限码是 `permission:viewOwn`。
+
+按照 [MVC 的拦截器配置](../rbac2-MVC/src/main/java/com/rbac2/unified/infrastructure/security/ApiPermissionWebConfiguration.java#L13-L17)，请求先经过会话认证，再由 `ApiPermissionInterceptor` 检查操作权限。
+
+[`ApiPermissionInterceptor.java` 第 18–26 行](../rbac2-MVC/src/main/java/com/rbac2/unified/infrastructure/security/ApiPermissionInterceptor.java#L18-L26)
+
+```java
+  public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+    if (handler instanceof HandlerMethod method) {
+      ApiPermission permission = method.getMethodAnnotation(ApiPermission.class);
+      if (permission != null && !permissionCheck.getApiAuthority(permission.value())) {
+        throw BusinessException.forbidden("无权执行该操作");
+      }
+    }
+    return true;
+  }
+```
+
+**拦截器把 Spring 的方法信息转换为鉴权用例需要的操作标识。** 它从 `HandlerMethod` 取出注解，将注解值传给 `getApiAuthority`。[鉴权用例](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/auth/DddPermissionCheckApplicationService.java#L82-L94)按当前应用和操作标识查找接口，并判断用户是否有权调用。返回 `false` 时，拦截器在业务方法执行前拒绝请求。
+
+这样，控制器只声明当前操作，鉴权用例只接收操作标识。两者通过拦截器协作，控制器无需逐个编写鉴权分支，鉴权用例也无需解析 Spring 注解。
+
+**验证**　[`BoundaryCases.leastPrivilege`](../rbac2-MVC/src/test/java/com/rbac2/unified/BoundaryCases.java#L167-L207) 用同一会话三次访问 `GET /api/v1/me/permissions`。仅有登录权限时返回 403，授予本人查询权限后返回 200，收回该权限后再次返回 403。
+
+**类似实现**
+
+- MVC 的 [`SessionAuthentication`](../rbac2-MVC/src/main/java/com/rbac2/unified/infrastructure/security/SessionAuthentication.java#L26-L42) 提取请求令牌，交给会话用例认证，再把身份放入当前请求。
+- WebFlux 的 [`SessionAuthenticationFilter`](../rbac2-WebFlux/src/main/java/com/rbac2/webflux/api/auth/SessionAuthenticationFilter.java#L24-L38) 把认证后的身份写入 Reactor Context，下游通过 [`ReactiveIdentityGateway`](../rbac2-WebFlux/src/main/java/com/rbac2/webflux/infrastructure/security/ReactiveIdentityGateway.java#L10-L20) 读取身份。
+
+### 13.9 防止变化 Protected Variations
+
+**切换 MVC 实现时保持登记应用的入口不变。** 客户端始终向 `POST /api/v1/applications` 提交应用编码和名称。三套实现都要拒绝重复编码，但谁负责查重、如何创建对象、由谁保存，随启动时选择的实现而变化。
+
+[`ApplicationController`](../rbac2-MVC/src/main/java/com/rbac2/unified/api/app/ApplicationController.java#L19-L24) 持有 [`ApplicationUseCase`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/app/ApplicationUseCase.java#L8-L15)。该接口将登记操作约定为接收 `CreateApplicationCommand`，返回 `ApplicationResult`。
+
+[`ApplicationController.java` 第 35–45 行](../rbac2-MVC/src/main/java/com/rbac2/unified/api/app/ApplicationController.java#L35-L45)
+
+```java
+  @ApiPermission("createApplication")
+  @PostMapping
+  @ResponseStatus(HttpStatus.CREATED)
+  public ApplicationVO createApplication(
+      @Valid
+      @RequestBody
+      CreateApplicationDTO input) {
+    CreateApplicationCommand command = ApplicationApiMapper.toCommand(input);
+    ApplicationResult result = applications.createApplication(command);
+    return ApplicationApiMapper.toVO(result);
+  }
+```
+
+**`ApplicationUseCase` 隔离了三套实现的差异，使 HTTP 入口保持稳定。** Spring 在启动时根据 `app.backend-strategy` 选择实现。控制器第 43 行始终调用 `applications.createApplication(command)`。
+
+| 启动配置 | 同一条命令交给谁 | 查重、创建和保存的分工 |
+| --- | --- | --- |
+| [`structured`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/app/StructuredApplicationService.java#L23-L25) | [`StructuredApplicationService`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/app/StructuredApplicationService.java#L44-L53) | 服务查重，创建并填写 JPA 实体，直接保存 |
+| [`ddd`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/app/DddBusinessApplicationService.java#L24-L28) | [`DddBusinessApplicationService`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/app/DddBusinessApplicationService.java#L53-L59) | 应用服务查重，调用 `BusinessApplication.register` 创建领域对象，再交给仓储保存 |
+| [`fullpower`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/app/FullPowerBusinessApplicationService.java#L17-L21) | [`FullPowerBusinessApplicationService`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/app/FullPowerBusinessApplicationService.java#L35-L40) | [目录服务](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/app/BusinessApplicationCatalogService.java#L33-L36)创建对象、装配协作者，[`BusinessApplication.save`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/BusinessApplication.java#L79-L85) 自行查重并保存 |
+
+这三条路径都返回相同类型的用例结果。控制器只做一次请求转换和一次响应转换，无须识别具体服务、领域对象或 JPA 实体。只要登记命令、结果和重复编码的处理约定保持一致，内部调整就不会传到 HTTP 入口。
+
+**验证**　[结构化](../rbac2-MVC/src/test/java/com/rbac2/unified/StructuredTest.java#L6-L9)、[DDD](../rbac2-MVC/src/test/java/com/rbac2/unified/DddTest.java#L6-L9) 和[满血模型](../rbac2-MVC/src/test/java/com/rbac2/unified/FullPowerTest.java#L6-L9)分别指定启动配置，共用 [`ApplicationCases.applicationLifecycle`](../rbac2-MVC/src/test/java/com/rbac2/unified/ApplicationCases.java#L12-L36)。同一组请求检查登记后的编码和名称，并验证已有应用无论启用还是停用，重复登记同一编码都返回 409。
+
+**类似实现**
+
+- [`DepartmentUseCase.updateDepartment`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/department/DepartmentUseCase.java#L19-L20) 固定部门编号、修改命令和返回结果，[部门入口](../rbac2-MVC/src/main/java/com/rbac2/unified/api/department/DepartmentController.java#L62-L74)无需了解各实现如何检查迁移。
+- [`TokenService.issueToken`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/auth/TokenService.java#L6-L24) 约定签发参数和返回值，JWT 库的声明构造与签名调用集中在 [`JwtTokenAdapter`](../rbac2-MVC/src/main/java/com/rbac2/unified/infrastructure/security/JwtTokenAdapter.java#L38-L50)。

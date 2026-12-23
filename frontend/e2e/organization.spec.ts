@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { setup, button, dialog } from './fixtures'
-test('USR-05 编辑用户限制管理范围，必填电话，未改密码时不提交占位符', async ({ page }) => {
+test('USR-05、USR-03 限制可选部门，手机号必填，不提交密码占位符', async ({ page }) => {
   const { calls } = await setup(page)
   await page.goto('/organization')
   await expect(page.getByText('教务处及下级部门')).toBeVisible()
@@ -85,7 +85,7 @@ test('USR-04 新增用户仍须填写初始密码', async ({ page }) => {
     initialPassword: 'initial',
   })
 })
-test('部门树支持直属和下级筛选，修改上级禁止选自身或后代', async ({ page }) => {
+test('USR-02、ORG-03 可筛选直属或下级用户，上级部门排除自身和后代', async ({ page }) => {
   const { calls } = await setup(page)
   await page.goto('/organization')
   await page.getByRole('tree').getByText('教务处', { exact: true }).click()
@@ -103,7 +103,7 @@ test('部门树支持直属和下级筛选，修改上级禁止选自身或后�
     body: { name: '教学部', parentId: 1 },
   })
 })
-test('没有部门操作权限仍显示操作栏，选择非根部门后点击删除只提示无权', async ({ page }) => {
+test('UI-05 无部门操作权限时保留按钮，点击删除只提示无权', async ({ page }) => {
   const { calls } = await setup(page, ['user:view'])
   await page.goto('/organization')
   await expect(button(page, '新增部门')).toBeVisible()
@@ -114,7 +114,7 @@ test('没有部门操作权限仍显示操作栏，选择非根部门后点击�
   await expect(page.locator('.el-message-box')).toHaveCount(0)
   expect(calls.every((c) => c.method === 'GET')).toBe(true)
 })
-test('删除非根部门通过独立的删除权限和确认框', async ({ page }) => {
+test('ORG-04、UI-02 根部门无删除按钮，删除非根部门须确认', async ({ page }) => {
   const { calls } = await setup(page, ['user:view', 'department:delete'])
   await page.goto('/organization')
   await page.getByRole('tree').getByText('根部门', { exact: true }).click()
@@ -124,7 +124,7 @@ test('删除非根部门通过独立的删除权限和确认框', async ({ page 
   await page.locator('.el-message-box__btns .el-button--primary').click()
   await expect.poll(() => calls.find((c) => c.method === 'DELETE')?.path).toEqual('/departments/3')
 })
-test('可以查看用户和角色但没有分配权，点击批量操作和单人分配均不发请求', async ({ page }) => {
+test('ASN-01、UI-05 缺少分配权时单人和批量操作仅提示无权，不发请求', async ({ page }) => {
   const { calls } = await setup(page, ['assignment:view', 'user:view', 'role:view'])
   await page.goto('/assignments')
   await expect(button(page, '分配角色').first()).toBeVisible()
@@ -136,7 +136,7 @@ test('可以查看用户和角色但没有分配权，点击批量操作和单�
   await expect(dialog(page)).toHaveCount(0)
   expect(calls).toHaveLength(count)
 })
-test('缺少角色查看权时不加载角色目录，授权按钮仍能提示无权', async ({ page }) => {
+test('ASN-01 无角色查看权时不加载角色目录，点击授权按钮提示无权', async ({ page }) => {
   const { calls } = await setup(page, [
     'assignment:view',
     'user:view',
@@ -150,7 +150,7 @@ test('缺少角色查看权时不加载角色目录，授权按钮仍能提示�
   await expect(dialog(page)).toHaveCount(0)
   expect(calls.map((c) => c.path)).toEqual(['/auth/me', '/departments', '/users'])
 })
-test('删除全部直接角色需要确认并提交空集合', async ({ page }) => {
+test('ASN-02、UI-02 撤销全部直接角色须确认，确认后提交空集合', async ({ page }) => {
   const { calls } = await setup(page)
   await page.goto('/assignments')
   await button(page, '分配角色').first().click()
@@ -168,7 +168,7 @@ for (const [label, action] of [
   ['批量分配', 'GRANT'],
   ['批量撤销', 'REVOKE'],
 ] as const) {
-  test(label + '提交用户、角色和操作', async ({ page }) => {
+  test(`ASN-04、UI-05 ${label}未选用户时禁用，勾选后提交用户、角色和操作`, async ({ page }) => {
     const { calls } = await setup(page)
     await page.goto('/assignments')
     await expect(button(page, label)).toBeDisabled()
@@ -183,7 +183,7 @@ for (const [label, action] of [
     })
   })
 }
-test('只有授权查看权限时允许通过 ID 查询，不加载无权访问的目录', async ({ page }) => {
+test('ASN-01 仅有授权查看权时按用户编号查询，不加载用户和角色目录', async ({ page }) => {
   const { calls } = await setup(page, ['assignment:view'])
   await page.goto('/assignments')
   await page.getByLabel('用户 ID').fill('8')

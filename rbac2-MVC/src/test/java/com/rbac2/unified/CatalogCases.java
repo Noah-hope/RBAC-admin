@@ -33,7 +33,7 @@ interface CatalogCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R8-02 独立按钮新增、查询、修改和删除")
+  @DisplayName("BE-R7f-01、BE-R7f-02、BE-R7f-04、BE-R8-02 独立按钮新增、查询、修改和删除")
   default void permissionLifecycle() throws Exception {
     var c = client();
     String app = APPS + "/" + c.application("buttons");
@@ -66,7 +66,7 @@ interface CatalogCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R9-01 接口标识长度及两个唯一键")
+  @DisplayName("BE-R7f-03、BE-R7f-05、BE-R9-01、BE-R9-03 接口标识长度及两个唯一键")
   default void apiLifecycle() throws Exception {
     var c = client();
     String app = APPS + "/" + c.application("routes");
@@ -97,7 +97,7 @@ interface CatalogCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R9-02 任一关联权限放行，解绑后立即失效")
+  @DisplayName("BE-R7f-04、BE-R9-02 任一关联权限放行，解绑后立即失效")
   default void apiBinding() throws Exception {
     var c = client();
     String app = APPS + "/" + c.application("catalog");

@@ -111,7 +111,7 @@ async function press(label: string) {
   button!.click()
   await flushPromises()
 }
-it('显示共现方向并在编辑时保留全部前置项', async () => {
+it('CST-01、CST-02 编辑共现规则时区分依赖项和前置项，保留多个前置项', async () => {
   expect(view.text()).toContain('教师 需要 成员')
   await click('编辑')
   expect(choice('角色 教师').checked).toBe(true)
@@ -129,7 +129,7 @@ it('显示共现方向并在编辑时保留全部前置项', async () => {
     requiredIds: [11, 12],
   })
 })
-it('权限共现请求只包含依赖项和前置项', async () => {
+it('CST-06 权限共现排除自身，提交一个依赖项和两个前置项', async () => {
   await click('新增约束')
   await select('#rule-name', '新增课程的前提')
   await select('#rule-target', 'RP')
@@ -152,7 +152,7 @@ it('权限共现请求只包含依赖项和前置项', async () => {
     requiredIds: [31, 32],
   })
 })
-it('基数约束允许上限为零', async () => {
+it('CST-05 允许将角色人数上限设为零', async () => {
   await click('新增约束')
   await select('#rule-name', '冻结授权')
   await select('[aria-label="搜索角色"]', '成员')
@@ -168,7 +168,7 @@ it('基数约束允许上限为零', async () => {
     maxCount: 0,
   })
 })
-it('互斥至少两项，切换约束类型后不携带多余字段', async () => {
+it('CST-02、CST-06 互斥至少选两项，切换类型后不提交旧字段', async () => {
   await click('编辑')
   await select('#rule-kind', 'MUTEX')
   const choices = document.querySelectorAll<HTMLInputElement>(
@@ -189,7 +189,7 @@ it('互斥至少两项，切换约束类型后不携带多余字段', async () =
     memberIds: [22, 11],
   })
 })
-it('按标识搜索保留父菜单，跨应用选择互斥权限不自动加入菜单', async () => {
+it('CST-02 按标识搜索保留父菜单，跨应用选互斥权限时不自动选菜单', async () => {
   await click('新增约束')
   await select('#rule-name', '跨系统互斥')
   await select('#rule-target', 'RP')
@@ -213,7 +213,7 @@ it('按标识搜索保留父菜单，跨应用选择互斥权限不自动加入�
     memberIds: [33, 41],
   })
 })
-it('更换依赖项时移除相同的前置项，切换关系后清空所有成员', async () => {
+it('CST-02、CST-06 更换依赖项时移除相同的前置项，切换适用关系清空成员', async () => {
   await click('编辑')
   choice('角色 成员').click()
   await press('前置项')

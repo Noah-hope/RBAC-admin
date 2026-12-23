@@ -9,7 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
 
-/** 会话认证完成后，按 Controller 声明的操作标识检查当前应用内的访问权。 */
+/** 【GRASP 13.8 间接性】会话认证后，拦截器从方法注解取出操作标识，交给鉴权用例检查当前应用的访问权。 */
 @RequiredArgsConstructor
 public final class ApiPermissionInterceptor implements HandlerInterceptor {
   private final PermissionCheckUseCase permissionCheck;

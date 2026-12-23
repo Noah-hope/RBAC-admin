@@ -44,7 +44,7 @@ public class DddDepartmentApplicationService implements DepartmentUseCase {
     return toResult(requireDepartment(departmentId));
   }
 
-  /** 修改部门名称，仅在上级变化时加载部门树并调整归属。 */
+  /** 【GRASP 13.3 控制器】应用服务协调部门修改。仅在上级变化时加载部门树，委托部门迁移，随后改名并保存。 */
   @Override
   @Transactional
   public DepartmentResult updateDepartment(Long departmentId, ConfigureDepartmentCommand command) {

@@ -101,7 +101,7 @@ public class StructuredConstraints {
     return evaluate(rules, effective, effective, visibleHolders);
   }
 
-  /** 基数统计全局持有量，互斥和共现逐个检查受影响对象的有效集合。 */
+  /** 【GRASP 13.6 多态】按规则类型选择策略。基数策略统计全局持有量，互斥和共现策略逐个检查受影响对象的有效集合。 */
   private List<ConstraintViolation> evaluate(List<ConstraintRuleEntity> rules, Map<Long, Set<Long>> global,
       Map<Long, Set<Long>> affected, Function<Set<Long>, List<Holder>> visibleHolders) {
     List<Long> ruleIds = rules.stream().map(ConstraintRuleEntity::getId).toList();

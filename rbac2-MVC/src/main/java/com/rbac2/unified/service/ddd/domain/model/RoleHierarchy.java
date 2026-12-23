@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/** 角色继承图，路径方向从直接角色指向授权来源。 */
+/** 【GRASP 13.4 低耦合】角色图从直接角色追溯授权来源，计算有效权限时按组将权限编号交给目录筛选，应用和菜单状态由目录检查。 */
 public final class RoleHierarchy {
   private final Map<Long, Role> roles;
 

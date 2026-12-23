@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { setup, button, dialog } from './fixtures'
 
-test('使用权限中心登录并恢复身份，退出时撤销会话', async ({ page }) => {
+test('AUT-01、AUT-07 登录权限中心后返回原页面，刷新恢复身份，退出清除令牌', async ({ page }) => {
   const { calls, errors } = await setup(page, undefined, false)
   await page.goto('/roles')
   await page.getByPlaceholder('请输入用户名').fill('lin')
@@ -24,7 +24,7 @@ test('使用权限中心登录并恢复身份，退出时撤销会话', async ({
   expect(calls.some((c) => c.path === '/auth/logout' && c.method === 'POST')).toBeTruthy()
   expect(errors).toEqual([])
 })
-test('登录失败显示后端提示', async ({ page }) => {
+test('ERR-02 登录失败显示服务端返回的账号或密码错误', async ({ page }) => {
   await setup(page, [], false)
   await page.route('**/auth/login', (r) =>
     r.fulfill({ status: 401, json: { detail: '账号或密码错误' } }),
@@ -35,7 +35,7 @@ test('登录失败显示后端提示', async ({ page }) => {
   await page.locator('button[type=submit]').click()
   await expect(page.getByText('账号或密码错误')).toBeVisible()
 })
-test('仅有登录权限时所有菜单加锁，点击或直接访问都不请求业务数据', async ({ page }) => {
+test('ACC-02、UI-04 仅能登录时六个菜单加锁，访问不请求业务数据', async ({ page }) => {
   const { calls } = await setup(page, ['application:login'])
   await page.goto('/')
   await expect(page.locator('nav a')).toHaveCount(6)
@@ -51,7 +51,7 @@ test('仅有登录权限时所有菜单加锁，点击或直接访问都不请�
   await button(page, '退出登录').click()
   await expect(page).toHaveURL(/\/login/)
 })
-test('我的权限被锁定时可从无权界面进入已授权页面', async ({ page }) => {
+test('UI-04 “我的权限”加锁时可从无权页面进入已授权页面', async ({ page }) => {
   const { calls } = await setup(page, ['application:login', 'role:view'])
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/roles')
@@ -64,7 +64,7 @@ test('我的权限被锁定时可从无权界面进入已授权页面', async ({
   await expect(page.getByRole('heading', { name: '角色管理' })).toBeVisible()
   expect(calls.some((c) => c.path.startsWith('/me/'))).toBe(false)
 })
-test('普通用户获权后可自查和预览，从无权页面可返回我的权限', async ({ page }) => {
+test('UI-04、OWN-01、OWN-03 可自查和预览，无权时可返回“我的权限”', async ({ page }) => {
   const { calls } = await setup(page, ['application:login', 'permission:viewOwn'])
   await page.goto('/me')
   await expect(page.locator('nav .nav-lock')).toHaveCount(5)
@@ -84,7 +84,7 @@ test('普通用户获权后可自查和预览，从无权页面可返回我的�
   await expect(page.locator('.grant-row')).toHaveCount(1)
   expect(calls.every((c) => c.path === '/auth/me' || c.path.startsWith('/me/'))).toBeTruthy()
 })
-test('撤销本人查看权后刷新权限，收起已有内容并停止请求本人接口', async ({ page }) => {
+test('OWN-01、UI-04 撤销本人查看权后刷新，隐藏原内容并停止请求本人接口', async ({ page }) => {
   const permissions = ['application:login', 'permission:viewOwn']
   const { calls } = await setup(page, permissions)
   await page.goto('/me')
@@ -96,7 +96,7 @@ test('撤销本人查看权后刷新权限，收起已有内容并停止请求�
   await expect(page.locator('nav .nav-lock')).toHaveCount(6)
   expect(calls.map((c) => c.path)).toEqual(['/auth/me', '/me/permissions', '/auth/me'])
 })
-test('只读用户可见操作入口，点击或按回车仅提示无权，不打开表单或提交请求', async ({ page }) => {
+test('ACC-02、UI-05 只读用户点击或按回车仅提示无权，不打开表单或发请求', async ({ page }) => {
   const { calls } = await setup(page, ['application:view'])
   await page.goto('/applications')
   await button(page, '收起课程管理').click()
@@ -117,7 +117,7 @@ test('只读用户可见操作入口，点击或按回车仅提示无权，不�
   await expect(page.locator('.el-message-box')).toHaveCount(0)
   expect(calls).toHaveLength(count)
 })
-test('编辑应用只提交名称，状态变更使用独立操作', async ({ page }) => {
+test('APP-02、COM-07 编辑应用只提交名称，停用时单独确认并变更状态', async ({ page }) => {
   const { calls } = await setup(page)
   await page.goto('/applications')
   await button(page, '编辑应用').click()
@@ -134,7 +134,7 @@ test('编辑应用只提交名称，状态变更使用独立操作', async ({ pa
     body: { status: 'DISABLED' },
   })
 })
-test('可新增独立按钮并关联已登记接口', async ({ page }) => {
+test('PER-03、API-05 新增独立按钮时可关联已登记接口', async ({ page }) => {
   const { calls } = await setup(page)
   await page.goto('/applications')
   await button(page, '新增权限').click()
@@ -150,7 +150,7 @@ test('可新增独立按钮并关联已登记接口', async ({ page }) => {
     body: { type: 'BUTTON', name: '查看课程', code: 'course:read', parentId: null, apiIds: [6] },
   })
 })
-test('接口编辑提交完整权限集合，解除关联前禁用删除', async ({ page }) => {
+test('API-01、API-04、API-06 编辑接口提交全部权限，关联时禁用删除', async ({ page }) => {
   const { calls } = await setup(page)
   await page.goto('/applications')
   await page.getByRole('tab', { name: /API 接口清单/ }).click()
@@ -168,7 +168,7 @@ test('接口编辑提交完整权限集合，解除关联前禁用删除', async
     permissionIds: [1, 2],
   })
 })
-test('角色允许直接和继承同时存在，保存失败保留选择及约束原因', async ({ page }) => {
+test('ROL-06、UI-02 直接和继承来源可并存，保存失败保留选择并提示原因', async ({ page }) => {
   await setup(page)
   let body
   await page.route('**/api/v1/roles', (r) => {
@@ -193,7 +193,7 @@ test('角色允许直接和继承同时存在，保存失败保留选择及约�
   await expect(page.getByLabel('直接配置 课程管理')).toBeChecked()
   expect(body).toEqual({ name: '讲师', description: '', permissionIds: [2, 1], parentRoleIds: [4] })
 })
-test('角色详情按来源显示路径和接口', async ({ page }) => {
+test('EFF-04、EFF-05 角色详情按来源展示授权路径和关联接口', async ({ page }) => {
   await setup(page)
   await page.goto('/roles')
   await button(page, '详情').first().click()
@@ -201,7 +201,7 @@ test('角色详情按来源显示路径和接口', async ({ page }) => {
   await dialog(page).locator('summary').click()
   await expect(dialog(page).getByText('listCourses')).toBeVisible()
 })
-test('基数总数独立于可见名单，启用中的规则不能直接删除', async ({ page }) => {
+test('CST-01、CST-04 占用总数包含范围外用户，启用中的规则禁止删除', async ({ page }) => {
   await setup(page)
   await page.goto('/constraints')
   await expect(button(page, '删除').first()).toBeDisabled()
@@ -209,7 +209,7 @@ test('基数总数独立于可见名单，启用中的规则不能直接删除',
   await expect(dialog(page).getByText(/已占用 2/)).toBeVisible()
   await expect(dialog(page).getByText(/范围外/)).toBeVisible()
 })
-test('同一共现约束可选择两个前置项', async ({ page }) => {
+test('CST-02、CST-06 同一共现规则可选两个前置项，不能选择依赖项自身', async ({ page }) => {
   const { calls } = await setup(page)
   await page.goto('/constraints')
   await button(page, '新增约束').click()
@@ -233,7 +233,7 @@ test('同一共现约束可选择两个前置项', async ({ page }) => {
   })
 })
 for (const width of [1440, 390]) {
-  test('六个页面可导航且无页面横向溢出 ' + width, async ({ page }) => {
+  test('UI-01 六个页面均可导航且无横向溢出，视口宽度 ' + width, async ({ page }) => {
     const { errors } = await setup(page)
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/me')

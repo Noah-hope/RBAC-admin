@@ -148,7 +148,7 @@ public final class User {
         .toList();
   }
 
-  /** 校验登录资格后签发单应用令牌，调用方持有明文用于响应。 */
+  /** 【GRASP 13.2 创建者】登录校验通过后，用户用自身编号、目标应用、令牌和到期时间创建会话并自行保存。应用服务返回明文令牌。 */
   public LoginSession login(String password, BusinessApplication app, RoleHierarchy roles,
       PermissionCatalog catalog, Instant expiresAt) {
     if (!dependencies.hasher().matches(password, passwordHash)) {

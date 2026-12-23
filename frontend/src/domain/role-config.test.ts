@@ -38,22 +38,22 @@ const catalog: Permission[] = [
   },
 ]
 describe('角色配置', () => {
-  it('新增按钮自动补齐其所属菜单，独立按钮无需菜单', () => {
+  it('ROL-06 勾选按钮时自动补选所属菜单，独立按钮无需菜单', () => {
     expect(toggleDirect(role(1), 2, true, catalog, new Set())).toEqual([2, 1])
     expect(toggleDirect(role(1), 3, true, catalog, new Set())).toEqual([3])
   })
-  it('移除菜单时同步取消依赖它的直接按钮，继承菜单仍可支撑按钮', () => {
+  it('ROL-06 取消菜单时一并取消按钮，已继承该菜单时保留按钮', () => {
     const current = role(1, [], [1, 2, 3])
     expect(toggleDirect(current, 1, false, catalog, new Set())).toEqual([3])
     expect(toggleDirect(current, 1, false, catalog, new Set([1]))).toEqual([2, 3])
     expect(toggleDirect(role(1), 2, true, catalog, new Set([1]))).toEqual([2])
   })
-  it('排除自身和全部后代作为候选父角色', () => {
+  it('ROL-04 候选父角色排除自身和全部后代', () => {
     const roles = [role(1), role(2, [1]), role(3, [2]), role(4)]
     expect(parentCandidates(roles, 1).map((r) => r.id)).toEqual([4])
     expect(parentCandidates(roles)).toEqual(roles)
   })
-  it('预览多层继承时保留直接和间接配置，排除通过停用角色的继承', () => {
+  it('ROL-06、ROL-07 预览保留直接和继承来源，排除停用角色的授权', () => {
     const roles = [role(1, [], [1]), role(2, [1], [2]), role(3, [], [3])]
     roles[2]!.status = 'DISABLED'
     const parents = inheritedRoles(roles, [2, 3])

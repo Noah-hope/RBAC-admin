@@ -13,7 +13,7 @@ async function rejectWrite(page: Page, path: string, violations: ConstraintViola
   })
 }
 
-test('新增基数约束时显示全部可见占用者和未显示人数，修改规则后可重试', async ({ page }) => {
+test('CST-03 新增基数约束显示同名占用者和范围外人数，修改后可重试', async ({ page }) => {
   await setup(page)
   await rejectWrite(page, 'constraints', [
     {
@@ -52,7 +52,7 @@ test('新增基数约束时显示全部可见占用者和未显示人数，修�
   await expect(dialog(page)).toHaveCount(0)
 })
 
-test('编辑 RP 规则逐条显示原因与涉及的角色，长名单可滚动，切换类型清除错误', async ({ page }) => {
+test('CST-03 编辑 RP 规则逐条显示原因及角色，长名单可滚动，切换类型清除错误', async ({ page }) => {
   await setup(page)
   const holders = Array.from({ length: 36 }, (_, i) => ({ id: i + 1, name: '课程负责人' + i }))
   await rejectWrite(page, 'constraints/1', [
@@ -84,7 +84,7 @@ test('编辑 RP 规则逐条显示原因与涉及的角色，长名单可滚动�
   await expect(alert).toHaveCount(0)
 })
 
-test('启用规则涉及的用户均不可见时，只显示总数和未显示人数', async ({ page }) => {
+test('CST-03 启用规则时冲突用户均在范围外，只显示总数和范围外人数', async ({ page }) => {
   await setup(page)
   await rejectWrite(page, 'constraints/2/status', [
     {
@@ -107,7 +107,7 @@ test('启用规则涉及的用户均不可见时，只显示总数和未显示�
 
 for (const batch of [false, true]) {
   test(
-    (batch ? '批量分配' : '单人分配') + '角色时仅提示规则名和原因，保留选择',
+    'CST-10 ' + (batch ? '批量分配' : '单人分配') + '角色时仅提示规则名和原因，保留选择',
     async ({ page }) => {
       await setup(page)
       await rejectWrite(page, batch ? 'user-role-assignments' : 'users/8/roles', [

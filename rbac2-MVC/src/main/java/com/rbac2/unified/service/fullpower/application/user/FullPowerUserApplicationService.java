@@ -47,7 +47,7 @@ public class FullPowerUserApplicationService implements UserUseCase {
     return catalog.toResult(catalog.currentUser().viewUser(userId));
   }
 
-  /** 由用户聚合校验调出、调入部门并保留直接角色。 */
+  /** 【GRASP 13.3 控制器】应用服务通过目录取得当前管理者，委托其校验调动范围并保存目标用户的资料，保留直接角色。 */
   @Override
   @Transactional
   public UserResult updateUser(Long userId, UpdateUserCommand command) {

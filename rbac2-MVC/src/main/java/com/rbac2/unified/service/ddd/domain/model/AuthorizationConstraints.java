@@ -15,7 +15,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/** 校验最终配置和批量授权结果。 */
+/** 【GRASP 13.6 多态】按规则类型选择策略校验配置。检查整批授权时，统一调用各策略的 {@code evaluate} 并汇总违规项。 */
 public final class AuthorizationConstraints {
   private final Map<String, ConstraintPolicy> policies;
 

@@ -27,7 +27,7 @@ interface RoleCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R6-02 禁止自继承、循环继承、删除仍被继承的角色")
+  @DisplayName("BE-R6-02、BE-R6-04 禁止自继承、循环继承、删除仍被继承的角色")
   default void roleCycle() throws Exception {
     var c = client();
     long parent = c.newRole("父");
@@ -42,7 +42,7 @@ interface RoleCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R6-03 菱形继承按权限去重，保留有效来源路径")
+  @DisplayName("BE-R5j-03、BE-R5j-04、BE-R5j-05、BE-R6-03 菱形继承按权限去重，保留有效来源路径")
   default void diamond() throws Exception {
     var c = client();
     String path = APPS + "/" + c.application("diamond") + "/permissions";
@@ -72,7 +72,7 @@ interface RoleCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R12-01 授权写入后旧会话立即看到新结果")
+  @DisplayName("BE-R5h-01、BE-R12-01 授权写入后旧会话立即看到新结果")
   default void cacheRefresh() throws Exception {
     var c = client();
     long id = c.create(USERS, registration("cached", 1));
@@ -91,7 +91,7 @@ interface RoleCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R5j-02 直接与继承授权并存及单条来源失效")
+  @DisplayName("BE-R5h-04、BE-R5j-02、BE-R5j-06 直接授权与继承并存，失去一条来源时其他来源仍有效")
   default void multipleSources() throws Exception {
     var c = client();
     long parent = c.newRole("被继承", 1L);
@@ -124,7 +124,7 @@ interface RoleCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R5k-03 用户自查只显示有效来源，撤销后立即移除")
+  @DisplayName("BE-R5j-08、BE-R5k-02、BE-R5k-03、BE-R5k-04、BE-R5k-06 本人只看到有效来源，撤去最后一个来源后权限消失")
   default void permissionSources() throws Exception {
     var c = client();
     long app = c.application("self");

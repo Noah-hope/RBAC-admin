@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** 一次操作使用的完整组织快照。调整部门后重新构建，避免混用变更前后的上下级关系。 */
+/** 【GRASP 13.5 高内聚】部门树用同一份组织快照判断上下级关系、展开子树并检查迁移是否成环。部门调整后重建快照。 */
 public final class DepartmentTree {
 
   private final Map<Long, Department> departments = new HashMap<>();

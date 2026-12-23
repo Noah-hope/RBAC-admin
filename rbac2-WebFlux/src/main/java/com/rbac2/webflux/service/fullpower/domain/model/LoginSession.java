@@ -17,7 +17,7 @@ public final class LoginSession {
   private final Instant expiresAt;
   private LoginSessionDependencies dependencies;
 
-  /** 注入加载会话所属用户和应用的端口。 */
+  /** 【GRASP 13.4 低耦合】会话通过两个仓储接口读取用户和应用，数据行的查询和转换由各自的适配器负责。 */
   public LoginSession attach(LoginSessionDependencies dependencies) {
     this.dependencies = dependencies;
     return this;

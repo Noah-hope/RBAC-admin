@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 
 interface SessionCases extends ContractFixture {
   @Test
-  @DisplayName("BE-R1-01 注销立即拒绝原会话，保留其他会话")
+  @DisplayName("BE-R1-01、BE-R15-01 注销立即拒绝原会话，保留其他会话")
   default void logoutRevokesOnlyCurrentSession() throws Exception {
     var c = client();
     String another = c.login("admin", CENTER);
@@ -40,7 +40,7 @@ interface SessionCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R2-01 当前身份排除敏感字段")
+  @DisplayName("BE-R2-01、BE-R15-01 当前身份排除敏感字段")
   default void identity() throws Exception {
     var c = client();
     var me = c.get("/auth/me");
@@ -51,7 +51,7 @@ interface SessionCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R2-02 检查有效和未登记的权限")
+  @DisplayName("BE-R2-02、BE-R15-01 检查有效和未登记的权限")
   default void permissionDecision() throws Exception {
     var c = client();
     assertThat(c.get("/auth/permissions/application:login").required("allowed").booleanValue()).isTrue();
@@ -59,7 +59,7 @@ interface SessionCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R2-03 接口列表与单项判断一致")
+  @DisplayName("BE-R2-03、BE-R15-01 接口列表与单项判断一致")
   default void apiDecision() throws Exception {
     var c = client();
     assertThat(c.get("/auth/api-permissions").required("operationIds"))

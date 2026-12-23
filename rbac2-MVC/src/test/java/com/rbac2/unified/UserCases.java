@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 
 interface UserCases extends ContractFixture {
   @Test
-  @DisplayName("BE-R5-10 手机号、姓名、账号和初始密码的无效等价类")
+  @DisplayName("BE-R5-08、BE-R5-09、BE-R5-10、BE-R5-11、BE-R5-12、BE-R5c-04 新增用户时拒绝非法资料、缺失的初始密码及越权字段")
   default void userInput() throws Exception {
     var c = client();
     var fields = Map.of("username", List.of("", "a b", " ".repeat(32), "a".repeat(33)),
@@ -40,7 +40,7 @@ interface UserCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R5c-01 最短资料和最长资料可用，重复账号和不存在的部门不得写入")
+  @DisplayName("BE-R5b-03、BE-R5c-01、BE-R5c-02、BE-R5c-03、BE-R5c-05、BE-R5j-01 最短资料和最长资料可用，重复账号和不存在的部门不得写入")
   default void createUsers() throws Exception {
     var c = client();
     var minimal = Map.of("username", "a", "name", "甲", "phone", "1", "initialPassword", "a", "departmentId", 1);
@@ -67,7 +67,7 @@ interface UserCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R5a-03 部门直属、下级、角色与状态筛选")
+  @DisplayName("BE-R5a-02、BE-R5a-03、BE-R5a-04、BE-R5a-07、BE-R5a-12 部门直属、下级、角色与状态筛选")
   default void userFilters() throws Exception {
     var c = client();
     long parent = c.department("甲", 1);
@@ -117,7 +117,7 @@ interface UserCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R5e-01 资料修改与调动保留角色，失败不覆盖原资料")
+  @DisplayName("BE-R5d-03、BE-R5e-01、BE-R5e-04 资料修改与调动保留角色，失败不覆盖原资料")
   default void moveUser() throws Exception {
     var c = client();
     long unit = c.department("分部", 1);
@@ -143,7 +143,7 @@ interface UserCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R5f-01 停用和恢复保留直接角色，停用期间禁止登录")
+  @DisplayName("BE-R5b-02、BE-R5f-01、BE-R5f-02、BE-R5f-04 停用后保留角色并拒绝访问，恢复后可登录，非法状态返回 400")
   default void userStatus() throws Exception {
     var c = client();
     long id = c.create(USERS, registration("staff", 1));
@@ -167,7 +167,7 @@ interface UserCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R5g-04 解除最后一个角色后删除用户并注销所有会话")
+  @DisplayName("BE-R5g-01、BE-R5g-02、BE-R5g-03、BE-R5g-04 有角色时拒绝删除，解除最后一个角色后删除并注销会话")
   default void userDeletion() throws Exception {
     var c = client();
     long id = c.create(USERS, registration("departed", 1));
@@ -196,7 +196,7 @@ interface UserCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R5h-02 直接角色全量替换，非法集合不改动已有授权")
+  @DisplayName("BE-R5h-02、BE-R5h-03、BE-R5h-05、BE-R5h-06 直接角色全量替换，非法集合不改动已有授权")
   default void replaceRoles() throws Exception {
     var c = client();
     long id = c.create(USERS, registration("assigned", 1));
@@ -222,7 +222,7 @@ interface UserCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R5i-03 批量增授与撤销只报告实际变化的用户，重复提交无副作用")
+  @DisplayName("BE-R5i-01、BE-R5i-02、BE-R5i-03、BE-R5i-04 批量增授与撤销只报告实际变化的用户，重复提交无副作用")
   default void batchDelta() throws Exception {
     var c = client();
     long a = c.create(USERS, registration("one", 1));
@@ -253,7 +253,7 @@ interface UserCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R5a-09 一百零一条记录的分页与关键字筛选")
+  @DisplayName("BE-R5a-08、BE-R5a-09、BE-R5a-11 一百零一条记录的分页与关键字筛选")
   default void pageBounds() throws Exception {
     var c = client();
     var template = c.users.findById(1L).orElseThrow();
@@ -287,7 +287,7 @@ interface UserCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R5d-01 修改资料和账号长度边界")
+  @DisplayName("BE-R5d-01、BE-R5d-02 修改资料和账号长度边界")
   default void editProfile() throws Exception {
     var c = client();
     long id = c.create(USERS, registration("original", 1));
@@ -316,7 +316,7 @@ interface UserCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R5i-05 非法名单、动作与不存在的批量操作对象")
+  @DisplayName("BE-R5i-05、BE-R5i-06、BE-R5i-07 非法名单、动作与不存在的批量操作对象")
   default void batchInput() throws Exception {
     var c = client();
     String path = API + "user-role-assignments";
@@ -349,7 +349,7 @@ interface UserCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R5-08 修改资料同样执行输入校验且禁止跨接口写入")
+  @DisplayName("BE-R5-08、BE-R5-09、BE-R5-10、BE-R5-11、BE-R5-12 修改资料时校验账号、姓名、电话和部门，拒绝越权字段")
   default void updateInput() throws Exception {
     var c = client();
     long id = c.create(USERS, registration("member", 1));

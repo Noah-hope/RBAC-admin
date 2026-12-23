@@ -9,7 +9,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/** 沿启用的继承边计算角色和权限，计算过程不访问外部数据。 */
+/** 【GRASP 13.5 高内聚】角色名称和有效权限的计算都在同一张继承图上沿启用路径展开，计算时无须外部查询。 */
 public final class RoleHierarchy {
   private final Map<Long, Role> roles;
 

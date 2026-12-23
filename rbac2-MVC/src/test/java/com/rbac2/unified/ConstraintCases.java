@@ -49,7 +49,7 @@ interface ConstraintCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R10-02 有效角色互斥与共现，拒绝后保留原配置")
+  @DisplayName("BE-R5h-07、BE-R5h-09、BE-R10-02、BE-R10-03 有效角色互斥与共现，拒绝后保留原配置")
   default void userRules() throws Exception {
     var c = client();
     long a = c.newRole("甲");
@@ -74,7 +74,7 @@ interface ConstraintCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R10-04 权限基数只计算直接持有者，互斥和共现检查有效权限")
+  @DisplayName("BE-R10-04、BE-R10-05、BE-R10-06 权限基数只计算直接持有者，互斥和共现检查有效权限")
   default void permissionRules() throws Exception {
     var c = client();
     String path = APPS + "/" + c.application("rules") + "/permissions";
@@ -128,7 +128,7 @@ interface ConstraintCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R5i-12 批量共现按最终状态判定并整批回滚")
+  @DisplayName("BE-R5i-11、BE-R5i-12 整批增授按最终集合校验，撤销前置角色失败时整批回滚")
   default void batchCooccurrence() throws Exception {
     var c = client();
     long parent = c.newRole("前置");
@@ -149,7 +149,7 @@ interface ConstraintCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R5f-03 恢复用户和应用前重新检查约束")
+  @DisplayName("BE-R5f-03、BE-R7e-06 恢复用户和应用前重新检查约束")
   default void enableConflict() throws Exception {
     var c = client();
     long r = c.newRole("受限");
@@ -174,7 +174,7 @@ interface ConstraintCases extends ContractFixture {
   }
 
   @Test
-  @DisplayName("BE-R5i-09 基数按有效用户去重并接受等于上限的批次")
+  @DisplayName("BE-R5i-09、BE-R5i-10 基数按有效用户去重并接受等于上限的批次")
   default void inheritedLimit() throws Exception {
     var c = client();
     long parent = c.newRole("需计数");

@@ -31,7 +31,7 @@ public class ApplicationController {
     return results.stream().map(ApplicationApiMapper::toVO).toList();
   }
 
-  /** 登记应用。 */
+  /** 【GRASP 13.9 防止变化】登记应用统一调用 {@code ApplicationUseCase}。切换实现时，入口仍按原约定转换请求和响应。 */
   @ApiPermission("createApplication")
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)

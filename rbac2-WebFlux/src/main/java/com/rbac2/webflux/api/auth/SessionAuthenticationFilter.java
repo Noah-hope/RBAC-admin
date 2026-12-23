@@ -21,7 +21,7 @@ import reactor.core.publisher.Mono;
 public class SessionAuthenticationFilter implements WebFilter {
   private final SessionUseCase sessions;
 
-  /** 仅将服务端认证所得身份绑定到此次下游订阅。 */
+  /** 【GRASP 13.8 间接性】过滤器将请求令牌交给会话用例认证，只把核实后的身份写入本次订阅的上下文。 */
   @Override
   public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
     ServerHttpRequest request = exchange.getRequest();
