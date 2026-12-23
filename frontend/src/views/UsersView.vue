@@ -51,7 +51,7 @@ const dialog = ref<'user' | 'department' | ''>(''),
 const form = reactive({
   username: '',
   name: '',
-  initialPassword: '',
+  password: '',
   phone: '',
   departmentId: undefined as number | undefined,
 })
@@ -117,7 +117,7 @@ async function openUser(row?: User) {
     Object.assign(form, {
       username: user?.username ?? '',
       name: user?.name ?? '',
-      initialPassword: '',
+      password: '',
       phone: user?.phone ?? '',
       departmentId: user?.departmentId ?? selectedDepartment.value ?? ownDepartment.value,
     })
@@ -145,9 +145,9 @@ async function save() {
         phone: form.phone.trim(),
         departmentId: form.departmentId!,
       }
-      if (editingId.value) await api.updateUser(editingId.value, input)
-      else await api.createUser(input, form.initialPassword)
-      form.initialPassword = ''
+      if (editingId.value) await api.updateUser(editingId.value, input, form.password)
+      else await api.createUser(input, form.password)
+      form.password = ''
     } else await api.saveDepartment(editingId.value, deptForm.name, deptForm.parentId)
     dialog.value = ''
     return true
@@ -352,7 +352,7 @@ onMounted(load)
       (done: () => void) => {
         if (!saving) {
           dialog = ''
-          form.initialPassword = ''
+          form.password = ''
           done()
         }
       }
@@ -372,6 +372,15 @@ onMounted(load)
             required
             maxlength="32"
             autocomplete="off"
+          />
+          <label for="user-password">{{ editingId ? '密码' : '初始密码' }}</label>
+          <input
+            id="user-password"
+            v-model="form.password"
+            type="password"
+            :placeholder="editingId ? '••••••••' : undefined"
+            :required="!editingId"
+            autocomplete="new-password"
           />
           <label for="user-phone">手机号</label>
           <input
@@ -393,16 +402,6 @@ onMounted(load)
               {{ department.name }}
             </option>
           </select>
-          <template v-if="!editingId">
-            <label for="user-password">初始密码</label>
-            <input
-              id="user-password"
-              v-model="form.initialPassword"
-              type="password"
-              required
-              autocomplete="new-password"
-            />
-          </template>
         </template>
         <template v-else>
           <label for="department-name">部门名称</label>
@@ -441,7 +440,7 @@ onMounted(load)
           @click="
             () => {
               dialog = ''
-              form.initialPassword = ''
+              form.password = ''
             }
           "
         >

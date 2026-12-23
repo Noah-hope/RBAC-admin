@@ -8,7 +8,7 @@
 
 | 模块 | 用例数 | 阅读时关注的问题 | 顺序图示例 |
 | --- | ---: | --- | --- |
-| [user · 用户管理](user/README.md) | 11 | 修改账户时谁检查调出、调入部门？ | [updateUser](user/sequence/04-updateUser.drawio) |
+| [user · 用户管理](user/README.md) | 11 | 编辑用户时谁检查部门范围，谁生成密码摘要？ | [updateUser](user/sequence/04-updateUser.drawio) |
 | [department · 部门组织](department/README.md) | 5 | 调整上级怎样避免形成环？ | [updateDepartment](department/sequence/04-updateDepartment.drawio) |
 | [role · 角色与角色继承](role/README.md) | 7 | 同一权限从两条路径获得时展示几次？ | [getRoleAuthorization](role/sequence/06-getRoleAuthorization.drawio) |
 | [constraint · 授权约束](constraint/README.md) | 6 | 为什么持有人总数可以大于可见名单的人数？ | [getConstraint](constraint/sequence/03-getConstraint.drawio) |
@@ -30,12 +30,13 @@
 | Ddd | ApplicationService 的同名方法 | 谁加载数据，哪个领域对象做判断，谁在事务内保存。 |
 | FullPower | ApplicationService 的同名方法 | 跟进 Catalog 和 `attach()`，找出谁通过 Dependencies 查询、校验和写入。 |
 
-### 用一次跨部门调动串起来
+### 用一次编辑用户串起来
 
-1. 在 [user](user/README.md) 找到 `updateUser`。修改资料时，原部门和目标部门都要在管理范围内。
-2. 对比 [三套调用顺序](user/sequence/04-updateUser.drawio)。Structured 在 Service 检查两端。Ddd 把部门树交给目标用户。FullPower 由管理者找到目标用户，目标用户调动并保存自己。
-3. 继续看 [department](department/README.md)。调动不会重写用户的直接角色，下一次管理操作会按新部门计算范围。
-4. 对照 [调动后保留角色 · moveUser()](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java) 和 [越界操作被拒绝 · departmentScope()](../../rbac2-MVC/src/test/java/com/rbac2/unified/SecurityCases.java) 两个测试场景。
+1. 在 [user](user/README.md#编辑用户时的密码字段) 看编辑表单怎样提交密码。只调动部门时，前端省略 `password`，后端保留原密码摘要。
+2. 对比 [三套调用顺序](user/sequence/04-updateUser.drawio)。调出和调入部门都要在管理范围内。Structured 在 Service 检查两端。Ddd 把部门树交给目标用户。FullPower 由管理者找到目标用户，目标用户调动并保存自己。
+3. 再看同一张图里填写密码时的分支。Structured 在 Service 更新实体，Ddd 由应用服务把摘要交给用户聚合，FullPower 由目标用户调用自己的密码处理服务。
+4. 继续看 [department](department/README.md)。调动后保留直接角色，下一次管理操作按新部门计算范围。
+5. 在 [UserCases](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java) 对照 `moveUser()`、`keepUserPassword()` 和 `updateUserPassword()`，再看 [departmentScope()](../../rbac2-MVC/src/test/java/com/rbac2/unified/SecurityCases.java) 怎样验证越界操作被拒绝。
 
 ### 怎样核对一个结论
 

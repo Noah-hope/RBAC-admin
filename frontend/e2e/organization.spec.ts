@@ -1,11 +1,14 @@
 import { test, expect } from '@playwright/test'
 import { setup, button, dialog } from './fixtures'
-test('用户编辑限制管理范围，必填电话并且不附带初始密码或状态', async ({ page }) => {
+test('USR-05 编辑用户限制管理范围，必填电话，未改密码时不提交占位符', async ({ page }) => {
   const { calls } = await setup(page)
   await page.goto('/organization')
   await expect(page.getByText('教务处及下级部门')).toBeVisible()
   await button(page, '编辑').first().click()
-  await expect(page.locator('#user-password')).toHaveCount(0)
+  const password = page.getByLabel('密码', { exact: true })
+  await expect(password).toHaveAttribute('type', 'password')
+  await expect(password).toHaveAttribute('placeholder', '••••••••')
+  await expect(password).toHaveValue('')
   await expect(page.locator('#user-department option')).toHaveCount(2)
   await page.locator('#user-phone').fill('')
   await button(page, '保存用户').click()
@@ -19,6 +22,67 @@ test('用户编辑限制管理范围，必填电话并且不附带初始密码�
     name: '林晓',
     username: 'lin',
     phone: '13000000009',
+  })
+})
+test('USR-05 密码与用户资料一起保存，保留密码首尾空格', async ({ page }) => {
+  const { calls } = await setup(page)
+  await page.goto('/organization')
+  await button(page, '编辑').last().click()
+  await page.getByLabel('姓名', { exact: true }).fill('赵明远')
+  await page.getByLabel('密码', { exact: true }).fill(' sample password ')
+  await button(page, '保存用户').click()
+  await expect(dialog(page)).toHaveCount(0)
+  expect(calls.filter((c) => c.method !== 'GET')).toMatchObject([
+    {
+      method: 'PUT',
+      path: '/users/9',
+      body: {
+        username: 'zhao',
+        name: '赵明远',
+        phone: '13000000002',
+        departmentId: 3,
+        password: ' sample password ',
+      },
+    },
+  ])
+})
+test('USR-05 取消编辑不把密码带给其他用户，输入后清空也不提交密码', async ({ page }) => {
+  const { calls } = await setup(page)
+  await page.goto('/organization')
+  const password = page.getByLabel('密码', { exact: true })
+  await button(page, '编辑').first().click()
+  await password.fill('discarded')
+  await button(page, '取消').click()
+  await expect(dialog(page)).toHaveCount(0)
+  await button(page, '编辑').last().click()
+  await expect(password).toHaveValue('')
+  await password.fill('temporary')
+  await password.clear()
+  await button(page, '保存用户').click()
+  await expect(dialog(page)).toHaveCount(0)
+  expect(calls.filter((c) => c.method === 'PUT').map((c) => c.body)).toEqual([
+    { username: 'zhao', name: '赵明', phone: '13000000002', departmentId: 3 },
+  ])
+})
+test('USR-04 新增用户仍须填写初始密码', async ({ page }) => {
+  const { calls } = await setup(page)
+  await page.goto('/organization')
+  await button(page, '新增用户').click()
+  await page.getByLabel('姓名', { exact: true }).fill('王莉')
+  await page.getByLabel('用户名', { exact: true }).fill('wang')
+  await page.getByLabel('手机号', { exact: true }).fill('13000000003')
+  const password = page.getByLabel('初始密码')
+  await button(page, '保存用户').click()
+  await expect(password).toBeFocused()
+  await password.fill('initial')
+  await button(page, '保存用户').click()
+  await expect(dialog(page)).toHaveCount(0)
+  expect(calls.find((c) => c.method === 'POST')?.body).toEqual({
+    username: 'wang',
+    name: '王莉',
+    phone: '13000000003',
+    departmentId: 2,
+    initialPassword: 'initial',
   })
 })
 test('部门树支持直属和下级筛选，修改上级禁止选自身或后代', async ({ page }) => {

@@ -107,6 +107,9 @@ public class DddUserApplicationService implements UserUseCase {
     user.transferTo(command.departmentId(), manager, new DepartmentTree(departments.findAll()));
     requireAvailable(command.username(), userId);
     user.updateProfile(command.username(), command.name(), command.phone());
+    if (command.password() != null) {
+      user.changePassword(passwords.hash(command.password()));
+    }
     return toResult(users.save(user));
   }
 

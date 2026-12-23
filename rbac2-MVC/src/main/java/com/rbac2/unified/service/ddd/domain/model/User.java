@@ -22,7 +22,7 @@ public final class User {
   private String username;
   private String name;
   private String phone;
-  private final String passwordHash;
+  private String passwordHash;
   private Long departmentId;
   private ResourceStatus status;
   private Set<Long> roleIds;
@@ -67,6 +67,11 @@ public final class User {
     this.username = username;
     this.name = name;
     this.phone = phone;
+  }
+
+  /** 使用已生成的密码摘要替换原摘要。 */
+  public void changePassword(String passwordHash) {
+    this.passwordHash = passwordHash;
   }
 
   /** 调动不改变角色，两端均需处于管理范围。 */

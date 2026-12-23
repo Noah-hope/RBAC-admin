@@ -257,11 +257,11 @@
 | BE-R5-05 用户不存在 | A | 所有含 `{userId}` 的接口使用不存在的正整数编号，其他参数合法 | 404 `NOT_FOUND` | [`BoundaryCases.missingResource`](../../rbac2-MVC/src/test/java/com/rbac2/unified/BoundaryCases.java#L148) |
 | BE-R5-06 用户超出管理范围 | S/A | 所有含 `{userId}` 的接口分别操作根部门、乙的用户，其他条件均满足 | 403 `FORBIDDEN`，不返回目标资料或授权明细 | [`SecurityCases.departmentScope`](../../rbac2-MVC/src/test/java/com/rbac2/unified/SecurityCases.java#L174) |
 | BE-R5-07 缺少请求体 | A | 新增、修改、启停、单人授权、批量授权分别不传请求体 | 400 `INVALID_INPUT` | [`BoundaryCases.badInput`](../../rbac2-MVC/src/test/java/com/rbac2/unified/BoundaryCases.java#L110) |
-| BE-R5-08 用户名非法 | A | 新增、修改时 `username` 缺失、null、空串、含空白或长 33 个字符 | 400 `INVALID_INPUT` | [`UserCases.userInput`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L16)、[`UserCases.updateInput`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L352) |
-| BE-R5-09 姓名非法 | A | 新增、修改时 `name` 缺失、null、空串、全空白或长 25 个字符 | 400 `INVALID_INPUT` | [`UserCases.userInput`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L16)、[`UserCases.updateInput`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L352) |
-| BE-R5-10 手机号非法 | A | 新增、修改时 `phone` 缺失、null、空串、全空白或长 25 个字符 | 400 `INVALID_INPUT` | [`UserCases.userInput`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L16)、[`UserCases.updateInput`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L352) |
-| BE-R5-11 所属部门非法 | A | 新增、修改时 `departmentId` 缺失、null、0、负数或非数字字符串 | 400 `INVALID_INPUT` | [`UserCases.userInput`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L16)、[`UserCases.updateInput`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L352) |
-| BE-R5-12 越过专用接口写入 | A | 新增、修改时额外传 `status`、`roleIds`，修改时额外传 `initialPassword` | 400 `INVALID_INPUT`，不改变状态、角色或密码 | [`UserCases.userInput`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L16)、[`UserCases.updateInput`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L352) |
+| BE-R5-08 用户名非法 | A | 新增、修改时 `username` 缺失、null、空串、含空白或长 33 个字符 | 400 `INVALID_INPUT` | [`UserCases.userInput`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L17)、[`UserCases.updateInput`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L353) |
+| BE-R5-09 姓名非法 | A | 新增、修改时 `name` 缺失、null、空串、全空白或长 25 个字符 | 400 `INVALID_INPUT` | [`UserCases.userInput`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L17)、[`UserCases.updateInput`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L353) |
+| BE-R5-10 手机号非法 | A | 新增、修改时 `phone` 缺失、null、空串、全空白或长 25 个字符 | 400 `INVALID_INPUT` | [`UserCases.userInput`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L17)、[`UserCases.updateInput`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L353) |
+| BE-R5-11 所属部门非法 | A | 新增、修改时 `departmentId` 缺失、null、0、负数或非数字字符串 | 400 `INVALID_INPUT` | [`UserCases.userInput`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L17)、[`UserCases.updateInput`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L353) |
+| BE-R5-12 越过专用接口写入 | A | 新增、修改时额外传 `status`、`roleIds`，修改时额外传 `initialPassword` | 400 `INVALID_INPUT`，不改变状态、角色或密码 | [`UserCases.userInput`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L17)、[`UserCases.updateInput`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L353) |
 
 ### R5a 查询用户列表
 
@@ -269,18 +269,18 @@
 
 | 用例 | 类型 | 等价类/输入 | 预期 | 自动化 |
 |---|---|---|---|---|
-| BE-R5a-01 默认分页、末页与越界页 | S/A | 范围内 21 人、范围外 2 人，先不传分页参数，再查第 2、3 页 | 每页上限为 20，三页分别返回 20、1、0 人，`total` 均为 21。合并后恰为范围内的全部用户，按编号升序，无重复、遗漏 | [`UserCases.scopedPage`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L383) |
-| BE-R5a-02 根部门管理者查询 | D/S/A | 根部门管理者不指定部门，结果不足一页 | 200，包含根及所有下级部门用户 | 单元 [`OrganizationBusinessTest.userQueryScope`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L139)<br>接口 [`UserCases.userFilters`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L70) |
-| BE-R5a-03 仅查直属用户 | D/A | 指定甲，`includeChildren` 省略或为 false | 200，仅返回甲的直属用户，计数不含丙、丁 | 单元 [`OrganizationBusinessTest.userQueryScope`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L139)<br>接口 [`UserCases.userFilters`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L70) |
-| BE-R5a-04 包含多层下级 | D/A | 指定丙，`includeChildren=true` | 200，包含丙、丁，排除甲、乙和根部门 | 单元 [`OrganizationBusinessTest.userQueryScope`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L139)<br>接口 [`UserCases.userFilters`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L70) |
+| BE-R5a-01 默认分页、末页与越界页 | S/A | 范围内 21 人、范围外 2 人，先不传分页参数，再查第 2、3 页 | 每页上限为 20，三页分别返回 20、1、0 人，`total` 均为 21。合并后恰为范围内的全部用户，按编号升序，无重复、遗漏 | [`UserCases.scopedPage`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L384) |
+| BE-R5a-02 根部门管理者查询 | D/S/A | 根部门管理者不指定部门，结果不足一页 | 200，包含根及所有下级部门用户 | 单元 [`OrganizationBusinessTest.userQueryScope`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L139)<br>接口 [`UserCases.userFilters`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L71) |
+| BE-R5a-03 仅查直属用户 | D/A | 指定甲，`includeChildren` 省略或为 false | 200，仅返回甲的直属用户，计数不含丙、丁 | 单元 [`OrganizationBusinessTest.userQueryScope`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L139)<br>接口 [`UserCases.userFilters`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L71) |
+| BE-R5a-04 包含多层下级 | D/A | 指定丙，`includeChildren=true` | 200，包含丙、丁，排除甲、乙和根部门 | 单元 [`OrganizationBusinessTest.userQueryScope`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L139)<br>接口 [`UserCases.userFilters`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L71) |
 | BE-R5a-05 越界筛选 | D/S/A | 指定乙或根部门，`includeChildren=true` | 不返回范围外用户，计数不泄露范围外人数 | 单元 [`OrganizationBusinessTest.userQueryScope`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L139)<br>接口 [`SecurityCases.departmentScope`](../../rbac2-MVC/src/test/java/com/rbac2/unified/SecurityCases.java#L174) |
-| BE-R5a-06 按直接角色筛选 | A | 指定 `roleId`，甲的用户直接持有，丙的用户仅通过继承获得 | 200，仅命中直接持有者 | [`UserCases.directFilter`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L413) |
-| BE-R5a-07 组合筛选 | A | 同时指定姓名关键字、部门、直接角色和 `status`，分别查 ACTIVE、DISABLED | 200，记录与 `total` 仅统计同时满足条件的用户 | [`UserCases.userFilters`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L70) |
-| BE-R5a-08 关键字边界 | A | 提交由 1、100、101、127、128 个 `b` 组成的 `keyword`，另试空串与 129 个字符 | 前五次返回 200，单字符命中 100 人，其余均无匹配。空串和 129 个字符均返回 400 | [`UserCases.pageBounds`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L256) |
-| BE-R5a-09 分页边界 | A | 有 101 条匹配记录，分别查每页 1、100 条及每页 100 条的第 2 页 | 200，分别返回 1、100、1 条，`total` 均为 101 | [`UserCases.pageBounds`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L256) |
+| BE-R5a-06 按直接角色筛选 | A | 指定 `roleId`，甲的用户直接持有，丙的用户仅通过继承获得 | 200，仅命中直接持有者 | [`UserCases.directFilter`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L414) |
+| BE-R5a-07 组合筛选 | A | 同时指定姓名关键字、部门、直接角色和 `status`，分别查 ACTIVE、DISABLED | 200，记录与 `total` 仅统计同时满足条件的用户 | [`UserCases.userFilters`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L71) |
+| BE-R5a-08 关键字边界 | A | 提交由 1、100、101、127、128 个 `b` 组成的 `keyword`，另试空串与 129 个字符 | 前五次返回 200，单字符命中 100 人，其余均无匹配。空串和 129 个字符均返回 400 | [`UserCases.pageBounds`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L257) |
+| BE-R5a-09 分页边界 | A | 有 101 条匹配记录，分别查每页 1、100 条及每页 100 条的第 2 页 | 200，分别返回 1、100、1 条，`total` 均为 101 | [`UserCases.pageBounds`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L257) |
 | BE-R5a-10 分页非法 | A | `page` 为 0、-1，或 `pageSize` 为 0、-1、101 | 400 `INVALID_INPUT` | [`BoundaryCases.badInput`](../../rbac2-MVC/src/test/java/com/rbac2/unified/BoundaryCases.java#L110) |
-| BE-R5a-11 筛选参数非法 | A | `keyword` 为空串或长 129，部门或角色编号为 0，`status=UNKNOWN`，`includeChildren=abc` | 400 `INVALID_INPUT` | [`UserCases.pageBounds`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L256) |
-| BE-R5a-12 无匹配记录 | A | 指定范围内的部门和直接角色，两者没有共同匹配的用户 | 200，`items=[]`、`total=0` | [`UserCases.userFilters`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L70) |
+| BE-R5a-11 筛选参数非法 | A | `keyword` 为空串或长 129，部门或角色编号为 0，`status=UNKNOWN`，`includeChildren=abc` | 400 `INVALID_INPUT` | [`UserCases.pageBounds`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L257) |
+| BE-R5a-12 无匹配记录 | A | 指定范围内的部门和直接角色，两者没有共同匹配的用户 | 200，`items=[]`、`total=0` | [`UserCases.userFilters`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L71) |
 
 ### R5b 查询用户详情
 
@@ -289,8 +289,8 @@
 | 用例 | 类型 | 等价类/输入 | 预期 | 自动化 |
 |---|---|---|---|---|
 | BE-R5b-01 查询范围内用户 | S/A | 分别查询甲、丙、丁的用户，包含编号为 1 的合法目标 | 200，用户编号、资料、所属部门和状态与目标一致 | [`DepartmentCases.movingScope`](../../rbac2-MVC/src/test/java/com/rbac2/unified/DepartmentCases.java#L156) |
-| BE-R5b-02 查询停用用户 | A | 范围内用户已停用，仍有直接角色 | 200，`status=DISABLED`，保留原角色配置 | [`UserCases.userStatus`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L146) |
-| BE-R5b-03 无角色用户 | A | 目标未分配任何角色 | 200，`roleIds=[]` | [`UserCases.createUsers`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L43) |
+| BE-R5b-02 查询停用用户 | A | 范围内用户已停用，仍有直接角色 | 200，`status=DISABLED`，保留原角色配置 | [`UserCases.userStatus`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L147) |
+| BE-R5b-03 无角色用户 | A | 目标未分配任何角色 | 200，`roleIds=[]` | [`UserCases.createUsers`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L44) |
 
 ### R5c 新增用户
 
@@ -298,11 +298,11 @@
 
 | 用例 | 类型 | 等价类/输入 | 预期 | 自动化 |
 |---|---|---|---|---|
-| BE-R5c-01 新增至本部门 | A/R | 用户名、姓名、手机号、初始密码均为 1 个非空白字符，部门为甲 | 201，返回新编号，默认 ACTIVE，按编号可查到该用户 | [`UserCases.createUsers`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L43) |
-| BE-R5c-02 新增至下级部门 | A/R | 用户名 32、姓名 24、手机号 24 个字符，部门为丁 | 201，字段完整保存，用户直属丁 | [`UserCases.createUsers`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L43) |
-| BE-R5c-03 用户名全局重复 | A/R | 在甲新增，用户名与乙已有用户相同，分别验证启用和停用账号 | 409，未新增用户，同名账号不变 | [`UserCases.createUsers`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L43) |
-| BE-R5c-04 初始密码非法 | A | `initialPassword` 缺失、null 或空串 | 400 `INVALID_INPUT` | [`UserCases.userInput`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L16) |
-| BE-R5c-05 所属部门不存在 | A | `departmentId` 为不存在的正整数编号 | 404 `NOT_FOUND`，未新增用户 | [`UserCases.createUsers`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L43) |
+| BE-R5c-01 新增至本部门 | A/R | 用户名、姓名、手机号、初始密码均为 1 个非空白字符，部门为甲 | 201，返回新编号，默认 ACTIVE，按编号可查到该用户 | [`UserCases.createUsers`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L44) |
+| BE-R5c-02 新增至下级部门 | A/R | 用户名 32、姓名 24、手机号 24 个字符，部门为丁 | 201，字段完整保存，用户直属丁 | [`UserCases.createUsers`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L44) |
+| BE-R5c-03 用户名全局重复 | A/R | 在甲新增，用户名与乙已有用户相同，分别验证启用和停用账号 | 409，未新增用户，同名账号不变 | [`UserCases.createUsers`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L44) |
+| BE-R5c-04 初始密码非法 | A | `initialPassword` 缺失、null 或空串 | 400 `INVALID_INPUT` | [`UserCases.userInput`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L17) |
+| BE-R5c-05 所属部门不存在 | A | `departmentId` 为不存在的正整数编号 | 404 `NOT_FOUND`，未新增用户 | [`UserCases.createUsers`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L44) |
 | BE-R5c-06 越界新增 | S/A | 指定乙为所属部门 | 403 `FORBIDDEN`，乙未新增用户 | [`SecurityCases.departmentScope`](../../rbac2-MVC/src/test/java/com/rbac2/unified/SecurityCases.java#L174) |
 
 ### R5d 修改用户资料
@@ -311,9 +311,12 @@
 
 | 用例 | 类型 | 等价类/输入 | 预期 | 自动化 |
 |---|---|---|---|---|
-| BE-R5d-01 保留原用户名 | A/R | 保留目标用户名，修改姓名和手机号，分别取 1、23、24 个字符 | 200，重新查询显示新资料，编号、角色和状态不变 | [`UserCases.editProfile`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L290) |
-| BE-R5d-02 更换用户名 | A/R | 新用户名未占用，分别长 1、31、32 个字符 | 200，同一编号下保存新用户名 | [`UserCases.editProfile`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L290) |
-| BE-R5d-03 用户名冲突 | A/R | 使用其他用户的用户名，同时更改姓名、手机号 | 409，原用户名、姓名和手机号均保留 | [`UserCases.moveUser`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L120) |
+| BE-R5d-01 保留原用户名 | A/R | 保留目标用户名，修改姓名和手机号，分别取 1、23、24 个字符 | 200，重新查询显示新资料，编号、角色和状态不变 | [`UserCases.editProfile`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L291) |
+| BE-R5d-02 更换用户名 | A/R | 新用户名未占用，分别长 1、31、32 个字符 | 200，同一编号下保存新用户名 | [`UserCases.editProfile`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L291) |
+| BE-R5d-03 用户名冲突 | A/R | 使用其他用户的用户名，同时更改姓名、手机号 | 409，原用户名、姓名和手机号均保留 | [`UserCases.moveUser`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L121) |
+| BE-R5d-04 同时改密与修改姓名 | A/R | 目标用户已登录，管理者同时提交姓名和带首尾空格的密码 | 200，新姓名可查，直接角色保留。旧密码登录返回 401，修改后的密码可登录，已有会话仍可用。响应和操作日志均不含密码及摘要 | [`UserCases.updateUserPassword`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L431)、[`SecurityCases.passwordChangeLog`](../../rbac2-MVC/src/test/java/com/rbac2/unified/SecurityCases.java#L227) |
+| BE-R5d-05 保留密码与单独改密 | A/R | 修改手机号时省略 `password`，再传 `null`，最后仅将密码改为 1 个字符 | 前两次保存后原摘要不变，原密码仍可登录。最后一次保存不改变其他资料，修改后的密码可登录 | [`UserCases.keepUserPassword`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L461) |
+| BE-R5d-06 密码边界与写入失败 | A/R | 随资料提交空串、UTF-8 编码为 73 字节的密码，或提交有效密码但用户名重名。另测恰好 72 字节 | 空串和超限返回 400，重名返回 409。失败时原资料和密码摘要均不变。72 字节可保存 | [`UserCases.rejectPasswordChange`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L484) |
 
 ### R5e 跨部门调动
 
@@ -321,10 +324,10 @@
 
 | 用例 | 类型 | 等价类/输入 | 预期 | 自动化 |
 |---|---|---|---|---|
-| BE-R5e-01 范围内调动 | D/S/A/R | 将持有多个角色的用户从丙调至丁 | 200，丙的直属名单移除该用户，丁的直属名单新增该用户，角色与操作权限不变 | 单元 [`OrganizationBusinessTest.transferUser`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L151)<br>接口 [`UserCases.moveUser`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L120) |
-| BE-R5e-02 调出部门越界 | D/S/A | 将乙的用户调至甲 | 403 `FORBIDDEN`，仍属乙 | 单元 [`OrganizationBusinessTest.transferUser`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L151)<br>接口 [`SecurityCases.departmentScope`](../../rbac2-MVC/src/test/java/com/rbac2/unified/SecurityCases.java#L174) |
+| BE-R5e-01 范围内调动 | D/S/A/R | 将持有多个角色的用户从丙调至丁 | 200，丙的直属名单移除该用户，丁的直属名单新增该用户，角色与操作权限不变 | 单元 [`OrganizationBusinessTest.transferUser`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L151)<br>接口 [`UserCases.moveUser`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L121) |
+| BE-R5e-02 调出部门越界 | D/S/A | 将乙的用户调至甲并提交密码 | 403 `FORBIDDEN`，仍属乙，密码摘要不变 | 单元 [`OrganizationBusinessTest.transferUser`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L151)<br>接口 [`SecurityCases.departmentScope`](../../rbac2-MVC/src/test/java/com/rbac2/unified/SecurityCases.java#L174) |
 | BE-R5e-03 调入部门越界 | D/S/A/R | 将丙的用户调至乙，同时修改手机号 | 403 `FORBIDDEN`，原部门和手机号不变 | 单元 [`OrganizationBusinessTest.transferUser`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L151)<br>接口 [`SecurityCases.departmentScope`](../../rbac2-MVC/src/test/java/com/rbac2/unified/SecurityCases.java#L174) |
-| BE-R5e-04 调入部门不存在 | D/A/R | 将丙的用户调往不存在的部门 | 404 `NOT_FOUND`，仍属丙 | 单元 [`OrganizationBusinessTest.transferUser`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L151)<br>接口 [`UserCases.moveUser`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L120) |
+| BE-R5e-04 调入部门不存在 | D/A/R | 将丙的用户调往不存在的部门 | 404 `NOT_FOUND`，仍属丙 | 单元 [`OrganizationBusinessTest.transferUser`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L151)<br>接口 [`UserCases.moveUser`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L121) |
 | BE-R5e-05 调动管理者 | S/A | 根部门管理者将另一名有查询权限的管理者从甲调至乙，调动前后由后者查询丁和乙的用户 | 调动返回 200，丁的详情查询由 200 变为 403，乙由 403 变为 200 | [`DepartmentCases.movingScope`](../../rbac2-MVC/src/test/java/com/rbac2/unified/DepartmentCases.java#L156) |
 
 ### R5f 启停用户
@@ -333,10 +336,10 @@
 
 | 用例 | 类型 | 等价类/输入 | 预期 | 自动化 |
 |---|---|---|---|---|
-| BE-R5f-01 停用用户 | S/A | 已登录的启用用户，提交 `DISABLED` | 200，状态变为 DISABLED，重新登录及原会话后续受保护操作均被拒绝 | [`UserCases.userStatus`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L146) |
-| BE-R5f-02 恢复启用 | S/A | 停用用户满足现有约束，保留目标应用登录权限，提交 `ACTIVE` | 200，状态变为 ACTIVE，使用正确凭据可重新登录 | [`UserCases.userStatus`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L146) |
+| BE-R5f-01 停用用户 | S/A | 已登录的启用用户，提交 `DISABLED` | 200，状态变为 DISABLED，重新登录及原会话后续受保护操作均被拒绝 | [`UserCases.userStatus`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L147) |
+| BE-R5f-02 恢复启用 | S/A | 停用用户满足现有约束，保留目标应用登录权限，提交 `ACTIVE` | 200，状态变为 ACTIVE，使用正确凭据可重新登录 | [`UserCases.userStatus`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L147) |
 | BE-R5f-03 启用触发基数约束 | D/A/R | 角色上限 1，停用用户原有该角色，另一名启用用户已占用名额 | 409，指出基数规则，原用户仍停用，角色配置不变 | 单元 [`StatusBusinessTest.restoreUserOverCapacity`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StatusBusinessTest.java#L45)<br>接口 [`ConstraintCases.enableConflict`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L153) |
-| BE-R5f-04 状态非法 | A | `status` 缺失、null、`active` 或 `UNKNOWN` | 400 `INVALID_INPUT` | [`UserCases.userStatus`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L146) |
+| BE-R5f-04 状态非法 | A | `status` 缺失、null、`active` 或 `UNKNOWN` | 400 `INVALID_INPUT` | [`UserCases.userStatus`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L147) |
 
 ### R5g 删除用户
 
@@ -344,10 +347,10 @@
 
 | 用例 | 类型 | 等价类/输入 | 预期 | 自动化 |
 |---|---|---|---|---|
-| BE-R5g-01 删除无角色用户 | A/R | 范围内用户无直接角色 | 204，无响应体，列表中移除，查询详情返回 404 | [`UserCases.userDeletion`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L170) |
-| BE-R5g-02 仍有直接角色 | A/R | 只剩 1 个直接角色，分别验证启用和停用的角色 | 409，提示角色引用，用户和分配关系均保留 | [`UserCases.userDeletion`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L170) |
-| BE-R5g-03 解除最后一个角色 | D/A/R | 用户持有两个直接角色，撤销一个后尝试删除，再撤销最后一个后删除 | 首次 409，再次 204 | 单元 [`OrganizationBusinessTest.userDeletion`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L167)<br>接口 [`UserCases.userDeletion`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L170) |
-| BE-R5g-04 注销全部会话 | S/I | 用户在两个应用有会话，解除全部角色后删除，另有其他用户的有效会话 | 204，目标用户全部会话已注销，其他用户会话仍有效 | [`UserCases.userDeletion`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L170) |
+| BE-R5g-01 删除无角色用户 | A/R | 范围内用户无直接角色 | 204，无响应体，列表中移除，查询详情返回 404 | [`UserCases.userDeletion`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L171) |
+| BE-R5g-02 仍有直接角色 | A/R | 只剩 1 个直接角色，分别验证启用和停用的角色 | 409，提示角色引用，用户和分配关系均保留 | [`UserCases.userDeletion`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L171) |
+| BE-R5g-03 解除最后一个角色 | D/A/R | 用户持有两个直接角色，撤销一个后尝试删除，再撤销最后一个后删除 | 首次 409，再次 204 | 单元 [`OrganizationBusinessTest.userDeletion`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L167)<br>接口 [`UserCases.userDeletion`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L171) |
+| BE-R5g-04 注销全部会话 | S/I | 用户在两个应用有会话，解除全部角色后删除，另有其他用户的有效会话 | 204，目标用户全部会话已注销，其他用户会话仍有效 | [`UserCases.userDeletion`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L171) |
 
 ### R5h 设置用户直接角色
 
@@ -356,11 +359,11 @@
 | 用例 | 类型 | 等价类/输入 | 预期 | 自动化 |
 |---|---|---|---|---|
 | BE-R5h-01 首次授权 | D/A/R | 无角色用户提交 `roleIds=[A]`，A 持有权限 P | 200，直接角色为 A，下一次鉴权即可使用 P | 单元 [`OrganizationBusinessTest.replaceDirectRoles`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L179)<br>接口 [`RoleCases.cacheRefresh`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleCases.java#L76) |
-| BE-R5h-02 全量替换 | D/A/R | 原直接角色 A、B，提交 B、C | 200，直接角色仅为 B、C，A 独有的权限立即失效 | 单元 [`OrganizationBusinessTest.replaceDirectRoles`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L179)<br>接口 [`UserCases.replaceRoles`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L199) |
-| BE-R5h-03 撤销全部 | D/A/R | 有多个直接角色，提交 `roleIds=[]` | 200，直接角色为空，经这些角色获得的权限全部失效 | 单元 [`OrganizationBusinessTest.replaceDirectRoles`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L179)<br>接口 [`UserCases.replaceRoles`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L199) |
+| BE-R5h-02 全量替换 | D/A/R | 原直接角色 A、B，提交 B、C | 200，直接角色仅为 B、C，A 独有的权限立即失效 | 单元 [`OrganizationBusinessTest.replaceDirectRoles`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L179)<br>接口 [`UserCases.replaceRoles`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L200) |
+| BE-R5h-03 撤销全部 | D/A/R | 有多个直接角色，提交 `roleIds=[]` | 200，直接角色为空，经这些角色获得的权限全部失效 | 单元 [`OrganizationBusinessTest.replaceDirectRoles`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L179)<br>接口 [`UserCases.replaceRoles`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L200) |
 | BE-R5h-04 撤销后仍可继承 | D/A | A→B，用户直接持有 A、B，仅保留 A | 200，B 不再是直接角色，经 A 继承的 B 及其权限仍生效 | 单元 [`OrganizationBusinessTest.retainInheritedRole`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L206)<br>接口 [`RoleCases.multipleSources`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleCases.java#L95) |
-| BE-R5h-05 角色集合非法 | A | `roleIds` 缺失、null、含空项、重复编号、0 或负数 | 400 `INVALID_INPUT`，不清空原角色 | [`UserCases.replaceRoles`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L199) |
-| BE-R5h-06 部分角色不存在 | A/R | 同时提交有效角色和不存在的角色编号 | 404 `NOT_FOUND`，原集合完整保留 | [`UserCases.replaceRoles`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L199) |
+| BE-R5h-05 角色集合非法 | A | `roleIds` 缺失、null、含空项、重复编号、0 或负数 | 400 `INVALID_INPUT`，不清空原角色 | [`UserCases.replaceRoles`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L200) |
+| BE-R5h-06 部分角色不存在 | A/R | 同时提交有效角色和不存在的角色编号 | 404 `NOT_FOUND`，原集合完整保留 | [`UserCases.replaceRoles`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L200) |
 | BE-R5h-07 继承后互斥 | D/A/R | A→B，B 与 C 互斥，提交 A、C | 409，指出互斥规则，原授权不变 | 单元 [`AuthorizationBusinessTest.inheritedMutex`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L51)<br>接口 [`ConstraintCases.userRules`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L53) |
 | BE-R5h-08 缺少前置角色 | D/A/R | C 依赖 A、B，原有三者，替换后仅保留 A、C，且无法继承 B | 409，指出共现规则，B 未被撤销 | 单元 [`AuthorizationBusinessTest.inheritedPrerequisite`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L61)<br>接口 [`ConstraintCases.requiredRoles`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L303) |
 | BE-R5h-09 继承满足共现 | D/A | C 依赖 B，A→B，提交 A、C | 200，继承的 B 满足前置条件，无须直接分配 B | 单元 [`AuthorizationBusinessTest.inheritedPrerequisite`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L61)<br>接口 [`ConstraintCases.userRules`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L53) |
@@ -372,13 +375,13 @@
 
 | 用例 | 类型 | 等价类/输入 | 预期 | 自动化 |
 |---|---|---|---|---|
-| BE-R5i-01 批量增授 | A/R | 两人均有 A，向两人 `GRANT` B、C | 200，返回两人编号，两人均持有 A、B、C | [`UserCases.batchDelta`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L225) |
-| BE-R5i-02 批量撤销 | A/R | 两人均有 A、B、C，向两人 `REVOKE` A、B | 200，返回两人编号，两人均只保留 C | [`UserCases.batchDelta`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L225) |
-| BE-R5i-03 部分用户发生变化 | U/A/R | 一人已有 A，另一人没有，同时向两人授予 A | 200，`changedUserIds` 仅含后一人的编号 | 单元 [`OrganizationBusinessTest.grantOnlyMissingRole`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L223)<br>接口 [`UserCases.batchDelta`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L225) |
-| BE-R5i-04 重复提交 | U/A/R | 重复执行已成功的增授或撤销请求 | 200，第二次 `changedUserIds=[]`，授权结果不变 | 单元 [`OrganizationBusinessTest.grantOnlyMissingRole`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L223)<br>接口 [`UserCases.batchDelta`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L225) |
-| BE-R5i-05 名单或角色集合非法 | A | `userIds` 或 `roleIds` 缺失、null、空数组、含空项、重复编号、0 或负数 | 400 `INVALID_INPUT` | [`UserCases.batchInput`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L319) |
-| BE-R5i-06 操作非法 | A | `action` 缺失、null、`grant` 或 `UNKNOWN` | 400 `INVALID_INPUT` | [`UserCases.batchInput`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L319) |
-| BE-R5i-07 批次内资源不存在 | A/R | 有效批次中加入不存在的用户或角色编号 | 404 `NOT_FOUND`，整批不生效 | [`UserCases.batchInput`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L319) |
+| BE-R5i-01 批量增授 | A/R | 两人均有 A，向两人 `GRANT` B、C | 200，返回两人编号，两人均持有 A、B、C | [`UserCases.batchDelta`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L226) |
+| BE-R5i-02 批量撤销 | A/R | 两人均有 A、B、C，向两人 `REVOKE` A、B | 200，返回两人编号，两人均只保留 C | [`UserCases.batchDelta`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L226) |
+| BE-R5i-03 部分用户发生变化 | U/A/R | 一人已有 A，另一人没有，同时向两人授予 A | 200，`changedUserIds` 仅含后一人的编号 | 单元 [`OrganizationBusinessTest.grantOnlyMissingRole`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L223)<br>接口 [`UserCases.batchDelta`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L226) |
+| BE-R5i-04 重复提交 | U/A/R | 重复执行已成功的增授或撤销请求 | 200，第二次 `changedUserIds=[]`，授权结果不变 | 单元 [`OrganizationBusinessTest.grantOnlyMissingRole`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L223)<br>接口 [`UserCases.batchDelta`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L226) |
+| BE-R5i-05 名单或角色集合非法 | A | `userIds` 或 `roleIds` 缺失、null、空数组、含空项、重复编号、0 或负数 | 400 `INVALID_INPUT` | [`UserCases.batchInput`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L320) |
+| BE-R5i-06 操作非法 | A | `action` 缺失、null、`grant` 或 `UNKNOWN` | 400 `INVALID_INPUT` | [`UserCases.batchInput`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L320) |
+| BE-R5i-07 批次内资源不存在 | A/R | 有效批次中加入不存在的用户或角色编号 | 404 `NOT_FOUND`，整批不生效 | [`UserCases.batchInput`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L320) |
 | BE-R5i-08 批次内有人越界 | U/S/A/R | 同批包含丙和乙的用户，分别执行增授、撤销 | 403 `FORBIDDEN`，两人原授权均保留 | 单元 [`OrganizationBusinessTest.rejectMixedScopeBatch`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L248)<br>接口 [`SecurityCases.departmentScope`](../../rbac2-MVC/src/test/java/com/rbac2/unified/SecurityCases.java#L174) |
 | BE-R5i-09 恰好达到上限 | D/A | B 的有效持有人上限为 2，已有一人通过 A 继承 B，向该人和一名新用户直接授予 B | 200，按用户去重后恰好 2 人，两人的直接角色均更新 | 单元 [`AuthorizationBusinessTest.batchCardinality`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L77)<br>接口 [`ConstraintCases.inheritedLimit`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L178) |
 | BE-R5i-10 整批超过上限 | D/A/R | B 的上限为 2，已有 1 人通过继承获得 B。向另两名用户同时授予 B | 409，指出基数规则。两名新用户均未获权，占用量仍为 1 | 单元 [`AuthorizationBusinessTest.batchCardinality`](../../rbac2-MVC/src/test/java/com/rbac2/unified/AuthorizationBusinessTest.java#L77)<br>接口 [`ConstraintCases.inheritedLimit`](../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java#L178) |
@@ -391,7 +394,7 @@
 
 | 用例 | 类型 | 等价类/输入 | 预期 | 自动化 |
 |---|---|---|---|---|
-| BE-R5j-01 无授权 | A | 范围内用户无直接角色 | 200，`roles=[]`、`permissions=[]` | [`UserCases.createUsers`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L43) |
+| BE-R5j-01 无授权 | A | 范围内用户无直接角色 | 200，`roles=[]`、`permissions=[]` | [`UserCases.createUsers`](../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L44) |
 | BE-R5j-02 直接与继承同时生效 | D/A | 用户直接持有 A、B，A→B，B 授予 P | 200，B 的 `direct`、`inherited`、`effective`、`inheritedEffective` 均为 true，P 仅一项，来源为 [B] 和 [A,B] | 单元 [`RoleBusinessTest.directRoleSurvives`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L94)<br>接口 [`RoleCases.multipleSources`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleCases.java#L95) |
 | BE-R5j-03 菱形继承 | D/A | 用户直接持有 A，A→B→D、A→C→D，D 授予 P | 200，P 按 `permissionId` 去重，`rolePath` 分别为 [A,B,D]、[A,C,D] | 单元 [`RoleBusinessTest.diamondSources`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L59)<br>接口 [`RoleCases.diamond`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleCases.java#L46) |
 | BE-R5j-04 部分路径失效 | D/A | 上述两条路径中仅 B 停用 | 200，P 仍生效，`sources` 仅保留 [A,C,D] | 单元 [`RoleBusinessTest.diamondSources`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L59)<br>接口 [`RoleCases.diamond`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleCases.java#L46) |
@@ -674,14 +677,14 @@ UR 表示用户与角色关系，RP 表示角色与权限关系。分别测试�
 | COM-07 | 初始状态、重复启停与编辑 | BE-COM-05、BE-R5f-04、BE-R7e-07～08 | — |
 | COM-08 | 资料替换和专用操作 | BE-R5-12、BE-R5h-02～03、BE-R7d-01～04 | [`replaceDirectRoles`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L179) |
 | COM-09 | 成功状态码、拒绝与正常否定结果 | BE-R1-01、BE-R2-02～03、BE-R4c-01、BE-R4f-01、BE-R13-04 | — |
-| ERR-01 | 参数不合法返回 400 | BE-COM-02、BE-R4-04～08、BE-R5-07～12、BE-R7-06～07 | — |
+| ERR-01 | 参数不合法返回 400 | BE-COM-02、BE-R4-04～08、BE-R5-07～12、BE-R5d-06、BE-R7-06～07 | — |
 | ERR-02 | 身份验证失败返回 401 | BE-COM-01、BE-R1-01～03、BE-R15-02 | [`credentialsFirst`](../../rbac2-MVC/src/test/java/com/rbac2/unified/LoginBusinessTest.java#L50) |
 | ERR-03 | 登录或操作受限返回 403 | BE-R4-03、BE-R5-03、BE-R5-06、BE-R5e-02～03、BE-R7c-04 | [`transferUser`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L151) |
 | ERR-04 | 资源不存在返回 404 | BE-COM-03、BE-R4b-03、BE-R5-05、BE-R5h-06、BE-R5i-07、BE-R7-05、BE-R9-06 | [`rejectForeignPermission`](../../rbac2-MVC/src/test/java/com/rbac2/unified/CatalogBusinessTest.java#L115) |
 | ERR-05 | 业务冲突和约束违规返回 409 | BE-R4e-04～08、BE-R6-01～02、BE-R9-01、BE-R10-16 | [`rejectCycle`](../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L44) |
 | ERR-06 | 完整性错误与日志服务异常 | BE-R11-02。真实日志服务不可用时的 503 响应见第 22 节 | — |
 | AUT-01 | 登录参数和唯一目标应用 | BE-R1-02。[登录请求](../../frontend/e2e/app.spec.ts#L4) | — |
-| AUT-02 | 凭据和目标登录资格 | BE-R1-02、BE-R7c-04、BE-R7e-02 | [`loginIsApplicationSpecific`](../../rbac2-MVC/src/test/java/com/rbac2/unified/LoginBusinessTest.java#L61)、[`statusGatesLogin`](../../rbac2-MVC/src/test/java/com/rbac2/unified/LoginBusinessTest.java#L75) |
+| AUT-02 | 凭据和目标登录资格 | BE-R1-02、BE-R5d-04～05、BE-R7c-04、BE-R7e-02 | [`loginIsApplicationSpecific`](../../rbac2-MVC/src/test/java/com/rbac2/unified/LoginBusinessTest.java#L61)、[`statusGatesLogin`](../../rbac2-MVC/src/test/java/com/rbac2/unified/LoginBusinessTest.java#L75) |
 | AUT-03 | 单应用令牌与会话隔离 | BE-R1-01、BE-R4-02、BE-R5-02、BE-R15-02 | [`tokenMismatch`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/AccessBusinessTest.java#L60) |
 | AUT-04 | 会话到期与失效 | BE-R1-03、BE-R7e-03、BE-R15-02 | [`sessionExpiry`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/AccessBusinessTest.java#L50)、[`accountStatus`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/AccessBusinessTest.java#L71)、[`applicationStatus`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/AccessBusinessTest.java#L84) |
 | AUT-05 | 停用、恢复及单独撤销登录权限 | BE-R5f-01～02、BE-R5l-12～13、BE-R7e-01～05、BE-R15-02 | [`loginAndOperationAreIndependent`](../../rbac2-MVC/src/test/java/com/rbac2/unified/LoginBusinessTest.java#L100) |
@@ -695,7 +698,7 @@ UR 表示用户与角色关系，RP 表示角色与权限关系。分别测试�
 | USR-02 | 直属、下级和管理范围 | BE-R5a-02～05、BE-R5b-01 | [`userQueryScope`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L139) |
 | USR-03 | 账号、姓名、手机号与唯一性 | BE-R5-08～10、BE-R5c-01～03、BE-R5d-01～03 | — |
 | USR-04 | 初始密码、所属部门与初始授权 | BE-R5-11、BE-R5b-03、BE-R5c-01～06 | — |
-| USR-05 | 改名和跨部门调动 | BE-R5d-01～03、BE-R5e-01～05 | [`transferUser`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L151) |
+| USR-05 | 修改资料、密码和跨部门调动 | BE-R5d-01～06、BE-R5e-01～05 | [`transferUser`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L151) |
 | USR-06 | 账号启停和授权保留 | BE-R5b-02、BE-R5f-01～04、BE-R5h-10 | [`restoreUserOverCapacity`](../../rbac2-MVC/src/test/java/com/rbac2/unified/StatusBusinessTest.java#L45) |
 | USR-07 | 删除账号和会话清理 | BE-R5g-01～04 | [`userDeletion`](../../rbac2-MVC/src/test/java/com/rbac2/unified/OrganizationBusinessTest.java#L167) |
 | USR-08 | 本人账号的额外警告与取消 | [停用和删除本人账号](../../frontend/e2e/organization.spec.ts#L132) | — |
@@ -768,10 +771,10 @@ UR 表示用户与角色关系，RP 表示角色与权限关系。分别测试�
 | LOG-05 | 外部日志查询范围 | BE-R13-02。集群联调时核对隔离、筛选及排序 | — |
 | LOG-06 | 时间参数与闭区间 | BE-R13-03、BE-R13-05。集群联调时核对起止时刻及区间外 1 毫秒的记录 | — |
 | LOG-07 | 课程上下文及回退 | BE-R13-03 | — |
-| LOG-08 | 内部日志及处理结果 | BE-R13-01 | — |
-| SEC-01 | 密码摘要 | BE-R11-01 | — |
+| LOG-08 | 内部日志及处理结果 | BE-R5d-04、BE-R13-01 | — |
+| SEC-01 | 密码摘要 | BE-R5d-04～06、BE-R11-01 | — |
 | SEC-02 | 姓名与手机号的存储和读取 | BE-R11-01 | — |
-| SEC-03 | 三类数据的完整性 | BE-R11-02 | — |
+| SEC-03 | 三类数据的完整性 | BE-R5d-04、BE-R11-02 | — |
 | SEC-04 | 令牌有效性及会话归属 | BE-COM-01、BE-R1-03、BE-R15-02 | [`tokenMismatch`](../../rbac2-WebFlux/src/test/java/com/rbac2/webflux/AccessBusinessTest.java#L60) |
 | QUA-01 | 三种业务实现 | BE-R14-01 | — |
 | QUA-02 | 双工程构建与高频业务结果 | BE-R15-01～02。集群联调时用同一会话比对 | — |
@@ -804,7 +807,7 @@ UR 表示用户与角色关系，RP 表示角色与权限关系。分别测试�
 | R5 | ACC-02、ACC-03、ACC-04、ACC-05、COM-01、COM-02、COM-08、ERR-01、ERR-03、ERR-04、AUT-03、USR-03、USR-04、EFF-04、OWN-01、OWN-02、UI-04 | `UserUseCase` | 12 | 0 | `BoundaryCases`、`SecurityCases`、`UserCases` |
 | R5a / R5b | ACC-04、COM-05、COM-06、USR-01、USR-02、USR-04、USR-06、UI-03 | `listUsers` / `getUser` | 15 | 0 | `OrganizationBusinessTest`、`BoundaryCases`、`DepartmentCases`、`SecurityCases`、`UserCases` |
 | R5c | ACC-04、USR-03、USR-04 | `createUser` | 6 | 0 | `SecurityCases`、`UserCases` |
-| R5d / R5e | ACC-04、COM-02、ERR-03、USR-03、USR-05 | `updateUser` | 8 | 0 | `OrganizationBusinessTest`、`DepartmentCases`、`SecurityCases`、`UserCases` |
+| R5d / R5e | ACC-04、AUT-02、COM-02、ERR-01、ERR-03、LOG-08、SEC-01、SEC-03、USR-03、USR-05 | `updateUser` | 11 | 0 | `OrganizationBusinessTest`、`DepartmentCases`、`SecurityCases`、`UserCases` |
 | R5f / R5g | COM-07、AUT-05、USR-06、USR-07、CST-09 | `changeUserStatus` / `deleteUser` | 8 | 0 | `OrganizationBusinessTest`、`StatusBusinessTest`、`ConstraintCases`、`UserCases` |
 | R5h / R5i | ACC-04、COM-01、COM-08、ERR-04、USR-06、ROL-07、ASN-02、ASN-03、ASN-04、ASN-05、ASN-06、EFF-01、CST-10、UR-01、UR-02、UR-03 | `replaceUserRoles` / `batchAssignRoles` | 22 | 0 | `AuthorizationBusinessTest`、`OrganizationBusinessTest`、`BoundaryCases`、`ConstraintCases`、`RoleCases`、`SecurityCases`、`UserCases` |
 | R5j / R5k | PER-05、API-04、ROL-03、ROL-04、ROL-07、EFF-01、EFF-02、EFF-03、EFF-04、EFF-05、OWN-01 | `getUserAuthorization` / `getMyAuthorization` | 15 | 0 | `RoleBusinessTest`、`ApplicationCases`、`BoundaryCases`、`RoleCases`、`UserCases` |
@@ -825,7 +828,7 @@ UR 表示用户与角色关系，RP 表示角色与权限关系。分别测试�
 | R14 | QUA-01、QUA-06 | Structured、DDD、FullPower | 1 | 0 | StructuredTest、DddTest、FullPowerTest |
 | R15 | ERR-02、AUT-03、AUT-04、AUT-05、AUT-06、CHK-01、CHK-02、CHK-03、CHK-04、SEC-04、QUA-02、QUA-06 | 四个高频接口的请求、响应和鉴权结果 | 2 | 1 | `AccessBusinessTest`、`HighFrequencyTest`、`SessionCases` |
 | R16 | QUA-05 | 可扩展的约束策略 | 1 | 0 | `StrategyExtensionTest` |
-| 合计 | — | 全部 | 241 | 5 | 两个工程 |
+| 合计 | — | 全部 | 244 | 5 | 两个工程 |
 
 ## 22. 集群联调阶段的验收安排
 
@@ -917,4 +920,15 @@ npm --prefix frontend run test:e2e
 | Vitest | 4 个单元测试文件 | 22 | 22 | 0 | 0 |
 | Playwright | [应用与权限](../../frontend/e2e/app.spec.ts)、[组织与授权](../../frontend/e2e/organization.spec.ts) | 39 | 39 | 0 | 0 |
 
-后端共设计 241 条用例，其中 5 条仅覆盖本地可验证的部分。后端全量回归执行 362 项。前端沿用上次回归结果，Vitest 通过 22 项，Playwright 通过 39 项。真实环境集成测试留待集群联调。
+当次回归的后端设计用例为 241 条，其中 5 条仅覆盖本地可验证的部分。后端全量回归执行 362 项。前端沿用上次回归结果，Vitest 通过 22 项，Playwright 通过 39 项。真实环境集成测试留待集群联调。
+
+### 23.4 编辑用户密码的本地回归
+
+2026 年 12 月 23 日，新增 BE-R5d-04～06，并在 BE-R5e-02 中检查越界提交密码后原摘要保持不变。此次回归使用 H2 内存库和测试替身，未重跑第 22 节的集群场景。
+
+| 范围 | 通过数 | 验证内容 |
+|---|---:|---|
+| MVC | 350 / 350 | Structured、DDD、FullPower 各运行 89 项验收测试，均包含改密、保留摘要、失败回滚、日志脱敏和部门越界场景。 |
+| WebFlux | 24 / 24 | 回归共享用户数据的读取与鉴权。 |
+| 前端单元测试 | 22 / 22 | 回归现有页面与请求处理逻辑。 |
+| 浏览器测试 | 42 / 42 | 使用模拟接口检查编辑时的占位符、密码提交和清空、取消后切换用户，以及新增时初始密码必填。见[用户与部门页面测试](../../frontend/e2e/organization.spec.ts)。 |

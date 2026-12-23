@@ -27,7 +27,7 @@
 | API 接口清单 | `GET`、`POST /applications/{applicationId}/apis`、`PATCH`、`DELETE /applications/{applicationId}/apis/{apiId}` | 沿用独立登记。页面上的固定登录行取自权限详情的 `loginEndpoint`。 |
 | 角色列表、详情、编辑 | `GET`、`POST /roles`、`GET`、`PUT`、`DELETE /roles/{roleId}` | 列表显示名称、说明和状态。详情通过 `inheritedRoles` 显示父角色，通过 `authorizedApplications` 显示权限与 API。编辑仍提交直接权限 ID 和直接父角色 ID。 |
 | 角色启停 | `PATCH /roles/{roleId}` | 新增。只修改状态。恢复后会重新生效的授权先通过约束校验。 |
-| 用户与部门 | `GET`、`POST /departments`、`PATCH /departments/{departmentId}`；`GET`、`POST /users`、`GET`、`PATCH /users/{userId}` | 部门沿用原接口。新增和修改用户时 `phone` 必填，编辑可以启停账号。 |
+| 用户与部门 | `GET`、`POST /departments`、`PUT /departments/{departmentId}`、`GET`、`POST /users`、`GET`、`PUT /users/{userId}`、`PATCH /users/{userId}/status` | 新增和修改用户时 `phone` 必填。新增时 `initialPassword` 必填。编辑时 `password` 仅用于写入，省略或传 `null` 保留原密码，空串或 UTF-8 编码超过 72 字节返回 400。改密与资料更新同时生效，已有会话保留。 |
 | 删除用户 | `DELETE /users/{userId}` | 新增。仍有角色或待审核申请时拒绝删除，保留历史操作和已处理的申请。 |
 | 用户授权详情 | `GET /users/{userId}/authorization` | 新增。按管理范围读取指定用户的直接、继承角色及按应用分组的权限和 API。 |
 | 单人和批量授权 | `PUT /users/{userId}/roles`、`PATCH /user-role-assignments` | 沿用原提交方式。按拟保存结果检查约束，失败时整次保留原授权。 |

@@ -85,7 +85,8 @@ export const api = {
   user: (id: number) => get<User>(users + '/' + id),
   createUser: (input: UserInput, initialPassword: string) =>
     send<User>('POST', users, { ...input, initialPassword }),
-  updateUser: (id: number, input: UserInput) => send<User>('PUT', users + '/' + id, input),
+  updateUser: (id: number, input: UserInput, password?: string) =>
+    send<User>('PUT', users + '/' + id, { ...input, password: password || undefined }),
   setUserStatus: (id: number, status: Status) => changeStatus<User>(users, id, status),
   deleteUser: (id: number) => send<void>('DELETE', users + '/' + id),
 

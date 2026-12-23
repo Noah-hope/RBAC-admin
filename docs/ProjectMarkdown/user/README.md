@@ -5,6 +5,7 @@
 [需求说明（通俗版）](../../01-requirements/需求说明（通俗版）.md#用户与身份认证) 原文节选
 
 > - 新增和修改用户时必须填写手机号，长度不超过 24 个字符，不能全为空白。
+> - 新增用户时必须填写初始密码。编辑用户时，密码框默认显示 `••••••••`，不显示原密码。留空或清空会保留原密码，填写后与其他资料一起保存。改密不影响已经登录的会话。
 > - 管理者可在管理范围内查询、新增、修改、调动、启停和删除用户（删除前须先解除该用户的全部角色分配，删除时注销其全部登录会话）。
 > - 系统具有唯一根部门，每个用户必须归属于一个部门。
 > - 管理者的管理范围由其所属部门在部门树中的位置决定：可管理本部门及所有下级部门的用户，根部门天然拥有全局管理范围。
@@ -19,7 +20,7 @@
 - 查询用户列表 listUsers *GET /api/v1/users*　[顺序图](sequence/01-listUsers.drawio)　[测试 · userFilters()](../../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java)
 - 新增用户 createUser *POST /api/v1/users*　[顺序图](sequence/02-createUser.drawio)　[测试 · createUsers()](../../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java)
 - 查询用户详情 getUser *GET /api/v1/users/{userId}*　[顺序图](sequence/03-getUser.drawio)　[测试 · departmentScope()](../../../rbac2-MVC/src/test/java/com/rbac2/unified/SecurityCases.java)
-- 修改资料与调动部门 updateUser *PUT /api/v1/users/{userId}*　[顺序图](sequence/04-updateUser.drawio)　[测试 · moveUser()](../../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java)
+- 修改资料、密码与所属部门 updateUser *PUT /api/v1/users/{userId}*　[顺序图](sequence/04-updateUser.drawio)　[测试 · moveUser()、updateUserPassword()](../../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java)
 - 删除用户 deleteUser *DELETE /api/v1/users/{userId}*　[顺序图](sequence/05-deleteUser.drawio)　[测试 · userDeletion()](../../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java)
 - 启停用户 changeUserStatus *PATCH /api/v1/users/{userId}/status*　[顺序图](sequence/06-changeUserStatus.drawio)　[测试 · userStatus()](../../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java)
 - 替换用户的直接角色 replaceUserRoles *PUT /api/v1/users/{userId}/roles*　[顺序图](sequence/07-replaceUserRoles.drawio)　[测试 · replaceRoles()](../../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java)
@@ -46,6 +47,20 @@
 
 **测试入口**　[UserCases](../../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java)　·　[SecurityCases](../../../rbac2-MVC/src/test/java/com/rbac2/unified/SecurityCases.java)
 
+## 编辑用户时的密码字段
+
+[编辑用户弹窗](../../../frontend/src/views/UsersView.vue#L376)的密码框初始值为空，`••••••••` 只是占位符。[api.updateUser()](../../../frontend/src/api/index.ts#L88) 把空字符串转换为 `undefined`，因此请求的 JSON 里没有这个字段。保存时沿用 `updateUser` 的操作权限和部门管理范围。
+
+| 操作 | PUT 请求 | 处理结果 |
+| --- | --- | --- |
+| 未输入密码，或输入后清空 | 省略 `password` | 保留原密码摘要。接口收到 `null` 时也保留原摘要。 |
+| 填写密码 | 提交非空的 `password`，保留首尾空格，按 UTF-8 编码最多 72 字节 | 计算 BCrypt 摘要，与其他资料在同一事务中保存。 |
+| 提交无效密码 | 直接传 `"password": ""` 或超过 72 字节 | 请求校验失败，返回 400，资料和密码都不变。 |
+
+[UpdateUserDTO](../../../rbac2-MVC/src/main/java/com/rbac2/unified/api/user/dto/UpdateUserDTO.java) 校验输入，[UserApiMapper.toCommand()](../../../rbac2-MVC/src/main/java/com/rbac2/unified/api/user/UserApiMapper.java#L42) 将可选密码传给 [UpdateUserCommand](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/user/command/UpdateUserCommand.java)。查询和保存响应均不返回密码或摘要。改密后，各接入应用下次登录都用修改后的密码，已有会话不会因此注销。
+
+测试覆盖 [省略密码后摘要不变](../../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L461)、[改密后原会话可用且旧密码失效](../../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L431)、[密码无效或用户名冲突时资料不变](../../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L484) 和 [操作日志不记录密码或摘要](../../../rbac2-MVC/src/test/java/com/rbac2/unified/SecurityCases.java#L227)。
+
 # 二、StructuredUserService
 
 **注解**
@@ -60,7 +75,7 @@
 **依赖**
 
 - 四个 JPA 仓储分别查询用户、用户角色关系、部门和会话。
-- `CurrentIdentityGateway` 取得当前身份，`PasswordHasher` 处理初始密码，`ProtectedData` 加解密姓名和手机号、校验资料与角色集合的完整性。
+- `CurrentIdentityGateway` 取得当前身份，`PasswordHasher` 在新增用户和修改密码时生成摘要，`ProtectedData` 加解密姓名和手机号、校验资料与角色集合的完整性。
 - `DepartmentScope` 计算部门范围，`StructuredGrants` 计算授权，`StructuredConstraints` 检查授权约束。
 
 **11 个私有辅助方法**
@@ -140,9 +155,9 @@
 ## 4. updateUser
 
 需求
-> 修改用户资料或调整所属部门。手机号必填，调出和调入部门均须在管理范围内，调动保留原有角色。
+> 修改资料时手机号必填，密码选填。调出和调入部门均须在管理范围内，调动保留原有角色。
 
-**输入**　`Long userId`、`UpdateUserCommand command`（username，name，phone，departmentId）
+**输入**　`Long userId`、`UpdateUserCommand command`（username，name，phone，departmentId，password《可选》）
 
 **输出**　`UserResult`
 
@@ -150,7 +165,9 @@
 
 - `managedUser()` 校验调出部门，`requireCovered()` 校验调入部门。两端都要在管理范围内。
 - `requireAvailable()` 查重时排除当前用户。`roles()` 校验原有的直接角色，调动后保留这些角色。
-- 修改用户名和部门，仅在姓名或手机号变化时重新加密，最后更新资料签名。
+- 修改用户名和部门，仅在姓名或手机号变化时重新加密。
+- 当 `command.password() != null` 时，Service 调用 `passwords.hash()`，用 `user.setPasswordHash()` 将摘要写入托管实体。
+- 最后调用 `protection.profile(user)`，把当前密码摘要和其他资料一起纳入 HMAC 校验。
 
 > 为什么没有再调用 `userRepository.save()`？当前方法有读写事务，查询得到的 `UserEntity` 仍由 JPA 管理。事务提交时，JPA 通过脏检查把实体变化同步到数据库。
 
@@ -171,7 +188,7 @@
 - `roles()` 检查用户是否还有直接角色，有则不能删除
 - `sessionRepository.deleteByUserId()` 清理全部会话，再通过 `userRepository.delete()` 删除用户
 
-[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java#L131)　·　[顺序图](sequence/05-deleteUser.drawio)
+[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java#L134)　·　[顺序图](sequence/05-deleteUser.drawio)
 
 ## 6. changeUserStatus
 
@@ -190,7 +207,7 @@
     - `validateChanges()` 调用了 `constraint` 模块的业务协作类`StructuredConstraints`
 - 修改状态并更新资料签名，停用时保留原角色
 
-[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java#L142)　·　[顺序图](sequence/06-changeUserStatus.drawio)
+[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java#L145)　·　[顺序图](sequence/06-changeUserStatus.drawio)
 
 ## 7. replaceUserRoles
 
@@ -208,7 +225,7 @@
     -  `grants` 是 role 模块的 StructuredGrants
 - 角色有变化时，先通过 `validateChanges()` 校验约束，再通过 `saveRoles()` 增删角色关联
 
-[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java#L155)　·　[顺序图](sequence/07-replaceUserRoles.drawio)
+[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java#L158)　·　[顺序图](sequence/07-replaceUserRoles.drawio)
 
 ## 8. batchAssignRoles
 
@@ -227,7 +244,7 @@
 - `grants.requireRoles()` 检查指定角色，`validateChanges()` 按整批最终结果检查约束。任一检查失败则整批不生效。
 - `saveRoles()` 增删关联，返回实际变更的用户 ID。
 
-[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java#L169)　·　[顺序图](sequence/08-batchAssignRoles.drawio)
+[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java#L172)　·　[顺序图](sequence/08-batchAssignRoles.drawio)
 
 ## 9. getUserAuthorization
 
@@ -247,7 +264,7 @@
     - management=true 既可以看已生效也可以看未生效的授权
 - 不指定应用时查询全部应用的权限
 
-[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java#L197)　·　[顺序图](sequence/09-getUserAuthorization.drawio)
+[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java#L200)　·　[顺序图](sequence/09-getUserAuthorization.drawio)
 
 ## 10. getMyAuthorization
 
@@ -264,7 +281,7 @@
 - `roles()` 获取本人的直接角色，`grants.describe()` 只返回生效的角色、权限及来源
     - management=false，只能看已生效的授权
 
-[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java#L203)　·　[顺序图](sequence/10-getMyAuthorization.drawio)
+[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java#L206)　·　[顺序图](sequence/10-getMyAuthorization.drawio)
 
 ## 11. previewMyAccess
 
@@ -281,7 +298,7 @@
 - `grants.preview()` 根据目标应用的有效权限判断能否登录，汇总可调用的 API
 - 指定 `operationId` 时只筛选该接口，不影响登录资格判断
 
-[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java#L209)　·　[顺序图](sequence/11-previewMyAccess.drawio)
+[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java#L212)　·　[顺序图](sequence/11-previewMyAccess.drawio)
 
 # 三、DddUserApplicationService
 
@@ -379,9 +396,9 @@
 ## 4. updateUser
 
 需求
-> 修改用户资料或调整所属部门。手机号必填，调出和调入部门均须在管理范围内，调动保留原有角色。
+> 修改资料时手机号必填，密码选填。调出和调入部门均须在管理范围内，调动保留原有角色。
 
-**输入**　`Long userId`、`UpdateUserCommand command`（username，name，phone，departmentId）
+**输入**　`Long userId`、`UpdateUserCommand command`（username，name，phone，departmentId，password《可选》）
 
 **输出**　`UserResult`
 
@@ -398,9 +415,9 @@
 - 检查用户名全局唯一性（跨聚合规则）
     - 通过 `requireAvailable()` 检查用户名是否已存在，排除用户自身
     - 由 ApplicationService 负责校验，数据库唯一约束兜底
-- 修改用户基本资料（由 User 判断）
-    - 通过 `User.updateProfile()` 修改用户名、姓名、手机号
-- 通过 `UserRepository.save()` 保存用户，组装返回结果
+- 通过 `User.updateProfile()` 修改用户名、姓名、手机号
+- 当 `command.password() != null` 时，应用服务调用 `passwords.hash()`，再把摘要传给 `User.changePassword(passwordHash)`
+- 应用服务调用 `UserRepository.save()` 保存用户，仓储适配器用更新后的资料重算 HMAC 校验值
 
 [查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L104)　·　[顺序图](sequence/04-updateUser.drawio)
 
@@ -425,7 +442,7 @@
     - 通过 `UserRepository.delete()` 删除用户
     - 由 ApplicationService 协调两个仓储，通过 `@Transactional` 保证事务一致性
 
-[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L116)　·　[顺序图](sequence/05-deleteUser.drawio)
+[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L119)　·　[顺序图](sequence/05-deleteUser.drawio)
 
 ## 6. changeUserStatus
 
@@ -451,7 +468,7 @@
         - 重新启用用户须满足当前授权约束
 - 通过 `UserRepository.save()` 保存用户，组装返回结果
 
-[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L126)　·　[顺序图](sequence/06-changeUserStatus.drawio)
+[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L129)　·　[顺序图](sequence/06-changeUserStatus.drawio)
 
 ## 7. replaceUserRoles
 
@@ -474,7 +491,7 @@
 - 通过私有方法 `checkUserChanges()` 准备数据并校验授权约束（同 changeUserStatus）
 - 通过 `UserRepository.save()` 保存用户，组装返回结果
 
-[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L138)　·　[顺序图](sequence/07-replaceUserRoles.drawio)
+[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L141)　·　[顺序图](sequence/07-replaceUserRoles.drawio)
 
 ## 8. batchAssignRoles
 
@@ -503,7 +520,7 @@
     - 通过 `@Transactional` 保证整批事务一致性
 - 返回实际发生角色变化的用户 ID 集合
 
-[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L152)　·　[顺序图](sequence/08-batchAssignRoles.drawio)
+[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L155)　·　[顺序图](sequence/08-batchAssignRoles.drawio)
 
 ## 9. getUserAuthorization
 
@@ -535,7 +552,7 @@
     - 获取相关 API，通过 `PermissionGrantResultMapper.toResults()` 组装权限来源明细及关联 API
     - 将角色授予情况和权限明细组装成 `UserAuthorizationResult` 返回
 
-[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L178)　·　[顺序图](sequence/09-getUserAuthorization.drawio)
+[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L181)　·　[顺序图](sequence/09-getUserAuthorization.drawio)
 
 ## 10. getMyAuthorization
 
@@ -561,7 +578,7 @@
         - 如果指定 applicationId，则筛选目标应用的权限
 - 组装返回结果（同 getUserAuthorization）
 
-[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L184)　·　[顺序图](sequence/10-getMyAuthorization.drawio)
+[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L187)　·　[顺序图](sequence/10-getMyAuthorization.drawio)
 
 ## 11. previewMyAccess
 
@@ -590,7 +607,7 @@
 - 登录资格与接口权限独立计算，即使没有登录资格，仍返回具有有效业务权限的接口列表
 - 组装返回结果，不签发令牌
 
-[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L190)　·　[顺序图](sequence/11-previewMyAccess.drawio)
+[查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L193)　·　[顺序图](sequence/11-previewMyAccess.drawio)
 
 # 四、FullPowerUserApplicationService
 
@@ -678,15 +695,15 @@
 ## 4. updateUser
 
 需求
-> 修改用户资料或调整所属部门。手机号必填，调出和调入部门均须在管理范围内，调动保留原有角色。
+> 修改资料时手机号必填，密码选填。调出和调入部门均须在管理范围内，调动保留原有角色。
 
-**输入**　`Long userId`、`UpdateUserCommand command`（username，name，phone，departmentId）
+**输入**　`Long userId`、`UpdateUserCommand command`（username，name，phone，departmentId，password《可选》）
 
 **输出**　`UserResult`
 
 业务规则
 
-- 通过 `UserCatalogService.currentUser()` 获取当前登录人并装配依赖
+- 应用服务控制事务，通过 `UserCatalogService.currentUser()` 获取已装配依赖的管理者，将资料和可选的 `password` 一并转发给管理者的 `reviseAccount()`
 - 由管理者的 `User.reviseAccount()` 负责修改目标用户
     - 通过 `requireUser()` 获取目标用户并校验是否存在
     - 自行获取部门数据，构建 DepartmentTree
@@ -695,7 +712,8 @@
         - 修改所属部门，保留原有角色
     - 通过 `requireAvailable()` 校验用户名唯一性，排除目标用户自身
     - 由目标用户调用 `updateProfile()` 修改自身资料
-    - 由目标用户调用 `save()` 保存自身
+    - 当 `password != null` 时，管理者调用 `target.changePassword(password)`，目标用户通过 `dependencies.hasher().hash(password)` 生成并更新自己的密码摘要
+    - 目标用户调用 `save()` 保存自身，仓储适配器重算资料的 HMAC 校验值
 - 通过 `UserCatalogService.toResult()` 组装返回结果
 
 [查看实现](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/user/FullPowerUserApplicationService.java#L53)　·　[Catalog.currentUser()](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/user/UserCatalogService.java#L46)　·　[顺序图](sequence/04-updateUser.drawio)
@@ -880,17 +898,27 @@
 
 # 五、三套实现对照
 
-## 先看一次部门调动
+## 对照一次部门调动和密码修改
 
-打开 [04 updateUser](sequence/04-updateUser.drawio)，切换图右上角的实现名称或底部页签。三页都从调用者进入 Service，沿着编号往下读。
+打开 [04 updateUser](sequence/04-updateUser.drawio)，切换图右上角的实现名称或底部页签。先按只调动部门的场景读一遍，跳过密码分支。
 
 | 实现 | 谁加载目标用户 | 谁校验调出和调入范围 | 谁保存 |
 | --- | --- | --- | --- |
 | [Structured](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java#L111) | Service 用 JPA 获取 `UserEntity` | `managedUser()` 检查原部门，`requireCovered()` 检查新部门 | Service 修改托管实体并重算资料签名，由 JPA 在事务内写回 |
-| [Ddd](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L104) | 应用服务通过 `UserRepository` 获取 `User` | 目标用户的 [transferTo()](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/User.java#L73) 调用部门树检查两端 | 应用服务调用 `users.save(user)` |
-| [FullPower](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/user/FullPowerUserApplicationService.java#L53) | Catalog 装配管理者，管理者通过 [reviseAccount()](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/User.java#L207) 加载目标用户 | 目标用户同样调用 `transferTo()` | 目标用户调用 [save()](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/User.java#L309)，通过自身的仓储依赖写回 |
+| [Ddd](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L104) | 应用服务通过 `UserRepository` 获取 `User` | 目标用户的 [transferTo()](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/User.java#L78) 调用部门树检查两端 | 应用服务调用 `users.save(user)` |
+| [FullPower](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/user/FullPowerUserApplicationService.java#L53) | Catalog 装配管理者，管理者通过 [reviseAccount()](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/User.java#L207) 加载目标用户 | 目标用户同样调用 `transferTo()` | 目标用户调用 [save()](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/User.java#L318)，通过自身的仓储依赖写回 |
 
 三套实现都保留原有直接角色。FullPower 图里的 `manager: User` 和 `target: User` 是同一个类在这个用例里的两个角色。部门调动改变了用户的所属部门，后续查询会按新部门计算管理范围。
+
+再看同时修改密码的场景。找到标有 `password != null` 或 `command.password() != null` 的 `opt` 框。没有提交密码时，跳过框内的两条消息，继续保存其他资料。
+
+| 实现 | 密码分支的消息编号 | 谁生成摘要 | 分支结束后 |
+| --- | --- | --- | --- |
+| Structured | 18～19 | [Service](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java#L125) 生成摘要，直接写入托管实体 | 第 20～21 步重算并设置资料校验值 |
+| Ddd | 11～12 | [应用服务](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L110) 生成摘要，交给 [User.changePassword(passwordHash)](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/User.java#L73) 更新 | 第 13 步调用仓储保存 |
+| FullPower | 14～15 | 管理者判断是否提交密码，目标用户的 [changePassword(password)](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/User.java#L220) 接收密码并生成摘要 | 第 16～17 步由目标用户调用仓储保存自己 |
+
+[ProtectedData.profile()](../../../rbac2-MVC/src/main/java/com/rbac2/unified/infrastructure/security/ProtectedData.java#L68) 的 HMAC 计算包含密码摘要，因此三套实现都先更新摘要，再重算资料校验值。
 
 ## 对照领域模型
 
@@ -911,14 +939,14 @@ Ddd 和 FullPower 各自定义领域仓储接口，通过各自的 [Ddd 适配�
 | [01 listUsers](sequence/01-listUsers.drawio) | [Service 过滤、分页](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java#L61) | [部门树定范围，User 匹配](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L70) | [管理者确定范围，Catalog 分页](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/user/FullPowerUserApplicationService.java#L33) | [筛选](../../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java) |
 | [02 createUser](sequence/02-createUser.drawio) | [组装并保存 UserEntity](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java#L84) | [Service 查重，User 工厂初始化](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L86) | [管理者查重，新用户保存自身](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/user/FullPowerUserApplicationService.java#L40) | [创建](../../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java) |
 | [03 getUser](sequence/03-getUser.drawio) | [加载实体并验签](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java#L104) | [managedUser 协调部门树](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L97) | [管理者调用 viewUser](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/user/FullPowerUserApplicationService.java#L46) | [越界](../../../rbac2-MVC/src/test/java/com/rbac2/unified/SecurityCases.java) |
-| [04 updateUser](sequence/04-updateUser.drawio) | [检查两端后修改托管实体](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java#L111) | [目标用户调动，Service 保存](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L104) | [管理者发起，目标用户保存](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/user/FullPowerUserApplicationService.java#L53) | [保留角色](../../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java) |
-| [05 deleteUser](sequence/05-deleteUser.drawio) | [Service 检查直接角色](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java#L131) | [User 校验，Service 删除](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L116) | [管理者调用 deleteAccount](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/user/FullPowerUserApplicationService.java#L61) | [会话注销](../../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java) |
-| [06 changeUserStatus](sequence/06-changeUserStatus.drawio) | [先校验再修改状态](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java#L142) | [changeStatus 返回是否变化](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L126) | [管理者比较新旧状态](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/user/FullPowerUserApplicationService.java#L68) | [恢复账号时检查约束](../../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java) |
-| [07 replaceUserRoles](sequence/07-replaceUserRoles.drawio) | [按差集写关联表](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java#L155) | [replaceRoles 返回是否变化](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L138) | [管理者比较完整角色集](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/user/FullPowerUserApplicationService.java#L75) | [角色约束](../../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java) |
-| [08 batchAssignRoles](sequence/08-batchAssignRoles.drawio) | [批量读取，计算集合增减](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java#L169) | [应用服务收集变更并统一校验](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L152) | [管理者统一校验，目标用户保存](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/user/FullPowerUserApplicationService.java#L82) | [变更名单](../../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java) |
-| [09 getUserAuthorization](sequence/09-getUserAuthorization.drawio) | [grants.describe 保留失效配置](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java#L197) | [应用服务调用角色层级](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L178) | [目录服务调用角色层级](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/user/FullPowerUserApplicationService.java#L89) | [失效配置](../../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleCases.java) |
-| [10 getMyAuthorization](sequence/10-getMyAuthorization.drawio) | [grants.describe 仅保留生效项](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java#L203) | [应用服务传入本人视角](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L184) | [目录服务传入本人视角](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/user/FullPowerUserApplicationService.java#L96) | [有效来源](../../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleCases.java) |
-| [11 previewMyAccess](sequence/11-previewMyAccess.drawio) | [从有效权限提取 API](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java#L209) | [应用服务准备数据，User 判断](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L190) | [目录服务准备数据，User 判断](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/user/FullPowerUserApplicationService.java#L102) | [独立预览](../../../rbac2-MVC/src/test/java/com/rbac2/unified/ApplicationCases.java) |
+| [04 updateUser](sequence/04-updateUser.drawio) | [检查两端后修改托管实体](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java#L111) | [应用服务生成摘要并保存用户](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L104) | [管理者发起，目标用户改密并保存](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/user/FullPowerUserApplicationService.java#L53) | [保留角色](../../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L121)、[修改密码](../../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java#L431) |
+| [05 deleteUser](sequence/05-deleteUser.drawio) | [Service 检查直接角色](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java#L134) | [User 校验，Service 删除](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L119) | [管理者调用 deleteAccount](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/user/FullPowerUserApplicationService.java#L61) | [会话注销](../../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java) |
+| [06 changeUserStatus](sequence/06-changeUserStatus.drawio) | [先校验再修改状态](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java#L145) | [changeStatus 返回是否变化](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L129) | [管理者比较新旧状态](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/user/FullPowerUserApplicationService.java#L68) | [恢复账号时检查约束](../../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java) |
+| [07 replaceUserRoles](sequence/07-replaceUserRoles.drawio) | [按差集写关联表](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java#L158) | [replaceRoles 返回是否变化](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L141) | [管理者比较完整角色集](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/user/FullPowerUserApplicationService.java#L75) | [角色约束](../../../rbac2-MVC/src/test/java/com/rbac2/unified/ConstraintCases.java) |
+| [08 batchAssignRoles](sequence/08-batchAssignRoles.drawio) | [批量读取，计算集合增减](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java#L172) | [应用服务收集变更并统一校验](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L155) | [管理者统一校验，目标用户保存](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/user/FullPowerUserApplicationService.java#L82) | [变更名单](../../../rbac2-MVC/src/test/java/com/rbac2/unified/UserCases.java) |
+| [09 getUserAuthorization](sequence/09-getUserAuthorization.drawio) | [grants.describe 保留失效配置](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java#L200) | [应用服务调用角色层级](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L181) | [目录服务调用角色层级](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/user/FullPowerUserApplicationService.java#L89) | [失效配置](../../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleCases.java) |
+| [10 getMyAuthorization](sequence/10-getMyAuthorization.drawio) | [grants.describe 仅保留生效项](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java#L206) | [应用服务传入本人视角](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L187) | [目录服务传入本人视角](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/user/FullPowerUserApplicationService.java#L96) | [有效来源](../../../rbac2-MVC/src/test/java/com/rbac2/unified/RoleCases.java) |
+| [11 previewMyAccess](sequence/11-previewMyAccess.drawio) | [从有效权限提取 API](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/user/StructuredUserService.java#L212) | [应用服务准备数据，User 判断](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/user/DddUserApplicationService.java#L193) | [目录服务准备数据，User 判断](../../../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/user/FullPowerUserApplicationService.java#L102) | [独立预览](../../../rbac2-MVC/src/test/java/com/rbac2/unified/ApplicationCases.java) |
 
 ### 读图时留意三处
 
@@ -932,4 +960,4 @@ Ddd 和 FullPower 各自定义领域仓储接口，通过各自的 [Ddd 适配�
 
 类图聚焦 user 用例涉及的成员和协作关系。属性中的对象引用和外键以关联表示，方法省略参数，重载合并展示。完整签名以当前 Java 源码为准。
 
-从仓库根目录执行 `python -B docs/ProjectMarkdown/user/source/build.py` 可以重新生成本目录的 12 个 Draw.io 文件。脚本使用 Python 3 标准库。请先更新 [Structured](source/structured.txt)、[Ddd](source/ddd.txt)、[FullPower](source/fullpower.txt) 的调用记录或 [类图定义](source/domain.py)，再重新生成。直接在 Draw.io 中修改的内容会在重新生成时被覆盖。
+维护 [updateUser 顺序图](sequence/04-updateUser.drawio) 时，逐页对照三套实现，检查未填写密码时跳过摘要计算、填写时先更新摘要再保存资料。若用户聚合的方法有变动，同步核对 [领域模型类图](user-domain.drawio) 中的 Ddd 和 FullPower 两页。仓库保留可编辑的 Draw.io 文件，未收录本模块的生成脚本。

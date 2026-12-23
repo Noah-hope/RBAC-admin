@@ -41,7 +41,7 @@ public final class UserApiMapper {
   /** 将请求转换为用户更新命令。 */
   public static UpdateUserCommand toCommand(UpdateUserDTO input) {
     return new UpdateUserCommand(
-        input.username(), input.name(), input.phone(), input.departmentId());
+        input.username(), input.name(), input.phone(), input.departmentId(), input.password());
   }
 
   /** 将请求转换为批量角色分配命令。 */

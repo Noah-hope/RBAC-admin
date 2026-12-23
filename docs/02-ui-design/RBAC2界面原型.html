@@ -1157,9 +1157,10 @@ AGENT-SPEC: 最新需求与数据库对齐规范（仅供开发代理参考，�
       <div class="dialog-body fields stacked">
         <label for="user-name">姓名<input id="user-name" required maxlength="24" autocomplete="off"></label>
         <label for="user-account">用户名<input id="user-account" required maxlength="32" autocomplete="off"></label>
+        <label for="user-password"><span id="user-password-label">密码</span><input id="user-password" type="password" autocomplete="new-password"></label>
         <label for="user-phone">手机号<input id="user-phone" type="tel" autocomplete="tel" required maxlength="24" pattern=".*\S.*" placeholder="请输入手机号"></label>
         <label for="user-department">所属部门<select id="user-department" required></select></label>
-        <label id="initial-password-field">初始密码<input id="initial-password" type="text" value="demo1234" required autocomplete="off"></label><label for="user-status">账号状态<select id="user-status"><option value="active">正常</option><option value="disabled">停用</option></select></label>
+        <label for="user-status">账号状态<select id="user-status"><option value="active">正常</option><option value="disabled">停用</option></select></label>
         <label for="user-admin" id="user-admin-field" class="check-field" hidden><input id="user-admin" type="checkbox">设为部门管理员</label>
         <p id="user-cardinality-error" class="inheritance-error" role="alert" hidden></p>
       </div>
@@ -1414,7 +1415,7 @@ AGENT-SPEC: 最新需求与数据库对齐规范（仅供开发代理参考，�
                 "apis": [
                   {
                     "operationId": "updateUser",
-                    "method": "PATCH",
+                    "method": "PUT",
                     "path": "/api/v1/users/{userId}"
                   }
                 ]
@@ -1832,6 +1833,7 @@ AGENT-SPEC: 最新需求与数据库对齐规范（仅供开发代理参考，�
     const orgUserRows = $('org-user-rows');
     const userName = $('user-name');
     const userAccount = $('user-account');
+    const userPassword = $('user-password');
     const userPhone = $('user-phone');
     const userDepartment = $('user-department');
     const appName = $('app-name');
@@ -2700,7 +2702,7 @@ AGENT-SPEC: 最新需求与数据库对齐规范（仅供开发代理参考，�
       $('department-name').focus();
     }
 
-    function openUserEditorBase(user) {
+    function openUserEditor(user) {
       if ((user && !canMaintainDepartment(user.department)) || (!isGlobalView() && !hasDepartmentScope())) return;
       editingUser = user;
       $('user-dialog-title').textContent = user ? '编辑用户' : '新增用户';
@@ -2708,6 +2710,11 @@ AGENT-SPEC: 最新需求与数据库对齐规范（仅供开发代理参考，�
       userName.setCustomValidity('');
       userAccount.value = user?.account ?? '';
       userAccount.setCustomValidity('');
+      $('user-password-label').textContent = user ? '密码' : '初始密码';
+      userPassword.required = !user;
+      userPassword.placeholder = user ? '••••••••' : '';
+      userPassword.value = user ? '' : demoPassword;
+      userPassword.setCustomValidity('');
       userPhone.value = user?.phone ?? '';
       const allowed = departmentTree().filter(entry => canMaintainDepartment(entry.id));
       userDepartment.innerHTML = '<option value="">请选择部门</option>' + departmentOptions(allowed);
@@ -3081,6 +3088,10 @@ AGENT-SPEC: 最新需求与数据库对齐规范（仅供开发代理参考，�
     userName.addEventListener('input', () => userName.setCustomValidity(''));
     userAccount.addEventListener('input', () => userAccount.setCustomValidity(''));
     $('user-status').addEventListener('change', () => reportConstraintError('user-cardinality-error'));
+    userPassword.addEventListener('input', () => {
+      const tooLong = editingUser && new TextEncoder().encode(userPassword.value).length > 72;
+      userPassword.setCustomValidity(tooLong ? '密码的 UTF-8 编码不能超过 72 字节' : '');
+    });
     $('user-form').addEventListener('submit', event => {
       event.preventDefault();
       const name = userName.value.trim();
@@ -3116,7 +3127,8 @@ AGENT-SPEC: 最新需求与数据库对齐规范（仅供开发代理参考，�
         if ($('user-admin').checked) user.roles.add(departmentAdminRole);
         else user.roles.delete(departmentAdminRole);
       }
-      if (!editingUser) { user.password = $('initial-password').value; users.push(user); }
+      if (userPassword.value) user.password = userPassword.value;
+      if (!editingUser) users.push(user);
       const actor = isGlobalView() ? demoRoot.name : demoManager.name;
       const departmentName = departments.get(department).name;
       if (previousDepartment && previousDepartment !== department) {
@@ -3524,7 +3536,7 @@ AGENT-SPEC: 最新需求与数据库对齐规范（仅供开发代理参考，�
     roles.set('term-creator', { name: '学期维护员', description: '查看和新建学期', granted: new Set(['course.terms', 'course.terms.create']) });
     for (const role of roles.values()) role.inherits ??= new Set();
     roles.get(rootAdminRole).granted = new Set(applications[0].groups.flatMap(group => [group.key, ...group.actions.map(action => action.key)]));
-    users.push({ id: 'zhou', name: '周宁', account: 'zhou.ning', department: 'office', active: false, roles: new Set(['reader']) });
+    users.push({ id: 'zhou', name: '周宁', account: 'zhou.ning', phone: '13800000005', department: 'office', active: false, roles: new Set(['reader']) });
     Object.assign(views, { requests: { title: '我的申请' }, review: { title: '权限申请审核' }, roleRequests: { title: '角色创建申请' } });
     const pagePermissions = { catalog: 'rbac.applications', roles: 'rbac.roles', org: 'rbac.organization', users: 'rbac.assignments', mine: 'rbac.mine', audit: 'rbac.audit', requests: 'rbac.requests', review: 'rbac.review', roleRequests: 'rbac.roleRequests' };
     const requestStates = { pending: '待审核', approved: '已通过', rejected: '已拒绝', satisfied: '已满足', withdrawn: '已撤回' };
@@ -3766,10 +3778,7 @@ AGENT-SPEC: 最新需求与数据库对齐规范（仅供开发代理参考，�
         roleEditor.readOnly = true; roleName.disabled = true; roleDescription.disabled = true; $('role-save').disabled = true; renderPermissionTree();
       }
     }
-    function openUserEditor(user) {
-      openUserEditorBase(user);
-      $('initial-password-field').hidden = Boolean(user); $('initial-password').disabled = Boolean(user); $('initial-password').value = demoPassword;
-    }
+    userDialog.addEventListener('close', () => { userPassword.value = ''; });
     function openRegistryEditor(operation = '') {
       registryEditing = operation;
       const api = registryFor(catalogApp).get(operation);

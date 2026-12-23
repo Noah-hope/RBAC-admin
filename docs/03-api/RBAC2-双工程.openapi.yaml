@@ -813,7 +813,7 @@ paths:
       - 用户管理
       summary: 修改用户
       operationId: updateUser
-      description: 用户名唯一。调动前后部门均须在管理范围内，保留角色，按新部门重算范围。
+      description: 用户名唯一。调动前后部门均须在管理范围内，保留角色，按新部门重算范围。可同时修改密码，保存失败时资料和密码均不变。修改密码不注销已有会话。
       servers:
       - url: http://localhost:8080
         description: 权限管理工程 · MVC + JPA
@@ -3273,6 +3273,14 @@ components:
     UserInput:
       type: object
       properties:
+        password:
+          type:
+          - string
+          - 'null'
+          format: password
+          minLength: 1
+          writeOnly: true
+          description: 省略或传 null 保留原密码。填写后随资料更新，须非空且 UTF-8 编码不超过 72 字节。页面留空或清空时省略此字段。
         username:
           type: string
           minLength: 1

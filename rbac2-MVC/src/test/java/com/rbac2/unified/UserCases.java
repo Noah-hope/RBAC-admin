@@ -3,6 +3,7 @@ package com.rbac2.unified;
 import static com.rbac2.unified.MvcContract.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -423,5 +424,86 @@ interface UserCases extends ContractFixture {
     var page = c.get(USERS + "?roleId=" + role);
     assertThat(page.required("total").asInt()).isOne();
     assertThat(page.at("/items/0/id").asLong()).isEqualTo(first);
+  }
+
+  @Test
+  @DisplayName("BE-R5d-04 同时修改资料和密码，新密码生效且原会话可用")
+  default void updateUserPassword() throws Exception {
+    MvcContract c = client();
+    long id = c.create(USERS, registration("staff", 1));
+    long role = c.newRole("员工", 1L);
+    c.assign(id, role);
+    String session = c.login("staff", CENTER);
+    String path = USERS + "/" + id;
+    String password = " changed-login ";
+    Map<String, Object> data = user("staff", 1);
+    data.put("name", "新姓名");
+    data.put("password", password);
+    JsonNode saved = c.put(path, data);
+
+    assertThat(saved.required("name").asText()).isEqualTo("新姓名");
+    assertThat(saved.at("/roleIds/0").asLong()).isEqualTo(role);
+    assertThat(c.get(path)).isEqualTo(saved);
+    String hash = c.users.findById(id).orElseThrow().getPasswordHash();
+    for (JsonNode result : List.of(saved, c.get(USERS))) {
+      assertThat(result.toString()).doesNotContain("password", "initialPassword", password, hash);
+    }
+    c.call(session, "GET", "/auth/me", null, 200);
+    c.call(null, "POST", "/auth/login", Map.of("username", "staff", "password", PASSWORD,
+        "systems", List.of(CENTER)), 401);
+    c.call(null, "POST", "/auth/login", Map.of("username", "staff", "password", password,
+        "systems", List.of(CENTER)), 200);
+    c.login("admin", CENTER);
+  }
+
+  @Test
+  @DisplayName("BE-R5d-05 省略密码或传 null 时保留原摘要，单独修改密码后按新密码登录")
+  default void keepUserPassword() throws Exception {
+    MvcContract c = client();
+    long id = c.create(USERS, registration("member", 1));
+    c.assign(id, c.newRole("员工", 1L));
+    String path = USERS + "/" + id;
+    String hash = c.users.findById(id).orElseThrow().getPasswordHash();
+    Map<String, Object> data = user("member", 1);
+    data.put("phone", "10086");
+    c.put(path, data);
+    assertThat(c.users.findById(id).orElseThrow().getPasswordHash()).isEqualTo(hash);
+    data.put("password", null);
+    JsonNode before = c.put(path, data);
+    assertThat(c.users.findById(id).orElseThrow().getPasswordHash()).isEqualTo(hash);
+    c.login("member", CENTER);
+
+    data.put("password", "x");
+    assertThat(c.put(path, data)).isEqualTo(before);
+    c.call(null, "POST", "/auth/login", Map.of("username", "member", "password", "x",
+        "systems", List.of(CENTER)), 200);
+  }
+
+  @Test
+  @DisplayName("BE-R5d-06 密码为空、超过 BCrypt 字节上限或用户名冲突时不改变任何资料")
+  default void rejectPasswordChange() throws Exception {
+    MvcContract c = client();
+    long id = c.create(USERS, registration("staff", 1));
+    String path = USERS + "/" + id;
+    JsonNode original = c.get(path);
+    String hash = c.users.findById(id).orElseThrow().getPasswordHash();
+    Map<String, Object> data = user("staff", 1);
+    data.put("phone", "10086");
+    data.put("password", "");
+    c.reject("PUT", path, data, 400);
+    String limit = "密".repeat(24);
+    data.put("password", limit + "x");
+    JsonNode error = c.reject("PUT", path, data, 400);
+    assertThat(error.required("code").asText()).isEqualTo("INVALID_INPUT");
+    assertThat(error.toString()).doesNotContain(limit);
+    data.put("username", "admin");
+    data.put("password", "rejected-change");
+    c.reject("PUT", path, data, 409);
+    assertThat(c.get(path)).isEqualTo(original);
+    assertThat(c.users.findById(id).orElseThrow().getPasswordHash()).isEqualTo(hash);
+    data.put("username", "staff");
+    data.put("password", limit);
+    c.put(path, data);
+    assertThat(c.users.findById(id).orElseThrow().getPasswordHash()).isNotEqualTo(hash);
   }
 }

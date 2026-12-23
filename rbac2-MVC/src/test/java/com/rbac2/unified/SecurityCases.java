@@ -195,7 +195,11 @@ interface SecurityCases extends ContractFixture {
     }
     c.call(session, "POST", USERS, registration("illegal", b), 403);
     assertThat(c.get(USERS + "?keyword=illegal").required("total").asInt()).isZero();
-    c.call(session, "PUT", path, user("outside", a), 403);
+    String originalHash = c.users.findById(outside).orElseThrow().getPasswordHash();
+    Map<String, Object> change = user("outside", a);
+    change.put("password", "rejected-change");
+    c.call(session, "PUT", path, change, 403);
+    assertThat(c.users.findById(outside).orElseThrow().getPasswordHash()).isEqualTo(originalHash);
     var move = user("inside", b);
     move.put("phone", "10000");
     c.call(session, "PUT", USERS + "/" + inside, move, 403);
@@ -216,5 +220,21 @@ interface SecurityCases extends ContractFixture {
         assertThat(ids).hasSize(action.equals("GRANT") ? 0 : 1);
       }
     }
+  }
+
+  @Test
+  @DisplayName("BE-R5d-04 修改密码的操作日志不记录明文和摘要")
+  default void passwordChangeLog() throws Exception {
+    MvcContract c = client();
+    long id = c.create(USERS, registration("staff", 1));
+    Map<String, Object> data = user("staff", 1);
+    data.put("password", "private-login-value");
+    clearInvocations(c.logs);
+    c.put(USERS + "/" + id, data);
+    ArgumentCaptor<OperationLogDocument> record = ArgumentCaptor.forClass(OperationLogDocument.class);
+    verify(c.logs).insert(record.capture());
+    assertThat(record.getValue().type()).isEqualTo("updateUser");
+    assertThat(c.json.writeValueAsString(record.getValue()))
+        .doesNotContain("private-login-value", c.users.findById(id).orElseThrow().getPasswordHash());
   }
 }

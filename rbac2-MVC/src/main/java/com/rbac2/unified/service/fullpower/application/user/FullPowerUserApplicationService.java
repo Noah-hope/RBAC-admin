@@ -52,7 +52,7 @@ public class FullPowerUserApplicationService implements UserUseCase {
   @Transactional
   public UserResult updateUser(Long userId, UpdateUserCommand command) {
     return catalog.toResult(catalog.currentUser().reviseAccount(userId, command.username(), command.name(),
-        command.phone(), command.departmentId()));
+        command.phone(), command.departmentId(), command.password()));
   }
 
   /** 删除符合条件的用户及其所有会话。 */

@@ -122,6 +122,9 @@ public class StructuredUserService implements UserUseCase {
     if (!command.phone().equals(protection.decrypt(user.getPhoneCiphertext()))) {
       user.setPhoneCiphertext(protection.encrypt(command.phone()));
     }
+    if (command.password() != null) {
+      user.setPasswordHash(passwords.hash(command.password()));
+    }
     user.setProfileMac(protection.profile(user));
     return result(user, direct);
   }

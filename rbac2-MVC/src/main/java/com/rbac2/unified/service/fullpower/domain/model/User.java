@@ -26,7 +26,7 @@ public final class User {
   private String username;
   private String name;
   private String phone;
-  private final String passwordHash;
+  private String passwordHash;
   private Long departmentId;
   private ResourceStatus status;
   private Set<Long> roleIds;
@@ -203,13 +203,22 @@ public final class User {
     return target;
   }
 
-  /** 管理者发起调动，目标用户校验调出、调入两端并保留角色。 */
-  public User reviseAccount(Long userId, String username, String name, String phone, Long department) {
+  /** 管理者修改目标用户资料，校验调动范围后将密码与其他资料一起保存。 */
+  public User reviseAccount(Long userId, String username, String name, String phone, Long department,
+      String password) {
     User target = requireUser(userId);
     target.transferTo(department, departmentId, new DepartmentTree(dependencies.departments().findAll()));
     requireAvailable(username, userId);
     target.updateProfile(username, name, phone);
+    if (password != null) {
+      target.changePassword(password);
+    }
     return target.save();
+  }
+
+  /** 目标用户通过已装配的密码处理器更新自己的密码摘要。 */
+  private void changePassword(String password) {
+    passwordHash = dependencies.hasher().hash(password);
   }
 
   /** 删除用户时注销其全部应用会话。 */
