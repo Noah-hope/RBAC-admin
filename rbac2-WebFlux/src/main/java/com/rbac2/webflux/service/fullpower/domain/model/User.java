@@ -4,6 +4,8 @@ import com.rbac2.webflux.service.fullpower.domain.collaboration.UserDependencies
 import com.rbac2.webflux.service.port.common.ResourceStatus;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import reactor.core.publisher.Flux;
@@ -12,6 +14,10 @@ import reactor.core.publisher.Mono;
 /** 已验签的用户。读取当前应用授权时，由用户协调角色、权限目录与接口。 */
 @RequiredArgsConstructor
 public final class User {
+  /** 先绑定本次查询的授权快照，再逐个判断接口是否可访问。 */
+  private static final Function<Grants, Predicate<Api>> CAN_ACCESS =
+      grants -> api -> api.allows(grants.applicationId(), grants.permissionIds());
+
   @Getter
   private final Long id;
   @Getter
@@ -59,7 +65,7 @@ public final class User {
   /** 列表和单项鉴权共用同一个访问判定。 */
   public Flux<String> allowedOperations(Grants grants) {
     return dependencies.apis().findByApplicationId(grants.applicationId())
-        .filter(api -> api.allows(grants.applicationId(), grants.permissionIds()))
+        .filter(CAN_ACCESS.apply(grants))
         .map(Api::operationId)
         .distinct();
   }
