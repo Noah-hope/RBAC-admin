@@ -97,11 +97,14 @@ def main():
                     if (m := re.match(r"\| ([A-Z]{2,5}-\d\d) \|", s))}
     cases, traced, methods, frontend, spec_links, matrix_it = (set() for _ in range(6))
     expected_java = set(java_tests())
+    tested_cases = {cid for cid, *_ in expected_java}
+    matrix_ids = set()
     for row in text.splitlines():
         if found := re.match(r"\| (BE-[\w-]+)<a ", row):
             case = found[1]
             check(case not in cases and f'id="{case.lower()}"' in row, f"{case} 重复或锚点错误")
             cases.add(case)
+            check(case == "BE-R14-01" or case in tested_cases, f"{case} 没有对应的 JUnit 测试方法")
             if case == "BE-R14-01":
                 entries = [(DOC.parent / url).resolve() for _, url, _ in LINK.findall(row)]
                 compare(case, {"StructuredTest", "DddTest", "FullPowerTest"}, {p.stem for p in entries})
@@ -111,11 +114,24 @@ def main():
                 methods.add((case, path, line, name))
         if found := re.match(r'\| <a id="req-([^"]+)"></a>', row):
             rid = found[1].upper()
+            check(rid not in matrix_ids, f"矩阵中重复出现 {rid}")
+            matrix_ids.add(rid)
             row_cases = set(expand(row))
+            # 连续区间只链接首条，区间内其余编号由 expand 与用例表逐个核对。
+            row_it = set(re.findall(r"\bIT-\d\d\b", row))
+            linked = set()
+            for label, href, _ in LINK.findall(row):
+                if label.startswith(("BE-", "IT-")):
+                    first = label.split("～")[0]
+                    check(href == "#" + first.lower(), f"{rid} 的 {label} 链接指向错误")
+                    linked.add(first)
+            compare(f"{rid} 用例链接", set(CASE.findall(row)) | row_it, linked)
             traced.update(row_cases)
-            matrix_it.update((case, rid) for case in re.findall(r"\[(IT-\d\d)\]", row))
+            matrix_it.update((case, rid) for case in row_it)
+            has_frontend = False
             for label, path, line, name in positions(row):
                 if path.endswith(".ts"):
+                    has_frontend = True
                     frontend.add((rid, path, line))
                 elif path.endswith(".java"):
                     check(any((cid, path, line, name) in expected_java for cid in row_cases),
@@ -123,6 +139,8 @@ def main():
                 elif ROOT / path == SPEC:
                     check(label == rid, f"{rid} 指向 {label}")
                     spec_links.add((rid, line))
+            check(row_cases or row_it or has_frontend, f"{rid} 没有任何测试入口")
+    compare("需求与追踪行", {rid for rid, _ in requirements}, matrix_ids)
     compare("需求与矩阵", requirements, spec_links)
     compare("后端用例与矩阵", cases, traced)
     compare("JUnit 编号、方法名和行号", expected_java, methods)

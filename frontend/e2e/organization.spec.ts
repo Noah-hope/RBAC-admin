@@ -211,3 +211,157 @@ for (const action of ['停用', '删除']) {
     }
   })
 }
+
+test('UI-02、USR-05 保存用户时断网提示失败，保留修改供重试，重试成功后才显示成功', async ({
+  page,
+}) => {
+  const { calls } = await setup(page)
+  await page.goto('/organization')
+  await button(page, '编辑').first().click()
+  await page.locator('#user-name').fill('林晓改')
+  await page.route('**/api/v1/users/8', (route) => route.abort('internetdisconnected'), {
+    times: 1,
+  })
+  await button(page, '保存用户').click()
+  await expect(dialog(page).getByRole('alert')).toContainText('无法连接服务')
+  await expect(page.getByText('保存成功')).toHaveCount(0)
+  await expect(page.locator('#user-name')).toHaveValue('林晓改')
+  await expect(page.locator('tr').getByText('林晓', { exact: true })).toBeVisible()
+  await button(page, '保存用户').click()
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(page.getByText('保存成功')).toBeVisible()
+  expect(calls.filter((c) => c.method === 'PUT')).toMatchObject([
+    { path: '/users/8', body: { name: '林晓改' } },
+  ])
+})
+
+test('USR-03、COM-02 姓名和手机号拒绝全空白，用户名禁止空格，提交前仅去掉姓名与电话两端空白', async ({
+  page,
+}) => {
+  const { calls } = await setup(page)
+  await page.goto('/organization')
+  await button(page, '编辑').first().click()
+  const save = button(page, '保存用户')
+  const name = page.locator('#user-name')
+  const user = page.getByLabel('用户名', { exact: true })
+  const phone = page.locator('#user-phone')
+  for (const [field, bad, good] of [
+    [name, '   ', ' 王 莉 '],
+    [user, 'a b', 'a'.repeat(32)],
+    [phone, '   ', ' 分机 3 '],
+  ] as const) {
+    await field.fill(bad)
+    await save.click()
+    await expect(field).toBeFocused()
+    await field.fill(good)
+  }
+  expect(calls.every((c) => c.method === 'GET')).toBe(true)
+  await save.click()
+  await expect(dialog(page)).toHaveCount(0)
+  expect(calls.find((c) => c.method === 'PUT')?.body).toMatchObject({
+    username: 'a'.repeat(32),
+    name: '王 莉',
+    phone: '分机 3',
+  })
+})
+
+test('USR-03、COM-02 姓名和电话最多 24 字符，用户名最多 32 字符，超出部分不进入请求', async ({
+  page,
+}) => {
+  const { calls } = await setup(page)
+  await page.goto('/organization')
+  await button(page, '编辑').first().click()
+  const fields = { name: '李'.repeat(24), phone: '分'.repeat(24), username: 'b'.repeat(32) }
+  for (const [key, value] of Object.entries(fields)) {
+    const input =
+      key === 'username' ? page.getByLabel('用户名', { exact: true }) : page.locator('#user-' + key)
+    await input.fill(value)
+    await input.press('End')
+    await input.press('x')
+    await expect(input).toHaveValue(value)
+  }
+  await button(page, '保存用户').click()
+  await expect(dialog(page)).toHaveCount(0)
+  expect(calls.find((c) => c.method === 'PUT')?.body).toMatchObject(fields)
+})
+
+test('ACC-04、ACC-05、USR-02 管理者能看完整部门树，选中上级部门后保留筛选条件并查询全部可管理用户', async ({
+  page,
+}) => {
+  const { calls } = await setup(page)
+  await page.goto('/organization')
+  await expect(page.getByText('教务处及下级部门')).toBeVisible()
+  const tree = page.getByRole('tree')
+  await tree.getByText('教务处', { exact: true }).click()
+  await page.getByLabel('包含下级部门').check()
+  await page.getByLabel('筛选账号状态').selectOption('ACTIVE')
+  await page.getByLabel('搜索用户').fill('lin')
+  const query = () => calls.filter((c) => c.path === '/users').at(-1)?.query
+  await expect.poll(() => query()?.get('keyword')).toBe('lin')
+  expect(query()?.get('departmentId')).toBe('2')
+  await tree.getByText('根部门', { exact: true }).click()
+  await expect(page.getByText(/所选部门不在用户管理范围内/)).toBeVisible()
+  await expect.poll(() => query()?.has('departmentId')).toBe(false)
+  expect(query()?.has('includeChildren')).toBe(false)
+  expect(query()?.get('keyword')).toBe('lin')
+  expect(query()?.get('status')).toBe('ACTIVE')
+})
+
+test('ASN-02、UI-02 单人撤销全部角色时取消确认，不提交空集合并保留编辑框', async ({ page }) => {
+  const { calls } = await setup(page)
+  await page.goto('/assignments')
+  await button(page, '分配角色').first().click()
+  await page.getByLabel('选择角色 课程教师').uncheck()
+  await page.getByLabel('选择角色 助教').uncheck()
+  await button(page, '保存分配').click()
+  const confirm = page.locator('.el-message-box')
+  await confirm.getByRole('button', { name: '取消' }).click()
+  await expect(confirm).toBeHidden()
+  await expect(dialog(page)).toBeVisible()
+  await expect(page.getByLabel('选择角色 助教')).not.toBeChecked()
+  expect(calls.every((c) => c.method === 'GET')).toBe(true)
+})
+
+test('ASN-04、USR-01 跨页勾选用户，重新搜索或按直接角色筛选时清空勾选', async ({ page }) => {
+  const { calls } = await setup(page)
+  const queries: URLSearchParams[] = []
+  await page.route('**/api/v1/users?*', (route) => {
+    const query = new URL(route.request().url()).searchParams
+    queries.push(query)
+    const index = Number(query.get('page'))
+    const row = {
+      id: 7 + index,
+      name: '教师' + index,
+      username: 't' + index,
+      phone: '1',
+      departmentId: 2,
+      roleIds: [3],
+      status: 'ACTIVE',
+    }
+    return route.fulfill({ json: { items: [row], page: index, pageSize: 1, total: 2 } })
+  })
+  await page.goto('/assignments')
+  const selectRow = page.locator('.el-table__row .el-checkbox')
+  await selectRow.click()
+  await page.locator('.el-pagination .btn-next').click()
+  await expect(page.getByText('教师2', { exact: true })).toBeVisible()
+  await expect(page.getByText('已选 1 人')).toBeVisible()
+  await selectRow.click()
+  await expect(page.getByText('已选 2 人')).toBeVisible()
+  await button(page, '批量分配').click()
+  await expect(button(page, '保存分配')).toBeDisabled()
+  await button(page, '取消').click()
+  await expect(dialog(page)).toHaveCount(0)
+  const selected = page.getByRole('group', { name: '批量授权' }).getByText('已选 0 人')
+  await page.getByLabel('按直接角色筛选').selectOption('3')
+  await expect(selected).toBeVisible()
+  await expect(page.getByText('教师1', { exact: true })).toBeVisible()
+  expect(queries.at(-1)?.get('roleId')).toBe('3')
+  await selectRow.click()
+  await page.getByLabel('搜索授权用户').fill('教师')
+  await expect(selected).toBeVisible()
+  await expect(button(page, '批量分配')).toBeDisabled()
+  await expect.poll(() => queries.at(-1)?.get('keyword')).toBe('教师')
+  expect(queries.at(-1)?.get('roleId')).toBe('3')
+  expect(calls.every((c) => c.method === 'GET')).toBe(true)
+})

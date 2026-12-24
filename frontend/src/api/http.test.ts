@@ -120,4 +120,20 @@ describe('HTTP 请求与响应处理', () => {
     ]
     expect(await allPages(async (page) => pages[page - 1]!)).toEqual([1, 2, 3])
   })
+  it('ERR-02 旧令牌的 401 迟到时不清除已切换的新会话', async () => {
+    sessionStorage.setItem(TOKEN_KEY, 'old')
+    vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+      expect(new Headers(init.headers).get('Authorization')).toBe('Bearer old')
+      sessionStorage.setItem(TOKEN_KEY, 'new')
+      return Response.json({ detail: '旧会话已失效' }, { status: 401 })
+    })
+    await expect(http.request('/auth/me')).rejects.toMatchObject({ status: 401 })
+    expect(http.onUnauthorized).not.toHaveBeenCalled()
+    expect(sessionStorage.getItem(TOKEN_KEY)).toBe('new')
+  })
+  it('COM-05 首次查询无匹配项时返回空集合，不继续读取下一页', async () => {
+    const load = vi.fn(async () => ({ items: [], page: 1, pageSize: 20, total: 0 }))
+    expect(await allPages(load)).toEqual([])
+    expect(load).toHaveBeenCalledExactlyOnceWith(1)
+  })
 })

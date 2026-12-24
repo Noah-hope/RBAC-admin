@@ -15,5 +15,5 @@ INSERT INTO sys_application VALUES (1,'permission-center','ACTIVE'),(2,'course',
 INSERT INTO sys_role_inheritance VALUES (1,2);
 INSERT INTO sys_permission VALUES (1,1,NULL,'application:login','ACTIVE'),(2,1,NULL,'users','ACTIVE'),
   (3,1,2,'users:view','ACTIVE'),(4,2,NULL,'course:read','ACTIVE'),(5,1,NULL,'users:edit','ACTIVE');
-INSERT INTO sys_api VALUES (1,1,'listUsers'),(2,2,'readCourse'),(3,1,'editUser');
+INSERT INTO sys_api VALUES (1,1,'listUsers'),(2,2,'readCourse'),(3,1,'editUser'),(4,1,'unbound');
 INSERT INTO sys_api_permission VALUES (1,3),(1,5),(2,4),(3,5);

@@ -506,4 +506,126 @@ interface UserCases extends ContractFixture {
     c.put(path, data);
     assertThat(c.users.findById(id).orElseThrow().getPasswordHash()).isNotEqualTo(hash);
   }
+
+  /** 账号资料合法和拥有目标应用的实际登录权限是两个独立条件。 */
+  @Test
+  @DisplayName("BE-R5c-07 非数字电话可保存，新账号取得登录授权后才可使用初始密码")
+  default void loginAfterFirstGrant() throws Exception {
+    MvcContract c = client();
+    Map<String, Object> input = registration("first", 1);
+    input.put("phone", "分机A-23");
+    long id = c.create(USERS, input);
+    JsonNode saved = c.get(USERS + "/" + id);
+    assertThat(saved.required("phone").asText()).isEqualTo("分机A-23");
+    assertThat(saved.required("status").asText()).isEqualTo("ACTIVE");
+    assertThat(saved.required("roleIds")).isEmpty();
+    c.call(null, "POST", "/auth/login", Map.of("username", "first", "password", PASSWORD,
+        "systems", List.of(CENTER)), 403);
+    assertThat(c.db.queryForObject("select count(*) from sys_session where user_id=?", Integer.class, id)).isZero();
+    c.assign(id, c.newRole("允许登录", 1L));
+    c.login("first", CENTER);
+  }
+
+  /** 两个应用各保留一条旧会话，改密后再分别使用新旧密码发起登录。 */
+  @Test
+  @DisplayName("BE-R5d-07 71 字节的新密码对两个应用生效，旧密码失效但已有会话保留")
+  default void passwordAcrossApplications() throws Exception {
+    MvcContract c = client();
+    long app = c.application("books");
+    long login = c.create(APPS + "/" + app + "/permissions", permission("application:login", "BUTTON", null));
+    long id = c.create(USERS, registration("reader", 1));
+    c.assign(id, c.newRole("两个应用", 1L, login));
+    String center = c.login("reader", CENTER);
+    String books = c.login("reader", "books");
+    String replacement = "密".repeat(23) + "ab";
+    Map<String, Object> input = user("reader", 1);
+    input.put("password", replacement);
+    c.put(USERS + "/" + id, input);
+
+    for (String appCode : List.of(CENTER, "books")) {
+      c.call(null, "POST", "/auth/login", Map.of("username", "reader", "password", PASSWORD,
+          "systems", List.of(appCode)), 401);
+      c.call(null, "POST", "/auth/login", Map.of("username", "reader", "password", replacement,
+          "systems", List.of(appCode)), 200);
+    }
+    for (String token : List.of(center, books)) {
+      assertThat(c.call(token, "GET", "/auth/me", null, 200).required("no").asText()).isEqualTo("reader");
+    }
+  }
+
+  /** 用另一个管理员复查停用结果，并判断恢复启用后原令牌是否仍可用。 */
+  @Test
+  @DisplayName("BE-R5f-05 有角色时不能删除本人，自行停用后会话被拒，恢复后原会话可用")
+  default void selfManagement() throws Exception {
+    MvcContract c = client();
+    long id = c.create(USERS, registration("otheradmin", 1));
+    c.assign(id, 1L);
+    String token = c.login("otheradmin", CENTER);
+    String path = USERS + "/" + id;
+    JsonNode before = c.get(path);
+    assertThat(c.call(token, "DELETE", path, null, 409).required("code").asText()).isEqualTo("CONFLICT");
+    assertThat(c.get(path)).isEqualTo(before);
+    c.call(token, "PATCH", path + "/status", Map.of("status", "DISABLED"), 200);
+    c.call(token, "GET", "/auth/me", null, 401);
+    JsonNode disabled = c.get(path);
+    assertThat(disabled.required("status").asText()).isEqualTo("DISABLED");
+    assertThat(disabled.required("roleIds")).isEqualTo(before.required("roleIds"));
+    c.status(path, "ACTIVE");
+    assertThat(c.call(token, "GET", path, null, 200)).isEqualTo(before);
+  }
+
+  /** 同一父角色对甲是直接分配，对乙只有继承路径。穿插不存在的角色检查整批回滚。 */
+  @Test
+  @DisplayName("BE-R5i-13 批量撤销只报告直接分配变化，含不存在角色时整批保留")
+  default void revokeInheritedBatch() throws Exception {
+    MvcContract c = client();
+    long parent = c.newRole("查阅", 1L);
+    long child = c.create(ROLES, role("编辑", List.of(parent), List.of()));
+    long first = c.create(USERS, registration("first", 1));
+    long second = c.create(USERS, registration("second", 1));
+    c.assign(first, child, parent);
+    c.assign(second, child);
+    String path = API + "user-role-assignments";
+    Map<String, Object> body = new java.util.HashMap<>();
+    body.put("action", "REVOKE");
+    body.put("userIds", List.of(first, second));
+    body.put("roleIds", List.of(parent, 99999L));
+    c.reject("POST", path, body, 404);
+    assertThat(c.get(USERS + "/" + first).required("roleIds")).extracting(item -> item.asLong())
+        .containsExactlyInAnyOrder(child, parent);
+    assertThat(c.get(USERS + "/" + second).required("roleIds")).extracting(item -> item.asLong())
+        .containsExactly(child);
+
+    body.put("roleIds", List.of(parent));
+    assertThat(c.call(c.token, "POST", path, body, 200).required("changedUserIds"))
+        .extracting(item -> item.asLong()).containsExactly(first);
+    assertThat(c.call(c.token, "POST", path, body, 200).required("changedUserIds")).isEmpty();
+    for (long id : List.of(first, second)) {
+      String user = USERS + "/" + id;
+      assertThat(c.get(user).required("roleIds")).extracting(item -> item.asLong()).containsExactly(child);
+      assertThat(c.get(user + "/authorization").at("/permissions/0/effective").booleanValue()).isTrue();
+    }
+  }
+
+  /** 操作者只有登录和用户授权菜单两项权限，不能加载用户或角色目录。 */
+  @Test
+  @DisplayName("BE-R5j-10 未授权查看用户目录时仍可按编号查范围内授权，范围外和授权写入均拒绝")
+  default void authorizationByIdOnly() throws Exception {
+    MvcContract c = client();
+    long branch = c.department("分部", 1);
+    long reader = c.create(USERS, registration("reader", branch));
+    long target = c.create(USERS, registration("target", branch));
+    c.assign(reader, c.newRole("只读授权", 1L, 25L));
+    c.assign(target, c.newRole("普通成员", 1L));
+    String token = c.login("reader", CENTER);
+    String path = USERS + "/" + target;
+    c.call(token, "GET", USERS, null, 403);
+    c.call(token, "GET", ROLES, null, 403);
+    c.call(token, "GET", path, null, 403);
+    JsonNode expected = c.get(path + "/authorization");
+    assertThat(c.call(token, "GET", path + "/authorization", null, 200)).isEqualTo(expected);
+    c.call(token, "GET", USERS + "/1/authorization", null, 403);
+    c.call(token, "PUT", path + "/roles", Map.of("roleIds", List.of()), 403);
+    assertThat(c.get(path + "/authorization")).isEqualTo(expected);
+  }
 }

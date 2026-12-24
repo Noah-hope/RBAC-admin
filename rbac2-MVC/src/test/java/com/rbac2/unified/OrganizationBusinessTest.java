@@ -309,4 +309,35 @@ class OrganizationBusinessTest {
   private void expectError(ErrorCode expected, Executable operation) {
     assertThat(assertThrows(BusinessException.class, operation).errorCode()).isEqualTo(expected);
   }
+
+  /** 单独改变一项条件，区分名称或账号命中与直接角色、状态必须同时满足的规则。 */
+  @Test
+  @DisplayName("BE-R5a-13 用户名和姓名均忽略大小写，状态或直接角色不符时排除")
+  void combinedUserFilter() {
+    User member = User.restore(11L, "Student2026", "Alice Chen", "分机A", "hash", c.getId(),
+        ResourceStatus.ACTIVE, Set.of(41L));
+    Role parent = Role.restore(42L, "上级", "", ResourceStatus.ACTIVE, Set.of(), Set.of());
+    Role child = Role.restore(41L, "下级", "", ResourceStatus.ACTIVE, Set.of(42L), Set.of());
+    RoleHierarchy roles = new RoleHierarchy(List.of(parent, child));
+    assertThat(roles.effectiveRoles(member.getRoleIds())).containsExactlyInAnyOrder(41L, 42L);
+    assertThat(member.matchesQuery(ResourceStatus.ACTIVE, 41L, "sTuDeNt")).isTrue();
+    assertThat(member.matchesQuery(ResourceStatus.ACTIVE, 41L, "CHEN")).isTrue();
+    assertThat(member.matchesQuery(ResourceStatus.DISABLED, 41L, "CHEN")).isFalse();
+    assertThat(member.matchesQuery(ResourceStatus.ACTIVE, 42L, "CHEN")).isFalse();
+    assertThat(member.matchesQuery(ResourceStatus.ACTIVE, 41L, "other")).isFalse();
+  }
+
+  /** 撤销只能改变直接分配，不能拆掉下级角色的继承边。 */
+  @Test
+  @DisplayName("BE-R5i-13 撤销仅继承的角色或重复撤销时不报告变化")
+  void revokeOnlyDirectRole() {
+    User user = member(11L, c);
+    RoleHierarchy roles = new RoleHierarchy(List.of(
+        Role.restore(41L, "编辑", "", ResourceStatus.ACTIVE, Set.of(42L), Set.of()),
+        Role.restore(42L, "查阅", "", ResourceStatus.ACTIVE, Set.of(), Set.of())));
+    assertThat(user.revokeRoles(Set.of(42L))).isTrue();
+    assertThat(user.revokeRoles(Set.of(42L))).isFalse();
+    assertThat(user.getRoleIds()).containsExactly(41L);
+    assertThat(roles.effectiveRoles(user.getRoleIds())).containsExactlyInAnyOrder(41L, 42L);
+  }
 }

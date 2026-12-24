@@ -209,4 +209,73 @@ interface DepartmentCases extends ContractFixture {
       assertThat(tree.at("/0/id").asLong()).isOne();
     }
   }
+
+  /** 只改变接口登记和绑定，使用同一个管理员会话复查，排除账号或角色变化的影响。 */
+  @Test
+  @DisplayName("BE-R4-10 部门列表接口解绑或删除后立即拒绝管理请求，当前身份仍可查询")
+  default void departmentApiRegistration() throws Exception {
+    MvcContract c = client();
+    String apis = APPS + "/1/apis";
+    long api = c.get(apis + "?keyword=listDepartments").at("/items/0/id").asLong();
+    assertThat(c.get(DEPS)).hasSize(1);
+    c.put(apis + "/" + api, Map.of("operationId", "listDepartments", "httpMethod", "GET",
+        "path", DEPS, "permissionIds", List.of()));
+    c.reject("GET", DEPS, null, 403);
+    c.delete(apis + "/" + api);
+    c.reject("GET", DEPS, null, 403);
+
+    // 当前身份只依赖会话，即使清单中已没有该操作也应可用。
+    long me = c.get(apis + "?keyword=getIdentityCurrentUser").at("/items/0/id").asLong();
+    c.put(apis + "/" + me, Map.of("operationId", "getIdentityCurrentUser", "httpMethod", "GET",
+        "path", "/auth/me", "permissionIds", List.of()));
+    assertThat(c.get("/auth/api-permissions").required("operationIds")).extracting(item -> item.asText())
+        .doesNotContain("getIdentityCurrentUser", "listDepartments");
+    assertThat(c.get("/auth/me").required("no").asText()).isEqualTo("admin");
+  }
+
+  /** 对照同一人的目录身份与管理详情，确保组织范围只限制用户管理。 */
+  @Test
+  @DisplayName("BE-R4a-04 分部管理者能查其他分部的目录身份，但不能读取其用户管理详情")
+  default void directoryOutsideScope() throws Exception {
+    MvcContract c = client();
+    long branch = c.department("甲", 1);
+    long other = c.department("乙", 1);
+    long manager = c.create(USERS, registration("manager", branch));
+    long member = c.create(USERS, registration("outsider", other));
+    c.assign(manager, c.newRole("用户查看", 1L, 17L));
+    String token = c.login("manager", CENTER);
+    assertThat(c.call(token, "GET", DEPS, null, 200)).isEqualTo(c.get(DEPS));
+    assertThat(c.call(token, "GET", "/auth/departments/" + other + "/users", null, 200)
+        .at("/items/0/no").asText()).isEqualTo("outsider");
+    assertThat(c.call(token, "GET", "/auth/users/" + member, null, 200).required("no").asText())
+        .isEqualTo("outsider");
+    c.call(token, "GET", USERS + "/" + member, null, 403);
+    c.call(token, "GET", USERS + "?departmentId=" + other, null, 403);
+  }
+
+  /** 整支迁移后比对全部节点，随后再提交会形成间接环的调整。 */
+  @Test
+  @DisplayName("BE-R4e-10 迁移后每个部门仅出现一次，按新树判断间接循环并保留原关系")
+  default void cycleAfterMove() throws Exception {
+    MvcContract c = client();
+    long left = c.department("甲", 1);
+    long right = c.department("乙", 1);
+    long child = c.department("丙", left);
+    long leaf = c.department("丁", child);
+    c.put(DEPS + "/" + child, Map.of("name", "丙", "parentId", right));
+    assertThat(c.get(DEPS)).containsExactlyInAnyOrder(c.get(DEPS + "/1"), c.get(DEPS + "/" + left),
+        c.get(DEPS + "/" + right), c.get(DEPS + "/" + child), c.get(DEPS + "/" + leaf));
+    assertThat(c.get(DEPS + "/1").required("parentId").isNull()).isTrue();
+    assertThat(c.get(DEPS + "/" + left).required("parentId").asLong()).isOne();
+    assertThat(c.get(DEPS + "/" + right).required("parentId").asLong()).isOne();
+    assertThat(c.get(DEPS + "/" + child).required("parentId").asLong()).isEqualTo(right);
+    assertThat(c.get(DEPS + "/" + leaf).required("parentId").asLong()).isEqualTo(child);
+    String path = DEPS + "/" + right;
+    assertThat(c.reject("PUT", path, Map.of("name", "不应改名", "parentId", leaf), 409)
+        .required("code").asText()).isEqualTo("CONFLICT");
+    assertThat(c.get(path).required("name").asText()).isEqualTo("乙");
+    assertThat(c.get(path).required("parentId").asLong()).isOne();
+    assertThat(c.get(DEPS + "/" + child).required("parentId").asLong()).isEqualTo(right);
+    assertThat(c.get(DEPS + "/" + leaf).required("parentId").asLong()).isEqualTo(child);
+  }
 }

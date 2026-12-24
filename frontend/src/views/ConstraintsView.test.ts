@@ -228,3 +228,48 @@ it('CST-02、CST-06 更换依赖项时移除相同的前置项，切换适用关
   await click('保存约束')
   expect(write).not.toHaveBeenCalled()
 })
+it('CST-02、CST-05 未选受限角色时不提交基数规则，选择后仅提交该角色', async () => {
+  await click('新增约束')
+  await select('#rule-name', '助教人数')
+  await click('保存约束')
+  expect(write).not.toHaveBeenCalled()
+  expect(document.body.textContent).toContain('请选择受限角色')
+  choice('角色 教师').click()
+  await flushPromises()
+  choice('角色 助教').click()
+  await flushPromises()
+  await click('保存约束')
+  expect(write).toHaveBeenCalledTimes(1)
+  expect(write).toHaveBeenCalledWith('POST', '/api/v1/constraints', {
+    name: '助教人数',
+    targetType: 'UR',
+    kind: 'CARDINALITY',
+    memberId: 12,
+    maxCount: 1,
+  })
+})
+it('CST-06、UI-02 共现缺少依赖项或前置项时显示不同原因，补齐后才提交', async () => {
+  await click('新增约束')
+  await select('#rule-name', '教师须为成员')
+  await select('#rule-kind', 'COOCCURRENCE')
+  await click('保存约束')
+  expect(document.body.textContent).toContain('请选择依赖项')
+  expect(write).not.toHaveBeenCalled()
+  choice('角色 教师').click()
+  await flushPromises()
+  await click('保存约束')
+  expect(document.body.textContent).toContain('请至少选择一项前置项')
+  expect(write).not.toHaveBeenCalled()
+  await press('前置项')
+  choice('角色 成员').click()
+  await flushPromises()
+  await click('保存约束')
+  expect(write).toHaveBeenCalledTimes(1)
+  expect(write).toHaveBeenCalledWith('POST', '/api/v1/constraints', {
+    name: '教师须为成员',
+    targetType: 'UR',
+    kind: 'COOCCURRENCE',
+    dependentId: 22,
+    requiredIds: [11],
+  })
+})

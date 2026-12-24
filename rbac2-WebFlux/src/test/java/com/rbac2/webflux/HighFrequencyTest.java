@@ -126,8 +126,10 @@ class HighFrequencyTest {
         .jsonPath("$.subject").isEqualTo("1")
         .jsonPath("$.no").isEqualTo("admin")
         .jsonPath("$.name").isEqualTo("管理员")
+        .jsonPath("$.roles").value(org.hamcrest.Matchers.containsInAnyOrder("管理员", "成员"))
         .jsonPath("$.phone").doesNotExist()
         .jsonPath("$.password").doesNotExist()
+        .jsonPath("$.passwordHash").doesNotExist()
         .jsonPath("$.permissions").value(org.hamcrest.Matchers.containsInAnyOrder(
             "application:login", "users", "users:view"));
   }
@@ -136,6 +138,7 @@ class HighFrequencyTest {
   @DisplayName("BE-R2-02、BE-R15-01 区分授权、无授权和其他应用的权限")
   void permissionDecision() {
     allowed("/auth/permissions/users:view", true);
+    allowed("/auth/permissions/Users:view", false);
     allowed("/auth/permissions/users:edit", false);
     allowed("/auth/permissions/course:read", false);
   }
@@ -150,10 +153,11 @@ class HighFrequencyTest {
     get("/auth/api-permissions").expectStatus().isOk().expectBody()
         .jsonPath("$.operationIds.length()").isEqualTo(1)
         .jsonPath("$.operationIds[0]").isEqualTo("listUsers");
-    allowed("/auth/api-permissions/listUsers", true);
-    allowed("/auth/api-permissions/editUser", false);
-    allowed("/auth/api-permissions/readCourse", false);
-    allowed("/auth/api-permissions/missing", false);
+    for (String id : List.of("listUsers", "ListUsers", "editUser", "readCourse", "unbound", "missing")) {
+      get("/auth/api-permissions/" + id).expectStatus().isOk().expectBody()
+          .jsonPath("$.operationId").isEqualTo(id)
+          .jsonPath("$.allowed").isEqualTo(id.equals("listUsers"));
+    }
   }
 
   @ParameterizedTest
@@ -161,6 +165,9 @@ class HighFrequencyTest {
   @DisplayName("BE-R2-04 标识上限可查，超长或非法字符返回 400")
   void identifierBounds(String path) {
     String max = path + "a".repeat(path.equals("/auth/permissions/") ? 96 : 128);
+    allowed(path + "a", false);
+    allowed(path + "a.b:c_d-2", false);
+    allowed(max.substring(0, max.length() - 1), false);
     allowed(max, false);
     get(max + "x").expectStatus().isBadRequest().expectBody().jsonPath("$.code").isEqualTo("INVALID_INPUT");
     get(path + "bad!").expectStatus().isBadRequest();
@@ -201,12 +208,62 @@ class HighFrequencyTest {
 
   @ParameterizedTest
   @ValueSource(strings = {"UPDATE sys_user SET username='changed'", "DELETE FROM sys_user_role",
-      "DELETE FROM sys_role_permission WHERE permission_id=4"})
+      "DELETE FROM sys_role_permission WHERE permission_id=4", "DELETE FROM sys_role_permission"})
   @DisplayName("BE-R11-02 资料或完整关系集合与签名不一致时不返回授权数据")
   void integrity(String sql) {
     write(sql);
-    get("/auth/me").expectStatus().is5xxServerError().expectBody()
+    get("/auth/me").expectStatus().isEqualTo(500).expectBody()
         .jsonPath("$.code").isEqualTo("INTERNAL_ERROR")
+        .jsonPath("$.detail").isEqualTo("服务内部错误")
         .jsonPath("$.permissions").doesNotExist();
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"/auth/me", "/auth/permissions/users", "/auth/api-permissions",
+      "/auth/api-permissions/listUsers"})
+  @DisplayName("BE-R15-03 四项查询仅接受 GET，已登录用户使用 POST 也返回 405")
+  void rejectWriteMethod(String path) {
+    http.post().uri(path).headers(headers -> headers.setBearerAuth(token)).exchange()
+        .expectStatus().isEqualTo(405).expectHeader().valueEquals("Allow", "GET")
+        .expectBody().jsonPath("$.status").isEqualTo(405).jsonPath("$.code").isEqualTo("INVALID_INPUT");
+  }
+
+  @Test
+  @DisplayName("BE-R15-04 无效凭据不能读取已缓存的身份，原有效会话不受影响")
+  void rejectInvalidCredentials() {
+    get("/auth/me").expectStatus().isOk();
+    for (String header : List.of("Bearer ", "Bearer invalid", "Basic invalid")) {
+      http.get().uri("/auth/me").header("Authorization", header).exchange()
+          .expectStatus().isUnauthorized().expectBody()
+          .jsonPath("$.code").isEqualTo("UNAUTHENTICATED")
+          .jsonPath("$.subject").doesNotExist().jsonPath("$.permissions").doesNotExist();
+    }
+    get("/auth/me").expectStatus().isOk().expectBody().jsonPath("$.subject").isEqualTo("1");
+  }
+
+  @Test
+  @DisplayName("BE-R15-05 停用菜单或按钮后原令牌仍有效，清单和单项判断同步变化")
+  void emptyApiListAfterRevocation() {
+    checkViewAccess(true);
+    write("UPDATE sys_permission SET status='DISABLED' WHERE id=2");
+    version = "2";
+    checkViewAccess(false);
+    write("UPDATE sys_permission SET status='DISABLED' WHERE id=3");
+    write("UPDATE sys_permission SET status='ACTIVE' WHERE id=2");
+    version = "3";
+    checkViewAccess(false);
+    write("UPDATE sys_permission SET status='ACTIVE' WHERE id=3");
+    version = "4";
+    checkViewAccess(true);
+  }
+
+  /** 每次使用同一会话核对身份、按钮、接口清单与单项结果。 */
+  private void checkViewAccess(boolean expected) {
+    get("/auth/me").expectStatus().isOk().expectBody()
+        .jsonPath("$.permissions").value(org.hamcrest.Matchers.hasItem("application:login"));
+    allowed("/auth/permissions/users:view", expected);
+    get("/auth/api-permissions").expectStatus().isOk().expectBody()
+        .jsonPath("$.operationIds").isEqualTo(expected ? List.of("listUsers") : List.of());
+    allowed("/auth/api-permissions/listUsers", expected);
   }
 }

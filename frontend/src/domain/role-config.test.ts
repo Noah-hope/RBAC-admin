@@ -61,4 +61,31 @@ describe('角色配置', () => {
     expect(preview.map((p) => p.acquisition)).toEqual(['BOTH', 'INHERITED'])
     expect(preview[0]?.sourceRoles.map((r) => r.id)).toEqual([4, 1])
   })
+  it('ROL-04、ROL-06、ROL-07 两条继承路径共享祖先，停用一条路径仍保留另一条提供的菜单', () => {
+    const common = role(1, [], [1])
+    const left = role(2, [1], [2])
+    const right = role(3, [1], [3])
+    const parents = [common, left, right]
+    const current = role(4, [2, 3], [1])
+    const preview = () =>
+      previewPermissions(
+        catalog,
+        current.permissionIds,
+        inheritedRoles(parents, current.parentRoleIds),
+        current,
+      )
+    // 这里检查编辑页的授权角色去重，完整路径由授权详情接口另行返回。
+    expect(preview()[0]?.sourceRoles.map((s) => s.id)).toEqual([4, 1])
+    left.status = 'DISABLED'
+    expect(preview().map((p) => p.id)).toEqual([1, 3])
+    expect(preview()[0]?.acquisition).toBe('BOTH')
+    right.status = 'DISABLED'
+    expect(preview().map((p) => [p.id, p.acquisition])).toEqual([[1, 'DIRECT']])
+  })
+  it('ROL-04 选择父角色时排除停用的后代及其子角色，保留同级和上级', () => {
+    const disabled = role(3, [2])
+    disabled.status = 'DISABLED'
+    const hierarchy = [role(4, [3]), disabled, role(1), role(2, [1]), role(5, [1])]
+    expect(parentCandidates(hierarchy, 2).map((r) => r.id)).toEqual([1, 5])
+  })
 })

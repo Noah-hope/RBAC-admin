@@ -155,4 +155,40 @@ class LoginBusinessTest {
             ex -> assertThat(ex.errorCode()).isEqualTo(ErrorCode.UNAUTHENTICATED));
     assertThat(second.authenticate(NOW, user, app)).isEqualTo(7L);
   }
+
+  @Test
+  @DisplayName("BE-R1-05 未登记目标应用时仍先验密码，两种失败均不签发令牌")
+  void missingApplication() {
+    when(passwords.matches("correct", "hash")).thenReturn(true);
+    assertThatThrownBy(() -> user.login("wrong", null, roles, catalog, passwords, tokens, EXPIRY))
+        .isInstanceOfSatisfying(BusinessException.class,
+            ex -> assertThat(ex.errorCode()).isEqualTo(ErrorCode.UNAUTHENTICATED));
+    assertThatThrownBy(() -> user.login("correct", null, roles, catalog, passwords, tokens, EXPIRY))
+        .isInstanceOfSatisfying(BusinessException.class,
+            ex -> assertThat(ex.errorCode()).isEqualTo(ErrorCode.FORBIDDEN));
+    verifyNoInteractions(tokens);
+  }
+
+  @Test
+  @DisplayName("BE-R1-03、BE-R1-07 原会话仅在到期前且账号和应用均启用时有效，停用后恢复无需重新签发")
+  void sessionStateAndExpiry() {
+    LoginSession session = LoginSession.restore(new byte[] {1}, 7L, 1L, EXPIRY);
+    Instant before = EXPIRY.minusMillis(1);
+    assertThat(session.authenticate(before, user, app)).isEqualTo(7L);
+    user.changeStatus(DISABLED);
+    expectInvalid(session, before);
+    user.changeStatus(ACTIVE);
+    app.changeStatus(DISABLED);
+    expectInvalid(session, before);
+    app.changeStatus(ACTIVE);
+    assertThat(session.authenticate(before, user, app)).isEqualTo(7L);
+    expectInvalid(session, EXPIRY);
+    expectInvalid(session, EXPIRY.plusMillis(1));
+  }
+
+  private void expectInvalid(LoginSession session, Instant now) {
+    assertThatThrownBy(() -> session.authenticate(now, user, app))
+        .isInstanceOfSatisfying(BusinessException.class,
+            ex -> assertThat(ex.errorCode()).isEqualTo(ErrorCode.UNAUTHENTICATED));
+  }
 }

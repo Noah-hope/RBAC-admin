@@ -378,16 +378,16 @@
         <mxCell id="AuthorizationConstraints-m1" value="+ validateConfiguration() : void" parent="AuthorizationConstraints" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
           <mxGeometry x="17" y="165" width="655" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="AuthorizationConstraints-m2" value="+ requireValidUserRoles() : void" parent="AuthorizationConstraints" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+        <mxCell id="AuthorizationConstraints-m2" value="+ checkUserRule() : void" parent="AuthorizationConstraints" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
           <mxGeometry x="17" y="201" width="655" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="AuthorizationConstraints-m3" value="+ requireValidRolePermissions() : void" parent="AuthorizationConstraints" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+        <mxCell id="AuthorizationConstraints-m3" value="+ checkRoleRule() : void" parent="AuthorizationConstraints" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
           <mxGeometry x="17" y="237" width="655" height="36" as="geometry" />
         </mxCell>
         <mxCell id="AuthorizationConstraints-m4" value="+ cardinalityHolders() : Set&amp;lt;Long&amp;gt;" parent="AuthorizationConstraints" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
           <mxGeometry x="17" y="273" width="655" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="AuthorizationConstraints-m5" value="+ visibleUserHolders() : List&amp;lt;User&amp;gt;" parent="AuthorizationConstraints" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+        <mxCell id="AuthorizationConstraints-m5" value="+ visibleUserHolders() : List&amp;lt;Holder&amp;gt;" parent="AuthorizationConstraints" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
           <mxGeometry x="17" y="309" width="655" height="36" as="geometry" />
         </mxCell>
         <mxCell id="x127" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#076859;strokeWidth=2.6;exitX=0.761708;exitY=1;exitPerimeter=0;entryX=0.255102;entryY=0;entryPerimeter=0;" source="DddConstraintApplicationService" target="AuthorizationConstraints">
@@ -429,7 +429,7 @@
         <mxCell id="ConstraintPolicy-m1" value="+ validateConfiguration() : void" parent="ConstraintPolicy" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
           <mxGeometry x="17" y="165" width="621" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="ConstraintPolicy-m2" value="+ evaluate() : List&amp;lt;String&amp;gt;" parent="ConstraintPolicy" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+        <mxCell id="ConstraintPolicy-m2" value="+ evaluate() : List&amp;lt;RuleConflict&amp;gt;" parent="ConstraintPolicy" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
           <mxGeometry x="17" y="201" width="621" height="36" as="geometry" />
         </mxCell>
         <mxCell id="x139" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#076859;strokeWidth=2.6;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" source="AuthorizationConstraints" target="ConstraintPolicy">
@@ -856,8 +856,8 @@
         <mxCell id="x106" value="dependencies" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
           <mxGeometry x="2467" y="1553" width="152" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="x107" value="1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
-          <mxGeometry x="2647" y="1553" width="24" height="36" as="geometry" />
+        <mxCell id="x107" value="0..1" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="2647" y="1553" width="72" height="36" as="geometry" />
         </mxCell>
         <mxCell id="x108" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#614493;strokeWidth=2.6;exitX=0;exitY=0.5;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;" source="AuthorizationRuleDependencies" target="AuthorizationRuleRepository">
           <mxGeometry relative="1" as="geometry" />
@@ -997,16 +997,16 @@
         <mxCell id="AuthorizationConstraints-m1" value="+ validateConfiguration() : void" parent="AuthorizationConstraints" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
           <mxGeometry x="17" y="165" width="655" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="AuthorizationConstraints-m2" value="+ requireValidUserRoles() : void" parent="AuthorizationConstraints" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+        <mxCell id="AuthorizationConstraints-m2" value="+ checkUserRule() : void" parent="AuthorizationConstraints" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
           <mxGeometry x="17" y="201" width="655" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="AuthorizationConstraints-m3" value="+ requireValidRolePermissions() : void" parent="AuthorizationConstraints" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+        <mxCell id="AuthorizationConstraints-m3" value="+ checkRoleRule() : void" parent="AuthorizationConstraints" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
           <mxGeometry x="17" y="237" width="655" height="36" as="geometry" />
         </mxCell>
         <mxCell id="AuthorizationConstraints-m4" value="+ cardinalityHolders() : Set&amp;lt;Long&amp;gt;" parent="AuthorizationConstraints" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
           <mxGeometry x="17" y="273" width="655" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="AuthorizationConstraints-m5" value="+ visibleUserHolders() : List&amp;lt;User&amp;gt;" parent="AuthorizationConstraints" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+        <mxCell id="AuthorizationConstraints-m5" value="+ visibleUserHolders() : List&amp;lt;Holder&amp;gt;" parent="AuthorizationConstraints" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
           <mxGeometry x="17" y="309" width="655" height="36" as="geometry" />
         </mxCell>
         <mxCell id="x156" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#614493;strokeWidth=2.6;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" source="AuthorizationRuleDependencies" target="AuthorizationConstraints">
@@ -1042,7 +1042,7 @@
         <mxCell id="ConstraintPolicy-m1" value="+ validateConfiguration() : void" parent="ConstraintPolicy" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
           <mxGeometry x="17" y="165" width="621" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="ConstraintPolicy-m2" value="+ evaluate() : List&amp;lt;String&amp;gt;" parent="ConstraintPolicy" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
+        <mxCell id="ConstraintPolicy-m2" value="+ evaluate() : List&amp;lt;RuleConflict&amp;gt;" parent="ConstraintPolicy" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
           <mxGeometry x="17" y="201" width="621" height="36" as="geometry" />
         </mxCell>
         <mxCell id="x168" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#614493;strokeWidth=2.6;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" source="AuthorizationConstraints" target="ConstraintPolicy">
@@ -1114,8 +1114,14 @@
         <mxCell id="DepartmentRepository-m0" value="+ findAll() : List&amp;lt;Department&amp;gt;" parent="DepartmentRepository" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=none;strokeColor=none;strokeWidth=2;fontColor=#17365D;fontFamily=FangSong;fontSize=27;fontStyle=0;align=left;verticalAlign=middle;">
           <mxGeometry x="17" y="129" width="621" height="36" as="geometry" />
         </mxCell>
-        <mxCell id="x191" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#614493;strokeWidth=2.6;exitX=0;exitY=0.5;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;" source="ConstraintCatalogService" target="DepartmentRepository">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="x191" parent="1" edge="1" style="html=1;rounded=0;edgeStyle=none;noEdgeStyle=1;startArrow=none;endArrow=open;endFill=0;endSize=13;strokeColor=#614493;strokeWidth=2.6;exitX=0.1030641;exitY=0;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;" source="AuthorizationRuleDependencies" target="DepartmentRepository">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2100" y="1482" />
+              <mxPoint x="930" y="1482" />
+              <mxPoint x="930" y="1101" />
+            </Array>
+          </mxGeometry>
         </mxCell>
         <mxCell id="x192" value="departments" parent="1" vertex="1" style="rounded=0;html=1;whiteSpace=nowrap;foldable=0;spacing=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=2;fontColor=#614493;fontFamily=SimHei;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;">
           <mxGeometry x="743" y="1057" width="140" height="36" as="geometry" />

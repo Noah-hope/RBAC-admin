@@ -135,6 +135,25 @@ class AuthorizationBusinessTest {
     assertThat(violations(validate)).extracting(ConstraintViolation::ruleName).containsExactly("乙依赖丙");
   }
 
+  @Test
+  @DisplayName("BE-R10-22 共现判环包含停用规则，角色与权限的同编号成员彼此独立")
+  void cooccurrenceGraphScope() {
+    AuthorizationRule ab = identified(1, AuthorizationRule.requires("甲依赖乙", UR, A, Set.of(B)));
+    AuthorizationRule bc = identified(2, AuthorizationRule.requires("乙依赖丙", UR, B, Set.of(C)));
+    bc.changeStatus(com.rbac2.unified.service.port.common.ResourceStatus.DISABLED);
+    AuthorizationRule other = AuthorizationRule.requires("权限丙依赖甲",
+        com.rbac2.unified.service.port.constraint.TargetType.RP, C, Set.of(A));
+    constraints.validateConfiguration(List.of(ab, bc, other));
+    AuthorizationRule ca = identified(3, AuthorizationRule.requires("丙依赖甲", UR, C, Set.of(A)));
+    BusinessException conflict = assertThrows(BusinessException.class,
+        () -> constraints.validateConfiguration(List.of(ab, bc, ca)));
+    assertThat(conflict.errorCode()).isEqualTo(ErrorCode.CONFLICT);
+    // 替换第一条边后不再成环，旧边不能继续参与判定。
+    AuthorizationRule replacement = AuthorizationRule.requires("乙依赖甲", UR, B, Set.of(A));
+    ab.update(replacement.getName(), replacement.getKind(), UR, null, replacement.getMembers());
+    constraints.validateConfiguration(List.of(ab, bc, ca));
+  }
+
   private static List<ConstraintViolation> violations(Executable operation) {
     BusinessException error = assertThrows(BusinessException.class, operation);
     assertThat(error.errorCode()).isEqualTo(ErrorCode.CONSTRAINT_VIOLATION);

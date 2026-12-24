@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
@@ -544,5 +546,275 @@ interface ConstraintCases extends ContractFixture {
     assertThat(item.required("reason").asText()).contains("查看报表");
     assertThat(item.has("conflicts")).isFalse();
     assertThat(failure.toString()).doesNotContain("教师");
+  }
+
+  @Test
+  @DisplayName("BE-R10-21 约束按名称、关系、类型和状态组合筛选，列表和详情区分三类成员")
+  default void ruleSearchAndDetails() throws Exception {
+    MvcContract c = client();
+    long a = c.newRole("主讲");
+    long b = c.newRole("助教");
+    long user = c.create(USERS, registration("lecturer", 1));
+    c.assign(user, a);
+    Map<String, Object> input = new HashMap<>(limit("UR", a, 2));
+    input.put("name", "Course 上限");
+    long first = c.create(RULES, input);
+    long second = c.create(RULES, mutex("UR", a, b));
+    long third = c.create(RULES, requires("UR", b, a));
+    c.status(RULES + "/" + second, "DISABLED");
+    String query = RULES + "?keyword=cOuRsE&targetType=UR&kind=CARDINALITY&status=ACTIVE";
+    JsonNode result = c.get(query + "&pageSize=1");
+    assertThat(result.required("total").asInt()).isOne();
+    assertThat(result.at("/items/0/id").asLong()).isEqualTo(first);
+    assertThat(result.at("/items/0/usage/count").asLong()).isOne();
+    assertThat(result.at("/items/0/maxCount").asInt()).isEqualTo(2);
+    assertThat(c.get(RULES + "/" + first).at("/usage/holders/0/id").asLong()).isEqualTo(user);
+    assertThat(c.get(RULES + "/" + second).required("memberIds")).extracting(JsonNode::asLong)
+        .containsExactlyInAnyOrder(a, b);
+    JsonNode dependency = c.get(RULES + "/" + third);
+    assertThat(dependency.required("dependentId").asLong()).isEqualTo(b);
+    assertThat(dependency.at("/requiredIds/0").asLong()).isEqualTo(a);
+    JsonNode beyond = c.get(query + "&page=2&pageSize=1");
+    assertThat(beyond.required("items")).isEmpty();
+    assertThat(beyond.required("total").asInt()).isOne();
+    for (String mismatch : List.of(query.replace("UR", "RP"), query.replace("ACTIVE", "DISABLED"),
+        query.replace("CARDINALITY", "MUTEX"), query.replace("cOuRsE", "x".repeat(128)))) {
+      assertThat(c.get(mismatch).required("total").asInt()).isZero();
+    }
+    for (String invalid : List.of("keyword=", "keyword=" + "x".repeat(129), "status=unknown",
+        "targetType=unknown", "kind=unknown", "page=0", "pageSize=0", "pageSize=101")) {
+      c.reject("GET", RULES + "?" + invalid, null, 400);
+    }
+  }
+
+  @Test
+  @DisplayName("BE-R10-22 编辑替换原边，停用规则仍须拒绝自依赖、循环以及不存在的成员")
+  default void replaceDisabledDependency() throws Exception {
+    MvcContract c = client();
+    long a = c.newRole("甲");
+    long b = c.newRole("乙");
+    long d = c.newRole("丙");
+    String path = RULES + "/" + c.create(RULES, requires("UR", a, b));
+    c.create(RULES, requires("UR", b, d));
+    c.status(path, "DISABLED");
+    JsonNode saved = c.get(path);
+    c.reject("PUT", path, requires("UR", d, b), 409);
+    assertThat(c.get(path)).isEqualTo(saved);
+    c.reject("PUT", path, requires("UR", a, a), 409);
+    assertThat(c.get(path)).isEqualTo(saved);
+    c.reject("PUT", path, requires("UR", a, Long.MAX_VALUE), 404);
+    assertThat(c.get(path)).isEqualTo(saved);
+    c.put(path, requires("UR", b, a));
+    JsonNode replaced = c.get(path);
+    assertThat(replaced.required("id")).isEqualTo(saved.required("id"));
+    assertThat(replaced.required("status").asText()).isEqualTo("DISABLED");
+    assertThat(replaced.required("dependentId").asLong()).isEqualTo(b);
+    assertThat(replaced.at("/requiredIds/0").asLong()).isEqualTo(a);
+  }
+
+  @Test
+  @DisplayName("BE-R10-23 基数、互斥和共现各自校验必填字段与成员列表，失败后原规则不变")
+  default void ruleShapeAndMembers() throws Exception {
+    MvcContract c = client();
+    long a = c.newRole("甲");
+    long b = c.newRole("乙");
+    String path = RULES + "/" + c.create(RULES, limit("UR", a, 2));
+    c.status(path, "DISABLED");
+    JsonNode saved = c.get(path);
+    for (Map<String, Object> valid : List.of(limit("UR", a, 1), mutex("UR", a, b), requires("UR", a, b))) {
+      for (String key : valid.keySet()) {
+        Map<String, Object> input = new HashMap<>(valid);
+        input.remove(key);
+        c.reject("PUT", path, input, 400);
+        assertThat(c.get(path)).isEqualTo(saved);
+      }
+    }
+    for (String key : List.of("memberIds", "requiredIds")) {
+      Map<String, Object> input = new HashMap<>(key.equals("memberIds") ? mutex("UR", a, b) : requires("UR", a, b));
+      for (List<Long> ids : List.of(List.of(b, b), Arrays.asList(b, null), List.of(b, 0L), List.of(b, -1L))) {
+        input.put(key, ids);
+        c.reject("PUT", path, input, 400);
+        assertThat(c.get(path)).isEqualTo(saved);
+      }
+    }
+    for (Map<String, Object> invalid : List.of(limit("UR", 0, 1), limit("XX", a, 1),
+        requires("UR", 0, b), mutex("RP"), requires("RP", 1))) {
+      c.reject("POST", RULES, invalid, 400);
+    }
+    assertThat(c.get(RULES).required("total").asInt()).isOne();
+  }
+
+  @Test
+  @DisplayName("BE-R10-24 跨应用权限可以互斥，约束按单个角色判断，两个父角色分别提供互斥权限时拒绝")
+  default void mutexWithinOneRole() throws Exception {
+    MvcContract c = client();
+    long p = c.create(APPS + "/" + c.application("one") + "/permissions", permission("view", "BUTTON", null));
+    long q = c.create(APPS + "/" + c.application("two") + "/permissions", permission("view", "BUTTON", null));
+    long a = c.newRole("权限甲", p);
+    long b = c.newRole("权限乙", q);
+    long rule = c.create(RULES, mutex("RP", p, q));
+    long user = c.create(USERS, registration("both", 1));
+    c.assign(user, a, b);
+    assertThat(c.get(USERS + "/" + user).required("roleIds")).hasSize(2);
+    String child = ROLES + "/" + c.create(ROLES, role("下级", List.of(a), List.of()));
+    JsonNode saved = c.get(child);
+    violation(c.reject("PUT", child, role("下级", List.of(a, b), List.of()), 409), rule);
+    assertThat(c.get(child)).isEqualTo(saved);
+    c.status(RULES + "/" + rule, "DISABLED");
+    c.put(child, role("下级", List.of(a, b), List.of()));
+    assertThat(c.get(child).required("parentRoleIds")).hasSize(2);
+  }
+
+  @Test
+  @DisplayName("BE-R10-25 跨应用前置权限失效时回滚应用或权限停用，其他角色的授权不能补足")
+  default void crossApplicationPrerequisite() throws Exception {
+    MvcContract c = client();
+    String base = APPS + "/" + c.application("provider");
+    long p = c.create(base + "/permissions", permission("read", "BUTTON", null));
+    long q = c.create(APPS + "/" + c.application("consumer") + "/permissions",
+        permission("edit", "BUTTON", null));
+    long rule = c.create(RULES, requires("RP", q, p));
+    long other = c.newRole("查看", p);
+    long owner = c.newRole("编辑", p, q);
+    long user = c.create(USERS, registration("course", 1));
+    c.assign(user, other, owner);
+    String role = ROLES + "/" + owner;
+    JsonNode saved = c.get(role);
+    violation(c.reject("PUT", role, role("编辑", List.of(), List.of(q)), 409), rule);
+    for (String item : List.of(base, base + "/permissions/" + p)) {
+      violation(c.reject("PATCH", item + "/status", Map.of("status", "DISABLED"), 409), rule);
+      assertThat(c.get(item).required("status").asText()).isEqualTo("ACTIVE");
+      assertThat(c.get(role)).isEqualTo(saved);
+    }
+    c.put(role, role("编辑", List.of(other), List.of(q)));
+    assertThat(c.get(role).at("/parentRoleIds/0").asLong()).isEqualTo(other);
+  }
+
+  /** 先确认原规则限制用户人数，改为权限互斥后，从用户分配和角色配置两端验证规则已替换。 */
+  @Test
+  @DisplayName("BE-R10-26 启用中的角色基数改为权限互斥，编号和状态保留，旧名额限制解除")
+  default void replaceRuleTargetAndKind() throws Exception {
+    MvcContract c = client();
+    String permissions = APPS + "/" + c.application("review") + "/permissions";
+    long submit = c.create(permissions, permission("submit", "BUTTON", null));
+    long check = c.create(permissions, permission("check", "BUTTON", null));
+    long role = c.newRole("提交人", submit);
+    long user = c.create(USERS, registration("writer", 1));
+    long rule = c.create(RULES, limit("UR", role, 0));
+    String path = RULES + "/" + rule;
+    violation(c.reject("PUT", USERS + "/" + user + "/roles", Map.of("roleIds", List.of(role)), 409), rule);
+    c.put(path, mutex("RP", submit, check));
+    JsonNode changed = c.get(path);
+    assertThat(changed.required("id").asLong()).isEqualTo(rule);
+    assertThat(changed.required("status").asText()).isEqualTo("ACTIVE");
+    assertThat(changed.required("name").asText()).isEqualTo("互斥");
+    assertThat(changed.required("targetType").asText()).isEqualTo("RP");
+    assertThat(changed.required("kind").asText()).isEqualTo("MUTEX");
+    assertThat(changed.required("memberIds")).extracting(JsonNode::asLong).containsExactlyInAnyOrder(submit, check);
+    for (String old : List.of("memberId", "maxCount", "usage")) {
+      assertThat(changed.has(old)).isFalse();
+    }
+    c.assign(user, role);
+    assertThat(c.get(USERS + "/" + user).at("/roleIds/0").asLong()).isEqualTo(role);
+    String target = ROLES + "/" + role;
+    violation(c.reject("PUT", target, role("提交人", List.of(), List.of(submit, check)), 409), rule);
+    assertThat(c.get(target).required("permissionIds")).extracting(JsonNode::asLong).containsExactly(submit);
+  }
+
+  /** 同一管理者先设置规则，再分配角色。前者只展示范围内的冲突人，后者不返回人员名单。 */
+  @Test
+  @DisplayName("BE-R10-27 新增互斥规则统计两名冲突用户但仅列可见者，解除冲突建规则后重新授权不列名单")
+  default void scopedMutexConflicts() throws Exception {
+    MvcContract c = client();
+    long branch = c.department("学院", 1);
+    long manager = c.create(USERS, registration("manager", branch));
+    c.assign(manager, 1L);
+    String token = c.login("manager", CENTER);
+    long first = c.newRole("出题");
+    long second = c.newRole("应试");
+    Map<String, Object> local = registration("inside", branch);
+    local.put("name", "院内成员");
+    Map<String, Object> distant = registration("outside", 1);
+    distant.put("name", "院外成员");
+    long inside = c.create(USERS, local);
+    long outside = c.create(USERS, distant);
+    c.assign(inside, first, second);
+    c.assign(outside, first, second);
+    Map<String, Object> input = mutex("UR", first, second);
+    JsonNode error = c.call(token, "POST", RULES, input, 409);
+    JsonNode conflicts = error.at("/violations/0").required("conflicts");
+    assertThat(conflicts.required("count").asInt()).isEqualTo(2);
+    assertThat(conflicts.required("holders")).extracting(h -> h.required("id").asLong()).containsExactly(inside);
+    assertThat(conflicts.at("/holders/0/name").asText()).isEqualTo("院内成员");
+    assertThat(error.toString()).doesNotContain("院外成员", "outside");
+    assertThat(c.get(RULES).required("total").asInt()).isZero();
+    c.assign(inside, first);
+    c.assign(outside, second);
+    long rule = c.call(token, "POST", RULES, input, 201).required("id").asLong();
+    String target = USERS + "/" + inside;
+    JsonNode rejected = c.call(token, "PUT", target + "/roles", Map.of("roleIds", List.of(first, second)), 409);
+    violation(rejected, rule);
+    JsonNode item = rejected.at("/violations/0");
+    assertThat(item.required("ruleName").asText()).isEqualTo("互斥");
+    assertThat(item.required("reason").asText()).contains("出题", "应试");
+    assertThat(item.has("conflicts")).isFalse();
+    assertThat(rejected.toString()).doesNotContain("院内成员", "院外成员");
+    assertThat(c.get(target).required("roleIds")).extracting(JsonNode::asLong).containsExactly(first);
+  }
+
+  /** 只调整已分配角色的继承边，用户原有的直接角色不变，也可能引入互斥。 */
+  @Test
+  @DisplayName("BE-R10-28 新增父角色使用户同时持有互斥角色时拒绝，保留原继承关系和用户分配")
+  default void inheritedUserMutex() throws Exception {
+    MvcContract c = client();
+    long reviewer = c.newRole("评审");
+    long applicant = c.newRole("申请");
+    long member = c.newRole("成员");
+    long child = c.create(ROLES, role("组长", List.of(member), List.of()));
+    long user = c.create(USERS, registration("leader", 1));
+    c.assign(user, child, applicant);
+    long rule = c.create(RULES, mutex("UR", reviewer, applicant));
+    String path = ROLES + "/" + child;
+    String account = USERS + "/" + user;
+    JsonNode original = c.get(path);
+    JsonNode grants = c.get(account + "/authorization");
+    Map<String, Object> change = role("组长", List.of(member, reviewer), List.of());
+    violation(c.reject("PUT", path, change, 409), rule);
+    assertThat(c.get(path)).isEqualTo(original);
+    assertThat(c.get(account).required("roleIds")).extracting(JsonNode::asLong)
+        .containsExactlyInAnyOrder(child, applicant);
+    assertThat(c.get(account + "/authorization")).isEqualTo(grants);
+    c.assign(user, child);
+    c.put(path, change);
+    assertThat(c.get(path).required("parentRoleIds")).extracting(JsonNode::asLong)
+        .containsExactlyInAnyOrder(member, reviewer);
+  }
+
+  /** 范围外的占用者始终保留。逐条撤销范围内用户的两条路径，核对名额和可见名单。 */
+  @Test
+  @DisplayName("BE-R10-29 基数详情按全局用户去重，撤销最后一条有效路径才释放名额，范围外持有者不列名")
+  default void scopedUsageAfterRevocation() throws Exception {
+    MvcContract c = client();
+    long branch = c.department("学院", 1);
+    long manager = c.create(USERS, registration("manager", branch));
+    c.assign(manager, 1L);
+    String token = c.login("manager", CENTER);
+    long parent = c.newRole("查阅");
+    long child = c.create(ROLES, role("编辑", List.of(parent), List.of()));
+    long visible = c.create(USERS, registration("inside", c.department("系", branch)));
+    long hidden = c.create(USERS, registration("outside", 1));
+    c.assign(visible, parent, child);
+    c.assign(hidden, parent);
+    String path = RULES + "/" + c.create(RULES, limit("UR", parent, 2));
+    JsonNode usage = c.call(token, "GET", path, null, 200).required("usage");
+    assertThat(usage.required("count").asInt()).isEqualTo(2);
+    assertThat(usage.required("holders")).extracting(h -> h.required("id").asLong()).containsExactly(visible);
+    c.assign(visible, child);
+    assertThat(c.call(token, "GET", path, null, 200).required("usage")).isEqualTo(usage);
+    c.assign(visible);
+    JsonNode remaining = c.call(token, "GET", path, null, 200).required("usage");
+    assertThat(remaining.required("count").asInt()).isOne();
+    assertThat(remaining.required("holders")).isEmpty();
+    assertThat(c.get(path).at("/usage/holders/0/id").asLong()).isEqualTo(hidden);
   }
 }

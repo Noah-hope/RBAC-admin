@@ -73,3 +73,42 @@ it('AUT-06 服务端确认退出后清除本地令牌', async () => {
   await useSession().logout()
   expect(sessionStorage.getItem(TOKEN_KEY)).toBeNull()
 })
+it('AUT-07 没有本标签页令牌时不请求身份，不继承其他存储中的令牌', async () => {
+  const fetch = vi.fn()
+  vi.stubGlobal('fetch', fetch)
+  localStorage.setItem(TOKEN_KEY, 'another-session')
+  try {
+    const session = useSession()
+    await session.restore()
+    expect(fetch).not.toHaveBeenCalled()
+    expect(session.user).toBeNull()
+    expect(sessionStorage.getItem(TOKEN_KEY)).toBeNull()
+  } finally {
+    localStorage.removeItem(TOKEN_KEY)
+  }
+})
+it('ACC-02、AUT-07 刷新身份后立即按新权限判断我的权限和操作按钮', async () => {
+  sessionStorage.setItem(TOKEN_KEY, 'stored')
+  const login = ['application:login']
+  vi.stubGlobal(
+    'fetch',
+    vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ ...identity, permissions: login }))
+      .mockResolvedValueOnce(
+        Response.json({ ...identity, permissions: [...login, 'permission:viewOwn', 'role:view'] }),
+      )
+      .mockResolvedValueOnce(Response.json({ ...identity, permissions: login })),
+  )
+  const session = useSession()
+  await session.restore()
+  expect(session.has('permission:viewOwn')).toBe(false)
+  await session.refresh()
+  expect(session.has('permission:viewOwn')).toBe(true)
+  expect(session.has('role:view')).toBe(true)
+  expect(session.has('role:edit')).toBe(false)
+  await session.refresh()
+  expect(session.has('permission:viewOwn')).toBe(false)
+  expect(session.has('role:view')).toBe(false)
+  expect(sessionStorage.getItem(TOKEN_KEY)).toBe('stored')
+})

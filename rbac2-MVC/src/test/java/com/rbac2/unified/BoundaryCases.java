@@ -304,4 +304,23 @@ interface BoundaryCases extends ContractFixture {
       assertThat(grant.required("effective").booleanValue()).isEqualTo(effective);
     });
   }
+
+  @Test
+  @DisplayName("BE-COM-07 不支持的请求方法、内容类型和损坏的 JSON 分别返回 405、415、400")
+  default void requestFormatErrors() throws Exception {
+    var c = client();
+    var method = c.reject("PUT", "/auth/login", null, 405);
+    assertThat(method.required("code").asText()).isEqualTo("INVALID_INPUT");
+    // 直接发出原始请求，避免测试客户端统一的 JSON 序列化掩盖格式错误。
+    for (var test : Map.of("text/plain", 415, "application/json", 400).entrySet()) {
+      var request = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/auth/login")
+          .contentType(test.getKey()).content("{");
+      var response = c.http.perform(request).andReturn().getResponse();
+      assertThat(response.getStatus()).isEqualTo(test.getValue());
+      var error = c.json.readTree(response.getContentAsByteArray());
+      assertThat(error.required("status").asInt()).isEqualTo(test.getValue());
+      assertThat(error.required("code").asText()).isEqualTo("INVALID_INPUT");
+    }
+    assertThat(c.db.queryForObject("select count(*) from sys_session", Integer.class)).isOne();
+  }
 }

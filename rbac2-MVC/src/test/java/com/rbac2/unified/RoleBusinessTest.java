@@ -168,4 +168,57 @@ class RoleBusinessTest {
     assertConflict(() -> child.requireDeletable(false, false, false));
     role.requireDeletable(false, false, false);
   }
+
+  /** 名称和描述任一包含关键字即可，状态条件始终需要满足。 */
+  @Test
+  @DisplayName("BE-R6-06 描述和名称均忽略大小写，角色状态单独参与筛选")
+  void roleQueryByDescription() {
+    Role editor = Role.restore(1L, "Teacher", "Course Editor", ACTIVE, Set.of(), Set.of());
+    assertThat(editor.matchesQuery(ACTIVE, "TEA")).isTrue();
+    assertThat(editor.matchesQuery(ACTIVE, "eDiT")).isTrue();
+    assertThat(editor.matchesQuery(DISABLED, "edit")).isFalse();
+    assertThat(editor.matchesQuery(ACTIVE, "manager")).isFalse();
+    editor.changeStatus(DISABLED);
+    assertThat(editor.matchesQuery(ACTIVE, "edit")).isFalse();
+    assertThat(editor.matchesQuery(DISABLED, "edit")).isTrue();
+  }
+
+  /** 检查同一权限的三条来源，保留直接授权和通往同一祖先的两条独立路径。 */
+  @Test
+  @DisplayName("BE-R5j-12 直接授权叠加菱形继承只有一项权限，停用分支后只消失对应路径")
+  void directAndDiamondSources() {
+    Role via = role(2, Set.of(4L));
+    RoleHierarchy hierarchy = new RoleHierarchy(List.of(role(1, Set.of(2L, 3L), 12L),
+        via, role(3, Set.of(4L)), role(4, Set.of(), 12L)));
+    Set<Long> direct = Set.of(1L);
+    List<Long> own = List.of(1L);
+    List<Long> left = List.of(1L, 2L, 4L);
+    List<Long> right = List.of(1L, 3L, 4L);
+    assertThat(hierarchy.permissionSources(direct, catalog, true)).singleElement().satisfies(permission -> {
+      assertThat(permission.permissionId()).isEqualTo(12L);
+      assertThat(permission.effective()).isTrue();
+      assertThat(permission.rolePaths()).containsExactlyInAnyOrder(own, left, right);
+    });
+    via.changeStatus(DISABLED);
+    assertThat(hierarchy.permissionSources(direct, catalog, true)).singleElement().satisfies(permission ->
+        assertThat(permission.rolePaths()).containsExactlyInAnyOrder(own, right));
+  }
+
+  /** 菜单属于祖先，按钮属于孙角色，供检查继承图时使用，包括停用的孙角色。 */
+  @Test
+  @DisplayName("BE-R6-08 从祖先移除菜单时仍校验停用的后代，另有菜单来源时允许移除")
+  void disabledDescendantMenu() {
+    Role root = role(1, Set.of(), 10L);
+    Role middle = role(2, Set.of(1L));
+    Role leaf = role(3, Set.of(2L), 11L);
+    leaf.changeStatus(DISABLED);
+    RoleHierarchy hierarchy = new RoleHierarchy(List.of(root, middle, leaf));
+    hierarchy.validateMenus(catalog);
+    root.configurePermissions(Set.of(), catalog);
+    assertConflict(() -> hierarchy.validateMenus(catalog));
+    middle.configurePermissions(Set.of(10L), catalog);
+    hierarchy.validateMenus(catalog);
+    assertThat(leaf.isActive()).isFalse();
+    assertThat(leaf.getPermissionIds()).containsExactly(11L);
+  }
 }

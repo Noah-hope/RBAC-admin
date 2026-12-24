@@ -134,4 +134,20 @@ class CatalogBusinessTest {
     assertThat(unlinked.matchesQuery(POST, null, null)).isTrue();
     assertThat(unlinked.matchesQuery(POST, 10L, null)).isFalse();
   }
+
+  @Test
+  @DisplayName("BE-R8-13 已有下属按钮的菜单和登录按钮拒绝非法修改，原字段保留")
+  void rejectedPermissionUpdate() {
+    expectError(ErrorCode.CONFLICT, () -> menu.update("新名称", "new", BUTTON, null, true));
+    assertThat(menu.isMenu()).isTrue();
+    assertThat(menu.getName()).isEqualTo("课程");
+    assertThat(menu.getCode()).isEqualTo("course:view");
+    expectError(ErrorCode.CONFLICT, () -> edit.update("登录", Permission.LOGIN_CODE, BUTTON, menu, false));
+    assertThat(edit.getName()).isEqualTo("编辑");
+    assertThat(edit.getCode()).isEqualTo("course:edit");
+    assertThat(edit.getParentId()).isEqualTo(menu.getId());
+    edit.update("登录", Permission.LOGIN_CODE, BUTTON, null, false);
+    assertThat(edit.getParentId()).isNull();
+    assertThat(edit.getCode()).isEqualTo(Permission.LOGIN_CODE);
+  }
 }

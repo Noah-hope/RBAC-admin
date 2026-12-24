@@ -294,37 +294,45 @@ curl -fsS "http://$COURSE_HOST:$COURSE_HTTP_PORT/healthz"
 
 ### 6.1 从课程库导入师生
 
-权限中心的 V1 预置两个应用。权限中心有 35 项权限和 57 条 API，课程应用 `course-project-management` 有 47 项权限和 88 条 API（77 条课程路由及 11 条统一身份与日志路由）。先完成第 5.2 节的管理员初始化。仅在 RBAC 库尚无其他用户、角色和约束时，运行 [init-course-users.py](init-course-users.py)。导入前备份两库，导入期间暂停业务写入。
+权限中心的 V1 预置两个应用。权限中心有 35 项权限和 57 条 API，课程应用 `course-project-management` 有 47 项权限和 88 条 API（77 条课程路由及 11 条统一身份与日志路由）。先完成第 5.2 节的管理员初始化。仅在 RBAC 库只有初始管理员、管理员角色和根部门，且没有约束时，运行 [init-course-users.py](init-course-users.py)。导入前备份两库，导入期间暂停业务写入。
 
-在 Manager 进入 `deploy/`。管理账号需能通过 SSH 在 Node1 执行 Docker 命令。脚本使用 Manager 上原有的 `rbac2_aes` 和 `rbac2_mac`，在 MySQL 容器内读取数据库密码。无需对外开放数据库端口。把下面的 SSH 地址换成实际地址。
+在 Manager 进入 `deploy/`。管理账号需能通过 SSH 在 Node1 执行 Docker 命令。脚本使用 Manager 上原有的 `rbac2_aes` 和 `rbac2_mac`，在 MySQL 容器内读取数据库密码。无需对外开放数据库端口。使用 Python 3.10 或更高版本。将老师提供的 `市政公司员工信息表.xlsx` 放在仓库和镜像之外的私有目录，按实际位置设置路径和 SSH 地址。
 
 ```bash
 umask 077
 python3 -m venv "$HOME/.config/rbac2/import-env"
 PY="$HOME/.config/rbac2/import-env/bin/python"
-"$PY" -m pip install bcrypt cryptography
+"$PY" -m pip install bcrypt cryptography openpyxl
 DATA_NODE=ops@Course-Node1
-"$PY" init-course-users.py --data-node "$DATA_NODE"
-"$PY" init-course-users.py --data-node "$DATA_NODE" --apply \
+EMPLOYEES="$HOME/.config/rbac2/市政公司员工信息表.xlsx"
+"$PY" init-course-users.py --data-node "$DATA_NODE" --employees "$EMPLOYEES"
+"$PY" init-course-users.py --data-node "$DATA_NODE" --employees "$EMPLOYEES" --apply \
   --output "$HOME/.config/rbac2/course-accounts.jsonl"
 ```
 
-第一次只读核对。两次都按提示输入同一位在职教师的工号。正式执行会为每位在职教师和有效学生生成独立随机密码，采用 BCrypt 保存摘要，姓名及缺失电话的占位文本“未提供”按部署密钥加密。工号和学号用作用户名。签名涵盖用户资料、用户与角色、角色与权限的绑定。检查失败不提交两库业务写入。
+第一次只读核对。脚本按工号 `SG000001` 和职称“董事长”匹配在职教师，无需输入工号。若找不到匹配记录或初始管理员授权已变更，脚本会停止导入。使用老师提供的整库快照时，跳过模拟教师 `T1001` 和模拟学生 `20260001`，导入 10000 名师生，加上已有的 `admin` 共 10001 个账号。
 
-| 角色 | 分配方式与权限范围 |
-| --- | --- |
-| 任课教师 | `teacher.deleted_at IS NULL`。教学、班级、名单、分组、材料、口试和成绩相关操作 |
-| 学生 | `student.status='active'`。本人课程、小组、提交、预约和成绩相关操作 |
-| 教学组长 | 按 `course_leader_assignment` 追加给在职教师，包含教学班、课程分组规则和里程碑配置 |
-| 课程管理员 | 只追加给指定工号，授予 4 个管理菜单、12 个按钮、17 个后端权限码及本应用日志查询权 |
+| 初始角色 | 授予对象 | 直接权限 |
+| --- | --- | --- |
+| 管理员 | `admin` 和 `SG000001`，共 2 人 | 复用 MVC 创建的角色，保留权限中心 35 项权限，追加课程管理系统 47 项权限 |
+| 教师 | 在职教师 190 人，含董事长 | 课程系统 10 项权限，涵盖开课、教学班、名单、分组、里程碑、评阅、口试和成绩 |
+| 学生 | 有效学生 9810 人 | 课程系统 7 项权限，涵盖本人课程、成绩、组队、提交和预约 |
 
-教师和学生可写入本应用日志。课程管理员保留教师身份，不能借此登录权限中心。具体课程、班级和小组的操作范围仍由课程单体依据实际任职和成员关系校验。前端新增学期使用 `MTR` 和 `MTRC`，后端同时检查权限码与操作码 `TC`。多个路由共用同一鉴权码时，主路由登记短码，其他路由关联相同的后端权限。目录查询使用权限码 `UL`，接口标识使用 MVC 实际检查的 `listIdentityDepartments`、`listIdentityDepartmentUsers`、`lookupIdentityUser`。
+两个账号共用同一个管理员角色，修改该角色会同时影响两人。董事长兼任教师，可通过教师入口登录课程系统。课程系统登录还会按工号或学号检查本地名单，脚本不会为 `admin` 创建教师或学生记录。教师和学生可写入课程日志。教学组长的班级、分组规则和里程碑操作由课程系统按具体课程的任职关系校验。
+
+员工表的“用户名”对应课程库工号或学号。预检逐人核对姓名和师生身份，总公司员工为教师，分公司员工为学生。用户名重复、两份名单不一致、部门或电话缺失时停止导入。根部门下按“分公司”列创建总公司和 9 家分公司，每家公司下按“部门”列创建 11 个部门，含根共 121 个节点。同名部门按所属公司区分。
+
+`admin` 保留根部门和初始化时的手机号。其余用户归属员工表对应的部门，手机号取自“电话号码”列。董事长归属“总公司 → 公司领导”，按部门范围可管理该部门的 10 人。根部门的 `admin` 可管理全组织。
+
+首次导入为师生生成独立随机密码并用 BCrypt 保存摘要。姓名和电话按部署密钥加密，资料签名包含实际部门编号和电话密文。部门、用户、角色、授权关系、签名和课程身份绑定在同一个事务内写入。检查失败时两库一并回滚。
+
+前端新增学期使用 `MTR` 和 `MTRC`，后端同时检查权限码与操作码 `TC`。多个路由共用同一鉴权码时，主路由登记短码，其他路由关联相同的后端权限。目录查询使用权限码 `UL`，接口标识使用 MVC 实际检查的 `listIdentityDepartments`、`listIdentityDepartmentUsers`、`lookupIdentityUser`。
 
 导入会将两张名单的 `user_id` 更新为 RBAC 用户 ID，保留工号、学号、课程库主键、选课及任职关系。JSONL 每行包含账号、初始密码、新 ID、来源表、原主键、原身份 ID 和角色。**该文件含明文初始密码**，存放在仓库外，限制访问并加密保管，按本人分发。若执行中断，先核对两库提交状态，勿分发未成功批次的文件。脚本拒绝覆盖文件和重复初始化。仅限本机测试时，可用 `--local-port` 替换 `--data-node`，从 `MYSQL_PWD` 读取本机 MySQL root 密码。
 
 ### 6.2 验收
 
-在 Manager 执行 [smoke.py](smoke.py) 的课程检查，输入教师工号和 RBAC2 密码。会产生正常的登录、会话注销、课程身份绑定和日志记录，请使用测试账号。
+在 Manager 执行 [smoke.py](smoke.py) 的课程检查，使用董事长工号 `SG000001` 和该账号的 RBAC2 密码。会产生正常的登录、会话注销、课程身份绑定和日志记录。
 
 ```bash
 python3 smoke.py --course
@@ -356,7 +364,7 @@ docker exec "$MONGO_CID" mongosh rbac --quiet --eval \
   'db.auth("rbac_log",require("fs").readFileSync("/run/secrets/rbac2_mongo_password","utf8")); db.operation_logs.countDocuments({})'
 ```
 
-**课程审计联调**　课程单体的 `UnifiedAuditClient` 通过组合入口调用 MVC 的 `/auth/audit-logs`。V1 已在课程应用中登记 `writeAuditLog`（POST）和 `listAuditLogs`（GET），导入角色后用课程管理员触发写入并查询本应用的日志。该项需单独验收，登录检查不覆盖日志读写。
+**课程审计联调**　课程单体的 `UnifiedAuditClient` 通过组合入口调用 MVC 的 `/auth/audit-logs`。V1 已在课程应用中登记 `writeAuditLog`（POST）和 `listAuditLogs`（GET），导入角色后用 `SG000001` 触发写入并查询本应用的日志。该项需单独验收，登录检查不覆盖日志读写。
 
 ## 7. 迁移、更新和排错
 

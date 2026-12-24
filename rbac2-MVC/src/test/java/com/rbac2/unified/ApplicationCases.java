@@ -242,4 +242,97 @@ interface ApplicationCases extends ContractFixture {
     assertThat(center.required("status").asText()).isEqualTo("ACTIVE");
     assertThat(c.get(APPS)).containsExactlyInAnyOrder(center, saved);
   }
+
+  /** 同一角色跨应用持有权限，筛选授权详情时只缩小权限集合。 */
+  @Test
+  @DisplayName("BE-R5j-11 本人、管理端用户与角色按应用查授权，角色清单保留，应用不存在返回 404")
+  default void filterAuthorizationByApplication() throws Exception {
+    MvcContract c = client();
+    long app = c.application("catalog");
+    long view = c.create(APPS + "/" + app + "/permissions", permission("view", "BUTTON", null));
+    long shared = c.newRole("跨应用", 1L, view);
+    long self = c.newRole("查看本人权限", VIEW_OWN);
+    long id = c.create(USERS, registration("reader", 1));
+    c.assign(id, shared, self);
+    String reader = c.login("reader", CENTER);
+    String own = API + "me/permissions";
+    for (String path : List.of(own, USERS + "/" + id + "/authorization", ROLES + "/" + shared + "/authorization")) {
+      String token = path.equals(own) ? reader : c.token;
+      com.fasterxml.jackson.databind.JsonNode all = c.call(token, "GET", path, null, 200);
+      assertThat(all.required("permissions")).extracting(item -> item.required("applicationId").asLong())
+          .containsOnly(1L, app);
+      com.fasterxml.jackson.databind.JsonNode filtered =
+          c.call(token, "GET", path + "?applicationId=" + app, null, 200);
+      assertThat(filtered.required("permissions")).extracting(item -> item.required("permissionId").asLong())
+          .containsExactly(view);
+      if (!path.startsWith(ROLES)) {
+        assertThat(filtered.required("roles")).isEqualTo(all.required("roles"));
+        assertThat(filtered.required("roles")).extracting(item -> item.required("roleId").asLong())
+            .containsExactlyInAnyOrder(shared, self);
+      }
+      c.call(token, "GET", path + "?applicationId=99999", null, 404);
+    }
+  }
+
+  /** 分别检查登录按钮未登记、未授予、已授予但停用和恢复生效四种状态。 */
+  @Test
+  @DisplayName("BE-R7c-10 新应用权限与接口均为空，登录权限在本应用生效后才签发会话")
+  default void activateLoginPermission() throws Exception {
+    MvcContract c = client();
+    long id = c.application("library");
+    String path = APPS + "/" + id;
+    assertThat(c.get(path + "/permissions")).isEmpty();
+    assertThat(c.get(path + "/apis").required("items")).isEmpty();
+    assertThat(c.get(path + "/apis").required("total").asInt()).isZero();
+    Map<String, Object> login = Map.of("username", "admin", "password", PASSWORD, "systems", List.of("library"));
+    c.call(null, "POST", "/auth/login", login, 403);
+    long button = c.create(path + "/permissions", permission("application:login", "BUTTON", null));
+    c.call(null, "POST", "/auth/login", login, 403);
+    c.status(path + "/permissions/" + button, "DISABLED");
+    c.assign(1L, 1L, c.newRole("借阅登录", button));
+    c.call(null, "POST", "/auth/login", login, 403);
+    String count = "select count(*) from sys_session where application_id=?";
+    assertThat(c.db.queryForObject(count, Integer.class, id)).isZero();
+    c.status(path + "/permissions/" + button, "ACTIVE");
+    c.login("admin", "library");
+    assertThat(c.db.queryForObject(count, Integer.class, id)).isOne();
+  }
+
+  /** 用同一个权限中心会话检查全部接口、未知标识和目标停用前后的预览结果。 */
+  @Test
+  @DisplayName("BE-R5l-14 预览去重升序，未登记标识不影响登录判断，应用恢复后原会话继续有效")
+  default void previewSortedOperations() throws Exception {
+    MvcContract c = client();
+    long app = c.application("books");
+    String path = APPS + "/" + app;
+    long login = c.create(path + "/permissions", permission("application:login", "BUTTON", null));
+    long view = c.create(path + "/permissions", permission("read", "BUTTON", null));
+    for (String op : List.of("viewBook", "borrowBook")) {
+      c.create(path + "/apis", Map.of("operationId", op, "httpMethod", "GET", "path", "/" + op,
+          "permissionIds", List.of(login, view)));
+    }
+    long id = c.create(USERS, registration("reader", 1));
+    c.assign(id, c.newRole("借阅人", 1L, VIEW_OWN, login, view));
+    String center = c.login("reader", CENTER);
+    String books = c.login("reader", "books");
+    String preview = API + "me/application-access?applicationCode=books";
+    assertThat(c.call(center, "GET", preview, null, 200).required("operationIds"))
+        .extracting(item -> item.asText()).containsExactly("borrowBook", "viewBook");
+    com.fasterxml.jackson.databind.JsonNode unknown =
+        c.call(center, "GET", preview + "&operationId=missing", null, 200);
+    assertThat(unknown.required("loginAllowed").booleanValue()).isTrue();
+    assertThat(unknown.required("operationIds")).isEmpty();
+
+    c.status(path, "DISABLED");
+    c.call(books, "GET", "/auth/me", null, 401);
+    com.fasterxml.jackson.databind.JsonNode inactive = c.call(center, "GET", preview, null, 200);
+    assertThat(inactive.required("loginAllowed").booleanValue()).isFalse();
+    assertThat(inactive.required("operationIds")).isEmpty();
+    c.status(path, "ACTIVE");
+    c.call(books, "GET", "/auth/me", null, 200);
+    assertThat(c.call(center, "GET", preview, null, 200).required("operationIds"))
+        .extracting(item -> item.asText()).containsExactly("borrowBook", "viewBook");
+    assertThat(c.db.queryForObject("select count(*) from sys_session where application_id=?", Integer.class, app))
+        .isOne();
+  }
 }

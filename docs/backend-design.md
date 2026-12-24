@@ -2,7 +2,7 @@
 
 权限中心回答两个不同的问题。用户能否登录某个应用，取决于该应用的登录权限。登录后能否执行一项操作，还要看会话所属应用、角色继承路径和目标接口关联的权限。课程管理系统维护课程与项目数据，权限中心负责身份和授权判断。
 
-本文以[需求规格说明书](01-requirements/需求规格说明书.md)、[双工程 OpenAPI](03-api/RBAC2-双工程.openapi.yaml)、[数据库设计说明书](database-design.md)和后端源码为依据。第 9 章用[同一条鉴权请求](#92-同一鉴权请求的四套类图与源码)比较四套查询实现，再用[同一次角色修改](#93-修改角色的三套顺序图)比较三套 MVC 的写入流程。
+本文以[需求规格说明书](01-requirements/需求规格说明书.md)、[双工程 OpenAPI](03-api/RBAC2-双工程.openapi.yaml)、[数据库设计说明书](database-design.md)和后端源码为依据。第 9 章围绕[单个接口鉴权](#92-单个接口鉴权)、[修改角色](#93-修改角色)和[登录与会话签发](#94-登录与会话签发)，对照三套 MVC 实现的顺序图和源码，说明业务判断与数据读写分别由谁负责。
 
 ## 目录
 
@@ -16,7 +16,7 @@
 | [6. MySQL 物理设计约定](#6-mysql-物理设计约定) | [概念 ER 图](#61-概念-er-图) · [物理 ER 图](#62-物理-er-图与外键) · [索引与初始化](#63-唯一性索引与初始化) |
 | [7. 事务、安全与统一错误映射](#7-事务安全与统一错误映射) | [事务回滚](#71-写事务与回滚边界) · [认证与权限](#72-认证接口权限与管理范围) · [错误映射](#73-统一错误映射) |
 | [8. 领域模型与状态机图](#8-领域模型与状态机图) | [领域模型](#81-统一领域模型与仓储) · [用户](#82-user-用户状态机图) · [角色](#83-role-角色状态机图) · [应用](#84-businessapplication-应用状态机图) · [权限](#85-permission-权限状态机图) · [约束](#86-authorizationrule-约束状态机图) · [删除与会话](#87-删除条件与会话有效期) |
-| [9. 同一用例的四套设计对比](#9-同一用例的四套设计对比) | [比较矩阵](#91-四套-service-的职责分工) · [鉴权类图](#92-同一鉴权请求的四套类图与源码) · [角色顺序图](#93-修改角色的三套顺序图) · [登录](#94-登录与会话签发) · [函数式设计](#95-webflux-的函数式设计) |
+| [9. 同一用例的三套架构对比](#9-同一用例的三套架构对比) | [用例与职责分工](#91-用例与职责分工) · [单个接口鉴权](#92-单个接口鉴权) · [修改角色](#93-修改角色) · [登录与会话签发](#94-登录与会话签发) · [函数式设计](#95-webflux-的函数式设计) |
 | [10. 七大面向对象设计原则](#10-七大面向对象设计原则) | [SRP](#101-单一职责原则-srp) · [OCP](#102-开闭原则-ocp) · [LSP](#103-里氏替换原则-lsp) · [ISP](#104-接口隔离原则-isp) · [DIP](#105-依赖倒置原则-dip) · [LoD](#106-迪米特法则-lod) · [CRP](#107-合成复用原则-crp) |
 | [11. Java EE 平台技术要点](#11-java-ee-平台技术要点) | [条件装配](#111-bean-选择与事务代理) · [身份传递](#112-同一请求中的身份传递) · [缓存执行时机](#113-持久化与缓存的执行时机) |
 | [12. 六个业务场景的职责对比](#12-六个业务场景的职责对比) | [删除部门](#121-部门组织与删除条件) · [批量授权](#122-用户管理与批量授权) · [应用启停](#123-接入应用与跨应用依赖) · [移动按钮](#124-菜单与按钮的归属变更) · [编辑接口](#125-应用接口与权限关联) · [人数上限](#126-新增角色人数上限) · [冲突](#127-配置冲突与授权冲突) · [扩展](#128-新增约束类型的影响范围) |
@@ -116,12 +116,12 @@ MVC 的 9 个模块包含 11 组用例契约，共 58 个方法。其中 57 个�
 
 | 业务范围 | 模块 | 用例接口 | 方法数 | 对照用例 | 顺序图 |
 | --- | --- | --- | ---: | --- | --- |
-| 权限检查 | [`auth`](ProjectMarkdown/auth/README.md) | [`PermissionCheckUseCase`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/auth/PermissionCheckUseCase.java) | 4 | [`getApiAuthority`](#92-同一鉴权请求的四套类图与源码) | [图稿](ProjectMarkdown/auth/sequence/07-getApiAuthority.drawio) |
+| 权限检查 | [`auth`](ProjectMarkdown/auth/README.md) | [`PermissionCheckUseCase`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/auth/PermissionCheckUseCase.java) | 4 | [`getApiAuthority`](#92-单个接口鉴权) | [图稿](ProjectMarkdown/auth/sequence/07-getApiAuthority.drawio) |
 | 登录与会话 | [`auth`](ProjectMarkdown/auth/README.md) | [`SessionUseCase`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/auth/SessionUseCase.java) | 3 | [`login`](#94-登录与会话签发) | [图稿](ProjectMarkdown/auth/sequence/01-login.drawio) |
 | 身份目录 | [`auth`](ProjectMarkdown/auth/README.md) | [`IdentityDirectoryUseCase`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/auth/IdentityDirectoryUseCase.java) | 3 | [`listIdentityDepartmentUsers`](#43-身份目录与直属用户查询) | [图稿](ProjectMarkdown/auth/sequence/09-listIdentityDepartmentUsers.drawio) |
 | 部门组织 | [`department`](ProjectMarkdown/department/README.md) | [`DepartmentUseCase`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/department/DepartmentUseCase.java) | 5 | [`deleteDepartment`](#121-部门组织与删除条件) | [图稿](ProjectMarkdown/department/sequence/05-deleteDepartment.drawio) |
 | 用户与授权 | [`user`](ProjectMarkdown/user/README.md) | [`UserUseCase`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/user/UserUseCase.java) | 11 | [`batchAssignRoles`](#122-用户管理与批量授权) | [图稿](ProjectMarkdown/user/sequence/08-batchAssignRoles.drawio) |
-| 角色与继承 | [`role`](ProjectMarkdown/role/README.md) | [`RoleUseCase`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/role/RoleUseCase.java) | 7 | [`updateRole`](#93-修改角色的三套顺序图) | [图稿](ProjectMarkdown/role/sequence/04-updateRole.drawio) |
+| 角色与继承 | [`role`](ProjectMarkdown/role/README.md) | [`RoleUseCase`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/role/RoleUseCase.java) | 7 | [`updateRole`](#93-修改角色) | [图稿](ProjectMarkdown/role/sequence/04-updateRole.drawio) |
 | 接入应用 | [`app`](ProjectMarkdown/app/README.md) | [`ApplicationUseCase`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/app/ApplicationUseCase.java) | 6 | [`changeApplicationStatus`](#123-接入应用与跨应用依赖) | [图稿](ProjectMarkdown/app/sequence/05-changeApplicationStatus.drawio) |
 | 菜单与按钮 | [`permission`](ProjectMarkdown/permission/README.md) | [`PermissionUseCase`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/permission/PermissionUseCase.java) | 6 | [`updatePermission`](#124-菜单与按钮的归属变更) | [图稿](ProjectMarkdown/permission/sequence/04-updatePermission.drawio) |
 | 应用接口 | [`api`](ProjectMarkdown/api/README.md) | [`ApiUseCase`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/api/ApiUseCase.java) | 5 | [`updateApi`](#125-应用接口与权限关联) | [图稿](ProjectMarkdown/api/sequence/04-updateApi.drawio) |
@@ -290,7 +290,7 @@ LOG-01～LOG-04、LOG-07　[业务规则](ProjectMarkdown/audit/README.md#L36) �
 
 初始迁移创建[根部门和权限中心](../rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql#L146-L155)，并登记[课程应用及其权限](../rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql#L300-L309)。[管理员初始化程序](../rbac2-MVC/src/main/java/com/rbac2/unified/infrastructure/config/InitialAdministrator.java#L27-L44)仅在 `rbac.bootstrap.enabled=true` 且用户表为空时创建初始账号。字段长度、空值和业务限制见[数据库设计说明书](database-design.md#L47-L159)。
 
-以课程应用为例，初始化脚本把[权限 73](../rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql#L342)与[接口 65](../rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql#L363)关联起来。两者由[接口权限表初始记录](../rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql#L455)配对。接口标识是 `CE`，请求为 `PATCH /courses/{courseId}`。[第 9.2 节](#92-同一鉴权请求的四套类图与源码)使用单元测试自建的 `editCourse` 数据，两组编号各自独立。
+以课程应用为例，初始化脚本把[权限 73](../rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql#L342)与[接口 65](../rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql#L363)关联起来。两者由[接口权限表初始记录](../rbac2-MVC/src/main/resources/db/migration/V1__rbac2_schema.sql#L455)配对。接口标识是 `CE`，请求为 `PATCH /courses/{courseId}`。[第 9.2 节](#92-单个接口鉴权)使用单元测试自建的 `editCourse` 数据，两组编号各自独立。
 
 ## 7. 事务、安全与统一错误映射
 
@@ -307,7 +307,7 @@ MVC 将写事务放在公开的 Service 用例方法上。以 [批量分配角�
 
 [WebFlux 会话校验](../rbac2-WebFlux/src/main/java/com/rbac2/webflux/service/fullpower/application/auth/FullPowerSessionApplicationService.java#L11-L20)和 [高频权限查询](../rbac2-WebFlux/src/main/java/com/rbac2/webflux/service/fullpower/application/auth/FullPowerPermissionCheckApplicationService.java#L12-L20)各自声明只读事务。会话校验先完成，随后才执行查询。授权计算所需的角色与权限目录按依赖顺序读取。表结构、外键和索引详见[数据库设计说明书](database-design.md)。
 
-以修改角色为例，先写入候选关系是为了用更新后的完整继承图复核所有受影响的角色。只要后续检查抛出业务异常，角色资料、父角色和直接权限就一起回滚。[三版顺序图](#93-修改角色的三套顺序图)标出了谁负责发起保存与复核。
+以修改角色为例，先写入候选关系是为了用更新后的完整继承图复核所有受影响的角色。只要后续检查抛出业务异常，角色资料、父角色和直接权限就一起回滚。[三版顺序图](#93-修改角色)标出了谁负责发起保存与复核。
 
 ### 7.2 认证、接口权限与管理范围
 
@@ -422,312 +422,166 @@ WebFlux 只匹配 [四条 GET 路由](../rbac2-WebFlux/src/main/java/com/rbac2/w
 
 会话是否可用由[到期时间、注销情况、用户及应用状态](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/LoginSession.java#L54-L72)共同决定。当前时间等于到期时间即失效。停用用户或应用期间，原会话不能使用，恢复后仍存在且未过期的会话可继续使用。退出登录会删除本次会话。单独撤销登录权限会阻止再次登录，已有会话的每项操作仍按当前权限判断。日志中的成功与失败记录的是操作结果。这些情况均无独立的资源状态枚举。
 
-## 9. 同一用例的四套设计对比
+## 9. 同一用例的三套架构对比
 
-### 9.1 四套 Service 的职责分工
+### 9.1 用例与职责分工
 
-结构化、DDD 和满血模型的差别，首先在于谁准备数据、谁判断规则、谁决定保存。WebFlux 延续满血模型的分工，同时改变了查询的表达和执行方式。
+三个用例分别涉及权限判断、关系变更和会话创建。每组采用同一份输入，对照结构化、DDD 和满血模型（FullPower）三套 MVC 实现。表中各项可直接跳到相应的顺序图。
 
-| 比较项 | 结构化 MVC | DDD MVC | 满血模型 MVC | 函数式响应式 WebFlux |
-| --- | --- | --- | --- | --- |
-| 业务入口 | Service 实现用例 | 应用服务实现用例 | 应用服务实现用例 | Handler 调用响应式应用服务 |
-| 谁准备数据 | Service 和辅助类读取 JPA 实体 | 应用服务从仓储取得聚合和规则所需的对象 | Catalog 加载并装配对象，部分取数由对象发起 | Catalog 装配用户，用户组合仓储返回的数据流 |
-| 谁作判断 | Service 或规则辅助类 | 聚合和领域策略 | 持有协作者的聚合与领域策略 | 领域对象中的判定函数 |
-| 谁发起写入 | Service 增删记录、更新实体 | 应用服务调用仓储 | 聚合可主动调用仓储，外层用例控制事务 | 四个公开用例均为查询 |
-| 主要阅读成本 | 一个方法要同时跟踪业务条件与表关系 | 需要对照应用服务和聚合的输入 | 需要跟踪 Catalog 装配的协作者以及对象内部调用 | 需要区分同步计算、异步读取及订阅时机 |
-
-四套实现共同覆盖[四项鉴权查询](#32-按入口和路径分流)。本章先比较同一个读请求，再比较三个 MVC 实现怎样处理同一个角色变更。
-
-### 9.2 同一鉴权请求的四套类图与源码
-
-[`GET /auth/api-permissions/{operationId}`](03-api/RBAC2-双工程.openapi.yaml#L254) · [`PermissionCheckUseCase.getApiAuthority`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/auth/PermissionCheckUseCase.java#L19)
-
-CHK-03、CHK-04、QUA-02　[业务规则](ProjectMarkdown/auth/README.md#L214) · [三版顺序图](ProjectMarkdown/auth/sequence/07-getApiAuthority.drawio)
-
-[DDD 完整类图](design/domain/auth-check-ddd.drawio.png) · [满血模型完整类图](design/domain/auth-check-fullpower.drawio.png) · [Draw.io 源文件，第 3、4 页](ProjectMarkdown/auth/auth-domain.drawio)
-
-沿用 [`AccessBusinessTest.apiDecision` 的测试数据](../rbac2-WebFlux/src/test/java/com/rbac2/webflux/AccessBusinessTest.java#L112-L146)，用户 8 在课程应用的有效权限为 `21`（查看）和 `22`（编辑），没有 `23`（删除）。假设会话有效、查询未命中缓存，四套实现都收到 `GET /auth/api-permissions/editCourse`。`editCourse` 关联权限 22 和 23，命中其中的 22，因此返回 HTTP 200、`operationId=editCourse`、`allowed=true`。
-
-| `operationId` | 接口关联的权限编号 | 与用户有效权限的交集 | 预期结果 |
+| 用例 | 结构化 MVC | DDD MVC | FullPower MVC |
 | --- | --- | --- | --- |
-| `editCourse` | 22、23 | 22 | 允许 |
-| `listCourses` | 21、22 | 21、22 | 允许，清单中只出现一次 |
-| `deleteCourse` | 23 | 空 | 拒绝 |
-| `exportCourses` | 无 | 空 | 拒绝 |
-| `unknown` | 应用内没有该接口 | 无候选接口 | 拒绝 |
+| [单个接口鉴权](#92-单个接口鉴权) | [`StructuredGrants` 查找匹配权限](#921-结构化-mvc) | [应用服务取数，`User` 和 `Api` 判断](#922-ddd-mvc) | [目录服务取数，`User` 和 `Api` 判断](#923-fullpower-mvc) |
+| [修改角色](#93-修改角色) | [服务逐条增删关系](#931-结构化-mvc) | [`Role` 配置关系，应用服务保存并复核](#932-ddd-mvc) | [`Role` 取数、保存并发起复核](#933-fullpower-mvc) |
+| [登录与会话签发](#94-登录与会话签发) | [服务创建并保存会话](#941-结构化-mvc) | [`User` 创建会话，应用服务保存](#942-ddd-mvc) | [`User` 创建并保存会话](#943-fullpower-mvc) |
 
-后三个请求的标识格式均合法，查询本身成功，结果为 `allowed=false`。同一会话调用 `listApiAuthorities` 应得到有序清单 `["editCourse", "listCourses"]`。若令牌已失效，请求在会话认证阶段就返回 401。若 MVC 管理接口的拦截器得到 `false`，则拒绝执行受保护的操作并返回 403。
+点击图片可查看完整大图。图中编号对应方法调用，`opt` 和 `alt` 标出条件分支，`loop` 标出循环。下文以示例输入说明实际执行的步骤。WebFlux 只提供[四项鉴权查询](#32-按入口和路径分流)，[第 9.5 节](#95-webflux-的函数式设计)单独说明其函数式写法。
 
-| 设计与 Service 入口 | 谁取得数据 | 谁决定能否调用 |
-| --- | --- | --- |
-| 结构化<br>[`StructuredPermissionCheckService`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/auth/StructuredPermissionCheckService.java#L62) | 用当前用户、应用编号和目标标识调用 [`canAccessApi`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/role/StructuredGrants.java#L86)。先查接口，再查关联表，得到候选权限 22、23。 | [`hasAny`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/role/StructuredGrants.java#L95) 按直接角色分别查找有效祖先和权限，校验菜单依赖，找到 22 即返回 `true`。 |
-| DDD<br>[`DddPermissionCheckApplicationService`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/auth/DddPermissionCheckApplicationService.java#L84) | 应用服务按应用编号和标识查 `Api`，查不到直接返回 `false`。查到后加载角色层级和目标应用的权限目录。 | [`User.effectivePermissions`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/User.java#L115) 得出 21、22。[`Api.allows`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/Api.java#L124) 核对应用和集合交集，返回 `true`。 |
-| 满血模型（MVC）<br>[`FullPowerPermissionCheckApplicationService`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/auth/FullPowerPermissionCheckApplicationService.java#L40) | 应用服务将查询交给 [Catalog](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/auth/PermissionCheckCatalogService.java#L77)，由它取得用户、应用、接口、角色和权限。 | [`User.effectivePermissions`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/User.java#L119) 与 [`Api.allows`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/Api.java#L134) 负责计算和判断。该查询的取数顺序与 DDD 相同，编排位置移到了 Catalog。 |
-| 函数式响应式（WebFlux）<br>[`FullPowerPermissionCheckApplicationService`](../rbac2-WebFlux/src/main/java/com/rbac2/webflux/service/fullpower/application/auth/FullPowerPermissionCheckApplicationService.java#L38) | [Catalog](../rbac2-WebFlux/src/main/java/com/rbac2/webflux/service/fullpower/application/auth/PermissionCheckCatalogService.java#L44) 取得身份、装配用户。[`User.grants`](../rbac2-WebFlux/src/main/java/com/rbac2/webflux/service/fullpower/domain/model/User.java#L45) 读取角色与权限，[用户对象](../rbac2-WebFlux/src/main/java/com/rbac2/webflux/service/fullpower/domain/model/User.java#L66)再读取本应用的接口流。 | [`Api.allows`](../rbac2-WebFlux/src/main/java/com/rbac2/webflux/service/fullpower/domain/model/Api.java#L9) 筛选可调用接口。Service 对标识流执行 `any(operationId::equals)`，遇到 `editCourse` 就发出 `true`。 |
+### 9.2 单个接口鉴权
 
-#### 结构化 MVC 先从接口查出候选权限
+[`GET /auth/api-permissions/{operationId}`](03-api/RBAC2-双工程.openapi.yaml#L249-L254) · [`PermissionCheckUseCase.getApiAuthority`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/auth/PermissionCheckUseCase.java#L18-L19) · [业务规则](ProjectMarkdown/auth/README.md#L214) · [三页顺序图源文件](ProjectMarkdown/auth/sequence/07-getApiAuthority.drawio)
 
-[![图 9-1　结构化鉴权类图](design/classes/structured.png)](design/classes/structured.png)
+**场景**　用户 8 已登录课程应用，查询能否调用 `editCourse`，本次查询未命中缓存。沿用 [`AccessBusinessTest.apiDecision` 的示例数据](../rbac2-WebFlux/src/test/java/com/rbac2/webflux/AccessBusinessTest.java#L112-L146)，用户拥有查看权限 21 和编辑权限 22，接口关联编辑权限 22 和删除权限 23。**命中权限 22 即可调用**，预期返回 HTTP 200、`allowed=true`。
 
-*图 9-1　结构化鉴权类图。Service 确认用户和应用，StructuredGrants 读取关联记录*　[矢量图](design/classes/structured.svg)
+#### 9.2.1 结构化 MVC
 
-Service 先确定查询主体。`StructuredGrants` 集中处理关联表查询、角色展开和菜单判断，接口未登记时由 `orElse(false)` 结束查询。
+[![图 9-1　结构化 MVC 单个接口鉴权顺序图](design/sequence/getApiAuthority-structured.drawio.png)](design/sequence/getApiAuthority-structured.drawio.png)
 
-[`StructuredPermissionCheckService.java` 第 62–64 行](../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/auth/StructuredPermissionCheckService.java#L62-L64)
+*图 9-1　从接口的关联权限中查找用户持有的任意一项*
 
-```java
-  public boolean getApiAuthority(String operationId) {
-    return grants.canAccessApi(currentUser(), currentApplication().getId(), operationId);
-  }
-```
+**第 1～13 步**　[`StructuredPermissionCheckService.getApiAuthority`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/auth/StructuredPermissionCheckService.java#L62-L76) 取得当前用户和应用。第 10～13 步，[`StructuredGrants.canAccessApi`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/role/StructuredGrants.java#L86-L92) 按应用编号和 `operationId` 找到接口，查出关联的权限编号 22、23，再按编号读取权限记录。接口未登记或没有关联权限时，查询到这里就返回 `false`。
 
-[`StructuredGrants.java` 第 86–92 行](../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/role/StructuredGrants.java#L86-L92)
+**第 14～21 步**　[`StructuredGrants.hasAny`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/role/StructuredGrants.java#L95-L130) 从每个直接角色出发，分别检查该角色及其有效祖先授予的权限。本例中 22、23 都没有上级菜单，跳过第 17 步。找到 22 后即可返回 `true`，无须同时持有 23。
 
-```java
-  public boolean canAccessApi(UserEntity user, Long applicationId, String operationId) {
-    return apiRepository.findByApplicationIdAndOperationId(applicationId, operationId).map(api -> {
-      List<Long> ids = apiPermissionRepository.findByApiIdIn(List.of(api.getId())).stream()
-          .map(ApiPermissionEntity::getPermissionId).toList();
-      return !ids.isEmpty() && hasAny(user, applicationId, permissionRepository.findAllById(ids));
-    }).orElse(false);
-  }
-```
+#### 9.2.2 DDD MVC
 
-#### DDD MVC 由应用服务准备判断所需的对象
+[![图 9-2　DDD MVC 单个接口鉴权顺序图](design/sequence/getApiAuthority-ddd.drawio.png)](design/sequence/getApiAuthority-ddd.drawio.png)
 
-[![图 9-2　DDD 鉴权类图](design/classes/ddd.png)](design/classes/ddd.png)
+*图 9-2　用户计算有效权限，接口判断集合是否相交*
 
-*图 9-2　DDD 鉴权类图。应用服务向仓储取数，User 和 Api 完成两步判断*　[矢量图](design/classes/ddd.svg)
+**第 1～12 步**　[`DddPermissionCheckApplicationService.getApiAuthority`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/auth/DddPermissionCheckApplicationService.java#L84-L108) 取得用户和应用，在第 8 步查找接口。若接口不存在，直接返回 `false`。找到接口后，应用服务再加载角色层级和当前应用的权限目录。
 
-应用服务准备领域对象和输入，用户计算自己的有效权限，目标接口判断自己是否允许访问。缺少目标 API 时，无须再读角色和权限目录。
+**第 13～17 步**　[`User.effectivePermissions`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/User.java#L115-L122) 借助 [`RoleHierarchy.effectivePermissions`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/RoleHierarchy.java#L84-L88) 算出用户在课程应用的有效权限 `{21, 22}`。第 17 步，[`Api.allows`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/Api.java#L124-L126) 核对应用编号，再将接口自身的 `{22, 23}` 与用户权限比较。两组权限都包含 22，结果为 `true`。
 
-[`DddPermissionCheckApplicationService.java` 第 84–94 行](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/auth/DddPermissionCheckApplicationService.java#L84-L94)
+#### 9.2.3 FullPower MVC
 
-```java
-  public boolean getApiAuthority(String operationId) {
-    User user = currentUser();
-    BusinessApplication app = currentApplication();
-    Api api = apis.findByApplicationIdAndOperationId(app.getId(), operationId).orElse(null);
-    if (api == null) {
-      return false;
-    }
-    RoleHierarchy hierarchy = new RoleHierarchy(roles.findAll());
-    Set<Long> effective = user.effectivePermissions(app, hierarchy, applicationPermissions(app));
-    return api.allows(app.getId(), effective);
-  }
-```
+[![图 9-3　FullPower MVC 单个接口鉴权顺序图](design/sequence/getApiAuthority-fullpower.drawio.png)](design/sequence/getApiAuthority-fullpower.drawio.png)
 
-#### 满血模型 MVC 由目录服务组织查询
+*图 9-3　目录服务组织查询，用户计算有效权限，接口判断是否允许访问*
 
-[![图 9-3　满血模型鉴权类图](design/classes/fullpower.png)](design/classes/fullpower.png)
+**第 1～13 步**　[`FullPowerPermissionCheckApplicationService.getApiAuthority`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/auth/FullPowerPermissionCheckApplicationService.java#L40-L42) 将接口标识交给 [`PermissionCheckCatalogService.getApiAuthority`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/auth/PermissionCheckCatalogService.java#L77-L101)。第 3～13 步，目录服务依次取得用户、应用、接口、角色和权限。对照图 9-2 的第 8 步和本图的第 9 步，调用的都是 `findByApplicationIdAndOperationId`，发起查询的对象从应用服务换成了目录服务。
 
-*图 9-3　满血模型鉴权类图。应用服务只依赖目录服务，接口权限计算仍由领域对象完成*　[矢量图](design/classes/fullpower.svg)
+**第 14～18 步**　[`User.effectivePermissions`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/User.java#L119-L126) 和 [`Api.allows`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/Api.java#L134-L136) 使用目录服务提供的数据，判定用户具备调用资格。下一节修改角色时，`Role` 会主动调用仓储。
 
-应用服务将接口标识传给目录服务。[`PermissionCheckCatalogService` 的查询过程](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/auth/PermissionCheckCatalogService.java#L77-L87)与 DDD 应用服务相近，`Api` 只需应用编号和权限集合即可判断。在这个用例中，目标接口可按应用和标识直接定位，查询步骤集中在目录服务里。
+**结果核对**　同一用户查询 `deleteCourse`（只关联 23）、`exportCourses`（未关联权限）或 `unknown`（未登记），均返回 HTTP 200、`allowed=false`。令牌失效时，认证阶段直接返回 401。MVC 的[接口测试](../rbac2-MVC/src/test/java/com/rbac2/unified/SessionCases.java#L62-L69)用 `listUsers` 和 `missing` 验证允许与拒绝。[IT-15](test/backend-test-cases.md#it-15) 记录了一个接口关联两项权限时的集群测试结果。
 
-[`FullPowerPermissionCheckApplicationService.java` 第 40–42 行](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/auth/FullPowerPermissionCheckApplicationService.java#L40-L42)
+**关联资料**　CHK-03、CHK-04、QUA-02 · [结构化类图](design/classes/structured.svg) · [DDD 类图](design/domain/auth-check-ddd.drawio.png) · [FullPower 类图](design/domain/auth-check-fullpower.drawio.png) · [领域类图源文件](ProjectMarkdown/auth/auth-domain.drawio)
 
-```java
-  public boolean getApiAuthority(String operationId) {
-    return catalog.getApiAuthority(operationId);
-  }
-```
+### 9.3 修改角色
 
-加载用户、查找接口、计算权限和判断交集的顺序与 DDD 相同。这几步现在由 [`PermissionCheckCatalogService.getApiAuthority`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/auth/PermissionCheckCatalogService.java#L77) 组织。[修改角色](#93-修改角色的三套顺序图)和[批量授权](#122-用户管理与批量授权)能更清楚地展示领域对象主动取数和保存的过程。
+[`PUT /api/v1/roles/{roleId}`](03-api/RBAC2-双工程.openapi.yaml#L1248-L1254) · [`RoleUseCase.updateRole`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/role/RoleUseCase.java#L22-L23) · [业务规则](ProjectMarkdown/role/README.md#L121) · [三页顺序图源文件](ProjectMarkdown/role/sequence/04-updateRole.drawio)
 
-#### WebFlux 由用户产生可调用的接口流
+**场景**　“课程编辑”角色直接拥有编辑按钮，按钮所属的课程菜单只从父角色“课程查看”继承。管理员要解除这条继承关系，同时保留编辑能力。假设其他约束均满足，两种提交方式只有一项差别。
 
-[![图 9-4　WebFlux 鉴权类图](design/classes/webflux.png)](design/classes/webflux.png)
+| 提交内容 | 父角色 | 直接权限 | 预期结果 |
+| --- | --- | --- | --- |
+| 只解除继承 | 无 | 编辑按钮 | 按钮失去所属菜单，返回 `CONFLICT`，保留原配置 |
+| 解除继承并补授菜单 | 无 | 课程菜单、编辑按钮 | 修改成功，菜单改为直接授予 |
 
-*图 9-4　WebFlux 鉴权类图。目录服务装配用户，应用服务从接口标识流中查找目标*　[矢量图](design/classes/webflux.svg)
+#### 9.3.1 结构化 MVC
 
-列表和单项查询从同一个 `Flux<String>` 取得可访问标识。清单需要收集并排序，单项查询只需确认其中是否有匹配项。
+[![图 9-4　结构化 MVC 修改角色顺序图](design/sequence/updateRole-structured.drawio.png)](design/sequence/updateRole-structured.drawio.png)
 
-[`FullPowerPermissionCheckApplicationService.java` 第 32–40 行](../rbac2-WebFlux/src/main/java/com/rbac2/webflux/service/fullpower/application/auth/FullPowerPermissionCheckApplicationService.java#L32-L40)
+*图 9-4　服务比较新旧集合，分别维护继承关系和直接权限*
 
-```java
-  public Mono<List<String>> listApiAuthorities() {
-    return catalog.allowedOperations().collectSortedList();
-  }
+**第 1～15 步**　[`StructuredRoleService.updateRole`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/role/StructuredRoleService.java#L88-L92) 加载要修改的角色，交给 [`save`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/role/StructuredRoleService.java#L123-L141) 检查名称、父角色和权限。服务在覆盖资料前读取原有关系，校验直接权限集合的完整性，再保存基本资料。
 
-  /** 只要存在同名且可访问的接口即通过。 */
-  @Override
-  public Mono<Boolean> getApiAuthority(String operationId) {
-    return catalog.allowedOperations().any(operationId::equals);
-  }
-```
+**第 16～20 步**　[服务按差集更新两张关联表](../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/role/StructuredRoleService.java#L141-L148)。以第二种提交为例，第 16 步删除原继承关系，第 19 步新增菜单授权，第 20 步更新校验码。由于没有新增父角色，也没有撤销原按钮，第 17、18 步的循环均为空。
 
-这里的提前结束发生在接口流的消费阶段。[R2DBC 适配器](../rbac2-WebFlux/src/main/java/com/rbac2/webflux/infrastructure/persistence/adapter/R2dbcApiRepositoryAdapter.java#L23-L28)先收集应用的接口与权限关联，再读取应用的接口记录。`any` 找到匹配项后可停止继续匹配，前面的关联读取已经发生。比较查询成本时，需要同时考虑应用接口总数、关联数量和目标出现的位置。
+**第 21～25 步**　[`StructuredConstraints.validateRoleChange`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/constraint/StructuredConstraints.java#L63-L68) 复核角色与权限（RP）、用户与角色（UR）两类关系。若只解除继承，第 22 步的 [`rolePermissionViolations`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/constraint/StructuredConstraints.java#L81-L87) 调用 [`StructuredGrants.validateRoleConfiguration`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/role/StructuredGrants.java#L335-L349) 检查菜单来源。按钮缺少菜单时，校验抛出异常，事务回滚。
 
-**验证**　[WebFlux 业务单元](../rbac2-WebFlux/src/test/java/com/rbac2/webflux/AccessBusinessTest.java#L112-L146)、[MVC 契约](../rbac2-MVC/src/test/java/com/rbac2/unified/SessionCases.java#L61-L69)、[WebFlux 接口](../rbac2-WebFlux/src/test/java/com/rbac2/webflux/HighFrequencyTest.java#L147-L157) · [IT-02](test/backend-test-cases.md#it-02)、[IT-15](test/backend-test-cases.md#it-15)
+#### 9.3.2 DDD MVC
 
-本节的 `editCourse` 数据出自 WebFlux 业务单元测试。MVC 和 WebFlux 的接口测试都使用 `listUsers` 与 `missing` 核对允许和拒绝。四套实现按同一业务规则对照，各项测试独立准备数据。共用令牌、共用数据的实际请求记录见 [IT-02](test/backend-test-cases.md#it-02)。
+[![图 9-5　DDD MVC 修改角色顺序图](design/sequence/updateRole-ddd.drawio.png)](design/sequence/updateRole-ddd.drawio.png)
 
-### 9.3 修改角色的三套顺序图
+*图 9-5　角色维护自身配置，应用服务保存角色并组织全局校验*
 
-[`PUT /api/v1/roles/{roleId}`](03-api/RBAC2-双工程.openapi.yaml#L1252) · [`RoleUseCase.updateRole`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/role/RoleUseCase.java#L23)
+**第 1～13 步**　[`DddRoleApplicationService.updateRole`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/role/DddRoleApplicationService.java#L83-L90) 加载角色并更新基本资料，再由 [`configureAndSave`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/role/DddRoleApplicationService.java#L130-L140) 准备角色层级和权限目录。第 8、12 步分别调用 [`Role.configureParents` 和 `Role.configurePermissions`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/Role.java#L59-L69)。角色检查继承关系和权限引用后，用提交的集合替换原配置。
 
-ROL-02～ROL-05、ROL-07、CST-09　[业务规则](ProjectMarkdown/role/README.md#L121) · [三版顺序图](ProjectMarkdown/role/sequence/04-updateRole.drawio)
+**第 14～20 步**　调用回到应用服务的 [`saveRole`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/role/DddRoleApplicationService.java#L142-L150)。它先保存角色，再读入更新后的角色图。只有存在适用的 UR 规则时，才在第 18 步读取全部用户。
 
-[DDD 完整类图](design/domain/role-ddd.drawio.png) · [满血模型完整类图](design/domain/role-fullpower.drawio.png) · [Draw.io 源文件，第 1、2 页](ProjectMarkdown/role/role-domain.drawio)
+**第 21～27 步**　[`AuthorizationConstraints.requireValid`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/AuthorizationConstraints.java#L80-L103) 在第 23 步调用 [`RoleHierarchy.validateMenus`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/RoleHierarchy.java#L90-L97)，逐个检查角色及其祖先提供的菜单。只解除继承会在这里失败。补授菜单后，服务还需确认 UR、RP 约束均满足，才能返回结果。
 
-角色“课程编辑”直接拥有编辑按钮，所属菜单只从父角色“课程查看”继承。将父角色列表清空并保留按钮时，系统应拒绝修改。若在同一请求中把该菜单补为直接权限，且其他约束均满足，则允许移除原父角色。
+#### 9.3.3 FullPower MVC
 
-三张图均采用允许修改的第二种输入。原角色只有一个父角色和一个直接按钮。此次移除该父角色，保留按钮并直接授予菜单。图中保留与职责变化有关的调用，省略重复读取、部分校验和结果映射。完整分支见本节开头的三版顺序图。
+[![图 9-6　FullPower MVC 修改角色顺序图](design/sequence/updateRole-fullpower.drawio.png)](design/sequence/updateRole-fullpower.drawio.png)
 
-#### 结构化 MVC 由 Service 计算关联差集
+*图 9-6　角色主动取得校验数据，保存自身并复核变更后的授权*
 
-[![图 9-5　结构化修改角色顺序图](design/sequence/structured.png)](design/sequence/structured.png)
+**第 1～4 步**　[`FullPowerRoleApplicationService.updateRole`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/role/FullPowerRoleApplicationService.java#L45-L52) 通过 [`RoleCatalogService.load`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/role/RoleCatalogService.java#L45-L50) 加载角色。第 4 步的 `attach(dependencies)` 让角色可以使用仓储、权限目录和约束服务。
 
-*图 9-5　结构化修改角色顺序图。第 8、9 步分别删除旧继承关系和新增直接权限*　[矢量图](design/sequence/structured.svg)
+**第 5～15 步**　[`Role.update`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/Role.java#L95-L99) 调用自身的 [`configureAndSave`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/Role.java#L101-L110)。第 8、9、13 步的名称查重、读取角色图和加载权限目录均由 `Role` 发起。对照图 9-5，这三项原先由 DDD 应用服务负责。
 
-[`StructuredRoleService`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/role/StructuredRoleService.java#L90)　[`save`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/role/StructuredRoleService.java#L123-L149) 检查名称、父角色和权限，比较新旧集合。自继承直接拒绝，间接环由 [递归遍历](../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/role/StructuredGrants.java#L376-L386)识别。按差集更新继承与授权，更新直接权限集合的校验值。[`validateRoleChange`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/constraint/StructuredConstraints.java#L64) 复核配置、RP 与 UR。
+**第 16～29 步**　[`Role.saveAndValidate`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/Role.java#L121-L129) 调用 `dependencies.roles().save(this)`，随后读取规则和更新后的角色图，发起整体校验。第 25 步[检查菜单归属](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/RoleHierarchy.java#L90-L97)。校验通过后，第 29 步才由 [`RoleCatalogService.toResult`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/role/RoleCatalogService.java#L87-L90) 组装返回值。事务边界仍在应用服务，校验失败会撤销本次写入。
 
-[`StructuredRoleService.java` 第 89–92 行](../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/role/StructuredRoleService.java#L89-L92)
+**结果核对**　三版都按修改后的完整关系检查菜单来源。即使没有启用 UR、RP 规则，也不能留下缺少所属菜单的按钮。对应测试见[从父角色继承菜单](../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L128-L141)、[禁止跨直接角色拼凑菜单和按钮](../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L143-L158)、[孤立按钮授权失败](../rbac2-MVC/src/test/java/com/rbac2/unified/CatalogCases.java#L18-L33)和[继承成环时保留原关系](../rbac2-MVC/src/test/java/com/rbac2/unified/RoleCases.java#L30-L42)。
 
-```java
-  @Transactional
-  public RoleResult updateRole(Long id, ConfigureRoleCommand command) {
-    return save(require(id), command);
-  }
-```
-
-#### DDD MVC 由应用服务持有完整用例流程
-
-[![图 9-6　DDD 修改角色顺序图](design/sequence/ddd.png)](design/sequence/ddd.png)
-
-*图 9-6　DDD 修改角色顺序图。角色检查候选配置，应用服务发起保存并复核授权*　[矢量图](design/sequence/ddd.svg)
-
-[`DddRoleApplicationService`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/role/DddRoleApplicationService.java#L86)　应用服务修改基本资料，[`configureAndSave`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/role/DddRoleApplicationService.java#L131) 组织查重、构造继承图和权限目录。`Role` 校验并替换父角色及直接权限。[应用服务](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/role/DddRoleApplicationService.java#L143)保存角色，再按新关系加载校验数据，由约束服务检查整体结果。
-
-[`DddRoleApplicationService.java` 第 85–90 行](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/role/DddRoleApplicationService.java#L85-L90)
-
-```java
-  @Transactional
-  public RoleResult updateRole(Long id, ConfigureRoleCommand command) {
-    Role role = requireRole(id);
-    role.updateBasicInfo(command.name(), command.description());
-    return configureAndSave(role, command);
-  }
-```
-
-#### 满血模型 MVC 由角色发起保存与复核
-
-[![图 9-7　满血模型修改角色顺序图](design/sequence/fullpower.png)](design/sequence/fullpower.png)
-
-*图 9-7　满血模型修改角色顺序图。第 5 步由角色接手，后续读取、保存和复核均由角色发起*　[矢量图](design/sequence/fullpower.svg)
-
-[`FullPowerRoleApplicationService`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/role/FullPowerRoleApplicationService.java#L48)　Catalog 加载角色，[`Role.update`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/Role.java#L96-L110) 修改自身资料、读取同名角色、取得继承图及权限目录。[`Role.saveAndValidate`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/Role.java#L122) 保存角色并复核。仅在存在启用的 UR 规则时加载全体用户。
-
-[`FullPowerRoleApplicationService.java` 第 47–52 行](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/role/FullPowerRoleApplicationService.java#L47-L52)
-
-```java
-  @Transactional
-  public RoleResult updateRole(Long id, ConfigureRoleCommand command) {
-    Role role = catalog.load(id);
-    return catalog.toResult(role.update(command.name(), command.description(),
-        Set.copyOf(command.parentRoleIds()), Set.copyOf(command.permissionIds())));
-  }
-```
-
-满血模型把保存与复核放在 [`Role.saveAndValidate`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/Role.java#L122) 中。先保存候选关系，取得当前规则和更新后的角色图。只有启用了 UR 规则才需要加载全部用户。
-
-[`Role.java` 第 122–129 行](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/Role.java#L122-L129)
-
-```java
-  private Role saveAndValidate(PermissionCatalog catalog) {
-    Role saved = dependencies.roles().save(this).attach(dependencies);
-    List<AuthorizationRule> rules = dependencies.rules().findAll();
-    boolean checkUsers = rules.stream().anyMatch(rule -> rule.appliesTo(TargetType.UR));
-    List<User> users = checkUsers ? dependencies.users().findAll() : List.of();
-    dependencies.constraints().requireValid(rules, users, dependencies.roles().findAll(), catalog);
-    return saved;
-  }
-```
-
-[继承检查](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/RoleHierarchy.java#L62)禁止选择自己或自己的后代作为父角色。另一项检查针对所有受影响角色的菜单归属，即使正在修改的是父角色，也可能因为子角色失去菜单而回滚。UR 检查关注用户新获得或失去的角色，RP 检查关注每个角色的有效权限和直接授权名额。
-
-**验证**　[继承环](../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L44)、[菜单来源](../rbac2-MVC/src/test/java/com/rbac2/unified/RoleBusinessTest.java#L128-L158) · [IT-10](test/backend-test-cases.md#it-10)、[IT-12](test/backend-test-cases.md#it-12)
+**关联资料**　ROL-02～ROL-05、ROL-07、CST-09 · [DDD 类图](design/domain/role-ddd.drawio.png) · [FullPower 类图](design/domain/role-fullpower.drawio.png) · [领域类图源文件](ProjectMarkdown/role/role-domain.drawio) · [IT-10](test/backend-test-cases.md#it-10)、[IT-12](test/backend-test-cases.md#it-12)
 
 ### 9.4 登录与会话签发
 
-[`POST /auth/login`](03-api/RBAC2-双工程.openapi.yaml#L48) · [`SessionUseCase.login`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/auth/SessionUseCase.java#L11)
+[`POST /auth/login`](03-api/RBAC2-双工程.openapi.yaml#L43-L48) · [`SessionUseCase.login`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/port/auth/SessionUseCase.java#L10-L11) · [业务规则](ProjectMarkdown/auth/README.md#L64) · [三页顺序图源文件](ProjectMarkdown/auth/sequence/01-login.drawio)
 
-AUT-01～AUT-03　[业务规则](ProjectMarkdown/auth/README.md#L64) · [三版顺序图](ProjectMarkdown/auth/sequence/01-login.drawio)
+**场景**　一名教师用正确的账号和密码登录。账号和两个应用均已启用，教师只持有课程应用的 `application:login`。登录课程应用时应签发会话，改为登录权限中心时应返回 403。
 
-[DDD 完整类图](design/domain/auth-session-ddd.drawio.png) · [满血模型完整类图](design/domain/auth-session-fullpower.drawio.png) · [Draw.io 源文件，第 1、2 页](ProjectMarkdown/auth/auth-domain.drawio)
+#### 9.4.1 结构化 MVC
 
-教师使用正确的账号密码登录课程应用。教师拥有课程应用的 `application:login`，没有权限中心的同名权限。登录课程应用应成功，改为登录权限中心则返回 403。
+[![图 9-7　结构化 MVC 登录与会话签发顺序图](design/sequence/login-structured.drawio.png)](design/sequence/login-structured.drawio.png)
 
-| 设计与 Service 入口 | 取数与判定 | 写入与返回 |
-| --- | --- | --- |
-| 结构化<br>[`StructuredSessionService`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/auth/StructuredSessionService.java#L46) | Service 按用户名读取用户，核验资料完整性和密码，再查目标应用。[`StructuredGrants.hasPermission`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/role/StructuredGrants.java#L79) 判断该应用的登录权限。 | Service 计算到期时间，签发令牌，构造 `SessionEntity` 并保存，返回 Bearer 令牌和有效秒数。 |
-| DDD<br>[`DddSessionApplicationService`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/auth/DddSessionApplicationService.java#L48) | 应用服务加载用户、应用、角色层级和权限目录，把密码校验器、令牌服务与到期时间传给 [`User.login`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/User.java#L148)。 | `User` 核验密码、判断登录资格并创建 `LoginSession`，应用服务调用 `sessions.save(session)`。 |
-| 满血模型<br>[`FullPowerSessionApplicationService`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/auth/FullPowerSessionApplicationService.java#L30) | 应用服务计算到期时间。[`SessionCatalogService.login`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/auth/SessionCatalogService.java#L33) 加载并装配用户，准备目标应用、角色层级与权限目录。 | [`User.login`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/User.java#L152) 借助已装配的协作者校验密码、签发令牌并保存会话。应用服务只提取本次签发结果。 |
+*图 9-7　同一个服务完成密码校验、令牌签发和会话写入*
 
-用户名不存在或密码错误时返回 401。即使目标应用已停用，错误密码仍按认证失败处理。DDD 与满血模型都会预先加载目标应用，[决定错误优先级的是登录方法内的检查顺序](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/User.java#L148-L157)。两个工程后续校验同一会话，WebFlux 的 [`SessionCatalogService.authenticate`](../rbac2-WebFlux/src/main/java/com/rbac2/webflux/service/fullpower/application/auth/SessionCatalogService.java#L24) 只验证已有令牌。
+**第 1～16 步**　[`StructuredSessionService.login`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/auth/StructuredSessionService.java#L43-L54) 按用户名查询账号，核验用户资料和密码。密码正确后才查询目标应用。第 7～16 步，[`StructuredGrants.hasPermission`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/role/StructuredGrants.java#L79-L83) 按应用编号和权限编码查找登录权限，再复用图 9-1 中的 [`hasAny`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/role/StructuredGrants.java#L94-L130)。如果教师改为登录权限中心，检查会在这里失败。
 
-[![图 9-8　满血模型的登录与会话](design/classes/session-fullpower.png)](design/classes/session-fullpower.png)
+**第 17～18 步**　[登录服务签发令牌并保存会话](../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/auth/StructuredSessionService.java#L58-L66)。服务将用户编号、应用编号、令牌摘要和到期时间写入 `SessionEntity`，调用 `sessions.save(session)`，把令牌原文、类型和有效秒数返回给调用者。
 
-*图 9-8　满血模型的登录与会话。目录服务为登录装配用户，用户签发并保存本次会话*　[矢量图](design/classes/session-fullpower.svg)
+#### 9.4.2 DDD MVC
 
-**验证**　[按应用判断登录资格](../rbac2-MVC/src/test/java/com/rbac2/unified/LoginBusinessTest.java#L61)、[已有会话](../rbac2-MVC/src/test/java/com/rbac2/unified/LoginBusinessTest.java#L100) · [IT-03](test/backend-test-cases.md#it-03)、[IT-05](test/backend-test-cases.md#it-05)
+[![图 9-8　DDD MVC 登录与会话签发顺序图](design/sequence/login-ddd.drawio.png)](design/sequence/login-ddd.drawio.png)
+
+*图 9-8　用户判断登录资格并创建会话，应用服务负责保存*
+
+**第 1～6 步**　[`DddSessionApplicationService.login`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/auth/DddSessionApplicationService.java#L45-L59) 取得用户、目标应用、角色层级和权限目录。第 6 步调用 [`User.login`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/User.java#L147-L157) 时，应用服务还传入密码校验器、令牌服务和到期时间。
+
+**第 7～17 步**　用户先核对密码，再通过 [`canLogin` 和 `hasPermission`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/User.java#L108-L127) 检查目标应用的登录权限。第 15～16 步，用户请求签发令牌，调用 [`LoginSession.create`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/domain/model/LoginSession.java#L31-L36) 创建会话。`User.login` 返回时，会话已创建，尚未保存。第 17 步，应用服务调用 [`sessions.save(session)`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/auth/DddSessionApplicationService.java#L55-L58) 写入会话。
+
+#### 9.4.3 FullPower MVC
+
+[![图 9-9　FullPower MVC 登录与会话签发顺序图](design/sequence/login-fullpower.drawio.png)](design/sequence/login-fullpower.drawio.png)
+
+*图 9-9　用户在登录方法返回前完成会话保存*
+
+**第 1～7 步**　[`FullPowerSessionApplicationService.login`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/auth/FullPowerSessionApplicationService.java#L27-L34) 计算到期时间，调用 [`SessionCatalogService.login`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/application/auth/SessionCatalogService.java#L32-L40)。目录服务查到用户后，在第 4 步装配用户依赖，接着准备目标应用、角色层级和权限目录。
+
+**第 8～19 步**　[`User.login`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/User.java#L151-L164) 使用已装配的密码校验器核对密码，再检查登录资格。第 17～19 步，用户请求签发令牌，调用 [`LoginSession.create`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/LoginSession.java#L41-L46) 创建会话，随即执行 `dependencies.sessions().save(session)`。对照图 9-8 的第 17 步，本图第 19 步的保存调用由 `User` 发起。
+
+**第 20 步**　目录服务为已保存的会话装配依赖，应用服务从会话中提取签发结果。此时无须再次保存。
+
+**结果核对**　账号不存在或密码错误时返回 401。即使目标应用已停用，密码错误仍优先返回 401。密码正确但没有目标应用登录权时返回 403。这些失败请求都不会生成会话。对应测试见[登录失败时会话数量不变](../rbac2-MVC/src/test/java/com/rbac2/unified/SessionCases.java#L28-L40)、[密码校验优先与同名权限隔离](../rbac2-MVC/src/test/java/com/rbac2/unified/LoginBusinessTest.java#L49-L71)和[应用停用与恢复](../rbac2-MVC/src/test/java/com/rbac2/unified/ApplicationCases.java#L84-L113)。
+
+**关联资料**　AUT-01～AUT-03 · [DDD 类图](design/domain/auth-session-ddd.drawio.png) · [FullPower 类图](design/domain/auth-session-fullpower.drawio.png) · [领域类图源文件](ProjectMarkdown/auth/auth-domain.drawio) · [IT-05](test/backend-test-cases.md#it-05)
 
 ### 9.5 WebFlux 的函数式设计
 
-在图 9-4 的查询链里，读取权限是一次外部访问，判断集合是否相交则只需要已经取得的数据。把这两步分开，就可以单独验证判断函数，也可以让接口清单与单项查询共用筛选逻辑。
+WebFlux 沿用 FullPower 中领域对象与目录服务的职责分工。它[验证已有会话](../rbac2-WebFlux/src/main/java/com/rbac2/webflux/service/fullpower/application/auth/SessionCatalogService.java#L24-L31)，登录签发和角色修改仍由 MVC 处理。以第 9.2 节的 `editCourse` 为例，图 9-3 中的 MVC 目录服务先按标识找出目标接口。WebFlux 则生成用户可调用的接口标识流，再判断其中是否包含 `editCourse`。
 
-#### 纯函数与确定性
+| 设计要点 | 本次查询中的调用 |
+| --- | --- |
+| 函数组合 | [`PermissionCheckCatalogService.allowedOperations`](../rbac2-WebFlux/src/main/java/com/rbac2/webflux/service/fullpower/application/auth/PermissionCheckCatalogService.java#L23-L47) 通过 `flatMap` 衔接身份和用户查询。[`User.grants`](../rbac2-WebFlux/src/main/java/com/rbac2/webflux/service/fullpower/domain/model/User.java#L45-L51) 读取角色和权限，算出本次授权结果。目录服务再用 `flatMapMany` 把一次授权结果展开为接口标识流。 |
+| 纯函数 | [`Api.allows`](../rbac2-WebFlux/src/main/java/com/rbac2/webflux/service/fullpower/domain/model/Api.java#L9-L11) 只核对应用编号和两组权限的交集。给定同一个接口、应用编号与有效权限集合，结果固定。这里命中 22，返回 `true`。仓储读取在这个方法之外完成。 |
+| 柯里化与高阶函数 | [`CAN_ACCESS`](../rbac2-WebFlux/src/main/java/com/rbac2/webflux/service/fullpower/domain/model/User.java#L18-L19) 先接收本次授权结果，返回一个 `Predicate<Api>`。[`User.allowedOperations`](../rbac2-WebFlux/src/main/java/com/rbac2/webflux/service/fullpower/domain/model/User.java#L66-L71) 把它交给 `filter` 逐个判断接口，再用 `map` 取出标识、`distinct` 去重。 |
 
-在应用编号、接口关联和有效权限集合固定时，`Api.allows` 始终返回相同的布尔值。它只读取参数与自身数据，不访问仓储，也不改写输入集合。
+[`FullPowerPermissionCheckApplicationService.getApiAuthority`](../rbac2-WebFlux/src/main/java/com/rbac2/webflux/service/fullpower/application/auth/FullPowerPermissionCheckApplicationService.java#L32-L40) 使用 `any(operationId::equals)`，看到 `editCourse` 即可返回 `true`。同一条流用于列表查询时，`collectSortedList()` 收集并排序，得到 `["editCourse", "listCourses"]`。这里提前结束的是标识匹配，[数据适配器](../rbac2-WebFlux/src/main/java/com/rbac2/webflux/infrastructure/persistence/adapter/R2dbcApiRepositoryAdapter.java#L23-L28) 已先读取接口与权限的关联。
 
-[`Api.java` 第 9–11 行](../rbac2-WebFlux/src/main/java/com/rbac2/webflux/service/fullpower/domain/model/Api.java#L9-L11)
-
-```java
-  public boolean allows(Long appId, Set<Long> effectivePermissions) {
-    return applicationId.equals(appId) && !Collections.disjoint(permissionIds, effectivePermissions);
-  }
-```
-
-#### 函数组合与异步读取
-
-[Handler](../rbac2-WebFlux/src/main/java/com/rbac2/webflux/api/auth/PermissionCheckHandler.java#L44)负责读入标识和构造响应。[Catalog](../rbac2-WebFlux/src/main/java/com/rbac2/webflux/service/fullpower/application/auth/PermissionCheckCatalogService.java#L24-L46)通过 `flatMap` 衔接依赖前一步结果的异步查询，通过 `flatMapMany` 将一次授权结果展开成接口标识流。下面的 `map` 把已取得的数据转为角色层级和授权快照，实际取数由仓储完成。
-
-[`User.java` 第 45–51 行](../rbac2-WebFlux/src/main/java/com/rbac2/webflux/service/fullpower/domain/model/User.java#L45-L51)
-
-```java
-  public Mono<Grants> grants(String applicationCode) {
-    return dependencies.roles().findAll()
-        .collectList()
-        .map(RoleHierarchy::new)
-        .flatMap(roles -> dependencies.permissions().load(applicationCode)
-            .map(catalog -> calculateGrants(roles, catalog)));
-  }
-```
-
-#### 柯里化与高阶函数
-
-`CAN_ACCESS` 把“给定授权快照和一个接口，判断能否访问”写成两次调用。先传入本次查询的 `Grants`，得到一个 `Predicate<Api>`。随后 `filter` 逐个传入 `Api`。同一次筛选复用已经绑定的快照，无须为每个接口重复查询角色。
-
-[`User.java` 第 18–19 行](../rbac2-WebFlux/src/main/java/com/rbac2/webflux/service/fullpower/domain/model/User.java#L18-L19)
-
-```java
-  private static final Function<Grants, Predicate<Api>> CAN_ACCESS =
-      grants -> api -> api.allows(grants.applicationId(), grants.permissionIds());
-```
-
-[`User.java` 第 66–71 行](../rbac2-WebFlux/src/main/java/com/rbac2/webflux/service/fullpower/domain/model/User.java#L66-L71)
-
-```java
-  public Flux<String> allowedOperations(Grants grants) {
-    return dependencies.apis().findByApplicationId(grants.applicationId())
-        .filter(CAN_ACCESS.apply(grants))
-        .map(Api::operationId)
-        .distinct();
-  }
-```
-
-`filter` 接收判定函数，`map` 将接口投影为标识，`distinct` 去重。角色查询、会话读取、依赖装配和缓存访问仍涉及外部状态。纯函数的范围限于给定数据上的计算。完整调用顺序见 [WebFlux 函数式设计与 FullPower 实现](ProjectMarkdown/auth/WebFlux函数式设计与FullPower实现.md)。
+[WebFlux 鉴权类图](design/classes/webflux.svg) · [函数式设计与 FullPower 实现](ProjectMarkdown/auth/WebFlux函数式设计与FullPower实现.md) · [WebFlux 接口测试](../rbac2-WebFlux/src/test/java/com/rbac2/webflux/HighFrequencyTest.java#L148-L157) · [IT-02 四项查询结果一致](test/backend-test-cases.md#it-02)
 
 ## 10. 七大面向对象设计原则
 
@@ -1147,7 +1001,7 @@ CST-02、CST-03、CST-10、UR-01　[业务规则](ProjectMarkdown/constraint/REA
 
 | 场景 | 判断依据 | 业务错误码与回滚范围 |
 | --- | --- | --- |
-| [修改角色](#93-修改角色的三套顺序图)时移除唯一能提供菜单的父角色，仍保留该菜单的按钮 | [菜单归属校验](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/PermissionCatalog.java#L43-L49)发现角色的配置不完整。即使没有启用的 UR 或 RP 规则，这项检查仍成立。 | `CONFLICT`。父角色和直接权限维持原值。 |
+| [修改角色](#93-修改角色)时移除唯一能提供菜单的父角色，仍保留该菜单的按钮 | [菜单归属校验](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/PermissionCatalog.java#L43-L49)发现角色的配置不完整。即使没有启用的 UR 或 RP 规则，这项检查仍成立。 | `CONFLICT`。父角色和直接权限维持原值。 |
 | [创建规则](#126-新增角色人数上限)时，角色已有两人持有，拟将人数上限设为 1 | [约束服务](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/AuthorizationConstraints.java#L163-L168)发现已有授权违反拟启用的基数规则。 | `CONSTRAINT_VIOLATION`。返回具体违规项，撤销新规则，保留两人的分配。 |
 
 ### 12.8 新增约束类型的影响范围
