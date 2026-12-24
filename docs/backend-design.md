@@ -1468,3 +1468,499 @@ GRASP 控制器负责接收业务请求，协调相关对象完成用例。**在
 [![图 14-21　DDD · 操作日志领域类图](ProjectMarkdown/audit/audit-domain-ddd.drawio.png)](ProjectMarkdown/audit/audit-domain-ddd.drawio.png)
 
 [![图 14-22　FullPower · 操作日志领域类图](ProjectMarkdown/audit/audit-domain-fullpower.drawio.png)](ProjectMarkdown/audit/audit-domain-fullpower.drawio.png)
+
+## 15. 各模块业务方法顺序图
+
+| 业务模块 | 业务方法 |
+| --- | --- |
+| [用户管理](#151-用户管理) | [查询用户列表](#1511-查询用户列表-listusers) · [新增用户](#1512-新增用户-createuser) · [查询用户详情](#1513-查询用户详情-getuser) · [修改资料、密码与所属部门](#1514-修改资料密码与所属部门-updateuser) · [删除用户](#1515-删除用户-deleteuser) · [启停用户](#1516-启停用户-changeuserstatus) · [替换用户的直接角色](#1517-替换用户的直接角色-replaceuserroles) · [批量分配或撤销角色](#1518-批量分配或撤销角色-batchassignroles) · [查看用户有效权限与来源](#1519-查看用户有效权限与来源-getuserauthorization) · [查看本人有效权限与来源](#15110-查看本人有效权限与来源-getmyauthorization) · [预览本人应用访问资格](#15111-预览本人应用访问资格-previewmyaccess) |
+| [部门组织](#152-部门组织) | [查询部门树](#1521-查询部门树-listdepartments) · [新增部门](#1522-新增部门-createdepartment) · [查询部门详情](#1523-查询部门详情-getdepartment) · [修改名称与调整上级](#1524-修改名称与调整上级-updatedepartment) · [删除部门](#1525-删除部门-deletedepartment) |
+| [角色与角色继承](#153-角色与角色继承) | [查询角色列表](#1531-查询角色列表-listroles) · [查询角色详情](#1532-查询角色详情-getrole) · [新增角色](#1533-新增角色-createrole) · [修改角色](#1534-修改角色-updaterole) · [启停角色](#1535-启停角色-changerolestatus) · [查看角色有效权限与来源](#1536-查看角色有效权限与来源-getroleauthorization) · [删除角色](#1537-删除角色-deleterole) |
+| [授权约束](#154-授权约束) | [查询授权约束列表](#1541-查询授权约束列表-listconstraints) · [新增授权约束](#1542-新增授权约束-createconstraint) · [查询授权约束详情](#1543-查询授权约束详情-getconstraint) · [修改授权约束](#1544-修改授权约束-updateconstraint) · [删除授权约束](#1545-删除授权约束-deleteconstraint) · [启停授权约束](#1546-启停授权约束-changeconstraintstatus) |
+| [菜单与按钮权限](#155-菜单与按钮权限) | [查询权限树](#1551-查询权限树-listpermissions) · [查询权限详情](#1552-查询权限详情-getpermission) · [新增权限](#1553-新增权限-createpermission) · [修改权限](#1554-修改权限-updatepermission) · [启停权限](#1555-启停权限-changepermissionstatus) · [删除权限](#1556-删除权限-deletepermission) |
+| [应用 API](#156-应用-api) | [查询接口列表](#1561-查询接口列表-listapis) · [查询接口详情](#1562-查询接口详情-getapi) · [新增接口](#1563-新增接口-createapi) · [修改接口](#1564-修改接口-updateapi) · [删除接口](#1565-删除接口-deleteapi) |
+| [接入应用](#157-接入应用) | [查询接入应用列表](#1571-查询接入应用列表-listapplications) · [查询接入应用详情](#1572-查询接入应用详情-getapplication) · [新增接入应用](#1573-新增接入应用-createapplication) · [修改应用名称](#1574-修改应用名称-updateapplication) · [启停接入应用](#1575-启停接入应用-changeapplicationstatus) · [删除接入应用](#1576-删除接入应用-deleteapplication) |
+| [登录、鉴权与身份目录](#158-登录鉴权与身份目录) | [登录指定应用](#1581-登录指定应用-login) · [校验登录会话](#1582-校验登录会话-authenticate) · [退出当前会话](#1583-退出当前会话-logout) · [查看本人身份和有效权限](#1584-查看本人身份和有效权限-getidentitycurrentuser) · [检查菜单或按钮权限](#1585-检查菜单或按钮权限-checkidentitypermission) · [列出可调用的 API](#1586-列出可调用的-api-listapiauthorities) · [检查单个 API 权限](#1587-检查单个-api-权限-getapiauthority) · [逐级查询部门](#1588-逐级查询部门-listidentitydepartments) · [查询部门直属用户](#1589-查询部门直属用户-listidentitydepartmentusers) · [按 ID 查询用户身份](#15810-按-id-查询用户身份-lookupidentityuser) |
+| [操作日志](#159-操作日志) | [写入本应用的操作日志](#1591-写入本应用的操作日志-writeauditlog) · [查询本应用的操作日志](#1592-查询本应用的操作日志-listauditlogs) |
+
+### 15.1 用户管理
+
+#### 15.1.1 查询用户列表 `listUsers`
+
+[![图 15-1　结构化 · listUsers 顺序图](ProjectMarkdown/user/sequence/01-listUsers-structured.drawio.png)](ProjectMarkdown/user/sequence/01-listUsers-structured.drawio.png)
+
+[![图 15-2　DDD · listUsers 顺序图](ProjectMarkdown/user/sequence/01-listUsers-ddd.drawio.png)](ProjectMarkdown/user/sequence/01-listUsers-ddd.drawio.png)
+
+[![图 15-3　FullPower · listUsers 顺序图](ProjectMarkdown/user/sequence/01-listUsers-fullpower.drawio.png)](ProjectMarkdown/user/sequence/01-listUsers-fullpower.drawio.png)
+
+#### 15.1.2 新增用户 `createUser`
+
+[![图 15-4　结构化 · createUser 顺序图](ProjectMarkdown/user/sequence/02-createUser-structured.drawio.png)](ProjectMarkdown/user/sequence/02-createUser-structured.drawio.png)
+
+[![图 15-5　DDD · createUser 顺序图](ProjectMarkdown/user/sequence/02-createUser-ddd.drawio.png)](ProjectMarkdown/user/sequence/02-createUser-ddd.drawio.png)
+
+[![图 15-6　FullPower · createUser 顺序图](ProjectMarkdown/user/sequence/02-createUser-fullpower.drawio.png)](ProjectMarkdown/user/sequence/02-createUser-fullpower.drawio.png)
+
+#### 15.1.3 查询用户详情 `getUser`
+
+[![图 15-7　结构化 · getUser 顺序图](ProjectMarkdown/user/sequence/03-getUser-structured.drawio.png)](ProjectMarkdown/user/sequence/03-getUser-structured.drawio.png)
+
+[![图 15-8　DDD · getUser 顺序图](ProjectMarkdown/user/sequence/03-getUser-ddd.drawio.png)](ProjectMarkdown/user/sequence/03-getUser-ddd.drawio.png)
+
+[![图 15-9　FullPower · getUser 顺序图](ProjectMarkdown/user/sequence/03-getUser-fullpower.drawio.png)](ProjectMarkdown/user/sequence/03-getUser-fullpower.drawio.png)
+
+#### 15.1.4 修改资料、密码与所属部门 `updateUser`
+
+[![图 15-10　结构化 · updateUser 顺序图](ProjectMarkdown/user/sequence/04-updateUser-structured.drawio.png)](ProjectMarkdown/user/sequence/04-updateUser-structured.drawio.png)
+
+[![图 15-11　DDD · updateUser 顺序图](ProjectMarkdown/user/sequence/04-updateUser-ddd.drawio.png)](ProjectMarkdown/user/sequence/04-updateUser-ddd.drawio.png)
+
+[![图 15-12　FullPower · updateUser 顺序图](ProjectMarkdown/user/sequence/04-updateUser-fullpower.drawio.png)](ProjectMarkdown/user/sequence/04-updateUser-fullpower.drawio.png)
+
+#### 15.1.5 删除用户 `deleteUser`
+
+[![图 15-13　结构化 · deleteUser 顺序图](ProjectMarkdown/user/sequence/05-deleteUser-structured.drawio.png)](ProjectMarkdown/user/sequence/05-deleteUser-structured.drawio.png)
+
+[![图 15-14　DDD · deleteUser 顺序图](ProjectMarkdown/user/sequence/05-deleteUser-ddd.drawio.png)](ProjectMarkdown/user/sequence/05-deleteUser-ddd.drawio.png)
+
+[![图 15-15　FullPower · deleteUser 顺序图](ProjectMarkdown/user/sequence/05-deleteUser-fullpower.drawio.png)](ProjectMarkdown/user/sequence/05-deleteUser-fullpower.drawio.png)
+
+#### 15.1.6 启停用户 `changeUserStatus`
+
+[![图 15-16　结构化 · changeUserStatus 顺序图](ProjectMarkdown/user/sequence/06-changeUserStatus-structured.drawio.png)](ProjectMarkdown/user/sequence/06-changeUserStatus-structured.drawio.png)
+
+[![图 15-17　DDD · changeUserStatus 顺序图](ProjectMarkdown/user/sequence/06-changeUserStatus-ddd.drawio.png)](ProjectMarkdown/user/sequence/06-changeUserStatus-ddd.drawio.png)
+
+[![图 15-18　FullPower · changeUserStatus 顺序图](ProjectMarkdown/user/sequence/06-changeUserStatus-fullpower.drawio.png)](ProjectMarkdown/user/sequence/06-changeUserStatus-fullpower.drawio.png)
+
+#### 15.1.7 替换用户的直接角色 `replaceUserRoles`
+
+[![图 15-19　结构化 · replaceUserRoles 顺序图](ProjectMarkdown/user/sequence/07-replaceUserRoles-structured.drawio.png)](ProjectMarkdown/user/sequence/07-replaceUserRoles-structured.drawio.png)
+
+[![图 15-20　DDD · replaceUserRoles 顺序图](ProjectMarkdown/user/sequence/07-replaceUserRoles-ddd.drawio.png)](ProjectMarkdown/user/sequence/07-replaceUserRoles-ddd.drawio.png)
+
+[![图 15-21　FullPower · replaceUserRoles 顺序图](ProjectMarkdown/user/sequence/07-replaceUserRoles-fullpower.drawio.png)](ProjectMarkdown/user/sequence/07-replaceUserRoles-fullpower.drawio.png)
+
+#### 15.1.8 批量分配或撤销角色 `batchAssignRoles`
+
+[![图 15-22　结构化 · batchAssignRoles 顺序图](ProjectMarkdown/user/sequence/08-batchAssignRoles-structured.drawio.png)](ProjectMarkdown/user/sequence/08-batchAssignRoles-structured.drawio.png)
+
+[![图 15-23　DDD · batchAssignRoles 顺序图](ProjectMarkdown/user/sequence/08-batchAssignRoles-ddd.drawio.png)](ProjectMarkdown/user/sequence/08-batchAssignRoles-ddd.drawio.png)
+
+[![图 15-24　FullPower · batchAssignRoles 顺序图](ProjectMarkdown/user/sequence/08-batchAssignRoles-fullpower.drawio.png)](ProjectMarkdown/user/sequence/08-batchAssignRoles-fullpower.drawio.png)
+
+#### 15.1.9 查看用户有效权限与来源 `getUserAuthorization`
+
+[![图 15-25　结构化 · getUserAuthorization 顺序图](ProjectMarkdown/user/sequence/09-getUserAuthorization-structured.drawio.png)](ProjectMarkdown/user/sequence/09-getUserAuthorization-structured.drawio.png)
+
+[![图 15-26　DDD · getUserAuthorization 顺序图](ProjectMarkdown/user/sequence/09-getUserAuthorization-ddd.drawio.png)](ProjectMarkdown/user/sequence/09-getUserAuthorization-ddd.drawio.png)
+
+[![图 15-27　FullPower · getUserAuthorization 顺序图](ProjectMarkdown/user/sequence/09-getUserAuthorization-fullpower.drawio.png)](ProjectMarkdown/user/sequence/09-getUserAuthorization-fullpower.drawio.png)
+
+#### 15.1.10 查看本人有效权限与来源 `getMyAuthorization`
+
+[![图 15-28　结构化 · getMyAuthorization 顺序图](ProjectMarkdown/user/sequence/10-getMyAuthorization-structured.drawio.png)](ProjectMarkdown/user/sequence/10-getMyAuthorization-structured.drawio.png)
+
+[![图 15-29　DDD · getMyAuthorization 顺序图](ProjectMarkdown/user/sequence/10-getMyAuthorization-ddd.drawio.png)](ProjectMarkdown/user/sequence/10-getMyAuthorization-ddd.drawio.png)
+
+[![图 15-30　FullPower · getMyAuthorization 顺序图](ProjectMarkdown/user/sequence/10-getMyAuthorization-fullpower.drawio.png)](ProjectMarkdown/user/sequence/10-getMyAuthorization-fullpower.drawio.png)
+
+#### 15.1.11 预览本人应用访问资格 `previewMyAccess`
+
+[![图 15-31　结构化 · previewMyAccess 顺序图](ProjectMarkdown/user/sequence/11-previewMyAccess-structured.drawio.png)](ProjectMarkdown/user/sequence/11-previewMyAccess-structured.drawio.png)
+
+[![图 15-32　DDD · previewMyAccess 顺序图](ProjectMarkdown/user/sequence/11-previewMyAccess-ddd.drawio.png)](ProjectMarkdown/user/sequence/11-previewMyAccess-ddd.drawio.png)
+
+[![图 15-33　FullPower · previewMyAccess 顺序图](ProjectMarkdown/user/sequence/11-previewMyAccess-fullpower.drawio.png)](ProjectMarkdown/user/sequence/11-previewMyAccess-fullpower.drawio.png)
+
+### 15.2 部门组织
+
+#### 15.2.1 查询部门树 `listDepartments`
+
+[![图 15-34　结构化 · listDepartments 顺序图](ProjectMarkdown/department/sequence/01-listDepartments-structured.drawio.png)](ProjectMarkdown/department/sequence/01-listDepartments-structured.drawio.png)
+
+[![图 15-35　DDD · listDepartments 顺序图](ProjectMarkdown/department/sequence/01-listDepartments-ddd.drawio.png)](ProjectMarkdown/department/sequence/01-listDepartments-ddd.drawio.png)
+
+[![图 15-36　FullPower · listDepartments 顺序图](ProjectMarkdown/department/sequence/01-listDepartments-fullpower.drawio.png)](ProjectMarkdown/department/sequence/01-listDepartments-fullpower.drawio.png)
+
+#### 15.2.2 新增部门 `createDepartment`
+
+[![图 15-37　结构化 · createDepartment 顺序图](ProjectMarkdown/department/sequence/02-createDepartment-structured.drawio.png)](ProjectMarkdown/department/sequence/02-createDepartment-structured.drawio.png)
+
+[![图 15-38　DDD · createDepartment 顺序图](ProjectMarkdown/department/sequence/02-createDepartment-ddd.drawio.png)](ProjectMarkdown/department/sequence/02-createDepartment-ddd.drawio.png)
+
+[![图 15-39　FullPower · createDepartment 顺序图](ProjectMarkdown/department/sequence/02-createDepartment-fullpower.drawio.png)](ProjectMarkdown/department/sequence/02-createDepartment-fullpower.drawio.png)
+
+#### 15.2.3 查询部门详情 `getDepartment`
+
+[![图 15-40　结构化 · getDepartment 顺序图](ProjectMarkdown/department/sequence/03-getDepartment-structured.drawio.png)](ProjectMarkdown/department/sequence/03-getDepartment-structured.drawio.png)
+
+[![图 15-41　DDD · getDepartment 顺序图](ProjectMarkdown/department/sequence/03-getDepartment-ddd.drawio.png)](ProjectMarkdown/department/sequence/03-getDepartment-ddd.drawio.png)
+
+[![图 15-42　FullPower · getDepartment 顺序图](ProjectMarkdown/department/sequence/03-getDepartment-fullpower.drawio.png)](ProjectMarkdown/department/sequence/03-getDepartment-fullpower.drawio.png)
+
+#### 15.2.4 修改名称与调整上级 `updateDepartment`
+
+[![图 15-43　结构化 · updateDepartment 顺序图](ProjectMarkdown/department/sequence/04-updateDepartment-structured.drawio.png)](ProjectMarkdown/department/sequence/04-updateDepartment-structured.drawio.png)
+
+[![图 15-44　DDD · updateDepartment 顺序图](ProjectMarkdown/department/sequence/04-updateDepartment-ddd.drawio.png)](ProjectMarkdown/department/sequence/04-updateDepartment-ddd.drawio.png)
+
+[![图 15-45　FullPower · updateDepartment 顺序图](ProjectMarkdown/department/sequence/04-updateDepartment-fullpower.drawio.png)](ProjectMarkdown/department/sequence/04-updateDepartment-fullpower.drawio.png)
+
+#### 15.2.5 删除部门 `deleteDepartment`
+
+[![图 15-46　结构化 · deleteDepartment 顺序图](ProjectMarkdown/department/sequence/05-deleteDepartment-structured.drawio.png)](ProjectMarkdown/department/sequence/05-deleteDepartment-structured.drawio.png)
+
+[![图 15-47　DDD · deleteDepartment 顺序图](ProjectMarkdown/department/sequence/05-deleteDepartment-ddd.drawio.png)](ProjectMarkdown/department/sequence/05-deleteDepartment-ddd.drawio.png)
+
+[![图 15-48　FullPower · deleteDepartment 顺序图](ProjectMarkdown/department/sequence/05-deleteDepartment-fullpower.drawio.png)](ProjectMarkdown/department/sequence/05-deleteDepartment-fullpower.drawio.png)
+
+### 15.3 角色与角色继承
+
+#### 15.3.1 查询角色列表 `listRoles`
+
+[![图 15-49　结构化 · listRoles 顺序图](ProjectMarkdown/role/sequence/01-listRoles-structured.drawio.png)](ProjectMarkdown/role/sequence/01-listRoles-structured.drawio.png)
+
+[![图 15-50　DDD · listRoles 顺序图](ProjectMarkdown/role/sequence/01-listRoles-ddd.drawio.png)](ProjectMarkdown/role/sequence/01-listRoles-ddd.drawio.png)
+
+[![图 15-51　FullPower · listRoles 顺序图](ProjectMarkdown/role/sequence/01-listRoles-fullpower.drawio.png)](ProjectMarkdown/role/sequence/01-listRoles-fullpower.drawio.png)
+
+#### 15.3.2 查询角色详情 `getRole`
+
+[![图 15-52　结构化 · getRole 顺序图](ProjectMarkdown/role/sequence/02-getRole-structured.drawio.png)](ProjectMarkdown/role/sequence/02-getRole-structured.drawio.png)
+
+[![图 15-53　DDD · getRole 顺序图](ProjectMarkdown/role/sequence/02-getRole-ddd.drawio.png)](ProjectMarkdown/role/sequence/02-getRole-ddd.drawio.png)
+
+[![图 15-54　FullPower · getRole 顺序图](ProjectMarkdown/role/sequence/02-getRole-fullpower.drawio.png)](ProjectMarkdown/role/sequence/02-getRole-fullpower.drawio.png)
+
+#### 15.3.3 新增角色 `createRole`
+
+[![图 15-55　结构化 · createRole 顺序图](ProjectMarkdown/role/sequence/03-createRole-structured.drawio.png)](ProjectMarkdown/role/sequence/03-createRole-structured.drawio.png)
+
+[![图 15-56　DDD · createRole 顺序图](ProjectMarkdown/role/sequence/03-createRole-ddd.drawio.png)](ProjectMarkdown/role/sequence/03-createRole-ddd.drawio.png)
+
+[![图 15-57　FullPower · createRole 顺序图](ProjectMarkdown/role/sequence/03-createRole-fullpower.drawio.png)](ProjectMarkdown/role/sequence/03-createRole-fullpower.drawio.png)
+
+#### 15.3.4 修改角色 `updateRole`
+
+[![图 15-58　结构化 · updateRole 顺序图](ProjectMarkdown/role/sequence/04-updateRole-structured.drawio.png)](ProjectMarkdown/role/sequence/04-updateRole-structured.drawio.png)
+
+[![图 15-59　DDD · updateRole 顺序图](ProjectMarkdown/role/sequence/04-updateRole-ddd.drawio.png)](ProjectMarkdown/role/sequence/04-updateRole-ddd.drawio.png)
+
+[![图 15-60　FullPower · updateRole 顺序图](ProjectMarkdown/role/sequence/04-updateRole-fullpower.drawio.png)](ProjectMarkdown/role/sequence/04-updateRole-fullpower.drawio.png)
+
+#### 15.3.5 启停角色 `changeRoleStatus`
+
+[![图 15-61　结构化 · changeRoleStatus 顺序图](ProjectMarkdown/role/sequence/05-changeRoleStatus-structured.drawio.png)](ProjectMarkdown/role/sequence/05-changeRoleStatus-structured.drawio.png)
+
+[![图 15-62　DDD · changeRoleStatus 顺序图](ProjectMarkdown/role/sequence/05-changeRoleStatus-ddd.drawio.png)](ProjectMarkdown/role/sequence/05-changeRoleStatus-ddd.drawio.png)
+
+[![图 15-63　FullPower · changeRoleStatus 顺序图](ProjectMarkdown/role/sequence/05-changeRoleStatus-fullpower.drawio.png)](ProjectMarkdown/role/sequence/05-changeRoleStatus-fullpower.drawio.png)
+
+#### 15.3.6 查看角色有效权限与来源 `getRoleAuthorization`
+
+[![图 15-64　结构化 · getRoleAuthorization 顺序图](ProjectMarkdown/role/sequence/06-getRoleAuthorization-structured.drawio.png)](ProjectMarkdown/role/sequence/06-getRoleAuthorization-structured.drawio.png)
+
+[![图 15-65　DDD · getRoleAuthorization 顺序图](ProjectMarkdown/role/sequence/06-getRoleAuthorization-ddd.drawio.png)](ProjectMarkdown/role/sequence/06-getRoleAuthorization-ddd.drawio.png)
+
+[![图 15-66　FullPower · getRoleAuthorization 顺序图](ProjectMarkdown/role/sequence/06-getRoleAuthorization-fullpower.drawio.png)](ProjectMarkdown/role/sequence/06-getRoleAuthorization-fullpower.drawio.png)
+
+#### 15.3.7 删除角色 `deleteRole`
+
+[![图 15-67　结构化 · deleteRole 顺序图](ProjectMarkdown/role/sequence/07-deleteRole-structured.drawio.png)](ProjectMarkdown/role/sequence/07-deleteRole-structured.drawio.png)
+
+[![图 15-68　DDD · deleteRole 顺序图](ProjectMarkdown/role/sequence/07-deleteRole-ddd.drawio.png)](ProjectMarkdown/role/sequence/07-deleteRole-ddd.drawio.png)
+
+[![图 15-69　FullPower · deleteRole 顺序图](ProjectMarkdown/role/sequence/07-deleteRole-fullpower.drawio.png)](ProjectMarkdown/role/sequence/07-deleteRole-fullpower.drawio.png)
+
+### 15.4 授权约束
+
+#### 15.4.1 查询授权约束列表 `listConstraints`
+
+[![图 15-70　结构化 · listConstraints 顺序图](ProjectMarkdown/constraint/sequence/01-listConstraints-structured.drawio.png)](ProjectMarkdown/constraint/sequence/01-listConstraints-structured.drawio.png)
+
+[![图 15-71　DDD · listConstraints 顺序图](ProjectMarkdown/constraint/sequence/01-listConstraints-ddd.drawio.png)](ProjectMarkdown/constraint/sequence/01-listConstraints-ddd.drawio.png)
+
+[![图 15-72　FullPower · listConstraints 顺序图](ProjectMarkdown/constraint/sequence/01-listConstraints-fullpower.drawio.png)](ProjectMarkdown/constraint/sequence/01-listConstraints-fullpower.drawio.png)
+
+#### 15.4.2 新增授权约束 `createConstraint`
+
+[![图 15-73　结构化 · createConstraint 顺序图](ProjectMarkdown/constraint/sequence/02-createConstraint-structured.drawio.png)](ProjectMarkdown/constraint/sequence/02-createConstraint-structured.drawio.png)
+
+[![图 15-74　DDD · createConstraint 顺序图](ProjectMarkdown/constraint/sequence/02-createConstraint-ddd.drawio.png)](ProjectMarkdown/constraint/sequence/02-createConstraint-ddd.drawio.png)
+
+[![图 15-75　FullPower · createConstraint 顺序图](ProjectMarkdown/constraint/sequence/02-createConstraint-fullpower.drawio.png)](ProjectMarkdown/constraint/sequence/02-createConstraint-fullpower.drawio.png)
+
+#### 15.4.3 查询授权约束详情 `getConstraint`
+
+[![图 15-76　结构化 · getConstraint 顺序图](ProjectMarkdown/constraint/sequence/03-getConstraint-structured.drawio.png)](ProjectMarkdown/constraint/sequence/03-getConstraint-structured.drawio.png)
+
+[![图 15-77　DDD · getConstraint 顺序图](ProjectMarkdown/constraint/sequence/03-getConstraint-ddd.drawio.png)](ProjectMarkdown/constraint/sequence/03-getConstraint-ddd.drawio.png)
+
+[![图 15-78　FullPower · getConstraint 顺序图](ProjectMarkdown/constraint/sequence/03-getConstraint-fullpower.drawio.png)](ProjectMarkdown/constraint/sequence/03-getConstraint-fullpower.drawio.png)
+
+#### 15.4.4 修改授权约束 `updateConstraint`
+
+[![图 15-79　结构化 · updateConstraint 顺序图](ProjectMarkdown/constraint/sequence/04-updateConstraint-structured.drawio.png)](ProjectMarkdown/constraint/sequence/04-updateConstraint-structured.drawio.png)
+
+[![图 15-80　DDD · updateConstraint 顺序图](ProjectMarkdown/constraint/sequence/04-updateConstraint-ddd.drawio.png)](ProjectMarkdown/constraint/sequence/04-updateConstraint-ddd.drawio.png)
+
+[![图 15-81　FullPower · updateConstraint 顺序图](ProjectMarkdown/constraint/sequence/04-updateConstraint-fullpower.drawio.png)](ProjectMarkdown/constraint/sequence/04-updateConstraint-fullpower.drawio.png)
+
+#### 15.4.5 删除授权约束 `deleteConstraint`
+
+[![图 15-82　结构化 · deleteConstraint 顺序图](ProjectMarkdown/constraint/sequence/05-deleteConstraint-structured.drawio.png)](ProjectMarkdown/constraint/sequence/05-deleteConstraint-structured.drawio.png)
+
+[![图 15-83　DDD · deleteConstraint 顺序图](ProjectMarkdown/constraint/sequence/05-deleteConstraint-ddd.drawio.png)](ProjectMarkdown/constraint/sequence/05-deleteConstraint-ddd.drawio.png)
+
+[![图 15-84　FullPower · deleteConstraint 顺序图](ProjectMarkdown/constraint/sequence/05-deleteConstraint-fullpower.drawio.png)](ProjectMarkdown/constraint/sequence/05-deleteConstraint-fullpower.drawio.png)
+
+#### 15.4.6 启停授权约束 `changeConstraintStatus`
+
+[![图 15-85　结构化 · changeConstraintStatus 顺序图](ProjectMarkdown/constraint/sequence/06-changeConstraintStatus-structured.drawio.png)](ProjectMarkdown/constraint/sequence/06-changeConstraintStatus-structured.drawio.png)
+
+[![图 15-86　DDD · changeConstraintStatus 顺序图](ProjectMarkdown/constraint/sequence/06-changeConstraintStatus-ddd.drawio.png)](ProjectMarkdown/constraint/sequence/06-changeConstraintStatus-ddd.drawio.png)
+
+[![图 15-87　FullPower · changeConstraintStatus 顺序图](ProjectMarkdown/constraint/sequence/06-changeConstraintStatus-fullpower.drawio.png)](ProjectMarkdown/constraint/sequence/06-changeConstraintStatus-fullpower.drawio.png)
+
+### 15.5 菜单与按钮权限
+
+#### 15.5.1 查询权限树 `listPermissions`
+
+[![图 15-88　结构化 · listPermissions 顺序图](ProjectMarkdown/permission/sequence/01-listPermissions-structured.drawio.png)](ProjectMarkdown/permission/sequence/01-listPermissions-structured.drawio.png)
+
+[![图 15-89　DDD · listPermissions 顺序图](ProjectMarkdown/permission/sequence/01-listPermissions-ddd.drawio.png)](ProjectMarkdown/permission/sequence/01-listPermissions-ddd.drawio.png)
+
+[![图 15-90　FullPower · listPermissions 顺序图](ProjectMarkdown/permission/sequence/01-listPermissions-fullpower.drawio.png)](ProjectMarkdown/permission/sequence/01-listPermissions-fullpower.drawio.png)
+
+#### 15.5.2 查询权限详情 `getPermission`
+
+[![图 15-91　结构化 · getPermission 顺序图](ProjectMarkdown/permission/sequence/02-getPermission-structured.drawio.png)](ProjectMarkdown/permission/sequence/02-getPermission-structured.drawio.png)
+
+[![图 15-92　DDD · getPermission 顺序图](ProjectMarkdown/permission/sequence/02-getPermission-ddd.drawio.png)](ProjectMarkdown/permission/sequence/02-getPermission-ddd.drawio.png)
+
+[![图 15-93　FullPower · getPermission 顺序图](ProjectMarkdown/permission/sequence/02-getPermission-fullpower.drawio.png)](ProjectMarkdown/permission/sequence/02-getPermission-fullpower.drawio.png)
+
+#### 15.5.3 新增权限 `createPermission`
+
+[![图 15-94　结构化 · createPermission 顺序图](ProjectMarkdown/permission/sequence/03-createPermission-structured.drawio.png)](ProjectMarkdown/permission/sequence/03-createPermission-structured.drawio.png)
+
+[![图 15-95　DDD · createPermission 顺序图](ProjectMarkdown/permission/sequence/03-createPermission-ddd.drawio.png)](ProjectMarkdown/permission/sequence/03-createPermission-ddd.drawio.png)
+
+[![图 15-96　FullPower · createPermission 顺序图](ProjectMarkdown/permission/sequence/03-createPermission-fullpower.drawio.png)](ProjectMarkdown/permission/sequence/03-createPermission-fullpower.drawio.png)
+
+#### 15.5.4 修改权限 `updatePermission`
+
+[![图 15-97　结构化 · updatePermission 顺序图](ProjectMarkdown/permission/sequence/04-updatePermission-structured.drawio.png)](ProjectMarkdown/permission/sequence/04-updatePermission-structured.drawio.png)
+
+[![图 15-98　DDD · updatePermission 顺序图](ProjectMarkdown/permission/sequence/04-updatePermission-ddd.drawio.png)](ProjectMarkdown/permission/sequence/04-updatePermission-ddd.drawio.png)
+
+[![图 15-99　FullPower · updatePermission 顺序图](ProjectMarkdown/permission/sequence/04-updatePermission-fullpower.drawio.png)](ProjectMarkdown/permission/sequence/04-updatePermission-fullpower.drawio.png)
+
+#### 15.5.5 启停权限 `changePermissionStatus`
+
+[![图 15-100　结构化 · changePermissionStatus 顺序图](ProjectMarkdown/permission/sequence/05-changePermissionStatus-structured.drawio.png)](ProjectMarkdown/permission/sequence/05-changePermissionStatus-structured.drawio.png)
+
+[![图 15-101　DDD · changePermissionStatus 顺序图](ProjectMarkdown/permission/sequence/05-changePermissionStatus-ddd.drawio.png)](ProjectMarkdown/permission/sequence/05-changePermissionStatus-ddd.drawio.png)
+
+[![图 15-102　FullPower · changePermissionStatus 顺序图](ProjectMarkdown/permission/sequence/05-changePermissionStatus-fullpower.drawio.png)](ProjectMarkdown/permission/sequence/05-changePermissionStatus-fullpower.drawio.png)
+
+#### 15.5.6 删除权限 `deletePermission`
+
+[![图 15-103　结构化 · deletePermission 顺序图](ProjectMarkdown/permission/sequence/06-deletePermission-structured.drawio.png)](ProjectMarkdown/permission/sequence/06-deletePermission-structured.drawio.png)
+
+[![图 15-104　DDD · deletePermission 顺序图](ProjectMarkdown/permission/sequence/06-deletePermission-ddd.drawio.png)](ProjectMarkdown/permission/sequence/06-deletePermission-ddd.drawio.png)
+
+[![图 15-105　FullPower · deletePermission 顺序图](ProjectMarkdown/permission/sequence/06-deletePermission-fullpower.drawio.png)](ProjectMarkdown/permission/sequence/06-deletePermission-fullpower.drawio.png)
+
+### 15.6 应用 API
+
+#### 15.6.1 查询接口列表 `listApis`
+
+[![图 15-106　结构化 · listApis 顺序图](ProjectMarkdown/api/sequence/01-listApis-structured.drawio.png)](ProjectMarkdown/api/sequence/01-listApis-structured.drawio.png)
+
+[![图 15-107　DDD · listApis 顺序图](ProjectMarkdown/api/sequence/01-listApis-ddd.drawio.png)](ProjectMarkdown/api/sequence/01-listApis-ddd.drawio.png)
+
+[![图 15-108　FullPower · listApis 顺序图](ProjectMarkdown/api/sequence/01-listApis-fullpower.drawio.png)](ProjectMarkdown/api/sequence/01-listApis-fullpower.drawio.png)
+
+#### 15.6.2 查询接口详情 `getApi`
+
+[![图 15-109　结构化 · getApi 顺序图](ProjectMarkdown/api/sequence/02-getApi-structured.drawio.png)](ProjectMarkdown/api/sequence/02-getApi-structured.drawio.png)
+
+[![图 15-110　DDD · getApi 顺序图](ProjectMarkdown/api/sequence/02-getApi-ddd.drawio.png)](ProjectMarkdown/api/sequence/02-getApi-ddd.drawio.png)
+
+[![图 15-111　FullPower · getApi 顺序图](ProjectMarkdown/api/sequence/02-getApi-fullpower.drawio.png)](ProjectMarkdown/api/sequence/02-getApi-fullpower.drawio.png)
+
+#### 15.6.3 新增接口 `createApi`
+
+[![图 15-112　结构化 · createApi 顺序图](ProjectMarkdown/api/sequence/03-createApi-structured.drawio.png)](ProjectMarkdown/api/sequence/03-createApi-structured.drawio.png)
+
+[![图 15-113　DDD · createApi 顺序图](ProjectMarkdown/api/sequence/03-createApi-ddd.drawio.png)](ProjectMarkdown/api/sequence/03-createApi-ddd.drawio.png)
+
+[![图 15-114　FullPower · createApi 顺序图](ProjectMarkdown/api/sequence/03-createApi-fullpower.drawio.png)](ProjectMarkdown/api/sequence/03-createApi-fullpower.drawio.png)
+
+#### 15.6.4 修改接口 `updateApi`
+
+[![图 15-115　结构化 · updateApi 顺序图](ProjectMarkdown/api/sequence/04-updateApi-structured.drawio.png)](ProjectMarkdown/api/sequence/04-updateApi-structured.drawio.png)
+
+[![图 15-116　DDD · updateApi 顺序图](ProjectMarkdown/api/sequence/04-updateApi-ddd.drawio.png)](ProjectMarkdown/api/sequence/04-updateApi-ddd.drawio.png)
+
+[![图 15-117　FullPower · updateApi 顺序图](ProjectMarkdown/api/sequence/04-updateApi-fullpower.drawio.png)](ProjectMarkdown/api/sequence/04-updateApi-fullpower.drawio.png)
+
+#### 15.6.5 删除接口 `deleteApi`
+
+[![图 15-118　结构化 · deleteApi 顺序图](ProjectMarkdown/api/sequence/05-deleteApi-structured.drawio.png)](ProjectMarkdown/api/sequence/05-deleteApi-structured.drawio.png)
+
+[![图 15-119　DDD · deleteApi 顺序图](ProjectMarkdown/api/sequence/05-deleteApi-ddd.drawio.png)](ProjectMarkdown/api/sequence/05-deleteApi-ddd.drawio.png)
+
+[![图 15-120　FullPower · deleteApi 顺序图](ProjectMarkdown/api/sequence/05-deleteApi-fullpower.drawio.png)](ProjectMarkdown/api/sequence/05-deleteApi-fullpower.drawio.png)
+
+### 15.7 接入应用
+
+#### 15.7.1 查询接入应用列表 `listApplications`
+
+[![图 15-121　结构化 · listApplications 顺序图](ProjectMarkdown/app/sequence/01-listApplications-structured.drawio.png)](ProjectMarkdown/app/sequence/01-listApplications-structured.drawio.png)
+
+[![图 15-122　DDD · listApplications 顺序图](ProjectMarkdown/app/sequence/01-listApplications-ddd.drawio.png)](ProjectMarkdown/app/sequence/01-listApplications-ddd.drawio.png)
+
+[![图 15-123　FullPower · listApplications 顺序图](ProjectMarkdown/app/sequence/01-listApplications-fullpower.drawio.png)](ProjectMarkdown/app/sequence/01-listApplications-fullpower.drawio.png)
+
+#### 15.7.2 查询接入应用详情 `getApplication`
+
+[![图 15-124　结构化 · getApplication 顺序图](ProjectMarkdown/app/sequence/02-getApplication-structured.drawio.png)](ProjectMarkdown/app/sequence/02-getApplication-structured.drawio.png)
+
+[![图 15-125　DDD · getApplication 顺序图](ProjectMarkdown/app/sequence/02-getApplication-ddd.drawio.png)](ProjectMarkdown/app/sequence/02-getApplication-ddd.drawio.png)
+
+[![图 15-126　FullPower · getApplication 顺序图](ProjectMarkdown/app/sequence/02-getApplication-fullpower.drawio.png)](ProjectMarkdown/app/sequence/02-getApplication-fullpower.drawio.png)
+
+#### 15.7.3 新增接入应用 `createApplication`
+
+[![图 15-127　结构化 · createApplication 顺序图](ProjectMarkdown/app/sequence/03-createApplication-structured.drawio.png)](ProjectMarkdown/app/sequence/03-createApplication-structured.drawio.png)
+
+[![图 15-128　DDD · createApplication 顺序图](ProjectMarkdown/app/sequence/03-createApplication-ddd.drawio.png)](ProjectMarkdown/app/sequence/03-createApplication-ddd.drawio.png)
+
+[![图 15-129　FullPower · createApplication 顺序图](ProjectMarkdown/app/sequence/03-createApplication-fullpower.drawio.png)](ProjectMarkdown/app/sequence/03-createApplication-fullpower.drawio.png)
+
+#### 15.7.4 修改应用名称 `updateApplication`
+
+[![图 15-130　结构化 · updateApplication 顺序图](ProjectMarkdown/app/sequence/04-updateApplication-structured.drawio.png)](ProjectMarkdown/app/sequence/04-updateApplication-structured.drawio.png)
+
+[![图 15-131　DDD · updateApplication 顺序图](ProjectMarkdown/app/sequence/04-updateApplication-ddd.drawio.png)](ProjectMarkdown/app/sequence/04-updateApplication-ddd.drawio.png)
+
+[![图 15-132　FullPower · updateApplication 顺序图](ProjectMarkdown/app/sequence/04-updateApplication-fullpower.drawio.png)](ProjectMarkdown/app/sequence/04-updateApplication-fullpower.drawio.png)
+
+#### 15.7.5 启停接入应用 `changeApplicationStatus`
+
+[![图 15-133　结构化 · changeApplicationStatus 顺序图](ProjectMarkdown/app/sequence/05-changeApplicationStatus-structured.drawio.png)](ProjectMarkdown/app/sequence/05-changeApplicationStatus-structured.drawio.png)
+
+[![图 15-134　DDD · changeApplicationStatus 顺序图](ProjectMarkdown/app/sequence/05-changeApplicationStatus-ddd.drawio.png)](ProjectMarkdown/app/sequence/05-changeApplicationStatus-ddd.drawio.png)
+
+[![图 15-135　FullPower · changeApplicationStatus 顺序图](ProjectMarkdown/app/sequence/05-changeApplicationStatus-fullpower.drawio.png)](ProjectMarkdown/app/sequence/05-changeApplicationStatus-fullpower.drawio.png)
+
+#### 15.7.6 删除接入应用 `deleteApplication`
+
+[![图 15-136　结构化 · deleteApplication 顺序图](ProjectMarkdown/app/sequence/06-deleteApplication-structured.drawio.png)](ProjectMarkdown/app/sequence/06-deleteApplication-structured.drawio.png)
+
+[![图 15-137　DDD · deleteApplication 顺序图](ProjectMarkdown/app/sequence/06-deleteApplication-ddd.drawio.png)](ProjectMarkdown/app/sequence/06-deleteApplication-ddd.drawio.png)
+
+[![图 15-138　FullPower · deleteApplication 顺序图](ProjectMarkdown/app/sequence/06-deleteApplication-fullpower.drawio.png)](ProjectMarkdown/app/sequence/06-deleteApplication-fullpower.drawio.png)
+
+### 15.8 登录、鉴权与身份目录
+
+#### 15.8.1 登录指定应用 `login`
+
+[![图 15-139　结构化 · login 顺序图](ProjectMarkdown/auth/sequence/01-login-structured.drawio.png)](ProjectMarkdown/auth/sequence/01-login-structured.drawio.png)
+
+[![图 15-140　DDD · login 顺序图](ProjectMarkdown/auth/sequence/01-login-ddd.drawio.png)](ProjectMarkdown/auth/sequence/01-login-ddd.drawio.png)
+
+[![图 15-141　FullPower · login 顺序图](ProjectMarkdown/auth/sequence/01-login-fullpower.drawio.png)](ProjectMarkdown/auth/sequence/01-login-fullpower.drawio.png)
+
+#### 15.8.2 校验登录会话 `authenticate`
+
+[![图 15-142　结构化 · authenticate 顺序图](ProjectMarkdown/auth/sequence/02-authenticate-structured.drawio.png)](ProjectMarkdown/auth/sequence/02-authenticate-structured.drawio.png)
+
+[![图 15-143　DDD · authenticate 顺序图](ProjectMarkdown/auth/sequence/02-authenticate-ddd.drawio.png)](ProjectMarkdown/auth/sequence/02-authenticate-ddd.drawio.png)
+
+[![图 15-144　FullPower · authenticate 顺序图](ProjectMarkdown/auth/sequence/02-authenticate-fullpower.drawio.png)](ProjectMarkdown/auth/sequence/02-authenticate-fullpower.drawio.png)
+
+#### 15.8.3 退出当前会话 `logout`
+
+[![图 15-145　结构化 · logout 顺序图](ProjectMarkdown/auth/sequence/03-logout-structured.drawio.png)](ProjectMarkdown/auth/sequence/03-logout-structured.drawio.png)
+
+[![图 15-146　DDD · logout 顺序图](ProjectMarkdown/auth/sequence/03-logout-ddd.drawio.png)](ProjectMarkdown/auth/sequence/03-logout-ddd.drawio.png)
+
+[![图 15-147　FullPower · logout 顺序图](ProjectMarkdown/auth/sequence/03-logout-fullpower.drawio.png)](ProjectMarkdown/auth/sequence/03-logout-fullpower.drawio.png)
+
+#### 15.8.4 查看本人身份和有效权限 `getIdentityCurrentUser`
+
+[![图 15-148　结构化 · getIdentityCurrentUser 顺序图](ProjectMarkdown/auth/sequence/04-getIdentityCurrentUser-structured.drawio.png)](ProjectMarkdown/auth/sequence/04-getIdentityCurrentUser-structured.drawio.png)
+
+[![图 15-149　DDD · getIdentityCurrentUser 顺序图](ProjectMarkdown/auth/sequence/04-getIdentityCurrentUser-ddd.drawio.png)](ProjectMarkdown/auth/sequence/04-getIdentityCurrentUser-ddd.drawio.png)
+
+[![图 15-150　FullPower · getIdentityCurrentUser 顺序图](ProjectMarkdown/auth/sequence/04-getIdentityCurrentUser-fullpower.drawio.png)](ProjectMarkdown/auth/sequence/04-getIdentityCurrentUser-fullpower.drawio.png)
+
+#### 15.8.5 检查菜单或按钮权限 `checkIdentityPermission`
+
+[![图 15-151　结构化 · checkIdentityPermission 顺序图](ProjectMarkdown/auth/sequence/05-checkIdentityPermission-structured.drawio.png)](ProjectMarkdown/auth/sequence/05-checkIdentityPermission-structured.drawio.png)
+
+[![图 15-152　DDD · checkIdentityPermission 顺序图](ProjectMarkdown/auth/sequence/05-checkIdentityPermission-ddd.drawio.png)](ProjectMarkdown/auth/sequence/05-checkIdentityPermission-ddd.drawio.png)
+
+[![图 15-153　FullPower · checkIdentityPermission 顺序图](ProjectMarkdown/auth/sequence/05-checkIdentityPermission-fullpower.drawio.png)](ProjectMarkdown/auth/sequence/05-checkIdentityPermission-fullpower.drawio.png)
+
+#### 15.8.6 列出可调用的 API `listApiAuthorities`
+
+[![图 15-154　结构化 · listApiAuthorities 顺序图](ProjectMarkdown/auth/sequence/06-listApiAuthorities-structured.drawio.png)](ProjectMarkdown/auth/sequence/06-listApiAuthorities-structured.drawio.png)
+
+[![图 15-155　DDD · listApiAuthorities 顺序图](ProjectMarkdown/auth/sequence/06-listApiAuthorities-ddd.drawio.png)](ProjectMarkdown/auth/sequence/06-listApiAuthorities-ddd.drawio.png)
+
+[![图 15-156　FullPower · listApiAuthorities 顺序图](ProjectMarkdown/auth/sequence/06-listApiAuthorities-fullpower.drawio.png)](ProjectMarkdown/auth/sequence/06-listApiAuthorities-fullpower.drawio.png)
+
+#### 15.8.7 检查单个 API 权限 `getApiAuthority`
+
+[![图 15-157　结构化 · getApiAuthority 顺序图](ProjectMarkdown/auth/sequence/07-getApiAuthority-structured.drawio.png)](ProjectMarkdown/auth/sequence/07-getApiAuthority-structured.drawio.png)
+
+[![图 15-158　DDD · getApiAuthority 顺序图](ProjectMarkdown/auth/sequence/07-getApiAuthority-ddd.drawio.png)](ProjectMarkdown/auth/sequence/07-getApiAuthority-ddd.drawio.png)
+
+[![图 15-159　FullPower · getApiAuthority 顺序图](ProjectMarkdown/auth/sequence/07-getApiAuthority-fullpower.drawio.png)](ProjectMarkdown/auth/sequence/07-getApiAuthority-fullpower.drawio.png)
+
+#### 15.8.8 逐级查询部门 `listIdentityDepartments`
+
+[![图 15-160　结构化 · listIdentityDepartments 顺序图](ProjectMarkdown/auth/sequence/08-listIdentityDepartments-structured.drawio.png)](ProjectMarkdown/auth/sequence/08-listIdentityDepartments-structured.drawio.png)
+
+[![图 15-161　DDD · listIdentityDepartments 顺序图](ProjectMarkdown/auth/sequence/08-listIdentityDepartments-ddd.drawio.png)](ProjectMarkdown/auth/sequence/08-listIdentityDepartments-ddd.drawio.png)
+
+[![图 15-162　FullPower · listIdentityDepartments 顺序图](ProjectMarkdown/auth/sequence/08-listIdentityDepartments-fullpower.drawio.png)](ProjectMarkdown/auth/sequence/08-listIdentityDepartments-fullpower.drawio.png)
+
+#### 15.8.9 查询部门直属用户 `listIdentityDepartmentUsers`
+
+[![图 15-163　结构化 · listIdentityDepartmentUsers 顺序图](ProjectMarkdown/auth/sequence/09-listIdentityDepartmentUsers-structured.drawio.png)](ProjectMarkdown/auth/sequence/09-listIdentityDepartmentUsers-structured.drawio.png)
+
+[![图 15-164　DDD · listIdentityDepartmentUsers 顺序图](ProjectMarkdown/auth/sequence/09-listIdentityDepartmentUsers-ddd.drawio.png)](ProjectMarkdown/auth/sequence/09-listIdentityDepartmentUsers-ddd.drawio.png)
+
+[![图 15-165　FullPower · listIdentityDepartmentUsers 顺序图](ProjectMarkdown/auth/sequence/09-listIdentityDepartmentUsers-fullpower.drawio.png)](ProjectMarkdown/auth/sequence/09-listIdentityDepartmentUsers-fullpower.drawio.png)
+
+#### 15.8.10 按 ID 查询用户身份 `lookupIdentityUser`
+
+[![图 15-166　结构化 · lookupIdentityUser 顺序图](ProjectMarkdown/auth/sequence/10-lookupIdentityUser-structured.drawio.png)](ProjectMarkdown/auth/sequence/10-lookupIdentityUser-structured.drawio.png)
+
+[![图 15-167　DDD · lookupIdentityUser 顺序图](ProjectMarkdown/auth/sequence/10-lookupIdentityUser-ddd.drawio.png)](ProjectMarkdown/auth/sequence/10-lookupIdentityUser-ddd.drawio.png)
+
+[![图 15-168　FullPower · lookupIdentityUser 顺序图](ProjectMarkdown/auth/sequence/10-lookupIdentityUser-fullpower.drawio.png)](ProjectMarkdown/auth/sequence/10-lookupIdentityUser-fullpower.drawio.png)
+
+### 15.9 操作日志
+
+#### 15.9.1 写入本应用的操作日志 `writeAuditLog`
+
+[![图 15-169　结构化 · writeAuditLog 顺序图](ProjectMarkdown/audit/sequence/01-writeAuditLog-structured.drawio.png)](ProjectMarkdown/audit/sequence/01-writeAuditLog-structured.drawio.png)
+
+[![图 15-170　DDD · writeAuditLog 顺序图](ProjectMarkdown/audit/sequence/01-writeAuditLog-ddd.drawio.png)](ProjectMarkdown/audit/sequence/01-writeAuditLog-ddd.drawio.png)
+
+[![图 15-171　FullPower · writeAuditLog 顺序图](ProjectMarkdown/audit/sequence/01-writeAuditLog-fullpower.drawio.png)](ProjectMarkdown/audit/sequence/01-writeAuditLog-fullpower.drawio.png)
+
+#### 15.9.2 查询本应用的操作日志 `listAuditLogs`
+
+[![图 15-172　结构化 · listAuditLogs 顺序图](ProjectMarkdown/audit/sequence/02-listAuditLogs-structured.drawio.png)](ProjectMarkdown/audit/sequence/02-listAuditLogs-structured.drawio.png)
+
+[![图 15-173　DDD · listAuditLogs 顺序图](ProjectMarkdown/audit/sequence/02-listAuditLogs-ddd.drawio.png)](ProjectMarkdown/audit/sequence/02-listAuditLogs-ddd.drawio.png)
+
+[![图 15-174　FullPower · listAuditLogs 顺序图](ProjectMarkdown/audit/sequence/02-listAuditLogs-fullpower.drawio.png)](ProjectMarkdown/audit/sequence/02-listAuditLogs-fullpower.drawio.png)
