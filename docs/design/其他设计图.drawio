@@ -1,0 +1,173 @@
+<mxfile host="app.diagrams.net" pages="1">
+  <diagram id="rbac2-fullpower-constraint-ocp" name="RBAC2 · 类图 · FullPower 约束策略与开闭原则">
+    <mxGraphModel grid="0" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1360" pageHeight="616" background="#FFFFFF" math="0" shadow="0" adaptiveColors="none">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="closed" value="对修改关闭 · 授权校验流程保持不变" parent="1" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=SimHei;fontSize=26;fontColor=#17365D;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="68" y="12" width="484" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="open" value="对扩展开放 · 新策略实现同一接口" parent="1" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=SimHei;fontSize=26;fontColor=#116B5F;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="736" y="12" width="508" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="AuthorizationConstraints" value="" parent="1" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=#FFFFFF;strokeColor=#17365D;strokeWidth=2.5;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="68" y="68" width="484" height="192" as="geometry"/>
+        </mxCell>
+        <mxCell id="AuthorizationConstraints-header" value="" parent="AuthorizationConstraints" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=#D9E6F2;strokeColor=none;">
+          <mxGeometry x="1.25" y="1.25" width="481.5" height="68" as="geometry"/>
+        </mxCell>
+        <mxCell id="AuthorizationConstraints-tag" value="«Domain Service»" parent="AuthorizationConstraints" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=Arial;fontSize=21;fontColor=#17365D;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="4" width="484" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="AuthorizationConstraints-name" value="AuthorizationConstraints" parent="AuthorizationConstraints" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=FangSong;fontSize=26;fontColor=#17365D;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="30" width="484" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="AuthorizationConstraints-line69" value="" parent="AuthorizationConstraints" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=#17365D;strokeColor=none;">
+          <mxGeometry x="0" y="69" width="484" height="1.8" as="geometry"/>
+        </mxCell>
+        <mxCell id="AuthorizationConstraints-line85" value="" parent="AuthorizationConstraints" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=#17365D;strokeColor=none;">
+          <mxGeometry x="0" y="85" width="484" height="1.8" as="geometry"/>
+        </mxCell>
+        <mxCell id="AuthorizationConstraints-op0" value="+ validateConfiguration(…) : void" parent="AuthorizationConstraints" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=FangSong;fontSize=22;fontColor=#1E344F;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="16" y="93" width="456" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="AuthorizationConstraints-op1" value="+ validateAuthorization(…)" parent="AuthorizationConstraints" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=FangSong;fontSize=22;fontColor=#1E344F;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="16" y="123" width="456" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="AuthorizationConstraints-op2" value="- policy(…) : ConstraintPolicy" parent="AuthorizationConstraints" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=FangSong;fontSize=22;fontColor=#1E344F;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="16" y="153" width="456" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="ConstraintPolicy" value="" parent="1" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=#FFFFFF;strokeColor=#116B5F;strokeWidth=2.5;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="736" y="68" width="508" height="192" as="geometry"/>
+        </mxCell>
+        <mxCell id="ConstraintPolicy-header" value="" parent="ConstraintPolicy" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=#E1F4EF;strokeColor=none;">
+          <mxGeometry x="1.25" y="1.25" width="505.5" height="68" as="geometry"/>
+        </mxCell>
+        <mxCell id="ConstraintPolicy-tag" value="«interface»" parent="ConstraintPolicy" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=Arial;fontSize=21;fontColor=#116B5F;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="4" width="508" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="ConstraintPolicy-name" value="ConstraintPolicy" parent="ConstraintPolicy" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=FangSong;fontSize=26;fontColor=#17365D;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="30" width="508" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="ConstraintPolicy-line69" value="" parent="ConstraintPolicy" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=#116B5F;strokeColor=none;">
+          <mxGeometry x="0" y="69" width="508" height="1.8" as="geometry"/>
+        </mxCell>
+        <mxCell id="ConstraintPolicy-line85" value="" parent="ConstraintPolicy" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=#116B5F;strokeColor=none;">
+          <mxGeometry x="0" y="85" width="508" height="1.8" as="geometry"/>
+        </mxCell>
+        <mxCell id="ConstraintPolicy-op0" value="+ kind() : String" parent="ConstraintPolicy" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=FangSong;fontSize=22;fontColor=#1E344F;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="16" y="93" width="480" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="ConstraintPolicy-op1" value="+ validateConfiguration(…) : void" parent="ConstraintPolicy" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=FangSong;fontSize=22;fontColor=#1E344F;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="16" y="123" width="480" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="ConstraintPolicy-op2" value="+ evaluate(…) : List&lt;RuleConflict&gt;" parent="ConstraintPolicy" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=FangSong;fontSize=22;fontColor=#1E344F;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="16" y="153" width="480" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="policies-ref" parent="1" source="AuthorizationConstraints" target="ConstraintPolicy" edge="1" style="edgeStyle=none;rounded=0;html=0;strokeWidth=2.6;endFill=0;strokeColor=#17365D;endArrow=open;endSize=10;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="role" value="policies" parent="1" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=SimHei;fontSize=22;fontColor=#17365D;fontStyle=0;align=right;verticalAlign=middle;">
+          <mxGeometry x="600" y="125" width="118" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="multiplicity" value="0..*" parent="1" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=SimHei;fontSize=22;fontColor=#17365D;fontStyle=0;align=right;verticalAlign=middle;">
+          <mxGeometry x="636" y="169" width="81" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="CardinalityPolicy" value="" parent="1" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=#FFFFFF;strokeColor=#47617F;strokeWidth=2.5;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="16" y="394" width="416" height="162" as="geometry"/>
+        </mxCell>
+        <mxCell id="CardinalityPolicy-header" value="" parent="CardinalityPolicy" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=#EFF4FA;strokeColor=none;">
+          <mxGeometry x="1.25" y="1.25" width="413.5" height="68" as="geometry"/>
+        </mxCell>
+        <mxCell id="CardinalityPolicy-tag" value="«Domain Policy»" parent="CardinalityPolicy" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=Arial;fontSize=21;fontColor=#47617F;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="4" width="416" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="CardinalityPolicy-name" value="CardinalityPolicy" parent="CardinalityPolicy" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=FangSong;fontSize=26;fontColor=#17365D;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="30" width="416" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="CardinalityPolicy-line69" value="" parent="CardinalityPolicy" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=#47617F;strokeColor=none;">
+          <mxGeometry x="0" y="69" width="416" height="1.8" as="geometry"/>
+        </mxCell>
+        <mxCell id="CardinalityPolicy-line85" value="" parent="CardinalityPolicy" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=#47617F;strokeColor=none;">
+          <mxGeometry x="0" y="85" width="416" height="1.8" as="geometry"/>
+        </mxCell>
+        <mxCell id="CardinalityPolicy-op0" value="+ kind() : String" parent="CardinalityPolicy" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=FangSong;fontSize=22;fontColor=#1E344F;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="16" y="93" width="388" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="CardinalityPolicy-op1" value="+ evaluate(…) : List&lt;RuleConflict&gt;" parent="CardinalityPolicy" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=FangSong;fontSize=22;fontColor=#1E344F;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="16" y="123" width="388" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="CardinalityPolicy-implements" parent="1" source="CardinalityPolicy" target="ConstraintPolicy" edge="1" style="edgeStyle=none;rounded=0;html=0;strokeWidth=2.6;endFill=0;strokeColor=#435D77;dashed=1;dashPattern=5 3;endArrow=block;endSize=12;exitX=0.5;exitY=0;entryX=0.125;entryY=1;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="224" y="304"/><mxPoint x="799.5" y="304"/></Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="CardinalityPolicy-cn" value="基数约束" parent="1" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=SimHei;fontSize=26;fontColor=#17365D;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="16" y="564" width="416" height="42" as="geometry"/>
+        </mxCell>
+        <mxCell id="MutualExclusionPolicy" value="" parent="1" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=#FFFFFF;strokeColor=#47617F;strokeWidth=2.5;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="472" y="394" width="416" height="162" as="geometry"/>
+        </mxCell>
+        <mxCell id="MutualExclusionPolicy-header" value="" parent="MutualExclusionPolicy" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=#EFF4FA;strokeColor=none;">
+          <mxGeometry x="1.25" y="1.25" width="413.5" height="68" as="geometry"/>
+        </mxCell>
+        <mxCell id="MutualExclusionPolicy-tag" value="«Domain Policy»" parent="MutualExclusionPolicy" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=Arial;fontSize=21;fontColor=#47617F;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="4" width="416" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="MutualExclusionPolicy-name" value="MutualExclusionPolicy" parent="MutualExclusionPolicy" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=FangSong;fontSize=26;fontColor=#17365D;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="30" width="416" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="MutualExclusionPolicy-line69" value="" parent="MutualExclusionPolicy" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=#47617F;strokeColor=none;">
+          <mxGeometry x="0" y="69" width="416" height="1.8" as="geometry"/>
+        </mxCell>
+        <mxCell id="MutualExclusionPolicy-line85" value="" parent="MutualExclusionPolicy" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=#47617F;strokeColor=none;">
+          <mxGeometry x="0" y="85" width="416" height="1.8" as="geometry"/>
+        </mxCell>
+        <mxCell id="MutualExclusionPolicy-op0" value="+ kind() : String" parent="MutualExclusionPolicy" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=FangSong;fontSize=22;fontColor=#1E344F;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="16" y="93" width="388" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="MutualExclusionPolicy-op1" value="+ evaluate(…) : List&lt;RuleConflict&gt;" parent="MutualExclusionPolicy" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=FangSong;fontSize=22;fontColor=#1E344F;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="16" y="123" width="388" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="MutualExclusionPolicy-implements" parent="1" source="MutualExclusionPolicy" target="ConstraintPolicy" edge="1" style="edgeStyle=none;rounded=0;html=0;strokeWidth=2.6;endFill=0;strokeColor=#435D77;dashed=1;dashPattern=5 3;endArrow=block;endSize=12;exitX=0.5;exitY=0;entryX=0.5;entryY=1;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="680" y="350"/><mxPoint x="990" y="350"/></Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="MutualExclusionPolicy-cn" value="互斥约束" parent="1" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=SimHei;fontSize=26;fontColor=#17365D;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="472" y="564" width="416" height="42" as="geometry"/>
+        </mxCell>
+        <mxCell id="CooccurrencePolicy" value="" parent="1" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=#FFFFFF;strokeColor=#47617F;strokeWidth=2.5;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="928" y="394" width="416" height="162" as="geometry"/>
+        </mxCell>
+        <mxCell id="CooccurrencePolicy-header" value="" parent="CooccurrencePolicy" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=#EFF4FA;strokeColor=none;">
+          <mxGeometry x="1.25" y="1.25" width="413.5" height="68" as="geometry"/>
+        </mxCell>
+        <mxCell id="CooccurrencePolicy-tag" value="«Domain Policy»" parent="CooccurrencePolicy" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=Arial;fontSize=21;fontColor=#47617F;fontStyle=0;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="4" width="416" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="CooccurrencePolicy-name" value="CooccurrencePolicy" parent="CooccurrencePolicy" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=FangSong;fontSize=26;fontColor=#17365D;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="30" width="416" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="CooccurrencePolicy-line69" value="" parent="CooccurrencePolicy" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=#47617F;strokeColor=none;">
+          <mxGeometry x="0" y="69" width="416" height="1.8" as="geometry"/>
+        </mxCell>
+        <mxCell id="CooccurrencePolicy-line85" value="" parent="CooccurrencePolicy" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=#47617F;strokeColor=none;">
+          <mxGeometry x="0" y="85" width="416" height="1.8" as="geometry"/>
+        </mxCell>
+        <mxCell id="CooccurrencePolicy-op0" value="+ kind() : String" parent="CooccurrencePolicy" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=FangSong;fontSize=22;fontColor=#1E344F;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="16" y="93" width="388" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="CooccurrencePolicy-op1" value="+ evaluate(…) : List&lt;RuleConflict&gt;" parent="CooccurrencePolicy" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=FangSong;fontSize=22;fontColor=#1E344F;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="16" y="123" width="388" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="CooccurrencePolicy-implements" parent="1" source="CooccurrencePolicy" target="ConstraintPolicy" edge="1" style="edgeStyle=none;rounded=0;html=0;strokeWidth=2.6;endFill=0;strokeColor=#435D77;dashed=1;dashPattern=5 3;endArrow=block;endSize=12;exitX=0.5;exitY=0;entryX=0.7874015748031497;entryY=1;">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="CooccurrencePolicy-cn" value="共现约束" parent="1" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=SimHei;fontSize=26;fontColor=#17365D;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="928" y="564" width="416" height="42" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

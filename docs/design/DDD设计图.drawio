@@ -1,0 +1,103 @@
+<mxfile host="app.diagrams.net" pages="1">
+  <diagram id="rbac2-ddd-department-dip" name="RBAC2 · 类图 · DDD 部门仓储与依赖倒置">
+    <mxGraphModel grid="0" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="560" pageHeight="696" background="#FFFFFF" math="0" shadow="0" adaptiveColors="none">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="DddDepartmentApplicationService" value="" parent="1" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=#F4F8FD;strokeColor=#17365D;strokeWidth=2.3;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="20" y="14" width="520" height="118" as="geometry"/>
+        </mxCell>
+        <mxCell id="DddDepartmentApplicationService-header" value="" parent="DddDepartmentApplicationService" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=#DBE9FA;strokeColor=none;">
+          <mxGeometry x="1.15" y="1.15" width="517.7" height="64" as="geometry"/>
+        </mxCell>
+        <mxCell id="DddDepartmentApplicationService-tag" value="应用层 · 调用方" parent="DddDepartmentApplicationService" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=SimHei;fontSize=18;fontColor=#17365D;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="5" width="520" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="DddDepartmentApplicationService-name" value="DddDepartmentApplicationService" parent="DddDepartmentApplicationService" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=Arial;fontSize=24;fontColor=#17365D;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="27" width="520" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="DddDepartmentApplicationService-line65" value="" parent="DddDepartmentApplicationService" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=#17365D;strokeColor=none;">
+          <mxGeometry x="0" y="65" width="520" height="1.5" as="geometry"/>
+        </mxCell>
+        <mxCell id="DddDepartmentApplicationService-line77" value="" parent="DddDepartmentApplicationService" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=#17365D;strokeColor=none;">
+          <mxGeometry x="0" y="77" width="520" height="1.5" as="geometry"/>
+        </mxCell>
+        <mxCell id="DddDepartmentApplicationService-op0" value="+ deleteDepartment(Long) : void" parent="DddDepartmentApplicationService" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=FangSong;fontSize=21;fontColor=#1E344F;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="20" y="83" width="482" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="DepartmentRepository" value="" parent="1" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=#F0FAF5;strokeColor=#116B5F;strokeWidth=2.3;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="46" y="207" width="468" height="200" as="geometry"/>
+        </mxCell>
+        <mxCell id="DepartmentRepository-header" value="" parent="DepartmentRepository" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=#CFEFE3;strokeColor=none;">
+          <mxGeometry x="1.15" y="1.15" width="465.7" height="64" as="geometry"/>
+        </mxCell>
+        <mxCell id="DepartmentRepository-tag" value="领域层 · 仓储接口  «interface»" parent="DepartmentRepository" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=SimHei;fontSize=18;fontColor=#116B5F;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="5" width="468" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="DepartmentRepository-name" value="DepartmentRepository" parent="DepartmentRepository" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=Arial;fontSize=24;fontColor=#116B5F;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="27" width="468" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="DepartmentRepository-line65" value="" parent="DepartmentRepository" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=#116B5F;strokeColor=none;">
+          <mxGeometry x="0" y="65" width="468" height="1.5" as="geometry"/>
+        </mxCell>
+        <mxCell id="DepartmentRepository-line77" value="" parent="DepartmentRepository" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=#116B5F;strokeColor=none;">
+          <mxGeometry x="0" y="77" width="468" height="1.5" as="geometry"/>
+        </mxCell>
+        <mxCell id="DepartmentRepository-op0" value="+ findById(Long) : Optional&lt;Department&gt;" parent="DepartmentRepository" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=FangSong;fontSize=21;fontColor=#1E344F;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="20" y="83" width="430" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="DepartmentRepository-op1" value="+ findAll() : List&lt;Department&gt;" parent="DepartmentRepository" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=FangSong;fontSize=21;fontColor=#1E344F;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="20" y="110" width="430" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="DepartmentRepository-op2" value="+ save(Department) : Department" parent="DepartmentRepository" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=FangSong;fontSize=21;fontColor=#1E344F;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="20" y="137" width="430" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="DepartmentRepository-op3" value="+ delete(Department) : void" parent="DepartmentRepository" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=FangSong;fontSize=21;fontColor=#1E344F;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="20" y="164" width="430" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="JpaDepartmentRepositoryAdapter" value="" parent="1" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=#F4F8FD;strokeColor=#17365D;strokeWidth=2.3;container=1;collapsible=0;recursiveResize=0;">
+          <mxGeometry x="20" y="482" width="520" height="200" as="geometry"/>
+        </mxCell>
+        <mxCell id="JpaDepartmentRepositoryAdapter-header" value="" parent="JpaDepartmentRepositoryAdapter" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=#DBE9FA;strokeColor=none;">
+          <mxGeometry x="1.15" y="1.15" width="517.7" height="64" as="geometry"/>
+        </mxCell>
+        <mxCell id="JpaDepartmentRepositoryAdapter-tag" value="基础设施层 · 实现类" parent="JpaDepartmentRepositoryAdapter" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=SimHei;fontSize=18;fontColor=#17365D;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="5" width="520" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="JpaDepartmentRepositoryAdapter-name" value="JpaDepartmentRepositoryAdapter" parent="JpaDepartmentRepositoryAdapter" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=Arial;fontSize=24;fontColor=#17365D;fontStyle=1;align=center;verticalAlign=middle;">
+          <mxGeometry x="0" y="27" width="520" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="JpaDepartmentRepositoryAdapter-line65" value="" parent="JpaDepartmentRepositoryAdapter" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=#17365D;strokeColor=none;">
+          <mxGeometry x="0" y="65" width="520" height="1.5" as="geometry"/>
+        </mxCell>
+        <mxCell id="JpaDepartmentRepositoryAdapter-line77" value="" parent="JpaDepartmentRepositoryAdapter" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=#17365D;strokeColor=none;">
+          <mxGeometry x="0" y="77" width="520" height="1.5" as="geometry"/>
+        </mxCell>
+        <mxCell id="JpaDepartmentRepositoryAdapter-op0" value="+ findById(Long) : Optional&lt;Department&gt;" parent="JpaDepartmentRepositoryAdapter" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=FangSong;fontSize=21;fontColor=#1E344F;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="20" y="83" width="482" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="JpaDepartmentRepositoryAdapter-op1" value="+ findAll() : List&lt;Department&gt;" parent="JpaDepartmentRepositoryAdapter" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=FangSong;fontSize=21;fontColor=#1E344F;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="20" y="110" width="482" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="JpaDepartmentRepositoryAdapter-op2" value="+ save(Department) : Department" parent="JpaDepartmentRepositoryAdapter" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=FangSong;fontSize=21;fontColor=#1E344F;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="20" y="137" width="482" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="JpaDepartmentRepositoryAdapter-op3" value="+ delete(Department) : void" parent="JpaDepartmentRepositoryAdapter" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=FangSong;fontSize=21;fontColor=#1E344F;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="20" y="164" width="482" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="uses-port" parent="1" source="DddDepartmentApplicationService" target="DepartmentRepository" edge="1" style="edgeStyle=none;rounded=0;html=0;strokeWidth=2.6;endFill=0;strokeColor=#17365D;endArrow=open;endSize=10;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="implements-port" parent="1" source="JpaDepartmentRepositoryAdapter" target="DepartmentRepository" edge="1" style="edgeStyle=none;rounded=0;html=0;strokeWidth=2.6;endFill=0;strokeColor=#435D77;dashed=1;dashPattern=4 2;endArrow=block;endSize=12;exitX=0.5;exitY=0;entryX=0.5;entryY=1;">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="port-field" value="departmentRepository" parent="1" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=SimHei;fontSize=19;fontColor=#17365D;fontStyle=0;align=right;verticalAlign=middle;">
+          <mxGeometry x="41" y="164" width="222" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="port-count" value="1" parent="1" vertex="1" style="rounded=0;html=0;whiteSpace=nowrap;spacing=0;foldable=0;fillColor=none;strokeColor=none;fontFamily=SimHei;fontSize=19;fontColor=#17365D;fontStyle=0;align=left;verticalAlign=middle;">
+          <mxGeometry x="297" y="164" width="40" height="28" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

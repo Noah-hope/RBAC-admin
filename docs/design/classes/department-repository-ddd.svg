@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="696" viewBox="0 0 560 696" role="img" aria-labelledby="title desc">
+<title id="title">DDD 部门仓储的依赖倒置</title>
+<desc id="desc">上方的 DddDepartmentApplicationService 持有中间的 DepartmentRepository 接口。下方的 JpaDepartmentRepositoryAdapter 实现该接口。两条箭头都指向领域层。</desc>
+<defs>
+<marker id="open" markerUnits="userSpaceOnUse" orient="auto" markerWidth="19" markerHeight="20" refX="16" refY="10"><path d="M2 2 L16 10 L2 18" fill="none" stroke="#17365D" stroke-width="2.6"/></marker>
+<marker id="impl" markerUnits="userSpaceOnUse" orient="auto" markerWidth="23" markerHeight="24" refX="21" refY="12"><path d="M2 2 L21 12 L2 22 Z" fill="white" stroke="#435D77" stroke-width="2.5" stroke-linejoin="round"/></marker>
+</defs>
+<rect width="560" height="696" fill="#FFFFFF"/>
+<rect x="20" y="14" width="520" height="118" fill="#F4F8FD" stroke="#17365D" stroke-width="2.3"/>
+<rect x="21.15" y="15.15" width="517.7" height="64" fill="#DBE9FA" stroke="none" stroke-width="0"/>
+<text x="280" y="37.03" font-family="SimHei, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="18" font-weight="700" text-anchor="middle" fill="#17365D">应用层 · 调用方</text>
+<text textLength="395" lengthAdjust="spacingAndGlyphs" x="280" y="66.04" font-family="Arial, Liberation Sans, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#17365D">DddDepartmentApplicationService</text>
+<rect x="20" y="79" width="520" height="1.5" fill="#17365D" stroke="none" stroke-width="0"/>
+<rect x="20" y="91" width="520" height="1.5" fill="#17365D" stroke="none" stroke-width="0"/>
+<text textLength="341" lengthAdjust="spacingAndGlyphs" x="40" y="117.535" font-family="FangSong, STFangsong, Consolas, Liberation Mono, monospace" font-size="21" font-weight="400" text-anchor="start" fill="#1E344F">+ deleteDepartment(Long) : void</text>
+<rect x="46" y="207" width="468" height="200" fill="#F0FAF5" stroke="#116B5F" stroke-width="2.3"/>
+<rect x="47.15" y="208.15" width="465.7" height="64" fill="#CFEFE3" stroke="none" stroke-width="0"/>
+<text x="280" y="230.03" font-family="SimHei, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="18" font-weight="700" text-anchor="middle" fill="#116B5F">领域层 · 仓储接口  «interface»</text>
+<text textLength="257" lengthAdjust="spacingAndGlyphs" x="280" y="259.04" font-family="Arial, Liberation Sans, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#116B5F">DepartmentRepository</text>
+<rect x="46" y="272" width="468" height="1.5" fill="#116B5F" stroke="none" stroke-width="0"/>
+<rect x="46" y="284" width="468" height="1.5" fill="#116B5F" stroke="none" stroke-width="0"/>
+<text textLength="429" lengthAdjust="spacingAndGlyphs" x="66" y="310.535" font-family="FangSong, STFangsong, Consolas, Liberation Mono, monospace" font-size="21" font-weight="400" text-anchor="start" fill="#1E344F">+ findById(Long) : Optional&lt;Department&gt;</text>
+<text textLength="330" lengthAdjust="spacingAndGlyphs" x="66" y="337.535" font-family="FangSong, STFangsong, Consolas, Liberation Mono, monospace" font-size="21" font-weight="400" text-anchor="start" fill="#1E344F">+ findAll() : List&lt;Department&gt;</text>
+<text textLength="341" lengthAdjust="spacingAndGlyphs" x="66" y="364.535" font-family="FangSong, STFangsong, Consolas, Liberation Mono, monospace" font-size="21" font-weight="400" text-anchor="start" fill="#1E344F">+ save(Department) : Department</text>
+<text textLength="297" lengthAdjust="spacingAndGlyphs" x="66" y="391.535" font-family="FangSong, STFangsong, Consolas, Liberation Mono, monospace" font-size="21" font-weight="400" text-anchor="start" fill="#1E344F">+ delete(Department) : void</text>
+<rect x="20" y="482" width="520" height="200" fill="#F4F8FD" stroke="#17365D" stroke-width="2.3"/>
+<rect x="21.15" y="483.15" width="517.7" height="64" fill="#DBE9FA" stroke="none" stroke-width="0"/>
+<text x="280" y="505.03" font-family="SimHei, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="18" font-weight="700" text-anchor="middle" fill="#17365D">基础设施层 · 实现类</text>
+<text textLength="388" lengthAdjust="spacingAndGlyphs" x="280" y="534.04" font-family="Arial, Liberation Sans, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#17365D">JpaDepartmentRepositoryAdapter</text>
+<rect x="20" y="547" width="520" height="1.5" fill="#17365D" stroke="none" stroke-width="0"/>
+<rect x="20" y="559" width="520" height="1.5" fill="#17365D" stroke="none" stroke-width="0"/>
+<text textLength="429" lengthAdjust="spacingAndGlyphs" x="40" y="585.535" font-family="FangSong, STFangsong, Consolas, Liberation Mono, monospace" font-size="21" font-weight="400" text-anchor="start" fill="#1E344F">+ findById(Long) : Optional&lt;Department&gt;</text>
+<text textLength="330" lengthAdjust="spacingAndGlyphs" x="40" y="612.535" font-family="FangSong, STFangsong, Consolas, Liberation Mono, monospace" font-size="21" font-weight="400" text-anchor="start" fill="#1E344F">+ findAll() : List&lt;Department&gt;</text>
+<text textLength="341" lengthAdjust="spacingAndGlyphs" x="40" y="639.535" font-family="FangSong, STFangsong, Consolas, Liberation Mono, monospace" font-size="21" font-weight="400" text-anchor="start" fill="#1E344F">+ save(Department) : Department</text>
+<text textLength="297" lengthAdjust="spacingAndGlyphs" x="40" y="666.535" font-family="FangSong, STFangsong, Consolas, Liberation Mono, monospace" font-size="21" font-weight="400" text-anchor="start" fill="#1E344F">+ delete(Department) : void</text>
+<path d="M280 132 L280 207" fill="none" stroke="#17365D" stroke-width="2.6" marker-end="url(#open)"/>
+<path d="M280 482 L280 407" fill="none" stroke="#435D77" stroke-width="2.6" stroke-dasharray="10 5" marker-end="url(#impl)"/>
+<text textLength="200" lengthAdjust="spacingAndGlyphs" x="263" y="184.365" font-family="SimHei, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="400" text-anchor="end" fill="#17365D">departmentRepository</text>
+<text x="297" y="184.365" font-family="SimHei, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="19" font-weight="400" text-anchor="start" fill="#17365D">1</text>
+</svg>

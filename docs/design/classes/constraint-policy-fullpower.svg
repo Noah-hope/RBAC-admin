@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="616" viewBox="0 0 1360 616" role="img" aria-labelledby="title desc">
+<title id="title">FullPower 授权校验与三种约束策略</title>
+<desc id="desc">AuthorizationConstraints 按标识选择 ConstraintPolicy。基数、互斥和共现策略分别实现该接口，增加策略时可保留原有校验流程。</desc>
+<defs>
+<marker id="open" markerUnits="userSpaceOnUse" orient="auto" markerWidth="19" markerHeight="20" refX="16" refY="10"><path d="M2 2 L16 10 L2 18" fill="none" stroke="#17365D" stroke-width="2.6"/></marker>
+<marker id="impl" markerUnits="userSpaceOnUse" orient="auto" markerWidth="23" markerHeight="24" refX="21" refY="12"><path d="M2 2 L21 12 L2 22 Z" fill="white" stroke="#435D77" stroke-width="2.5" stroke-linejoin="round"/></marker>
+</defs>
+<rect width="1360" height="616" fill="#FFFFFF"/>
+<text x="310" y="42.71" font-family="SimHei, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="26" font-weight="700" text-anchor="middle" fill="#17365D">对修改关闭 · 授权校验流程保持不变</text>
+<text x="990" y="42.71" font-family="SimHei, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="26" font-weight="700" text-anchor="middle" fill="#116B5F">对扩展开放 · 新策略实现同一接口</text>
+<rect x="68" y="68" width="484" height="192" fill="#FFFFFF" stroke="#17365D" stroke-width="2.5"/>
+<rect x="69.25" y="69.25" width="481.5" height="68" fill="#D9E6F2" stroke="none" stroke-width="0"/>
+<text x="310" y="92.535" font-family="Arial, Liberation Sans, sans-serif" font-size="21" font-weight="400" text-anchor="middle" fill="#17365D">«Domain Service»</text>
+<text x="310" y="123.71" font-family="FangSong, STFangsong, Consolas, Liberation Mono, monospace" font-size="26" font-weight="700" text-anchor="middle" fill="#17365D">AuthorizationConstraints</text>
+<rect x="68" y="137" width="484" height="1.8" fill="#17365D" stroke="none" stroke-width="0"/>
+<rect x="68" y="153" width="484" height="1.8" fill="#17365D" stroke="none" stroke-width="0"/>
+<text textLength="374" lengthAdjust="spacingAndGlyphs" x="84" y="183.37" font-family="FangSong, STFangsong, Consolas, Liberation Mono, monospace" font-size="22" font-weight="400" text-anchor="start" fill="#1E344F">+ validateConfiguration(…) : void</text>
+<text textLength="297" lengthAdjust="spacingAndGlyphs" x="84" y="213.37" font-family="FangSong, STFangsong, Consolas, Liberation Mono, monospace" font-size="22" font-weight="400" text-anchor="start" fill="#1E344F">+ validateAuthorization(…)</text>
+<text textLength="341" lengthAdjust="spacingAndGlyphs" x="84" y="243.37" font-family="FangSong, STFangsong, Consolas, Liberation Mono, monospace" font-size="22" font-weight="400" text-anchor="start" fill="#1E344F">- policy(…) : ConstraintPolicy</text>
+<rect x="736" y="68" width="508" height="192" fill="#FFFFFF" stroke="#116B5F" stroke-width="2.5"/>
+<rect x="737.25" y="69.25" width="505.5" height="68" fill="#E1F4EF" stroke="none" stroke-width="0"/>
+<text x="990" y="92.535" font-family="Arial, Liberation Sans, sans-serif" font-size="21" font-weight="400" text-anchor="middle" fill="#116B5F">«interface»</text>
+<text x="990" y="123.71" font-family="FangSong, STFangsong, Consolas, Liberation Mono, monospace" font-size="26" font-weight="700" text-anchor="middle" fill="#17365D">ConstraintPolicy</text>
+<rect x="736" y="137" width="508" height="1.8" fill="#116B5F" stroke="none" stroke-width="0"/>
+<rect x="736" y="153" width="508" height="1.8" fill="#116B5F" stroke="none" stroke-width="0"/>
+<text textLength="187" lengthAdjust="spacingAndGlyphs" x="752" y="183.37" font-family="FangSong, STFangsong, Consolas, Liberation Mono, monospace" font-size="22" font-weight="400" text-anchor="start" fill="#1E344F">+ kind() : String</text>
+<text textLength="374" lengthAdjust="spacingAndGlyphs" x="752" y="213.37" font-family="FangSong, STFangsong, Consolas, Liberation Mono, monospace" font-size="22" font-weight="400" text-anchor="start" fill="#1E344F">+ validateConfiguration(…) : void</text>
+<text textLength="385" lengthAdjust="spacingAndGlyphs" x="752" y="243.37" font-family="FangSong, STFangsong, Consolas, Liberation Mono, monospace" font-size="22" font-weight="400" text-anchor="start" fill="#1E344F">+ evaluate(…) : List&lt;RuleConflict&gt;</text>
+<path d="M552 164 L736 164" fill="none" stroke="#17365D" stroke-width="2.6" marker-end="url(#open)"/>
+<text x="718" y="148.37" font-family="SimHei, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" text-anchor="end" fill="#17365D">policies</text>
+<text x="717" y="192.37" font-family="SimHei, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="22" font-weight="400" text-anchor="end" fill="#17365D">0..*</text>
+<rect x="16" y="394" width="416" height="162" fill="#FFFFFF" stroke="#47617F" stroke-width="2.5"/>
+<rect x="17.25" y="395.25" width="413.5" height="68" fill="#EFF4FA" stroke="none" stroke-width="0"/>
+<text x="224" y="418.535" font-family="Arial, Liberation Sans, sans-serif" font-size="21" font-weight="400" text-anchor="middle" fill="#47617F">«Domain Policy»</text>
+<text x="224" y="449.71" font-family="FangSong, STFangsong, Consolas, Liberation Mono, monospace" font-size="26" font-weight="700" text-anchor="middle" fill="#17365D">CardinalityPolicy</text>
+<rect x="16" y="463" width="416" height="1.8" fill="#47617F" stroke="none" stroke-width="0"/>
+<rect x="16" y="479" width="416" height="1.8" fill="#47617F" stroke="none" stroke-width="0"/>
+<text textLength="187" lengthAdjust="spacingAndGlyphs" x="32" y="509.37" font-family="FangSong, STFangsong, Consolas, Liberation Mono, monospace" font-size="22" font-weight="400" text-anchor="start" fill="#1E344F">+ kind() : String</text>
+<text textLength="385" lengthAdjust="spacingAndGlyphs" x="32" y="539.37" font-family="FangSong, STFangsong, Consolas, Liberation Mono, monospace" font-size="22" font-weight="400" text-anchor="start" fill="#1E344F">+ evaluate(…) : List&lt;RuleConflict&gt;</text>
+<path d="M224 394 L224 304 L799.5 304 L799.5 260" fill="none" stroke="#435D77" stroke-width="2.6" stroke-dasharray="12 7" marker-end="url(#impl)"/>
+<text x="224" y="593.71" font-family="SimHei, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="26" font-weight="700" text-anchor="middle" fill="#17365D">基数约束</text>
+<rect x="472" y="394" width="416" height="162" fill="#FFFFFF" stroke="#47617F" stroke-width="2.5"/>
+<rect x="473.25" y="395.25" width="413.5" height="68" fill="#EFF4FA" stroke="none" stroke-width="0"/>
+<text x="680" y="418.535" font-family="Arial, Liberation Sans, sans-serif" font-size="21" font-weight="400" text-anchor="middle" fill="#47617F">«Domain Policy»</text>
+<text x="680" y="449.71" font-family="FangSong, STFangsong, Consolas, Liberation Mono, monospace" font-size="26" font-weight="700" text-anchor="middle" fill="#17365D">MutualExclusionPolicy</text>
+<rect x="472" y="463" width="416" height="1.8" fill="#47617F" stroke="none" stroke-width="0"/>
+<rect x="472" y="479" width="416" height="1.8" fill="#47617F" stroke="none" stroke-width="0"/>
+<text textLength="187" lengthAdjust="spacingAndGlyphs" x="488" y="509.37" font-family="FangSong, STFangsong, Consolas, Liberation Mono, monospace" font-size="22" font-weight="400" text-anchor="start" fill="#1E344F">+ kind() : String</text>
+<text textLength="385" lengthAdjust="spacingAndGlyphs" x="488" y="539.37" font-family="FangSong, STFangsong, Consolas, Liberation Mono, monospace" font-size="22" font-weight="400" text-anchor="start" fill="#1E344F">+ evaluate(…) : List&lt;RuleConflict&gt;</text>
+<path d="M680 394 L680 350 L990 350 L990 260" fill="none" stroke="#435D77" stroke-width="2.6" stroke-dasharray="12 7" marker-end="url(#impl)"/>
+<text x="680" y="593.71" font-family="SimHei, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="26" font-weight="700" text-anchor="middle" fill="#17365D">互斥约束</text>
+<rect x="928" y="394" width="416" height="162" fill="#FFFFFF" stroke="#47617F" stroke-width="2.5"/>
+<rect x="929.25" y="395.25" width="413.5" height="68" fill="#EFF4FA" stroke="none" stroke-width="0"/>
+<text x="1136" y="418.535" font-family="Arial, Liberation Sans, sans-serif" font-size="21" font-weight="400" text-anchor="middle" fill="#47617F">«Domain Policy»</text>
+<text x="1136" y="449.71" font-family="FangSong, STFangsong, Consolas, Liberation Mono, monospace" font-size="26" font-weight="700" text-anchor="middle" fill="#17365D">CooccurrencePolicy</text>
+<rect x="928" y="463" width="416" height="1.8" fill="#47617F" stroke="none" stroke-width="0"/>
+<rect x="928" y="479" width="416" height="1.8" fill="#47617F" stroke="none" stroke-width="0"/>
+<text textLength="187" lengthAdjust="spacingAndGlyphs" x="944" y="509.37" font-family="FangSong, STFangsong, Consolas, Liberation Mono, monospace" font-size="22" font-weight="400" text-anchor="start" fill="#1E344F">+ kind() : String</text>
+<text textLength="385" lengthAdjust="spacingAndGlyphs" x="944" y="539.37" font-family="FangSong, STFangsong, Consolas, Liberation Mono, monospace" font-size="22" font-weight="400" text-anchor="start" fill="#1E344F">+ evaluate(…) : List&lt;RuleConflict&gt;</text>
+<path d="M1136 394 L1136 260" fill="none" stroke="#435D77" stroke-width="2.6" stroke-dasharray="12 7" marker-end="url(#impl)"/>
+<text x="1136" y="593.71" font-family="SimHei, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="26" font-weight="700" text-anchor="middle" fill="#17365D">共现约束</text>
+</svg>
