@@ -1398,3 +1398,73 @@ GRASP 控制器负责接收业务请求，协调相关对象完成用例。**在
 - 如果由控制器根据配置选择具体服务，每增加一套实现，控制器都要增加一个分支，即使前端提交的字段完全相同。
 
 以登记应用为例，[结构化服务](../rbac2-MVC/src/main/java/com/rbac2/unified/service/structured/app/StructuredApplicationService.java#L44-L53)查重后直接保存 JPA 实体，[DDD 应用服务](../rbac2-MVC/src/main/java/com/rbac2/unified/service/ddd/application/app/DddBusinessApplicationService.java#L53-L59)查重后将领域对象交给仓储保存，满血模型则由 [`BusinessApplication.save`](../rbac2-MVC/src/main/java/com/rbac2/unified/service/fullpower/domain/model/BusinessApplication.java#L79-L85) 在首次保存时查重。无论启动时选择哪套实现，[控制器](../rbac2-MVC/src/main/java/com/rbac2/unified/api/app/ApplicationController.java#L35-L45)都只调用 `applications.createApplication(command)`。三套实现也遵守同一约定，重复登记已有编码时[均返回 HTTP 409](../rbac2-MVC/src/test/java/com/rbac2/unified/ApplicationCases.java#L12-L36)。
+
+## 14. 各模块领域类图
+
+### 14.1 用户管理
+
+[![图 14-1　DDD · 用户管理领域类图](ProjectMarkdown/user/user-domain-ddd.drawio.png)](ProjectMarkdown/user/user-domain-ddd.drawio.png)
+
+[![图 14-2　FullPower · 用户管理领域类图](ProjectMarkdown/user/user-domain-fullpower.drawio.png)](ProjectMarkdown/user/user-domain-fullpower.drawio.png)
+
+### 14.2 部门组织
+
+[![图 14-3　DDD · 部门组织领域类图](ProjectMarkdown/department/department-domain-ddd.drawio.png)](ProjectMarkdown/department/department-domain-ddd.drawio.png)
+
+[![图 14-4　FullPower · 部门组织领域类图](ProjectMarkdown/department/department-domain-fullpower.drawio.png)](ProjectMarkdown/department/department-domain-fullpower.drawio.png)
+
+### 14.3 角色与角色继承
+
+[![图 14-5　DDD · 角色与角色继承领域类图](ProjectMarkdown/role/role-domain-ddd.drawio.png)](ProjectMarkdown/role/role-domain-ddd.drawio.png)
+
+[![图 14-6　FullPower · 角色与角色继承领域类图](ProjectMarkdown/role/role-domain-fullpower.drawio.png)](ProjectMarkdown/role/role-domain-fullpower.drawio.png)
+
+### 14.4 授权约束
+
+[![图 14-7　DDD · 授权约束领域类图](ProjectMarkdown/constraint/constraint-domain-ddd.drawio.png)](ProjectMarkdown/constraint/constraint-domain-ddd.drawio.png)
+
+[![图 14-8　FullPower · 授权约束领域类图](ProjectMarkdown/constraint/constraint-domain-fullpower.drawio.png)](ProjectMarkdown/constraint/constraint-domain-fullpower.drawio.png)
+
+### 14.5 菜单与按钮权限
+
+[![图 14-9　DDD · 菜单与按钮权限领域类图](ProjectMarkdown/permission/permission-domain-ddd.drawio.png)](ProjectMarkdown/permission/permission-domain-ddd.drawio.png)
+
+[![图 14-10　FullPower · 菜单与按钮权限领域类图](ProjectMarkdown/permission/permission-domain-fullpower.drawio.png)](ProjectMarkdown/permission/permission-domain-fullpower.drawio.png)
+
+### 14.6 应用 API
+
+[![图 14-11　DDD · 应用 API 领域类图](ProjectMarkdown/api/api-domain-ddd.drawio.png)](ProjectMarkdown/api/api-domain-ddd.drawio.png)
+
+[![图 14-12　FullPower · 应用 API 领域类图](ProjectMarkdown/api/api-domain-fullpower.drawio.png)](ProjectMarkdown/api/api-domain-fullpower.drawio.png)
+
+### 14.7 接入应用
+
+[![图 14-13　DDD · 接入应用领域类图](ProjectMarkdown/app/app-domain-ddd.drawio.png)](ProjectMarkdown/app/app-domain-ddd.drawio.png)
+
+[![图 14-14　FullPower · 接入应用领域类图](ProjectMarkdown/app/app-domain-fullpower.drawio.png)](ProjectMarkdown/app/app-domain-fullpower.drawio.png)
+
+### 14.8 登录、鉴权与身份目录
+
+#### 登录与会话
+
+[![图 14-15　DDD · 登录与会话领域类图](ProjectMarkdown/auth/auth-domain-session-ddd.drawio.png)](ProjectMarkdown/auth/auth-domain-session-ddd.drawio.png)
+
+[![图 14-16　FullPower · 登录与会话领域类图](ProjectMarkdown/auth/auth-domain-session-fullpower.drawio.png)](ProjectMarkdown/auth/auth-domain-session-fullpower.drawio.png)
+
+#### 权限检查
+
+[![图 14-17　DDD · 权限检查领域类图](ProjectMarkdown/auth/auth-domain-check-ddd.drawio.png)](ProjectMarkdown/auth/auth-domain-check-ddd.drawio.png)
+
+[![图 14-18　FullPower · 权限检查领域类图](ProjectMarkdown/auth/auth-domain-check-fullpower.drawio.png)](ProjectMarkdown/auth/auth-domain-check-fullpower.drawio.png)
+
+#### 身份目录
+
+[![图 14-19　DDD · 身份目录领域类图](ProjectMarkdown/auth/auth-domain-directory-ddd.drawio.png)](ProjectMarkdown/auth/auth-domain-directory-ddd.drawio.png)
+
+[![图 14-20　FullPower · 身份目录领域类图](ProjectMarkdown/auth/auth-domain-directory-fullpower.drawio.png)](ProjectMarkdown/auth/auth-domain-directory-fullpower.drawio.png)
+
+### 14.9 操作日志
+
+[![图 14-21　DDD · 操作日志领域类图](ProjectMarkdown/audit/audit-domain-ddd.drawio.png)](ProjectMarkdown/audit/audit-domain-ddd.drawio.png)
+
+[![图 14-22　FullPower · 操作日志领域类图](ProjectMarkdown/audit/audit-domain-fullpower.drawio.png)](ProjectMarkdown/audit/audit-domain-fullpower.drawio.png)
